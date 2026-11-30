@@ -7,6 +7,15 @@ header_menu: true
 ---
 
 {{< game_item
+    title = "Tilecade"
+    image = "/images/tilecade.png"
+    alt = "Tilecade Game Icon"
+    androidLink = "https://play.google.com/store/apps/details?id=com.jaykastudios.tilecade"
+    androidBadge = "/images/google-play.png"
+ >}}
+{{< /game_item >}}
+
+{{< game_item
     title = "Inflate Penguin"
     image = "/images/inflatepenguin.png"
     androidLink = "https://play.google.com/store/apps/details?id=com.jaykastudios.inflatepenguin"
