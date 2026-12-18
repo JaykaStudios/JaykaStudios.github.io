@@ -1,0 +1,43 @@
+# Deploy the plain static site (no build step) to GitHub Pages.
+# Only whitelisted site files are staged, so repo docs (design_doc.md,
+# html_plan.md) are never published.
+name: Deploy static site to Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Stage site files
+        run: |
+          mkdir -p _site
+          cp index.html privacy.html 404.html app-ads.txt robots.txt sitemap.xml favicon.ico _site/
+          cp -r mobile-games contact privacy terms css js games game_icons assets _site/
+          touch _site/.nojekyll
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./_site
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

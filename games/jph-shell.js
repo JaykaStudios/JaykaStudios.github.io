@@ -1,0 +1,1476 @@
+/* ============================================================
+   JPH SHELL JS — shared mechanisms for all games (classic script,
+   loaded before each game's own script; exposes window.JPH).
+   Not an ES module: modules are CORS-blocked on file:// WebViews.
+
+   Ownership split:
+   - Shell owns MECHANISM: timing tokens, queue rendering/FLIP,
+     flight animation, board fitting, score popups, HUD/powerup
+     chrome updates, queue shift/spawn + useful-front sequencing,
+     seeded RNG utilities.
+   - Each game owns POLICY: rules, level generation, scoring,
+     input, tile PAINTERS (registered via JPH.registerTiles),
+     what tile to draw next, and when the queue is consumed
+     (immediate vs after resolution — semantics preserved).
+
+   Timing rule: Tilecade values are canonical; Tideward values are
+   used only for effects Tilecade does not have (slide/nudge).
+   ============================================================ */
+(function () {
+  'use strict';
+
+  /* ---------- Timing tokens (single source of truth) ---------- */
+  var DUR = {
+    flight: 360,      // queue -> cell flight (WAAPI)
+    flip: 260,        // queue shift FLIP + spawn-in
+    place: 250,       // landing pop settle
+    upgrade: 360,     // upgrade / unlock pulse
+    clear: 300,       // clear pop animation
+    slide: 400,       // slide-arrive (generic in-board slide)
+    boardMove: 1000,   // in-board move after placement (Tideward arrow tiles)
+    nudge: 400,       // nudge shift (Tideward)
+    float: 950,       // score popup float-up
+    clearHold: 240,   // JS hold while clear animation plays
+    upgradeHold: 200, // JS hold after upgrade render
+    noopHold: 100,    // JS hold when nothing upgraded/moved
+    slideHold: 440,   // JS hold for a board slide (Tideward)
+    currentHold: 420, // JS hold for current-redirect slide (Tideward)
+    nudgeHold: 440,   // JS hold after a nudge wave (Tideward)
+    popupLife: 980    // score popup removal delay
+  };
+  var EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
+  var EASE_JUICY = 'cubic-bezier(0.22, 1.45, 0.36, 1)';
+
+  function injectDurVars() {
+    try {
+      var root = document.documentElement.style;
+      root.setProperty('--dur-flight', DUR.flight + 'ms');
+      root.setProperty('--dur-flip', DUR.flip + 'ms');
+      root.setProperty('--dur-place', DUR.place + 'ms');
+      root.setProperty('--dur-upgrade', DUR.upgrade + 'ms');
+      root.setProperty('--dur-clear', DUR.clear + 'ms');
+      root.setProperty('--dur-slide', DUR.slide + 'ms');
+      root.setProperty('--dur-board-move', DUR.boardMove + 'ms');
+      root.setProperty('--dur-nudge', DUR.nudge + 'ms');
+      root.setProperty('--dur-float', DUR.float + 'ms');
+    } catch (e) { /* CSS fallbacks in jph-common.css still apply */ }
+  }
+
+  function reducedMotion() {
+    try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
+    catch (e) { return false; }
+  }
+
+  function sleep(ms) { return new Promise(function (resolve) { setTimeout(resolve, ms); }); }
+  function sleepFor(token) { return sleep(reducedMotion() ? 0 : (DUR[token] || 0)); }
+
+  /* ---------- Seeded RNG utilities (identical streams to the
+     per-game copies they replace: same algorithms, same call order
+     => identical generated levels) ---------- */
+  function mulberry32(seed) {
+    var a = seed >>> 0;
+    return function () {
+      a |= 0; a = (a + 0x6d2b79f5) | 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function nextInt(rng, max) { return Math.floor(rng() * max); }
+  function nextIntRange(rng, min, max) { return min + Math.floor(rng() * (max - min)); }
+  /* Partial Fisher-Yates: only the first selectedCount positions are
+     swapped, so seeded generation stays deterministic. */
+  function shuffledPositions(cellCount, selectedCount, rng) {
+    var positions = [];
+    for (var i = 0; i < cellCount; i++) positions.push(i);
+    for (var j = 0; j < selectedCount; j++) {
+      var k = j + nextInt(rng, cellCount - j);
+      var tmp = positions[j]; positions[j] = positions[k]; positions[k] = tmp;
+    }
+    return positions;
+  }
+
+  /* ---------- SVG helper (painters live in game files) ---------- */
+  function svgEl(ns, tag, attrs) {
+    var el = document.createElementNS(ns, tag);
+    if (attrs) {
+      for (var key in attrs) {
+        if (attrs[key] === null || attrs[key] === undefined) continue;
+        el.setAttribute(key, String(attrs[key]));
+      }
+    }
+    return el;
+  }
+  var SVG_NS = 'http://www.w3.org/2000/svg';
+
+  /* ---------- Tile registry: painters stay in game files ----------
+     Game registers once:
+       JPH.registerTiles({
+         paletteVars: ['--tile1-fill', '--tile1-stroke', ...],
+         paint(tile, ctx) { return element; }  // ctx: {ghost, palette, var(name), settled...}
+       });
+     Shell only clones/wraps/sizes the returned element; it never
+     assumes SVG (DOM painters work for flight/queue too). */
+  var tilePaint = null;
+  var paletteVarNames = [];
+  var paletteCache = null;
+  function registerTiles(cfg) {
+    tilePaint = cfg && cfg.paint ? cfg.paint : null;
+    paletteVarNames = (cfg && cfg.paletteVars) || [];
+    paletteCache = null;
+  }
+  function resolvePalette() {
+    if (paletteCache) return paletteCache;
+    var map = {};
+    try {
+      var cs = getComputedStyle(document.documentElement);
+      paletteVarNames.forEach(function (name) { map[name] = cs.getPropertyValue(name).trim(); });
+    } catch (e) { /* leave empty; painters fall back to their own defaults */ }
+    paletteCache = map;
+    return map;
+  }
+  function paintTile(tile, ctxExtra) {
+    if (!tilePaint) return null;
+    var palette = resolvePalette();
+    var ctx = {
+      ghost: false,
+      palette: palette,
+      var: function (name) { return palette[name] || ''; }
+    };
+    if (ctxExtra) { for (var k in ctxExtra) ctx[k] = ctxExtra[k]; }
+    var el = tilePaint(tile, ctx);
+    if (el && el.classList && !el.classList.contains('jph-tilepaint')) el.classList.add('jph-tilepaint');
+    return el;
+  }
+  function paintDecor(cell) {
+    // Optional per-game hook for terrain/currents; games without one return null.
+    if (tilePaint && tilePaint.decor) return tilePaint.decor(cell);
+    return null;
+  }
+
+  /* ---------- Queue rendering + FLIP shift ----------
+     DOM contract: slots in game order (front first); CSS row-reverse
+     puts the front (NOW) at the right end. `consumed` tiles left the
+     front; survivors FLIP from their old rects; the newly spawned
+     tail tiles slide in. `largeCount` slots get NOW sizing (Pluck: 2). */
+  function renderQueue(container, queue, opts) {
+    if (!container) return;
+    opts = opts || {};
+    var consumed = opts.consumed != null ? opts.consumed : 1;
+    var largeCount = opts.largeCount != null ? opts.largeCount : 1;
+    var animate = !!opts.animate && !reducedMotion();
+    var previousRects = animate
+      ? Array.prototype.slice.call(container.children).slice(consumed).map(function (s) { return s.getBoundingClientRect(); })
+      : [];
+    container.innerHTML = '';
+    (queue || []).forEach(function (tile, idx) {
+      var slot = document.createElement('div');
+      slot.className = 'jph-qslot' + (idx < largeCount ? ' is-now' : '');
+      slot.dataset.i = String(idx);
+      if (idx === 0) slot.dataset.queueNow = '1';
+      var label = opts.label ? opts.label(tile, idx) : null;
+      if (label) slot.title = label;
+      var tileBox = document.createElement('div');
+      tileBox.className = 'jph-qtile';
+      if (opts.sizes && opts.sizes[idx] != null) {
+        tileBox.style.width = opts.sizes[idx] + 'px';
+        tileBox.style.height = opts.sizes[idx] + 'px';
+      }
+      var painted = paintTile(tile, { isNow: idx < largeCount, index: idx });
+      if (painted) tileBox.appendChild(painted);
+      slot.appendChild(tileBox);
+      var tagText = opts.tag ? opts.tag(tile, idx) : (label != null && label !== '' ? label : (idx === 0 ? 'NOW' : 'NEXT'));
+      if (tagText) {
+        var tag = document.createElement('div');
+        tag.className = 'jph-qtag' + (idx < largeCount ? ' is-now-tag' : '');
+        tag.textContent = tagText;
+        slot.appendChild(tag);
+      }
+      container.appendChild(slot);
+    });
+    if (opts.ariaLabel) container.setAttribute('aria-label', opts.ariaLabel);
+    if (!animate) return;
+    var slots = Array.prototype.slice.call(container.children);
+    previousRects.forEach(function (oldRect, index) {
+      var slot = slots[index];
+      if (!slot || typeof slot.animate !== 'function') return;
+      var newRect = slot.getBoundingClientRect();
+      if (!newRect.width) return;
+      slot.style.transformOrigin = 'top left';
+      try {
+        var anim = slot.animate(
+          [
+            { transform: 'translate(' + (oldRect.left - newRect.left) + 'px, ' + (oldRect.top - newRect.top) + 'px) scale(' + (oldRect.width / newRect.width) + ', ' + (oldRect.height / newRect.height) + ')', opacity: 0.78 },
+            { transform: 'translate(0px, 0px) scale(1, 1)', opacity: 1 }
+          ],
+          { duration: DUR.flip, easing: EASE_JUICY }
+        );
+        anim.finished.then(function () { return anim.cancel(); }).catch(function () {});
+      } catch (e) { /* animation interrupted: final layout already correct */ }
+    });
+    var spawnedFrom = Math.max(previousRects.length, slots.length - consumed);
+    for (var s = spawnedFrom; s < slots.length; s++) {
+      var incoming = slots[s];
+      if (!incoming || typeof incoming.animate !== 'function') continue;
+      try {
+        var anim2 = incoming.animate(
+          [
+            { transform: 'translateX(28px) scale(0.72)', opacity: 0.3, offset: 0 },
+            { transform: 'translateX(-4px) scale(1.14)', opacity: 1, offset: 0.68 },
+            { transform: 'translateX(0px) scale(1)', opacity: 1, offset: 1 }
+          ],
+          { duration: DUR.flip, easing: EASE }
+        );
+        anim2.finished.then(function () { return anim2.cancel(); }).catch(function () {});
+      } catch (e) { /* ignore */ }
+    }
+  }
+  function queueFrontEl(container) {
+    if (!container) return null;
+    var slot = container.querySelector('.jph-qslot.is-now') || container.children[0];
+    return slot ? (slot.querySelector('.jph-tilepaint') || slot.firstElementChild) : null;
+  }
+  function queueSlotEl(container, idx) {
+    if (!container) return null;
+    var slot = container.children[idx];
+    return slot ? (slot.querySelector('.jph-tilepaint') || slot.firstElementChild) : null;
+  }
+  function cellEl(r, c) {
+    return document.querySelector('#board-grid .board-cell[data-row="' + r + '"][data-col="' + c + '"]');
+  }
+
+  /* ---------- Flight animation (queue tile -> board cell) ----------
+     prepareFlight clones + hides the source IMMEDIATELY (callers may
+     re-render the queue before running the flight). The returned
+     function re-measures the target at run time, flies with a slight
+     arc lift, and always cleans up. Works for SVG or DOM sources. */
+  function prepareFlight(sourceEl, targetEl, opts) {
+    var lift = opts && opts.lift != null ? opts.lift : -16;
+    if (!sourceEl || !targetEl || typeof sourceEl.animate !== 'function') {
+      return function () { return Promise.resolve(); };
+    }
+    var sourceRect = sourceEl.getBoundingClientRect();
+    if (!sourceRect.width || !sourceRect.height) {
+      return function () { return Promise.resolve(); };
+    }
+    var clone = sourceEl.cloneNode(true);
+    clone.removeAttribute('id');
+    clone.setAttribute('aria-hidden', 'true');
+    Object.assign(clone.style, {
+      position: 'fixed', left: sourceRect.left + 'px', top: sourceRect.top + 'px',
+      width: sourceRect.width + 'px', height: sourceRect.height + 'px',
+      margin: '0', zIndex: '1000', pointerEvents: 'none', transformOrigin: 'top left',
+      filter: 'drop-shadow(0 8px 5px rgba(31,36,33,0.28))'
+    });
+    var sourceHost = sourceEl.parentElement;
+    if (sourceHost) sourceHost.style.visibility = 'hidden';
+    // Capture the target rect NOW: callers re-render the board between
+    // prepare and run, detaching the captured cell element (its live
+    // rect would read 0x0). The run re-queries a live cell when possible
+    // and falls back to this captured rect.
+    var capturedTargetRect = targetEl.getBoundingClientRect();
+    return async function runFlight() {
+      var done = function () {
+        clone.remove();
+        if (sourceHost && sourceHost.isConnected) sourceHost.style.visibility = '';
+        else if (sourceEl.isConnected && sourceEl.parentElement) sourceEl.parentElement.style.visibility = '';
+      };
+      if (reducedMotion()) { done(); return; }
+      var liveTarget = targetEl;
+      if (!liveTarget.isConnected && liveTarget.dataset && liveTarget.dataset.row != null) {
+        liveTarget = cellEl(Number(liveTarget.dataset.row), Number(liveTarget.dataset.col)) || liveTarget;
+      }
+      var targetRect = liveTarget.getBoundingClientRect();
+      if (!targetRect.width || !targetRect.height) targetRect = capturedTargetRect;
+      if (!targetRect.width || !targetRect.height) { done(); return; }
+      document.body.appendChild(clone);
+      var dx = targetRect.left - sourceRect.left;
+      var dy = targetRect.top - sourceRect.top;
+      var scaleX = targetRect.width / sourceRect.width;
+      var scaleY = targetRect.height / sourceRect.height;
+      if (opts && opts.contain) {
+        var s = Math.min(scaleX, scaleY);
+        dx += (targetRect.width - sourceRect.width * s) / 2;
+        dy += (targetRect.height - sourceRect.height * s) / 2;
+        scaleX = s; scaleY = s;
+      }
+      var midX = dx * 0.58;
+      var midY = dy * 0.58 + lift;
+      try {
+        var animation = clone.animate(
+          [
+            { transform: 'translate(0px, 0px) scale(1, 1) rotate(0deg)', opacity: 1, offset: 0 },
+            { transform: 'translate(' + midX + 'px, ' + midY + 'px) scale(' + (1 + (scaleX - 1) * 0.58) * 1.05 + ', ' + (1 + (scaleY - 1) * 0.58) * 1.05 + ') rotate(' + (dx >= 0 ? 2.5 : -2.5) + 'deg)', opacity: 1, offset: 0.58 },
+            { transform: 'translate(' + dx + 'px, ' + dy + 'px) scale(' + scaleX + ', ' + scaleY + ') rotate(0deg)', opacity: 1, offset: 1 }
+          ],
+          { duration: DUR.flight, easing: EASE, fill: 'both' }
+        );
+        await animation.finished;
+      } catch (e) { /* interrupted: placement continues, animation is cosmetic */ }
+      finally { done(); }
+    };
+  }
+  function flightAll(pairs) {
+    var runs = pairs.map(function (p) { return prepareFlight(p.source, p.target, p.opts); });
+    return function () { return Promise.all(runs.map(function (run) { return run(); })); };
+  }
+
+  /* ---------- Queue population sequencing ----------
+     shiftAndSpawn: remove n from front, draw n replacements.
+     draw(queue, i) receives the live queue (already shifted, plus
+     any replacements pushed so far) so avoid-repeat logic works. */
+  function shiftAndSpawn(queue, n, draw) {
+    for (var i = 0; i < n; i++) queue.shift();
+    for (var j = 0; j < n; j++) queue.push(draw(queue, j));
+    return queue;
+  }
+  /* Useful-front sequencing for shuffle power-ups:
+       candidates  game-supplied useful-front descriptors (may be [])
+       rng         game's queue RNG (consumed exactly once when
+                   candidates exist and rng is given, preserving streams)
+       makeFront   candidate -> tile (e.g. drawSpecific into a bag)
+       drawNext    (frontTile|null, queueSoFar) -> tile
+       length      queue length (default 3)
+     With no candidates, the queue is rebuilt purely via drawNext. */
+  function usefulFrontQueue(opts) {
+    var length = opts.length != null ? opts.length : 3;
+    var queue = [];
+    var front = null;
+    if (opts.candidates && opts.candidates.length > 0) {
+      var idx;
+      if (opts.rng) idx = nextInt(opts.rng, opts.candidates.length);
+      else if (opts.candidates.length === 1) idx = 0;
+      else idx = Math.floor(Math.random() * opts.candidates.length);
+      front = opts.makeFront(opts.candidates[idx]);
+      queue.push(front);
+    }
+    while (queue.length < length) queue.push(opts.drawNext(front, queue));
+    return queue;
+  }
+
+  /* ---------- Board fitting (reference algorithm) ---------- */
+  function syncOverlayCompact() {
+    var overlay = document.getElementById('end-overlay');
+    var frame = document.getElementById('board-frame');
+    if (!overlay || !frame) return;
+    overlay.classList.toggle('overlay-compact', frame.clientHeight < 280 || window.innerHeight <= 700);
+  }
+  function fitBoard(rows, cols, opts) {
+    opts = opts || {};
+    var section = document.getElementById('board-section');
+    var frame = document.getElementById('board-frame');
+    var grid = document.getElementById('board-grid');
+    var bar = document.getElementById('powerup-bar');
+    var main = document.querySelector('main');
+    var app = document.getElementById('app');
+    if (!section || !frame || !grid || !bar || !main || !app) return;
+    if (!rows || !cols) return;
+    var sectionStyle = window.getComputedStyle(section);
+    var mainStyle = window.getComputedStyle(main);
+    var appStyle = window.getComputedStyle(app);
+    var frameStyle = window.getComputedStyle(frame);
+    var sectionGap = parseFloat(sectionStyle.rowGap) || 0;
+    var bottomChrome = (parseFloat(mainStyle.marginBottom) || 0) + (parseFloat(appStyle.paddingBottom) || 0);
+    var framePadY = (parseFloat(frameStyle.paddingTop) || 0) + (parseFloat(frameStyle.paddingBottom) || 0);
+    var framePadX = (parseFloat(frameStyle.paddingLeft) || 0) + (parseFloat(frameStyle.paddingRight) || 0);
+    var frameBorderY = (parseFloat(frameStyle.borderTopWidth) || 0) + (parseFloat(frameStyle.borderBottomWidth) || 0);
+    var sectionTop = section.getBoundingClientRect().top;
+    var availableFrameHeight = window.innerHeight - sectionTop - bar.offsetHeight - sectionGap - bottomChrome;
+    var contentHeight = Math.max(0, availableFrameHeight - framePadY - frameBorderY);
+    var contentWidth = Math.max(0, frame.clientWidth - framePadX);
+    var ratio = cols / rows;
+    var vhCap = opts.maxHeightFactor != null ? opts.maxHeightFactor : 0.56;
+    var minHeight = opts.minHeight != null ? opts.minHeight : 180;
+    var height = Math.max(minHeight, Math.min(contentHeight, contentWidth / ratio, window.innerHeight * vhCap));
+    grid.style.maxHeight = Math.floor(height) + 'px';
+    grid.style.maxWidth = Math.floor(height * ratio) + 'px';
+    syncOverlayCompact();
+  }
+
+  /* ---------- Score popup ---------- */
+  function spawnScorePopup(opts) {
+    var layer = document.getElementById('popup-layer');
+    var gridEl = document.getElementById('board-grid');
+    var frameEl = document.getElementById('board-frame');
+    if (!opts.cells || !opts.cells.length || !layer || !gridEl || !frameEl) return;
+    var sumR = 0, sumC = 0;
+    opts.cells.forEach(function (cell) {
+      var r = Array.isArray(cell) ? cell[0] : cell.r;
+      var c = Array.isArray(cell) ? cell[1] : cell.c;
+      sumR += r; sumC += c;
+    });
+    var avgR = (sumR / opts.cells.length + 0.5) / opts.rows;
+    var avgC = (sumC / opts.cells.length + 0.5) / opts.cols;
+    var gridRect = gridEl.getBoundingClientRect();
+    var frameRect = frameEl.getBoundingClientRect();
+    var badge = document.createElement('div');
+    badge.className = 'score-popup';
+    if (opts.point) {
+      badge.style.left = opts.point.x + 'px';
+      badge.style.top = opts.point.y + 'px';
+    } else {
+      badge.style.left = (gridRect.left - frameRect.left + avgC * gridRect.width) + 'px';
+      badge.style.top = (gridRect.top - frameRect.top + avgR * gridRect.height) + 'px';
+    }
+    var main = document.createElement('span');
+    main.textContent = opts.mainText != null ? opts.mainText : '+' + opts.points;
+    badge.appendChild(main);
+    if (opts.chipText) {
+      var chip = document.createElement('span');
+      chip.className = 'score-popup__chip';
+      chip.textContent = opts.chipText;
+      badge.appendChild(chip);
+    }
+    if (opts.chips) {
+      opts.chips.forEach(function (c) {
+        if (!c || !c.text) return;
+        var extra = document.createElement('span');
+        extra.className = 'score-popup__chip';
+        extra.textContent = c.text;
+        if (c.bg) extra.style.background = c.bg;
+        badge.appendChild(extra);
+      });
+    }
+    layer.appendChild(badge);
+    setTimeout(function () { badge.remove(); }, DUR.popupLife);
+    return badge;
+  }
+
+  /* ---------- HUD + power-up feedback chrome ---------- */
+  var hudPrevScore = null;
+  function updateHUD(vals) {
+    if (!vals) return;
+    var set = function (id, text) { var el = document.getElementById(id); if (el) el.textContent = text; };
+    if (vals.level != null) set('hud-level', String(vals.level));
+    if (vals.score != null) {
+      set('hud-score', Number(vals.score).toLocaleString());
+      if (hudPrevScore !== null && Number(vals.score) !== hudPrevScore) {
+        var scoreEl = document.getElementById('hud-score');
+        if (scoreEl && scoreEl.classList) {
+          scoreEl.classList.remove('hud-pop');
+          void scoreEl.offsetWidth;
+          scoreEl.classList.add('hud-pop');
+        }
+      }
+      hudPrevScore = Number(vals.score);
+    }
+    if (vals.target != null || vals.score != null) {
+      if (vals.target != null) set('hud-target', Number(vals.target).toLocaleString());
+      var pct = vals.target ? Math.min(100, Math.round((vals.score / vals.target) * 100)) : 0;
+      var bar = document.getElementById('hud-progress-bar');
+      if (bar) bar.style.width = pct + '%';
+    }
+    if (vals.placements != null) set('hud-placements', String(vals.placements));
+  }
+  /* ---------- Queue-bar mechanic hint badge ----------
+     hints: per-game map of mechanic string -> { level: introLevel, hint: text }.
+     Shows the first hint (definition order) whose intro level equals the
+     current level AND whose mechanic is present in the current level's
+     mechanics; hidden otherwise (including while suppressed, e.g. tutorial).
+     The badge element (#mechanic-badge) lives at the right of the queue bar. */
+  function updateMechanicBadge(level, mechanics, hints, suppressed) {
+    var el = document.getElementById('mechanic-badge');
+    if (!el) return;
+    var text = '';
+    if (!suppressed && hints && mechanics && mechanics.length) {
+      for (var key in hints) {
+        var entry = hints[key];
+        if (entry && entry.level === level && mechanics.indexOf(key) !== -1) { text = entry.hint || ''; break; }
+      }
+    }
+    el.textContent = text;
+    el.classList.toggle('hidden', !text);
+  }
+  var feedbackTimer = null;
+  function showPowerupFeedback(message) {
+    var el = document.getElementById('powerup-feedback');
+    if (!el) return;
+    var bar = document.getElementById('powerup-bar');
+    if (bar && !bar.classList.contains('powerup-bar-hidden')) {
+      var barRect = bar.getBoundingClientRect();
+      var preferred = window.innerHeight - barRect.top + 8;
+      var maxBottom = Math.max(16, window.innerHeight - 56);
+      el.style.bottom = Math.min(Math.max(preferred, 16), maxBottom) + 'px';
+    } else {
+      el.style.bottom = '';
+    }
+    if (feedbackTimer !== null) window.clearTimeout(feedbackTimer);
+    el.textContent = message;
+    el.classList.remove('hidden');
+    feedbackTimer = window.setTimeout(clearPowerupFeedback, 2400);
+  }
+  function clearPowerupFeedback() {
+    if (feedbackTimer !== null) { window.clearTimeout(feedbackTimer); feedbackTimer = null; }
+    var el = document.getElementById('powerup-feedback');
+    if (!el) return;
+    el.classList.add('hidden');
+    el.textContent = '';
+  }
+
+  /* ---------- Bridge transport (JaykaBridge) ----------
+     Transport ONLY: guarded calls with today's exact grant semantics.
+     Rewarded state machines / session guards stay per-game.
+       rewarded() -> 'presented' | 'missing' | 'error'
+     Games map missing -> complete(true), error -> complete(false),
+     exactly as the previous inline code did (both grant by design).
+     Signatures/returns below are frozen: games branch on them.
+     No-bridge extras (hub progress write, host back-nav further down)
+     live OUTSIDE these semantics and must never alter a return value. */
+  function bridgeNative() {
+    try { return window.JaykaBridge || null; } catch (e) { return null; }
+  }
+  /* Hub progress sync (website/standalone only; called solely from the
+     no-bridge branch of track()). Mirrors the app rule: level_start ->
+     level, level_complete -> level+1, keep the max, under
+     'jph:progress:v1' keyed by game id (from the filename, which matches
+     the catalog id for every game). Best-effort: any failure (private
+     mode, quota, corrupt JSON) is swallowed and affects nothing. */
+  function trackLocalProgress(name, data) {
+    try {
+      var id = (location.pathname.split('/').pop() || '').replace(/\.html$/, '');
+      if (!/^[a-z0-9-]+$/.test(id)) return;
+      var lvl = data ? parseInt(data.level, 10) : 0;
+      var rec = 0;
+      if (name === 'level_start') rec = lvl;
+      else if (name === 'level_complete' && lvl >= 1 && lvl < 2147483647) rec = lvl + 1;
+      if (!(rec >= 1)) return;
+      var key = 'jph:progress:v1';
+      var map = {};
+      try { map = JSON.parse(localStorage.getItem(key)) || {}; } catch (e) { map = {}; }
+      if (!map || typeof map !== 'object' || Array.isArray(map)) map = {};
+      var prev = parseInt(map[id], 10) || 1;
+      if (prev < rec) {
+        map[id] = rec;
+        localStorage.setItem(key, JSON.stringify(map));
+      }
+    } catch (e) { /* hub progress is best-effort only */ }
+  }
+  var bridge = {
+    available: function () { return !!bridgeNative(); },
+    exitGame: function () {
+      var b = bridgeNative();
+      if (b && typeof b.exitGame === 'function') {
+        try { b.exitGame(); return true; } catch (e) { return false; }
+      }
+      return false;
+    },
+    track: function (name, data) {
+      var b = bridgeNative();
+      if (b && typeof b.trackEvent === 'function') {
+        try { b.trackEvent(name, JSON.stringify(data || {})); return true; } catch (e) { return false; }
+      }
+      trackLocalProgress(name, data);
+      return false;
+    },
+    interstitial: function (placement) {
+      var b = bridgeNative();
+      if (!b || typeof b.showInterstitialAd !== 'function') return false;
+      // Native gate needs the completed level; games only pass a placement,
+      // so read the current level from the HUD (0 suppresses the ad).
+      var level = 0;
+      try {
+        var el = document.getElementById('hud-level');
+        level = parseInt(el && el.textContent, 10) || 0;
+      } catch (e) { level = 0; }
+      try { b.showInterstitialAd(placement, level); return true; } catch (e) { return false; }
+    },
+    rewarded: function (placement, callbackName) {
+      var b = bridgeNative();
+      if (!b || typeof b.showRewardedAd !== 'function') return 'missing';
+      try { b.showRewardedAd(placement, callbackName); return 'presented'; } catch (e) { return 'error'; }
+    },
+    registerRevive: function (fn) {
+      window.__jaykaReviveCallback = function (granted) { fn(granted); };
+    }
+  };
+
+  /* ---------- Host navigation (website only) ----------
+     Android: bridge present (or appassets host) -> install nothing;
+     native exitGame already returns to the app hub.
+     Standalone file:// -> install nothing; the game's own back
+     behavior (level picker / no-op) is preserved exactly.
+     Website http(s): probe ../index.html once; only if it exists does
+     the back button navigate there, via a capture-phase interceptor
+     that runs before (and suppresses) the game's own back handler.
+     A lone games/ folder served over http probes false and keeps
+     legacy behavior — the player is never sent to a missing page.
+     Bridge API above is untouched; this only intercepts clicks. */
+  (function () {
+    if (window.__jphHostNavInstalled) return;
+    window.__jphHostNavInstalled = true;
+    try {
+      if (bridgeNative()) return;
+      if (location.hostname === 'appassets.androidplatform.net') return;
+      var proto = location.protocol;
+      if (proto !== 'http:' && proto !== 'https:') return;
+      var hubUrl = new URL('../index.html', location.href).href;
+      var hubOk = null; // null = probing, true/false = settled
+      if (typeof fetch === 'function') {
+        fetch(hubUrl, { method: 'HEAD' }).then(function (r) { hubOk = !!(r && r.ok); })
+          .catch(function () { hubOk = false; });
+      } else { hubOk = false; }
+      document.addEventListener('click', function (ev) {
+        var target = ev && ev.target;
+        var btn = target && typeof target.closest === 'function' ? target.closest('#game-back-btn') : null;
+        if (!btn) return;
+        if (hubOk === false) return; // standalone: let the game handler run
+        ev.preventDefault();
+        ev.stopPropagation(); // suppress game handler while we decide/navigate
+        if (hubOk === true) { location.href = hubUrl; return; }
+        // Still probing: a very fast back click. Wait for the probe,
+        // then navigate, or replay the click to the game's handler.
+        var ticks = 0;
+        var iv = setInterval(function () {
+          ticks++;
+          if (hubOk !== null || ticks >= 60) { // give up after ~3s -> legacy
+            clearInterval(iv);
+            if (hubOk === true) { location.href = hubUrl; return; }
+            hubOk = false;
+            try { btn.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); }
+            catch (e) { if (typeof btn.click === 'function') btn.click(); }
+          }
+        }, 50);
+      }, true); // capture phase: runs before the button's own handlers
+    } catch (e) { /* host nav is best-effort only */ }
+  })();
+
+  /* ---------- Input (touch-first) ----------
+     PointerEvents gesture core shared by board cells and queue slots.
+     Rules (from code_learnings.md / Diagmatch fixes):
+     - tap acts on first tap; never act on a stale cell
+     - resolve drops from release coordinates (elementFromPoint),
+       swipe-direction fallback when release resolves nowhere legal
+     - ignore secondary pointers; cancel cleanly
+     - suppress the synthetic click after a handled drag
+     - hover only for mouse/pen, never mid-gesture, never for touch
+     Games own commit policy via callbacks; shell owns mechanics. */
+  var lastModality = 'mouse';
+  var suppressClickUntil = 0;
+  try {
+    window.addEventListener('pointerdown', function (e) {
+      if (e.pointerType) lastModality = e.pointerType;
+    }, { capture: true, passive: true });
+    window.addEventListener('keydown', function () { lastModality = 'keyboard'; }, { capture: true, passive: true });
+    document.addEventListener('click', function (e) {
+      if (Date.now() <= suppressClickUntil) {
+        suppressClickUntil = 0;
+        e.stopPropagation();
+        e.preventDefault();
+      }
+    }, { capture: true });
+  } catch (e) { /* older engines: bindBoard falls back to click delegation */ }
+
+  function cellFromTarget(target, gridEl) {
+    if (!target || typeof target.closest !== 'function') return null;
+    var cell = target.closest('.board-cell[data-row][data-col]');
+    if (!cell || (gridEl && !gridEl.contains(cell))) return null;
+    return { r: Number(cell.dataset.row), c: Number(cell.dataset.col), el: cell };
+  }
+  function cellAtPoint(x, y, gridEl) {
+    var el = document.elementFromPoint(x, y);
+    return el ? cellFromTarget(el, gridEl) : null;
+  }
+  function swipeDir(dx, dy, threshold) {
+    if (Math.hypot(dx, dy) < (threshold || 22)) return null;
+    return Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'E' : 'W') : (dy > 0 ? 'S' : 'N');
+  }
+  function cloneFixedEl(sourceEl) {
+    var clone = sourceEl.cloneNode(true);
+    clone.removeAttribute('id');
+    clone.setAttribute('aria-hidden', 'true');
+    Object.assign(clone.style, {
+      position: 'fixed', left: '0', top: '0', margin: '0',
+      zIndex: '2147482900', pointerEvents: 'none', transformOrigin: 'center center',
+      filter: 'drop-shadow(0 6px 10px rgba(31,36,33,.35))', willChange: 'transform'
+    });
+    return clone;
+  }
+  function dragGhost(sourceEl) {
+    if (!sourceEl) return { move: function () {}, end: function () {} };
+    var rect = sourceEl.getBoundingClientRect();
+    var clone = cloneFixedEl(sourceEl);
+    clone.style.width = rect.width + 'px';
+    clone.style.height = rect.height + 'px';
+    document.body.appendChild(clone);
+    var alive = true;
+    return {
+      move: function (x, y) {
+        if (alive) clone.style.transform = 'translate(' + x + 'px,' + y + 'px) translate(-50%,-50%) scale(1.04)';
+      },
+      end: function () {
+        if (!alive) return;
+        alive = false;
+        clone.remove();
+      }
+    };
+  }
+
+  function attachGesture(cfg) {
+    var downEl = cfg.downEl;
+    var boardGridEl = cfg.boardGridEl || downEl;
+    var cb = cfg.callbacks || {};
+    var dragEnabled = cfg.drag !== false;
+    var ghostThreshold = cfg.ghostThreshold != null ? cfg.ghostThreshold : 10;
+    var tapThreshold = cfg.tapThreshold != null ? cfg.tapThreshold : 22;
+    var suppressMs = cfg.suppressMs != null ? cfg.suppressMs : 300;
+    var active = null;
+
+    function fromInfo(event) {
+      if (cfg.fromInfo) return cfg.fromInfo(event);
+      var cell = cellFromTarget(event.target, boardGridEl);
+      return cell ? { r: cell.r, c: cell.c, el: cell.el } : null;
+    }
+    function canStart(info) {
+      return typeof cb.canInteract !== 'function' || cb.canInteract(info);
+    }
+    function finishGhost() {
+      if (active && active.ghost) { active.ghost.end(); active.ghost = null; }
+    }
+    function endGesture() {
+      finishGhost();
+      active = null;
+    }
+    function scheduleDragMove(info) {
+      if (active.raf != null) return;
+      active.raf = window.requestAnimationFrame(function () {
+        active.raf = null;
+        if (!active || typeof cb.onDragMove !== 'function') return;
+        cb.onDragMove(info);
+      });
+    }
+    function onDown(event) {
+      if (event.pointerType) lastModality = event.pointerType;
+      if (event.pointerType === 'mouse' && event.button !== undefined && event.button !== 0) return;
+      if (active) return; // ignore secondary fingers
+      if (typeof window.PointerEvent !== 'undefined' && event.pointerId == null) return;
+      var from = fromInfo(event);
+      if (!from) return;
+      var info = {
+        from: from, x: event.clientX, y: event.clientY,
+        startX: event.clientX, startY: event.clientY,
+        pointerId: event.pointerId, pointerType: event.pointerType || '',
+        endCell: null, release: null, swipeDir: null, dragging: false
+      };
+      if (!canStart(info)) return;
+      active = { info: info, ghost: null, raf: null };
+      try { downEl.setPointerCapture(event.pointerId); } catch (e) { /* capture is best-effort */ }
+      if (typeof cb.onPress === 'function') cb.onPress(info);
+    }
+    function onMove(event) {
+      if (!active || event.pointerId !== active.info.pointerId) return;
+      var info = active.info;
+      info.x = event.clientX; info.y = event.clientY;
+      var dx = info.x - info.startX, dy = info.y - info.startY;
+      info.dx = dx; info.dy = dy;
+      if (!info.dragging && dragEnabled && Math.hypot(dx, dy) > ghostThreshold) {
+        info.dragging = true;
+        var srcEl = null;
+        if (typeof cb.ghostSource === 'function') srcEl = cb.ghostSource(info);
+        if (!srcEl && info.from && info.from.el && info.from.el.dataset && info.from.el.dataset.row != null) {
+          // Layered boards paint tiles into the tiles overlay, not the cell button.
+          srcEl = document.querySelector('.board-overlay--tiles .board-overlay-cell[data-row="' + info.from.el.dataset.row + '"][data-col="' + info.from.el.dataset.col + '"] .jph-tilepaint');
+        }
+        if (!srcEl && info.from && info.from.el) {
+          srcEl = info.from.el.querySelector('.jph-tilepaint') || info.from.el.querySelector('svg') || info.from.el.firstElementChild;
+        }
+        active.ghost = dragGhost(srcEl);
+        if (typeof cb.onDragStart === 'function') cb.onDragStart(info);
+      }
+      if (info.dragging) {
+        if (active.ghost) active.ghost.move(info.x, info.y);
+        info.endCell = cellAtPoint(info.x, info.y, boardGridEl);
+        scheduleDragMove(info);
+      }
+    }
+    function onUp(event) {
+      if (!active || event.pointerId !== active.info.pointerId) return;
+      var info = active.info;
+      info.x = event.clientX; info.y = event.clientY;
+      info.release = { x: info.x, y: info.y };
+      var dx = info.x - info.startX, dy = info.y - info.startY;
+      info.endCell = cellAtPoint(info.x, info.y, boardGridEl);
+      info.swipeDir = swipeDir(dx, dy, tapThreshold);
+      var wasDragging = info.dragging;
+      var raf = active.raf;
+      endGesture();
+      if (raf != null) window.cancelAnimationFrame(raf);
+      if (wasDragging && typeof cb.onDragEnd === 'function') {
+        if (cb.onDragEnd(info) === true) suppressClickUntil = Date.now() + suppressMs;
+        return;
+      }
+      if (!wasDragging && typeof cb.onTap === 'function') {
+        var tapCell = null;
+        if (info.from && info.from.el) {
+          if (info.endCell && info.from.r != null && info.endCell.r === info.from.r && info.endCell.c === info.from.c) tapCell = info.endCell;
+          else if (!dragEnabled) tapCell = info.endCell || info.from;
+          else if (Math.hypot(dx, dy) < tapThreshold) tapCell = info.endCell || info.from;
+        } else {
+          tapCell = info.endCell || info.from;
+        }
+        if (tapCell) {
+          info.endCell = tapCell;
+          cb.onTap(info);
+        }
+      }
+    }
+    function onCancel(event) {
+      if (!active) return;
+      if (event && event.pointerId != null && event.pointerId !== active.info.pointerId) return;
+      var info = active.info;
+      var raf = active.raf;
+      endGesture();
+      if (raf != null) window.cancelAnimationFrame(raf);
+      if (typeof cb.onCancel === 'function') cb.onCancel(info);
+    }
+    downEl.addEventListener('pointerdown', onDown);
+    downEl.addEventListener('pointermove', onMove);
+    downEl.addEventListener('pointerup', onUp);
+    downEl.addEventListener('pointercancel', onCancel);
+    document.addEventListener('pointerup', onUp);
+    document.addEventListener('pointercancel', onCancel);
+
+    if (!window.PointerEvent) {
+      // Ancient-engine fallback: plain click delegation for taps.
+      var clickFallback = function (event) {
+        var from = fromInfo(event);
+        if (!from) return;
+        var info = { from: from, x: event.clientX, y: event.clientY, startX: event.clientX, startY: event.clientY, endCell: from, release: { x: event.clientX, y: event.clientY }, swipeDir: null, dragging: false, pointerId: null };
+        if (!canStart(info)) return;
+        if (typeof cb.onTap === 'function') cb.onTap(info);
+      };
+      downEl.addEventListener('click', clickFallback);
+      return {
+        destroy: function () {
+          downEl.removeEventListener('pointerdown', onDown);
+          downEl.removeEventListener('click', clickFallback);
+        }
+      };
+    }
+    return {
+      destroy: function () {
+        downEl.removeEventListener('pointerdown', onDown);
+        downEl.removeEventListener('pointermove', onMove);
+        downEl.removeEventListener('pointerup', onUp);
+        downEl.removeEventListener('pointercancel', onCancel);
+        document.removeEventListener('pointerup', onUp);
+        document.removeEventListener('pointercancel', onCancel);
+        endGesture();
+      }
+    };
+  }
+
+  function bindBoard(gridEl, callbacks) {
+    if (!gridEl) return { destroy: function () {} };
+    var handle = attachGesture({ downEl: gridEl, boardGridEl: gridEl, callbacks: callbacks || {}, drag: !callbacks || callbacks.drag !== false, suppressMs: callbacks && callbacks.suppressMs, tapThreshold: callbacks && callbacks.tapThreshold, ghostThreshold: callbacks && callbacks.ghostThreshold });
+    if (callbacks && callbacks.drag !== false) gridEl.dataset.swipe = '1';
+    return handle;
+  }
+  function bindQueueDrag(container, callbacks) {
+    if (!container) return { destroy: function () {} };
+    var boardGridEl = document.getElementById('board-grid');
+    return attachGesture({
+      downEl: container,
+      boardGridEl: boardGridEl,
+      drag: true,
+      callbacks: callbacks || {},
+      fromInfo: function (event) {
+        var target = event.target;
+        var slot = target && typeof target.closest === 'function' ? target.closest('.jph-qslot.is-now') : null;
+        if (!slot) return null;
+        return { queue: true, el: slot };
+      },
+      ghostSource: function () { return queueFrontEl(container); }
+    });
+  }
+  function bindHover(gridEl, callbacks) {
+    if (!gridEl) return { destroy: function () {} };
+    var onHover = (callbacks && callbacks.onHover) || function () {};
+    var hovering = false;
+    function clear() {
+      if (hovering) { hovering = false; onHover(null); }
+    }
+    function onMove(event) {
+      if (event.pointerType === 'touch' || lastModality === 'touch' || lastModality === 'keyboard') { clear(); return; }
+      if (typeof (callbacks && callbacks.enabled) === 'function' && !callbacks.enabled()) { clear(); return; }
+      var cell = cellFromTarget(event.target, gridEl);
+      hovering = !!cell;
+      onHover(cell);
+    }
+    function onLeave() {
+      if (callbacks && typeof callbacks.onLeave === 'function') { callbacks.onLeave(); hovering = false; return; }
+      clear();
+    }
+    gridEl.addEventListener('pointermove', onMove);
+    gridEl.addEventListener('pointerleave', onLeave);
+    return {
+      destroy: function () {
+        gridEl.removeEventListener('pointermove', onMove);
+        gridEl.removeEventListener('pointerleave', onLeave);
+      }
+    };
+  }
+  function watchBoardFit(fn, els) {
+    var raf = null;
+    function schedule() {
+      if (raf != null) return;
+      raf = window.requestAnimationFrame(function () { raf = null; fn(); });
+    }
+    function onResize() { schedule(); }
+    window.addEventListener('resize', onResize);
+    window.addEventListener('orientationchange', onResize);
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', onResize, { passive: true });
+      window.visualViewport.addEventListener('scroll', onResize, { passive: true });
+    }
+    var observer = null;
+    if (window.ResizeObserver) {
+      var list = els || [
+        document.getElementById('app'),
+        document.querySelector('main'),
+        document.getElementById('board-section'),
+        document.getElementById('board-frame'),
+        document.querySelector('.jph-queue-section') || document.querySelector('.queue-controls-section'),
+        document.getElementById('powerup-bar')
+      ];
+      observer = new window.ResizeObserver(schedule);
+      list.filter(Boolean).forEach(function (el) { observer.observe(el); });
+    }
+    return {
+      destroy: function () {
+        window.removeEventListener('resize', onResize);
+        window.removeEventListener('orientationchange', onResize);
+        if (window.visualViewport) {
+          window.visualViewport.removeEventListener('resize', onResize);
+          window.visualViewport.removeEventListener('scroll', onResize);
+        }
+        if (observer) observer.disconnect();
+        if (raf != null) window.cancelAnimationFrame(raf);
+      }
+    };
+  }
+  var input = {
+    modality: function () { return lastModality; },
+    isHoverModality: function () { return lastModality === 'mouse' || lastModality === 'pen'; },
+    cellAtPoint: cellAtPoint,
+    swipeDir: swipeDir,
+    dragGhost: dragGhost,
+    bindBoard: bindBoard,
+    bindQueueDrag: bindQueueDrag,
+    bindHover: bindHover,
+    watchBoardFit: watchBoardFit,
+    shouldSuppressClick: function () { return Date.now() <= suppressClickUntil; }
+  };
+
+  /* ---------- Tutorial hand + toast ----------
+     Merged from the former per-game JPH_TUTORIAL_TOAST_V1 /
+     JPH_TUTORIAL_TOAST_OVERLAY_V1 injected scripts. Games pass
+     { rule, noteIds?, destFinder? } via init(); hand elements and
+     tutorial step logic stay in the game.
+     - hands: emoji text replaced with the shared hand SVG
+     - toasts: created with the game rule unless the hand already
+       contains a game-created toast (Basestack-style cue hints),
+       then adopted into a fixed layer that follows the hand's live
+       rect (below the hand, above on the last row via clamping)
+     - hand slide: destination from .tutorial-landing, else the
+       registered destFinder, else the legacy global-name probe list
+     - notes: legacy "preview-*" text stripped of Tap… instructions */
+  var TUT_HAND_SVG = '<svg viewBox="0 0 32 32" width="28" height="28" fill="none"><path d="M13 4a2.5 2.5 0 0 1 2.5 2.5V15h1.5a2 2 0 0 1 2 2v1h1.5a2 2 0 0 1 2 2v1h1a2 2 0 0 1 2 2v3.5c0 3.5-2.8 5.5-6.5 5.5h-4.5c-2.8 0-4.8-1.4-6.2-3.7l-3-5.1a2.1 2.1 0 0 1 3.5-2.3l2.7 3.2V6.5A2.5 2.5 0 0 1 13 4Z" fill="#fbf9f5" stroke="#1f2421" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var tut = {
+    installed: false,
+    cfg: {},
+    pairs: [],
+    raf: 0,
+    cleaning: false
+  };
+  var TUT_HAND_SELECTOR = '.tutorial-hand-cue, .tutorial-hand, .entry-handcue';
+  var TUT_TOAST_SELECTOR = '.tutorial-toast, .tutorial-hint-toast';
+  var TUT_DEFAULT_NOTE_IDS = ['preview-note', 'preview-text', 'preview-info', 'status-live', 'chain-live-indicator', 'queue-subhint'];
+  var TUT_PROBE_EXPRS = ['listLegalSlides(state.grid)', 'listLegalMoves(state.grid)', 'listLegalSeparations(state.grid)', 'listLegalSpreads(state.grid)', 'listLegalLeaps(state.grid)', 'allLegalSlides(state.grid)', 'listLegalSwaps(state.grid)', 'legalMovesNow()', 'legalSlidesNow()', 'legalLeapsNow()', 'legalSeparationsNow()', 'legalSpreadsNow()', 'legalDestsNow()', 'legalSwapsNow()', 'legalOrderedMoves(state.grid)', 'legalMoves(state.grid)'];
+
+  function tutLayer() {
+    var el = document.getElementById('jph-tutorial-toast-layer');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'jph-tutorial-toast-layer';
+      el.setAttribute('aria-hidden', 'true');
+      el.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:2147483000;overflow:visible;';
+      (document.body || document.documentElement).appendChild(el);
+    }
+    return el;
+  }
+  function tutHandFor(toast) {
+    var el = toast.parentElement;
+    while (el && el !== document.body && el !== document.documentElement) {
+      if (el.matches && el.matches(TUT_HAND_SELECTOR)) return el;
+      el = el.parentElement;
+    }
+    return null;
+  }
+  function tutAnchorRect(pair) {
+    var hand = pair.hand;
+    if (!hand || !hand.isConnected) return null;
+    try { return hand.getBoundingClientRect(); } catch (e) { return null; }
+  }
+  function tutPlace(pair) {
+    var toast = pair.toast;
+    var rect = pair.anchor ? pair.anchor() : null;
+    if (!rect || !(rect.width > 0) || !(rect.height > 0)) {
+      toast.style.visibility = 'hidden';
+      return;
+    }
+    var vw = window.innerWidth || document.documentElement.clientWidth || 0;
+    var vh = window.innerHeight || document.documentElement.clientHeight || 0;
+    if (!vw || !vh) { toast.style.visibility = 'hidden'; return; }
+    toast.style.position = 'fixed';
+    toast.style.right = 'auto';
+    toast.style.bottom = 'auto';
+    toast.style.transform = 'none';
+    toast.style.margin = '0';
+    toast.style.pointerEvents = 'none';
+    toast.style.zIndex = '1';
+    toast.style.display = 'block';
+    toast.style.visibility = 'visible';
+    toast.style.maxWidth = Math.max(120, Math.min(200, vw - 16)) + 'px';
+    var tw = toast.offsetWidth;
+    var th = toast.offsetHeight;
+    var key = [rect.left, rect.top, rect.width, rect.height, tw, th, vw, vh].join('|');
+    if (pair.key === key) return;
+    pair.key = key;
+    var left = rect.left + rect.width / 2 - tw / 2;
+    if (left + tw > vw - 8) left = vw - tw - 8;
+    if (left < 8) left = 8;
+    var top = rect.bottom + 6;
+    if (top + th > vh - 8) top = rect.top - th - 6;
+    if (top < 8) top = rect.bottom + 6;
+    if (top + th > vh - 8) top = Math.max(8, vh - th - 8);
+    if (top < 8) top = 8;
+    toast.style.left = Math.round(left) + 'px';
+    toast.style.top = Math.round(top) + 'px';
+  }
+  function tutForget(toast, removeNode) {
+    for (var i = tut.pairs.length - 1; i >= 0; i--) {
+      if (tut.pairs[i].toast === toast) {
+        if (removeNode && toast.parentElement) toast.parentElement.removeChild(toast);
+        tut.pairs.splice(i, 1);
+      }
+    }
+  }
+  function tutAdopt(toast) {
+    var hand = tutHandFor(toast);
+    var layer = tutLayer();
+    tutForget(toast, false);
+    for (var i = tut.pairs.length - 1; i >= 0; i--) {
+      if (tut.pairs[i].hand === hand) {
+        if (tut.pairs[i].toast.parentElement) tut.pairs[i].toast.parentElement.removeChild(tut.pairs[i].toast);
+        tut.pairs.splice(i, 1);
+      }
+    }
+    tut.pairs.push({
+      toast: toast,
+      hand: hand,
+      anchor: hand ? function () { return tutAnchorRect({ hand: hand }); } : null,
+      key: ''
+    });
+    layer.appendChild(toast);
+  }
+  function tutSync() {
+    if (!document.body) return;
+    var found = document.querySelectorAll(TUT_TOAST_SELECTOR);
+    for (var i = 0; i < found.length; i++) {
+      var toast = found[i];
+      if (toast.parentElement && toast.parentElement.id === 'jph-tutorial-toast-layer') continue;
+      tutAdopt(toast);
+    }
+    for (var j = tut.pairs.length - 1; j >= 0; j--) {
+      var pair = tut.pairs[j];
+      if (!pair.toast.isConnected) { tut.pairs.splice(j, 1); continue; }
+      if (!pair.hand || !pair.hand.isConnected || !pair.hand.getClientRects().length) {
+        if (pair.toast.parentElement) pair.toast.parentElement.removeChild(pair.toast);
+        tut.pairs.splice(j, 1);
+        continue;
+      }
+      tutPlace(pair);
+    }
+  }
+  function tutTick() {
+    tut.raf = 0;
+    tutSync();
+    if (tut.pairs.length) tut.raf = window.requestAnimationFrame(tutTick);
+  }
+  function tutQueue() {
+    if (!tut.raf) tut.raf = window.requestAnimationFrame(tutTick);
+  }
+  function tutFindDest(sr, sc) {
+    if (typeof tut.cfg.destFinder === 'function') {
+      try {
+        var direct = tut.cfg.destFinder(sr, sc);
+        if (direct && direct.r != null) return direct;
+      } catch (e) { /* fall through to probe list */ }
+    }
+    for (var i = 0; i < TUT_PROBE_EXPRS.length; i++) {
+      var moves = null;
+      try { moves = new Function('return (' + TUT_PROBE_EXPRS[i] + ')')(); } catch (e) { continue; }
+      if (!moves || typeof moves.length !== 'number' || !moves.length) continue;
+      var dests = {}, count = 0;
+      for (var j = 0; j < moves.length; j++) {
+        var m = moves[j];
+        if (!m) continue;
+        var f = m.from || m.a || m.source, tt = m.to || m.b || m.dest;
+        if (!f || !tt || typeof f.r !== 'number' || typeof tt.r !== 'number') continue;
+        var hit = null;
+        if (f.r === sr && f.c === sc) hit = tt;
+        else if (m.a && m.b && tt.r === sr && tt.c === sc) hit = f;
+        if (hit && !(hit.r === sr && hit.c === sc)) { var k = hit.r + ',' + hit.c; if (!dests[k]) { dests[k] = hit; count++; } }
+      }
+      if (count === 1) return dests[Object.keys(dests)[0]];
+      if (count > 1) return null;
+    }
+    return null;
+  }
+  function tutSetupSlide(hand) {
+    try {
+      var cell = hand.closest ? (hand.closest('[data-row]') || hand.parentElement) : hand.parentElement;
+      if (!cell || !cell.dataset || cell.dataset.row === undefined) return;
+      var sr = parseInt(cell.dataset.row, 10), sc = parseInt(cell.dataset.col, 10);
+      if (isNaN(sr) || isNaN(sc)) return;
+      var dest = null;
+      var grid = document.getElementById('board-grid');
+      if (grid) {
+        var landing = grid.querySelector('.tutorial-landing');
+        if (landing && landing !== cell && landing.dataset && landing.dataset.row !== undefined) {
+          dest = { r: parseInt(landing.dataset.row, 10), c: parseInt(landing.dataset.col, 10) };
+        }
+      }
+      if (!dest || isNaN(dest.r)) dest = tutFindDest(sr, sc);
+      if (!dest) return;
+      window.requestAnimationFrame(function () {
+        try {
+          var dcell = document.querySelector('#board-grid [data-row="' + dest.r + '"][data-col="' + dest.c + '"]');
+          if (!dcell) return;
+          var cr = cell.getBoundingClientRect(), dr = dcell.getBoundingClientRect();
+          var dx = (dr.left + dr.width / 2) - (cr.left + cr.width / 2);
+          var dy = (dr.top + dr.height / 2) - (cr.top + cr.height / 2);
+          if (!dx && !dy) return;
+          hand.style.setProperty('--hand-dx', dx + 'px');
+          hand.style.setProperty('--hand-dy', dy + 'px');
+          hand.classList.add('tutorial-hand-slide');
+        } catch (e) { /* slide is cosmetic */ }
+      });
+    } catch (e) { /* slide is cosmetic */ }
+  }
+  function tutEnhance(hand) {
+    if (!hand || hand.dataset.jphToast) return;
+    hand.dataset.jphToast = '1';
+    var txt = (hand.textContent || '').trim();
+    if (txt === '👆' || txt === '☝' || txt === '👇') hand.innerHTML = TUT_HAND_SVG;
+    if (!hand.querySelector(TUT_TOAST_SELECTOR) && tut.cfg.rule) {
+      var t = document.createElement('span');
+      t.className = 'tutorial-toast';
+      t.textContent = tut.cfg.rule;
+      hand.appendChild(t);
+    }
+    tutSetupSlide(hand);
+    window.requestAnimationFrame(function () {
+      try {
+        var toast = hand.querySelector('.tutorial-toast');
+        var cell = hand.closest ? (hand.closest('[data-row]') || hand.parentElement) : hand.parentElement;
+        var grid = document.getElementById('board-grid');
+        if (toast && cell && grid) {
+          var cr = cell.getBoundingClientRect(), gr = grid.getBoundingClientRect();
+          if (cr.right > gr.right - 56) toast.classList.add('tutorial-toast--edge-r');
+          else if (cr.left < gr.left + 34) toast.classList.add('tutorial-toast--edge-l');
+        }
+      } catch (e) { /* edge class is cosmetic; overlay positioning clamps anyway */ }
+    });
+  }
+  function tutCleanTapText(txt) {
+    if (!txt || txt.indexOf('Tap') < 0) return txt;
+    var kept = [];
+    txt.split('·').forEach(function (seg) {
+      var s = seg.replace(/Tap [^.]*\.|Tap [^.]*$/g, '');
+      s = s.replace(/\s{2,}/g, ' ').replace(/^\s+|\s+$/g, '').replace(/^\.+|\.+$/g, '').replace(/(\.\s*){2,}/g, '. ').replace(/\s+\./g, '.');
+      if (s) kept.push(s);
+    });
+    return kept.join(' · ').replace(/^\s+|\s+$/g, '').replace(/^\.+/, '');
+  }
+  function tutCleanNotes() {
+    if (tut.cleaning) return;
+    var ids = tut.cfg.noteIds || TUT_DEFAULT_NOTE_IDS;
+    var anyHand = !!document.querySelector(TUT_HAND_SELECTOR);
+    if (!anyHand) return;
+    ids.forEach(function (id) {
+      var el = document.getElementById(id);
+      if (!el) return;
+      var txt = el.textContent || '';
+      if (txt.indexOf('Tap') < 0) return;
+      var cleaned = tutCleanTapText(txt);
+      if (id === 'chain-live-indicator' && !cleaned) cleaned = 'Ready';
+      if (cleaned !== txt) {
+        tut.cleaning = true;
+        el.textContent = cleaned;
+        tut.cleaning = false;
+      }
+    });
+  }
+  function tutScan() {
+    document.querySelectorAll(TUT_HAND_SELECTOR).forEach(tutEnhance);
+    tutCleanNotes();
+    tutSync();
+  }
+  function tutStart() {
+    tutScan();
+    if (window.MutationObserver) {
+      new MutationObserver(function () {
+        tutScan();
+        tutQueue();
+      }).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+    }
+    window.addEventListener('scroll', tutQueue, { passive: true });
+    window.addEventListener('resize', tutQueue);
+    window.addEventListener('orientationchange', tutQueue);
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', tutQueue, { passive: true });
+      window.visualViewport.addEventListener('scroll', tutQueue, { passive: true });
+    }
+    tutQueue();
+  }
+  var tutorial = {
+    init: function (cfg) {
+      if (cfg) { for (var k in cfg) tut.cfg[k] = cfg[k]; }
+      if (tut.installed) { tutScan(); return; }
+      tut.installed = true;
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', tutStart, { once: true });
+      } else {
+        tutStart();
+      }
+    },
+    scan: tutScan
+  };
+
+  /* ---------- Board layers ----------
+     Overlay grids stacked above the cells grid (z-scale in jph-common.css).
+     makeLayer mirrors the board grid's tracks/gap; layerCell appends one
+     aligned cell carrying data-row/data-col for shell lookups (tutorial). */
+  function makeLayer(gridEl, name, rows, cols) {
+    if (!gridEl) return null;
+    var el = document.createElement('div');
+    el.className = 'board-overlay board-overlay--' + name;
+    el.id = 'board-' + name;
+    el.setAttribute('aria-hidden', 'true');
+    el.style.gridTemplateColumns = 'repeat(' + cols + ', minmax(0, 1fr))';
+    el.style.gridTemplateRows = 'repeat(' + rows + ', minmax(0, 1fr))';
+    try { el.style.gap = getComputedStyle(gridEl).gap; } catch (e) { /* fall back to CSS gap */ }
+    gridEl.appendChild(el);
+    return el;
+  }
+  function layerCell(layerEl, r, c) {
+    var cell = document.createElement('div');
+    cell.className = 'board-overlay-cell';
+    cell.dataset.row = String(r);
+    cell.dataset.col = String(c);
+    if (layerEl) layerEl.appendChild(cell);
+    return cell;
+  }
+
+  /* ---------- Board presets: grid schedule + sawtooth density/blocker bands ----------
+     One tunable source of truth per density class. Games register once:
+       JPH.registerBoard({ densityClass: 'dense', blockerClass: 'standard' });
+     and call JPH.boardDims / JPH.tileCount / JPH.blockerCount during generation.
+     Both band edges follow the scoring sawtooth: +rise per level, −rise at dip
+     levels (6, 11, 16, …), band width preserved, caps clamp both edges.
+     Distribution logic (which tiles, where blockers sit, planted setups,
+     rejection guarantees) stays per-game.                                   */
+/*BOARD_PRESETS_BEGIN*/
+  var BOARD_PRESETS = {
+    standard:  { tileLow: 30, tileHigh0: 35, tileRise: 0.5, tileCapHigh: 55 },
+    dense:     { tileLow: 40, tileHigh0: 45, tileRise: 0.5, tileCapHigh: 60 },
+    sparse:    { tileLow: 15, tileHigh0: 20, tileRise: 0.5, tileCapHigh: 35 },
+    veryDense: { tileLow: 60, tileHigh0: 65, tileRise: 0.5, tileCapHigh: 85 },
+    stack:     { tileLow: 45, tileHigh0: 50, tileRise: 0.5, tileCapHigh: 65 },
+    absolute:  { tileLow: 15, tileHigh0: 20, tileRise: 0.5, tileCapHigh: 35 }
+  };
+  var BLOCKER_PRESETS = {
+    standard: { low0: 4, high0: 7, rise: 0.25, capLow: 8, capHigh: 11, fromLevel: 2 },
+    slide:    { low0: 2, high0: 5, rise: 0.25, capLow: 4, capHigh: 7, fromLevel: 5 },
+    none:     { low0: 0, high0: 0, rise: 0, capLow: 0, capHigh: 0, fromLevel: 999 }
+  };
+  var registeredBoard = { densityClass: 'standard', blockerClass: 'standard', maxTiles: null, tileCapHigh: null };
+  function registerBoard(cfg) {
+    if (!cfg) return;
+    if (cfg.densityClass && BOARD_PRESETS[cfg.densityClass]) registeredBoard.densityClass = cfg.densityClass;
+    if (cfg.blockerClass && BLOCKER_PRESETS[cfg.blockerClass]) registeredBoard.blockerClass = cfg.blockerClass;
+    if (cfg.maxTiles != null) registeredBoard.maxTiles = cfg.maxTiles;
+    if (cfg.tileCapHigh != null) registeredBoard.tileCapHigh = cfg.tileCapHigh;
+  }
+  function boardClass() {
+    return { densityClass: registeredBoard.densityClass, blockerClass: registeredBoard.blockerClass, maxTiles: registeredBoard.maxTiles, tileCapHigh: registeredBoard.tileCapHigh };
+  }
+  function boardDims(level) {
+    var lv = Math.max(1, Math.floor(Number(level)) || 1);
+    if (lv <= 1) return { rows: 5, cols: 5 };
+    if (lv === 2) return { rows: 7, cols: 7 };
+    if (lv === 3) return { rows: 7, cols: 8 };
+    if (lv === 4) return { rows: 8, cols: 7 };
+    if (lv === 5) return { rows: 8, cols: 8 };
+    if (lv === 6) return { rows: 8, cols: 9 };
+    if (lv === 7) return { rows: 9, cols: 8 };
+    if (lv === 8) return { rows: 8, cols: 9 };
+    if (lv === 9) return { rows: 9, cols: 8 };
+    return { rows: 9, cols: 9 };
+  }
+  function sawtoothOffset(level, rise, startLevel) {
+    var lv = Math.max(1, Math.floor(Number(level)) || 1);
+    var start = Math.max(1, Math.floor(Number(startLevel)) || 2);
+    if (lv <= start) return 0;
+    var steps = lv - start;
+    var dips = Math.floor((lv - 1) / 5) - Math.floor((start - 1) / 5);
+    return rise * steps - 2 * rise * dips;
+  }
+  function tileBand(presetId, level) {
+    var p = BOARD_PRESETS[presetId] || BOARD_PRESETS.standard;
+    var capHigh = p.tileCapHigh;
+    if (presetId === registeredBoard.densityClass && registeredBoard.tileCapHigh != null) {
+      capHigh = Math.min(capHigh, registeredBoard.tileCapHigh);
+    }
+    var off = sawtoothOffset(level, p.tileRise, 2);
+    var width = p.tileHigh0 - p.tileLow;
+    var high = Math.min(capHigh, p.tileHigh0 + off);
+    var low = Math.min(capHigh - width, p.tileLow + off);
+    if (low > high) low = high;
+    return { low: low / 100, high: high / 100 };
+  }
+  function densityFraction(presetId, level, rng) {
+    var band = tileBand(presetId, level);
+    var r = rng ? rng() : Math.random();
+    return band.low + r * (band.high - band.low);
+  }
+  function tileCount(presetId, level, playableCells, rng) {
+    var cells = Math.max(0, Math.floor(Number(playableCells) || 0));
+    var n = Math.round(densityFraction(presetId, level, rng) * cells);
+    var cap = (BOARD_PRESETS[presetId] && BOARD_PRESETS[presetId].maxTiles != null)
+      ? BOARD_PRESETS[presetId].maxTiles
+      : (presetId === registeredBoard.densityClass ? registeredBoard.maxTiles : null);
+    if (cap != null) n = Math.min(n, cap);
+    return Math.max(0, Math.min(cells, n));
+  }
+  function blockerBand(presetId, level) {
+    var p = BLOCKER_PRESETS[presetId] || BLOCKER_PRESETS.standard;
+    var lv = Math.max(1, Math.floor(Number(level)) || 1);
+    if (lv < p.fromLevel) return { low: 0, high: 0 };
+    var off = sawtoothOffset(lv, p.rise, p.fromLevel);
+    return {
+      low: Math.min(p.capLow, p.low0 + off) / 100,
+      high: Math.min(p.capHigh, p.high0 + off) / 100
+    };
+  }
+  function blockerCount(presetId, level, totalCells, rng) {
+    var cells = Math.max(0, Math.floor(Number(totalCells) || 0));
+    var band = blockerBand(presetId, level);
+    if (!band.high) return 0;
+    var r = rng ? rng() : Math.random();
+    var n = Math.round((band.low + r * (band.high - band.low)) * cells);
+    return Math.max(1, Math.min(cells, n));
+  }
+  /* Chain/wave scoring multiplier: linear compressed, uncapped.
+     Wave1 x1, wave2 x1.5, wave3 x2, wave4 x2.5, wave6 x3.5, wave8 x4.5. */
+  function chainMultiplier(wave) {
+    var w = Math.max(1, Math.floor(Number(wave)) || 1);
+    return 1 + 0.5 * (w - 1);
+  }
+  /* Per-class target-score raise offsetting denser prepopulation.
+     Level 1 is exempt (tutorial targets unchanged). */
+  var TARGET_CLASS_FACTORS = {
+    standard: 1.25,
+    dense: 1.25,
+    sparse: 1.15,
+    veryDense: 1.1,
+    stack: 1.25,
+    absolute: 1.0
+  };
+  function targetClassFactor(densityClass) {
+    var id = densityClass || registeredBoard.densityClass;
+    var f = TARGET_CLASS_FACTORS[id];
+    return f != null ? f : 1;
+  }
+  function applyTargetFactor(level, baseMultiplier) {
+    var lv = Math.max(1, Math.floor(Number(level)) || 1);
+    if (lv <= 1) return baseMultiplier;
+    return baseMultiplier * targetClassFactor();
+  }
+  function targetMultiplier(level, densityClass, rng) {
+    var lv = Math.max(1, Math.floor(Number(level)) || 1);
+    var base;
+    if (lv >= 31) {
+      var r = rng ? rng() : mulberry32(((lv * 2654435761) >>> 0))();
+      base = 50 + Math.floor(r * 36);
+    } else {
+      base = 15 + 2 * (lv - 1) - 4 * Math.floor((lv - 1) / 5);
+    }
+    if (lv <= 1) return base;
+    return base * targetClassFactor(densityClass);
+  }
+/*BOARD_PRESETS_END*/
+
+  /* ---------- Public API ---------- */
+  injectDurVars();
+  window.JPH = {
+    DUR: DUR,
+    EASE: EASE,
+    EASE_JUICY: EASE_JUICY,
+    SVG_NS: SVG_NS,
+    reducedMotion: reducedMotion,
+    sleep: sleep,
+    sleepFor: sleepFor,
+    mulberry32: mulberry32,
+    nextInt: nextInt,
+    nextIntRange: nextIntRange,
+    shuffledPositions: shuffledPositions,
+    svgEl: svgEl,
+    registerTiles: registerTiles,
+    registerBoard: registerBoard,
+    boardClass: boardClass,
+    BOARD_PRESETS: BOARD_PRESETS,
+    BLOCKER_PRESETS: BLOCKER_PRESETS,
+    boardDims: boardDims,
+    sawtoothOffset: sawtoothOffset,
+    tileBand: tileBand,
+    blockerBand: blockerBand,
+    densityFraction: densityFraction,
+    tileCount: tileCount,
+    blockerCount: blockerCount,
+    chainMultiplier: chainMultiplier,
+    TARGET_CLASS_FACTORS: TARGET_CLASS_FACTORS,
+    targetClassFactor: targetClassFactor,
+    applyTargetFactor: applyTargetFactor,
+    targetMultiplier: targetMultiplier,
+    paintTile: paintTile,
+    palette: resolvePalette,
+    paintDecor: paintDecor,
+    renderQueue: renderQueue,
+    queueFrontEl: queueFrontEl,
+    queueSlotEl: queueSlotEl,
+    cellEl: cellEl,
+    makeLayer: makeLayer,
+    layerCell: layerCell,
+    prepareFlight: prepareFlight,
+    flightAll: flightAll,
+    shiftAndSpawn: shiftAndSpawn,
+    usefulFrontQueue: usefulFrontQueue,
+    fitBoard: fitBoard,
+    syncOverlayCompact: syncOverlayCompact,
+    spawnScorePopup: spawnScorePopup,
+    updateHUD: updateHUD,
+    updateMechanicBadge: updateMechanicBadge,
+    showPowerupFeedback: showPowerupFeedback,
+    clearPowerupFeedback: clearPowerupFeedback,
+    bridge: bridge,
+    input: input,
+    tutorial: tutorial,
+    // flat aliases for convenience
+    bindBoard: bindBoard,
+    bindQueueDrag: bindQueueDrag,
+    bindHover: bindHover,
+    watchBoardFit: watchBoardFit
+  };
+})();

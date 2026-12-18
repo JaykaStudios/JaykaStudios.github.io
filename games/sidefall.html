@@ -1,0 +1,1503 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Sidefall — Polygon Fusion Columns Puzzle</title>
+<link rel="stylesheet" href="jph-common.css" />
+<style>
+  :root {
+    --accent: #31786c; --accent-light: #3da594;
+    --power-shuffle: #523178; --power-shuffle-hover: #452966;
+    --power-clear: #d55a47; --power-clear-hover: #be5140;
+    --gold: #d9bc4a; --gold-hover: #c6a72a;
+    --tile1-fill: #cb4f3c; --tile1-stroke: #fff7f2;
+    --tile2-fill: #c5a62a; --tile2-stroke: #fff7f2;
+    --tile3-fill: #4049b8; --tile3-stroke: #fff7f2;
+    --tile4-fill: #2f9e44; --tile4-stroke: #fff7f2;
+    --coral: #cb4f3c; --slate: #4049b8; --sage: #2f9e44; --amber: #bc9e28;
+  }
+  header h1{font-size:18px;font-weight:800;letter-spacing:.02em;white-space:nowrap}
+  #chain-live-indicator.hot{background:rgba(47,122,120,.12);color:#216d60;padding:1px 7px;border-radius:9999px}
+  .q-num{position:relative;z-index:2;font-weight:800;line-height:1;color:#fff7f2;text-shadow:0 1px 2px rgba(31,36,33,.45);font-variant-numeric:tabular-nums}
+  #board-section{flex:1;justify-content:center}
+  #board-grid{display:flex;gap:6px;width:100%;--cell:56px;--rows:5;margin:0 auto;touch-action:manipulation}
+  .col-btn{position:relative;flex:1 1 0;min-width:0;height:calc(var(--cell) * var(--rows));border-radius:14px;background:var(--empty);border:1px solid #ddd6c8;
+    box-shadow:inset 0 1px 3px rgba(31,36,33,.12);cursor:pointer;transition:background .15s,border-color .15s}
+  .col-btn:hover{background:#f3eee2;border-color:#c8c0b0}
+  .col-btn:active{background:#ece5d4}
+  .col-btn.full{background:#e9e1cf;border-color:#bfb7a7;cursor:not-allowed}
+  .col-btn.preview-target{border-color:var(--teal) !important;border-width:2px;box-shadow:0 0 0 3px rgba(47,122,120,.35),inset 0 1px 3px rgba(31,36,33,.12)}
+  .col-btn.preview-fuse-col{border-color:var(--amber) !important;box-shadow:inset 0 0 0 3px rgba(194,125,34,.55),inset 0 1px 3px rgba(31,36,33,.12)}
+  .slot{position:absolute;left:7%;right:7%;height:calc(var(--cell) - 8px);border:1.5px dashed rgba(104,109,103,.4);border-radius:10px;pointer-events:none}
+  .slot.gate{border:1.5px solid #9e9585;border-style:solid;background:repeating-linear-gradient(45deg,#b7afa0 0 6px,#cfc8ba 6px 12px)}
+  .floor-cell{position:absolute;left:6%;right:6%;height:calc(var(--cell) - 8px);background:#cfc8ba;border:1px solid #aba292;border-radius:8px;
+    box-shadow:inset 0 1px 2px rgba(31,36,33,.18);pointer-events:none}
+  .floor-cell.cracked{background:repeating-linear-gradient(115deg,#c6bead 0 5px,#a89e8c 5px 10px)}
+  .piece-pos{position:absolute;left:0;right:0;height:calc(var(--cell) - 6px);display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:3}
+  .piece{position:relative;width:88%;max-width:calc(var(--cell) * 0.92);height:100%;transition:transform .15s ease,filter .15s ease}
+  .piece .poly-svg{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 2px 1.5px rgba(31,36,33,.30))}
+  .piece-num{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:800;line-height:1;color:#fff7f2;
+    text-shadow:0 1px 2px rgba(31,36,33,.45);font-size:calc(var(--cell) * 0.32);font-variant-numeric:tabular-nums;z-index:2}
+  .piece-pos.preview-fuse .piece{outline:2px dashed var(--amber);outline-offset:1px;border-radius:12px}
+  .piece-pos.preview-upgraded .piece{outline:2px solid var(--teal);outline-offset:1px;border-radius:12px}
+  .piece-pos.fuse-pair .piece{transform:scale(1.2);filter:brightness(1.12)}
+  .piece-pos.preview-ghost{z-index:4}
+  .piece-pos.preview-ghost .piece{opacity:.6}
+  .anchor-mark{position:absolute;top:1px;right:1px;width:10px;height:10px;border-radius:50%;background:var(--surface);border:2px solid var(--ink);z-index:3}
+  .glyph-mark{position:absolute;bottom:0;right:2px;color:#d9bc4a;font-size:calc(var(--cell) * 0.3);line-height:1;z-index:3;text-shadow:0 1px 1px rgba(31,36,33,.5)}
+  .height-pips{position:absolute;top:4px;left:5px;z-index:13;display:flex;flex-direction:row;gap:2px;pointer-events:none}
+  .height-pips i{width:5px;height:5px;border-radius:50%;border:1px solid rgba(31,36,33,.38);background:rgba(251,249,245,.65)}
+  .charge-pips{position:absolute;bottom:4px;left:5px;z-index:13;display:flex;gap:2px;pointer-events:none}
+  .charge-pips i{width:6px;height:6px;border-radius:2px;border:1px solid rgba(31,36,33,.4);background:rgba(251,249,245,.6);transform:rotate(45deg)}
+  .charge-pips i.on{background:#d9bc4a;border-color:#877322}
+  .col-badge{position:absolute;z-index:14;pointer-events:none;display:flex;align-items:center;justify-content:center;font-weight:800;line-height:1;
+    box-shadow:0 1px 2px rgba(31,36,33,.22);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .badge-score{top:-9px;left:50%;transform:translateX(-50%);padding:2px 8px;border-radius:9999px;background:var(--ink);color:var(--surface);font-size:11px;z-index:16}
+  .badge-fuse{bottom:-7px;left:50%;transform:translateX(-50%);padding:2px 6px;border-radius:9999px;background:var(--amber);color:#fff;font-size:9px;z-index:15}
+  .badge-gate{top:4px;right:4px;padding:2px 6px;border-radius:9999px;background:var(--surface);border:1.5px solid var(--ink);color:var(--ink);font-size:9px;z-index:15}
+  .badge-gate.closed{background:var(--ink);color:var(--surface)}
+  @media (prefers-reduced-motion:reduce){
+  }
+  .jph-qtile>.qpaint{position:relative;width:100%;height:100%;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 2px 1.5px rgba(31,36,33,.28))}
+  .qpaint .poly-svg{position:absolute;inset:0;width:100%;height:100%}
+  .qpaint .q-num{font-size:clamp(16px,5vw,24px)}
+</style>
+</head>
+<body>
+<div id="app" class="jph-app">
+  <header class="jph-header">
+    <div class="jph-header-side">
+      <button id="game-back-btn" type="button" class="icon-btn" title="Levels / Back" aria-label="Levels / Back">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+      </button>
+    </div>
+    <span class="jph-game-title-wrap"><button type="button" class="jph-game-icon-btn" data-jph-icon-download="sidefall.svg" title="Download Sidefall icon (SVG)" aria-label="Download Sidefall icon as SVG"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>Sidefall — triangle tipping sideways into a fusing polygon column</title><rect x="0" y="0" width="64" height="64" rx="12" fill="#e6e1d6"/><rect x="3" y="4" width="24" height="56" rx="6" fill="#efeae0" stroke="#d6d0c3" stroke-width="1.5"/><rect x="37" y="4" width="24" height="56" rx="6" fill="#efeae0" stroke="#d6d0c3" stroke-width="1.5"/><polygon points="15,36 23.7,41 23.7,51 15,56 6.3,51 6.3,41" fill="#2f9e44" stroke="rgba(31,36,33,0.35)" stroke-width="1.7" stroke-linejoin="round"/><polygon points="15,39.8 20.4,42.9 20.4,49.1 15,52.2 9.6,49.1 9.6,42.9" fill="rgba(255,255,255,0.20)"/><polygon points="49,36 58.5,42.9 54.9,54.1 43.1,54.1 39.5,42.9" fill="#4049b8" stroke="rgba(31,36,33,0.35)" stroke-width="1.7" stroke-linejoin="round"/><polygon points="49,39.8 54.9,44.1 52.6,51 45.4,51 43.1,44.1" fill="rgba(255,255,255,0.20)"/><polygon points="49,15 59,25 49,35 39,25" fill="#c5a62a" stroke="rgba(31,36,33,0.35)" stroke-width="1.7" stroke-linejoin="round"/><polygon points="49,18.8 55.2,25 49,31.2 42.8,25" fill="rgba(255,255,255,0.20)"/><polygon points="27,19 9,29.4 9,8.6" fill="#cb4f3c" stroke="rgba(31,36,33,0.35)" stroke-width="1.7" stroke-linejoin="round"/><polygon points="22.4,19 11.3,25.4 11.3,12.6" fill="rgba(255,255,255,0.20)"/><path d="M28.5 19H35.5M32.8 16.9L36.8 19l-4 2.1" fill="none" stroke="#1f2421" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M12.91,20.44L14.08,20.3Q14.13,20.74 14.38,20.98Q14.62,21.22 14.97,21.22Q15.34,21.22 15.6,20.93Q15.86,20.65 15.86,20.17Q15.86,19.71 15.61,19.44Q15.37,19.18 15.01,19.18Q14.78,19.18 14.46,19.27L14.59,18.28Q15.08,18.3 15.34,18.07Q15.6,17.85 15.6,17.47Q15.6,17.15 15.41,16.97Q15.22,16.78 14.91,16.78Q14.6,16.78 14.38,16.99Q14.16,17.21 14.11,17.62L13,17.43Q13.11,16.86 13.35,16.52Q13.58,16.17 14,15.98Q14.42,15.78 14.94,15.78Q15.83,15.78 16.37,16.35Q16.81,16.82 16.81,17.4Q16.81,18.23 15.9,18.72Q16.44,18.84 16.77,19.24Q17.09,19.65 17.09,20.22Q17.09,21.05 16.49,21.63Q15.88,22.22 14.98,22.22Q14.12,22.22 13.56,21.72Q13,21.23 12.91,20.44Z" fill="#fff7f2" stroke="rgba(31,36,33,0.45)" stroke-width="0.56" paint-order="stroke"/><path d="M49.29,27.88L49.29,26.72L46.94,26.72L46.94,25.76L49.43,22.13L50.35,22.13L50.35,25.76L51.06,25.76L51.06,26.72L50.35,26.72L50.35,27.88ZM49.29,25.76L49.29,23.8L47.97,25.76Z" fill="#fff7f2" stroke="rgba(31,36,33,0.45)" stroke-width="0.56" paint-order="stroke"/><path d="M47.07,47.3L48.17,47.19Q48.21,47.56 48.45,47.78Q48.68,47.99 48.98,47.99Q49.32,47.99 49.56,47.71Q49.8,47.44 49.8,46.87Q49.8,46.35 49.56,46.08Q49.32,45.82 48.95,45.82Q48.47,45.82 48.1,46.24L47.21,46.11L47.77,43.13L50.67,43.13L50.67,44.15L48.6,44.15L48.43,45.13Q48.8,44.94 49.18,44.94Q49.91,44.94 50.42,45.47Q50.93,46.01 50.93,46.85Q50.93,47.56 50.52,48.12Q49.96,48.87 48.96,48.87Q48.17,48.87 47.67,48.45Q47.17,48.02 47.07,47.3Z" fill="#fff7f2" stroke="rgba(31,36,33,0.45)" stroke-width="0.56" paint-order="stroke"/><path d="M16.81,44.5L15.74,44.62Q15.71,44.29 15.54,44.13Q15.38,43.98 15.12,43.98Q14.77,43.98 14.53,44.29Q14.29,44.6 14.22,45.59Q14.63,45.11 15.24,45.11Q15.93,45.11 16.42,45.63Q16.91,46.15 16.91,46.98Q16.91,47.86 16.4,48.39Q15.88,48.92 15.07,48.92Q14.21,48.92 13.65,48.25Q13.09,47.58 13.09,46.04Q13.09,44.47 13.67,43.77Q14.25,43.08 15.18,43.08Q15.83,43.08 16.26,43.44Q16.69,43.81 16.81,44.5ZM14.32,46.9Q14.32,47.43 14.56,47.72Q14.81,48.01 15.13,48.01Q15.43,48.01 15.63,47.78Q15.84,47.54 15.84,46.99Q15.84,46.44 15.62,46.18Q15.4,45.92 15.07,45.92Q14.76,45.92 14.54,46.16Q14.32,46.41 14.32,46.9Z" fill="#fff7f2" stroke="rgba(31,36,33,0.45)" stroke-width="0.56" paint-order="stroke"/></svg></button><h1 class="jph-title">Sidefall</h1></span>
+    <div class="jph-header-side jph-header-side--right">
+      
+      <button id="level-pill-btn" type="button" class="level-pill" title="Select Level" aria-label="Select Level" aria-haspopup="dialog">
+        <span class="lab">Level</span><span id="hud-level" class="val">1</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="jph-main">
+    <section class="card jph-hud" aria-label="Score and target">
+      <div class="hud-row">
+        <div class="hud-metric"><span class="k">Score</span><span id="hud-score" class="v">0</span></div>
+        <div class="jph-hud-c"><span class="jph-hud-i"><span class="k">Stacks</span><span class="v" id="hud-placements">0</span></span></div>
+        <div class="hud-metric target"><span class="k">Target</span><span id="hud-target" class="v">100</span></div>
+      </div>
+      <div class="progress-track"><div id="hud-progress-bar"></div></div>
+    </section>
+
+    <div id="level-modal" class="level-modal hidden" role="dialog" aria-modal="true" aria-labelledby="level-modal-title">
+      <div class="level-modal-card">
+        <div class="level-modal-head">
+          <h2 id="level-modal-title">Select Level</h2>
+          <button id="level-modal-close" type="button" class="icon-btn" title="Close" aria-label="Close level selector">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+        <div id="level-modal-grid" class="level-grid" role="group" aria-label="Unlocked levels"></div>
+      </div>
+    </div>
+
+    <section class="card jph-queue-section" aria-label="Next tiles">
+      <span class="jph-queue-label">Next</span>
+      <div id="queue-container" aria-label="Queue: NOW, next, next, next"></div>
+      <span id="mechanic-badge" class="mechanic-badge jph-queue-mechanic-badge hidden"></span>
+    </section>
+    <div class="jph-queue-status-hidden hidden" aria-hidden="true"><span id="chain-live-indicator" class="chain-live">Ready</span></div>
+
+    <div id="powerup-feedback" class="powerup-feedback hidden" role="status" aria-live="polite"></div>
+
+    <section id="board-section" class="jph-board-section">
+      <div id="board-frame" class="jph-board-frame board-well">
+        <div id="board-grid" role="group" aria-label="Sidefall polygon columns board"></div>
+        <svg id="preview-layer" class="preview-layer" aria-hidden="true"></svg>
+        <div id="popup-layer" aria-hidden="true"></div>
+        <div id="end-overlay" class="end-overlay hidden" role="dialog" aria-modal="false" aria-labelledby="overlay-title">
+          <div class="overlay-card">
+            <div id="overlay-eyebrow" class="overlay-eyebrow">Level Cleared</div>
+            <h2 id="overlay-title">Target Reached!</h2>
+            <p id="overlay-desc" class="overlay-desc">You hit the level score goal.</p>
+            <div class="overlay-btns">
+              <button id="overlay-continue-btn" type="button" class="obtn obtn--cont hidden">Continue</button>
+              <button id="overlay-next-btn" type="button" class="obtn obtn--next">Next Level</button>
+              <button id="overlay-restart-btn" type="button" class="obtn obtn--main">Replay</button>
+              <button id="overlay-revive-btn" type="button" class="obtn obtn--revive hidden">Revive</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="powerup-bar" class="card powerup-bar powerup-bar-hidden" role="group" aria-label="Rewarded power-ups" aria-hidden="true">
+        <button id="btn-shuffle" type="button" class="queue-powerup-button queue-powerup-shuffle" aria-label="Shuffle queue with a rewarded ad">
+          <svg class="queue-powerup-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h2.5c5.5 0 7.5 12 13 12H22"/><path d="m18 14 4 4-4 4"/><path d="M3 18h2.5c5.5 0 7.5-12 13-12H22"/><path d="m18 2 4 4-4 4"/></svg>
+          <span class="queue-powerup-video-badge" aria-hidden="true"><svg viewBox="0 0 20 16" fill="none"><rect x="1" y="1" width="18" height="14" rx="3" stroke="currentColor" stroke-width="2"/><path d="m8 4.5 5 3.5-5 3.5z" fill="currentColor"/></svg></span>
+        </button>
+        <button id="btn-clear" type="button" class="queue-powerup-button queue-powerup-clear" aria-label="Clear column tops with a rewarded ad">
+          <svg class="queue-powerup-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 4.5 5 5-9.5 9.5H5l-3-3 9.5-9.5a2.1 2.1 0 0 1 3 0Z"/><path d="m7 12 5.5 5.5"/><path d="M13 20h8"/></svg>
+          <span class="queue-powerup-video-badge" aria-hidden="true"><svg viewBox="0 0 20 16" fill="none"><rect x="1" y="1" width="18" height="14" rx="3" stroke="currentColor" stroke-width="2"/><path d="m8 4.5 5 3.5-5 3.5z" fill="currentColor"/></svg></span>
+        </button>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script src="jph-shell.js"></script>
+<script>
+/*PURE-LOGIC-START*/
+/**
+ * SIDEFALL — stack the shown polygon (NOW) on top of any column; the next
+ * three polygons are shown in the queue. Two TOUCHING polygons of the same
+ * kind fuse into one polygon with one extra side:
+ *   triangle+triangle -> square, square+square -> pentagon,
+ *   pentagon+pentagon -> hexagon, hexagon+hexagon -> both vanish.
+ *
+ * Touching (exact adjacency used here):
+ *   - Stacked: vertically adjacent pieces in the SAME column (indices i,i+1).
+ *     The upgraded polygon stays at the lower index and the stack above the
+ *     pair drops onto it, order preserved, burying it beneath.
+ *   - Side-by-side: pieces at the SAME absolute row in ADJACENT columns
+ *     (row = column floor + stack index; pedestals shift alignment).
+ *     The LEFT column is retained: its piece upgrades in place and is left
+ *     exposed on top, while its former stack above the fusion gathers across
+ *     into the right (emptied) column, landing on that column's fallen stack
+ *     (the right column's own pieces above the emptied cell drop down first).
+ *     If the gather does not fit the receiving column's height limit, or the
+ *     gathered stack contains an anchored piece, the gather is blocked and
+ *     the stack stays put on the upgraded polygon (GDD skyline rule).
+ *     A side-by-side hexagon vanish removes both hexagons; each column's
+ *     stack above settles down in place (no gather, nothing retained).
+ *
+ * Every fusion removes at least one polygon and gathers only move polygons
+ * already on the board, so cascades always terminate. Fusions resolve one
+ * at a time (stacked pairs scanned first, then side-by-side, left-to-right,
+ * bottom-to-top) with wave multipliers x1, x2, x3... within one stack.
+ *
+ * Scores: the GDD names no numbers ("two hexagons vanish and score big";
+ * "chain fusions score with rising multipliers"), so base scores are tuned
+ * here: triangle fusion 10, square 20, pentagon 40, hexagon vanish 150,
+ * each +15 per bonus-glyph participant, multiplied by the wave number.
+ * A charged column (L10+) awards a flat +30 burst on its third landing.
+ */
+const mulberry32 = JPH.mulberry32;
+const nextInt = JPH.nextInt;
+const KIND_NAMES={3:'triangle',4:'square',5:'pentagon',6:'hexagon'};
+const FUSION_SCORE={3:10,4:20,5:40,6:150};
+const GLYPH_BONUS=15;
+const CHARGE_BURST=30;
+let uidCounter=0;
+function makePiece(k,opts){opts=opts||{};return{k:k,a:!!opts.a,g:!!opts.g,u:++uidCounter};}
+function makeColumn(limit,floor,opts){
+  opts=opts||{};
+  return {stone:false,limit:limit,floor:floor||0,brittle:!!opts.brittle,hp:opts.brittle?2:0,
+    pile:[],shutter:!!opts.shutter,shutterClosed:false,shutterTimer:2,
+    charged:!!opts.charged,charge:0};
+}
+function clonePiece(p){return{k:p.k,a:!!p.a,g:!!p.g,u:p.u};}
+function cloneCols(cols){
+  return cols.map(function(col){
+    return {stone:!!col.stone,limit:col.limit,floor:col.floor,brittle:!!col.brittle,hp:col.hp||0,
+      pile:col.pile.map(clonePiece),shutter:!!col.shutter,shutterClosed:!!col.shutterClosed,
+      shutterTimer:col.shutterTimer,charged:!!col.charged,charge:col.charge||0};
+  });
+}
+function effLimit(col){if(col.stone)return 0;return col.limit-((col.shutter&&col.shutterClosed)?1:0);}
+function isLegalCol(col){return !!col&&!col.stone&&col.pile.length<effLimit(col);}
+function legalCols(cols){const out=[];cols.forEach(function(col,i){if(isLegalCol(col))out.push(i);});return out;}
+function allColumnsFull(cols){
+  const play=cols.filter(function(c){return !c.stone;});
+  return play.length>0&&play.every(function(c){return c.pile.length>=c.limit;});
+}
+function totalPieces(cols){let n=0;cols.forEach(function(c){n+=c.pile.length;});return n;}
+function topOfCol(col){return col.pile.length?col.pile[col.pile.length-1]:null;}
+function findFusion(cols){
+  // Stacked pairs first (left-to-right, bottom-to-top).
+  for(let c=0;c<cols.length;c++){
+    const col=cols[c];if(col.stone)continue;
+    for(let i=0;i+1<col.pile.length;i++)
+      if(col.pile[i].k===col.pile[i+1].k)return{type:'stacked',col:c,idx:i,kind:col.pile[i].k};
+  }
+  // Then side-by-side pairs at the same absolute row in adjacent columns.
+  for(let c=0;c+1<cols.length;c++){
+    const L=cols[c],R=cols[c+1];if(L.stone||R.stone)continue;
+    const rMin=Math.max(L.floor,R.floor),rMax=Math.min(L.floor+L.pile.length,R.floor+R.pile.length);
+    for(let row=rMin;row<rMax;row++){
+      const il=row-L.floor,ir=row-R.floor;
+      if(L.pile[il].k===R.pile[ir].k)return{type:'side',colL:c,colR:c+1,row:row,idxL:il,idxR:ir,kind:L.pile[il].k};
+    }
+  }
+  return null;
+}
+function applyFusion(cols,f,wave){
+  const base=FUSION_SCORE[f.kind]||10;
+  const ev={type:f.type,col:f.col,idx:f.idx,colL:f.colL,colR:f.colR,row:f.row,idxL:f.idxL,idxR:f.idxR,
+    kind:f.kind,wave:wave,score:0,resultKind:f.kind<6?f.kind+1:null,participants:[],
+    upgradedUid:null,gatheredUids:[],droppedUids:[],chips:[],gathered:null,glyphCount:0};
+  let glyphCount=0;
+  function countGlyph(p){if(p&&p.g)glyphCount++;}
+  const uids=function(list){return list.map(function(p){return p.u;});};
+  if(f.type==='stacked'){
+    const col=cols[f.col];
+    const low=col.pile[f.idx],up=col.pile[f.idx+1];
+    countGlyph(low);countGlyph(up);
+    ev.participants=[low.u,up.u];
+    ev.row=col.floor+f.idx;
+    const below=col.pile.slice(0,f.idx),above=col.pile.slice(f.idx+2);
+    ev.droppedUids=uids(above);
+    if(f.kind<6){
+      const upg={k:f.kind+1,a:!!(low.a||up.a),g:false,u:low.u};
+      ev.upgradedUid=upg.u;
+      col.pile=below.concat([upg],above);
+    }else{
+      col.pile=below.concat(above);
+    }
+  }else{
+    const L=cols[f.colL],R=cols[f.colR];
+    const pL=L.pile[f.idxL],pR=R.pile[f.idxR];
+    countGlyph(pL);countGlyph(pR);
+    ev.participants=[pL.u,pR.u];
+    const fallenR=R.pile.slice(0,f.idxR).concat(R.pile.slice(f.idxR+1));
+    ev.droppedUids=uids(R.pile.slice(f.idxR+1));
+    if(f.kind>=6){
+      // Vanish: both hexagons go; each side's stack above settles in place.
+      ev.droppedUids=ev.droppedUids.concat(uids(L.pile.slice(f.idxL+1)));
+      L.pile=L.pile.slice(0,f.idxL).concat(L.pile.slice(f.idxL+1));
+      R.pile=fallenR;
+      ev.gathered={from:f.colL,to:f.colR,count:0,blocked:false,vanish:true};
+    }else{
+      const upg={k:f.kind+1,a:!!(pL.a||pR.a),g:false,u:pL.u};
+      ev.upgradedUid=upg.u;
+      const stack=L.pile.slice(f.idxL+1);
+      ev.gatheredUids=uids(stack);
+      const canGather=stack.length===0||
+        (fallenR.length+stack.length<=effLimit(R)&&!stack.some(function(p){return p.a;}));
+      if(canGather){
+        L.pile=L.pile.slice(0,f.idxL).concat([upg]);
+        R.pile=fallenR.concat(stack);
+        ev.gathered={from:f.colL,to:f.colR,count:stack.length,blocked:false};
+      }else{
+        L.pile=L.pile.slice(0,f.idxL).concat([upg],stack);
+        R.pile=fallenR;
+        ev.gathered={from:f.colL,to:f.colR,count:stack.length,blocked:true};
+      }
+    }
+  }
+  ev.glyphCount=glyphCount;
+  ev.score=(base+glyphCount*GLYPH_BONUS)* JPH.chainMultiplier(wave);
+  // Brittle pedestals (L20+): a fusion at a row inside a neighbour's pedestal
+  // band chips it; two chips lower the pedestal by one row.
+  const fusedCols=f.type==='stacked'?[f.col]:[f.colL,f.colR];
+  const rowAbs=ev.row;
+  const seen=new Set();
+  fusedCols.forEach(function(fc){
+    [-1,1].forEach(function(d){
+      const nc=fc+d;
+      if(nc<0||nc>=cols.length||seen.has(nc))return;
+      seen.add(nc);
+      const nb=cols[nc];
+      if(nb.brittle&&nb.floor>0&&nb.hp>0&&rowAbs<nb.floor){
+        nb.hp-=1;
+        if(nb.hp<=0){
+          nb.floor-=1;nb.hp=nb.floor>0?2:0;
+          if(nb.floor===0)nb.brittle=false;
+          ev.chips.push({col:nc,removed:true,floorAfter:nb.floor});
+        }else ev.chips.push({col:nc,removed:false,hpAfter:nb.hp});
+      }
+    });
+  });
+  return ev;
+}
+function resolveCols(input){
+  const cols=cloneCols(input);
+  const events=[];let total=0;
+  for(let wave=1;wave<=300;wave++){
+    const before=totalPieces(cols);
+    const f=findFusion(cols);
+    if(!f)break;
+    const ev=applyFusion(cols,f,wave);
+    if(totalPieces(cols)>=before)break; // safety: every fusion must shrink the board
+    events.push(ev);total+=ev.score;
+  }
+  return {cols:cols,events:events,totalScore:total,maxWave:events.length};
+}
+function applyChargeLanding(cols,c){
+  const col=cols[c];
+  if(!col||!col.charged)return{bonus:0,burst:false};
+  col.charge=(col.charge||0)+1;
+  if(col.charge>=3){col.charge=0;return{bonus:CHARGE_BURST,burst:true};}
+  return {bonus:0,burst:false};
+}
+function simulateStackCols(input,c,kind){
+  const work=cloneCols(input);
+  if(c<0||c>=work.length||!isLegalCol(work[c]))
+    return {illegal:true,cols:work,events:[],totalScore:0,maxWave:0,chargeBonus:0,chargeBurst:false,placedUid:null};
+  const piece=makePiece(kind);
+  work[c].pile.push(piece);
+  const ch=applyChargeLanding(work,c);
+  const res=resolveCols(work);
+  return {illegal:false,cols:res.cols,events:res.events,totalScore:res.totalScore+ch.bonus,
+    maxWave:res.maxWave,chargeBonus:ch.bonus,chargeBurst:ch.burst,placedUid:piece.u};
+}
+function tickShutters(cols){
+  const msgs=[];
+  cols.forEach(function(col,i){
+    if(!col.shutter)return;
+    col.shutterTimer-=1;
+    if(col.shutterTimer>0)return;
+    if(!col.shutterClosed){
+      if(col.pile.length<col.limit){col.shutterClosed=true;col.shutterTimer=3;msgs.push({type:'closed',col:i});}
+      else col.shutterTimer=1; // never close on a piece: wait for space
+    }else{
+      col.shutterClosed=false;col.shutterTimer=2;msgs.push({type:'opened',col:i});
+    }
+  });
+  // Never soft-lock: if the gate is the only thing blocking every stack, reopen it.
+  if(legalCols(cols).length===0){
+    cols.forEach(function(col,i){
+      if(col.shutter&&col.shutterClosed){col.shutterClosed=false;col.shutterTimer=1;msgs.push({type:'opened',col:i,forced:true});}
+    });
+  }
+  return msgs;
+}
+function rollKind(rng,level){
+  const hex=10+Math.min(8,Math.floor(level/15));
+  const total=40+30+20+hex;
+  const r=nextInt(rng,total);
+  if(r<40)return 3;
+  if(r<70)return 4;
+  if(r<90)return 5;
+  return 6;
+}
+function extrasForLevel(level){
+  // Early unlocks (GDD table) faithful; later levels keep at most two extras.
+  if(level<5)return [];
+  if(level<10)return ['shutter'];
+  if(level<15)return ['shutter','charged'];
+  if(level<20)return ['charged','anchored'];
+  if(level<25)return ['anchored','brittle'];
+  const pairs=[['glyph','shutter'],['charged','brittle'],['anchored','glyph'],['shutter','brittle'],['charged','anchored']];
+  return pairs[Math.floor((level-25)/5)%pairs.length];
+}
+const EXTRA_NAMES={shutter:'Gate',charged:'Charge',anchored:'Anchors',brittle:'Brittle',glyph:'Glyphs'};
+// Placement = one committed stack: the player taps one column, the NOW
+// polygon is placed on it (consuming NOW; the queue then advances by one),
+// and any fusions/cascades from that placement resolve. Estimated for a
+// competent casual player who uses the NOW+3 queue preview and the exact
+// per-column fusion preview: primary-fusion points average ~26 (triangle
+// fusions 10 dominate, lifted by square 20 / pentagon 40 and rare hexagon
+// vanish 150), a placement scores ~55% of the time (2-tile same-kind pairs
+// are easy to find or set up onto a matching top/side neighbour, but hexes
+// and stacked setups often need a non-scoring placement first), and scoring
+// turns average ~1.4x in chain value (~1.15 fusions per scoring turn at a
+// ~1.2 average wave multiplier, since side fusions leave the upgrade
+// exposed). Glyph (+15/participant, L25+ only, 2 marked pieces) and charge
+// burst (+30 per 3rd landing on a charged column) bonuses average <~1-2
+// points per placement across levels and are folded into rounding.
+// P ~= 26 * 0.55 * 1.4 ~= 20 points per placement.
+const AVG_POINTS_PER_PLACEMENT = 20;
+function targetMultiplierBase(level){
+  const lv=Math.max(1,Math.floor(level));
+  if(lv<=30)return 15+2*(lv-1)-4*Math.floor((lv-1)/5);
+  const rng=mulberry32((Math.imul(lv,2654435761)^0x51de07)>>>0);
+  return 50+Math.floor(rng()*36);
+}
+    function targetMultiplier(...args) { return JPH.applyTargetFactor(args[0], targetMultiplierBase(...args)); }
+function computeTarget(level,totalCap){
+  // totalCap kept for call-site compatibility; target ignores board area.
+  return Math.ceil(targetMultiplier(level)*AVG_POINTS_PER_PLACEMENT/10)*10;
+}
+// Column-board geometry: rows = per-column stack limit (height), cols =
+// number of columns. Width grows before height within each block so the
+// wide flex board fits the portrait frame; sizes follow the canonical
+// 5x5 -> 9x9 table (never shrinking a dimension).
+function boardDims(level) { return JPH.boardDims(level); }
+function level1Data(){
+  // Hand-authored soft-tutorial board (exactly 5x5: 5 columns, flat cap 5).
+  // No pending fusion; every pile is within the 5x5 board. Scripted path:
+  // stack 3 on col 4 (idx3) -> stacked 3+3=4 then side 4+4=5;
+  // 4 on col 1 -> 4+4=5; 3 on col 2 -> 3+3=4 then 4+4=5 cascade;
+  // 5 on col 3 -> 5+5=6 then the new hexagon meets the buried one and vanishes
+  // (wave 2, x2); 6 on col 3 starts fresh. Total scripted = 460, above the
+  // new L1 target from computeTarget(1), so following the cues may finish
+  // the level during the soft tutorial. Any valid stack advances the soft
+  // cue regardless of location (features_design.md).
+  const dims=boardDims(1);
+  const piles=[[3,4],[4,3],[6,5],[3],[4,3]];
+  const cols=piles.map(function(p){
+    const col=makeColumn(dims.rows,0);
+    col.pile=p.map(function(k){return makePiece(k);});
+    return col;
+  });
+  return {level:1,cols:cols,rows:dims.rows,targetScore:computeTarget(1),mechanics:[],
+    initialQueue:[3,4,3,5],scriptQueue:[6],isTutorial:true};
+}
+function fallbackLevel(level){
+  const dims=boardDims(level);
+  const cols=[];
+  for(let c=0;c<dims.cols;c++){
+    const col=makeColumn(dims.rows,0);
+    const h=(c%2===0)?2:1;
+    for(let i=0;i<h;i++)col.pile.push(makePiece(3+((i+c)%4)));
+    cols.push(col);
+  }
+  const totalCap=dims.rows*dims.cols;
+  return {level:level,cols:cols,rows:dims.rows,targetScore:computeTarget(level,totalCap),mechanics:[],
+    initialQueue:[3,4,5,3],scriptQueue:[],isTutorial:false,attempt:-1};
+}
+function generateLevel(requestedLevel){
+  const level=Math.max(1,Math.floor(requestedLevel));
+  if(level===1)return level1Data();
+  const extras=extrasForLevel(level);
+  for(let attempt=0;attempt<80;attempt++){
+    const seed=(Math.imul(level,2654435761)^Math.imul(attempt+1,1597334677)^0x51de07)>>>0;
+    const rng=mulberry32(seed);
+    const dims=boardDims(level);
+    const colsCount=dims.cols;
+    const cols=[];
+    let totalCap=0;
+    for(let c=0;c<colsCount;c++){
+      const limit=dims.rows;
+      totalCap+=limit;
+      const col=makeColumn(limit,0);
+      const r=rng();
+      let h=r<0.22?0:(r<0.58?1:(r<0.86?2:3));
+      h=Math.max(0,Math.min(h,limit-2));
+      for(let i=0;i<h;i++)col.pile.push(makePiece(rollKind(rng,level)));
+      cols.push(col);
+    }
+    if(totalCap<Math.floor(dims.rows*dims.cols*22/25))continue;
+    const usedCols=new Set();
+    function pickCol(){
+      let guard=0;
+      while(guard++<24){const idx=nextInt(rng,colsCount);if(!usedCols.has(idx)){usedCols.add(idx);return idx;}}
+      return nextInt(rng,colsCount);
+    }
+    if(extras.indexOf('shutter')>=0)cols[pickCol()].shutter=true;
+    if(extras.indexOf('charged')>=0)cols[pickCol()].charged=true;
+    if(extras.indexOf('brittle')>=0){
+      const bc=cols[pickCol()];
+      bc.floor=rng()<0.35?2:1;bc.brittle=true;bc.hp=2;
+      bc.limit=dims.rows-bc.floor;
+    }
+    if(extras.indexOf('anchored')>=0||extras.indexOf('glyph')>=0){
+      const refs=[];
+      cols.forEach(function(col){col.pile.forEach(function(p){refs.push(p);});});
+      function mark(flag,n){
+        for(let i=0;i<n&&refs.length;i++){
+          const idx=nextInt(rng,refs.length);
+          refs[idx][flag]=true;
+        }
+      }
+      if(extras.indexOf('anchored')>=0)mark('a',2);
+      if(extras.indexOf('glyph')>=0)mark('g',2);
+    }
+    const queue=[rollKind(rng,level),rollKind(rng,level),rollKind(rng,level),rollKind(rng,level)];
+    // Validation (thresholds scaled to board area so 5x5 keeps the original
+    // generosity): no pending fusion, enough legal opening stacks (60% of
+    // columns, min 3 as before), at least 40% empty cells (the original
+    // colsCount*2 on a 5x5 board), and an immediate setup vs NOW or next.
+    if(findFusion(cols))continue;
+    if(legalCols(cols).length<Math.max(3,Math.round(colsCount*0.6)))continue;
+    let emptyCells=0;
+    cols.forEach(function(col){emptyCells+=effLimit(col)-col.pile.length;});
+    if(emptyCells<Math.ceil(totalCap*0.4))continue;
+    const tops=cols.map(topOfCol).filter(Boolean).map(function(p){return p.k;});
+    if(tops.indexOf(queue[0])<0&&tops.indexOf(queue[1])<0)continue;
+    const rows=dims.rows;
+    const mechanics=[];
+    const limitsDiffer=cols.some(function(col){return col.limit!==cols[0].limit;});
+    if(level>=5&&limitsDiffer)mechanics.push('Skyline');
+    extras.forEach(function(x){mechanics.push(EXTRA_NAMES[x]||x);});
+    return {level:level,cols:cols,rows:rows,targetScore:computeTarget(level,totalCap),
+      mechanics:mechanics,initialQueue:queue,scriptQueue:[],isTutorial:false,attempt:attempt};
+  }
+  return fallbackLevel(level);
+}
+/*PURE-LOGIC-END*/
+
+/* ================= Sound ================= */
+class SoundEngine{
+  constructor(){this.ctx=null;this.muted=false;}
+  ensureContext(){
+    if(this.muted)return null;
+    if(!this.ctx){const AC=window.AudioContext||window.webkitAudioContext;if(AC)this.ctx=new AC();}
+    if(this.ctx&&this.ctx.state==='suspended')this.ctx.resume().catch(()=>{});
+    return this.ctx;
+  }
+  tone(freq0,freq1,dur,type,vol,when){
+    const ctx=this.ensureContext();if(!ctx)return;
+    const now=ctx.currentTime+(when||0);
+    const osc=ctx.createOscillator(),g=ctx.createGain();
+    osc.type=type||'sine';osc.frequency.setValueAtTime(freq0,now);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(30,freq1),now+dur);
+    g.gain.setValueAtTime(0.001,now);g.gain.linearRampToValueAtTime(vol||0.14,now+0.01);
+    g.gain.exponentialRampToValueAtTime(0.0008,now+dur+0.06);
+    osc.connect(g);g.connect(ctx.destination);osc.start(now);osc.stop(now+dur+0.08);
+  }
+  playSelect(){this.tone(520,640,0.05,'sine',0.07);}
+  playPlace(kind){
+    const base=210+(kind||3)*30;
+    this.tone(base*1.4,base*0.62,0.08,'triangle',0.16);
+  }
+  playBlocked(){this.tone(150,100,0.09,'sine',0.1);}
+  playFuse(wave,vanish){
+    const scale=[261.63,293.66,329.63,392,440,523.25,587.33,659.25];
+    const f=scale[Math.min(wave||0,scale.length-1)];
+    this.tone(f,vanish?f*0.5:f,0.34,'sine',0.17);
+    this.tone(f*2,f*2,0.13,'triangle',0.05);
+    if(vanish)this.tone(140,70,0.3,'triangle',0.16);
+  }
+  playCharge(){this.tone(660,990,0.16,'sine',0.12);this.tone(990,1320,0.18,'sine',0.08,0.07);}
+  playWin(){[523.25,659.25,783.99,1046.5].forEach((f,i)=>this.tone(f,f,0.45,'triangle',0.16,i*0.07));}
+  playLoss(){[392,329.63,261.63,196].forEach((f,i)=>setTimeout(()=>this.tone(f,f*0.84,0.28,'triangle',0.13),i*120));}
+}
+const sound=new SoundEngine();
+/* JPH_CANONICAL_WIN_LOSS_SFX_V1 */
+(function(){try{
+  function ctxOf(){try{return sound.ensureContext();}catch(e){return null;}}
+  sound.playLevelWin=function(){
+    var ctx=ctxOf(); if(!ctx) return;
+    var now=ctx.currentTime;
+    var arp=[523.25,659.25,783.99,1046.50,1318.51];
+    arp.forEach(function(freq,idx){
+      var t=now+idx*0.06;
+      var osc=ctx.createOscillator(); var gain=ctx.createGain();
+      osc.type='triangle'; osc.frequency.setValueAtTime(freq,t);
+      gain.gain.setValueAtTime(0.001,t);
+      gain.gain.linearRampToValueAtTime(0.18,t+0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0008,t+0.5);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(t); osc.stop(t+0.52);
+      var shimmer=ctx.createOscillator(); var shimmerGain=ctx.createGain();
+      shimmer.type='sine'; shimmer.frequency.setValueAtTime(freq*2,t);
+      shimmerGain.gain.setValueAtTime(0.001,t);
+      shimmerGain.gain.linearRampToValueAtTime(0.05,t+0.01);
+      shimmerGain.gain.exponentialRampToValueAtTime(0.0005,t+0.3);
+      shimmer.connect(shimmerGain); shimmerGain.connect(ctx.destination);
+      shimmer.start(t); shimmer.stop(t+0.32);
+    });
+    var chordAt=now+arp.length*0.06;
+    [523.25,659.25,783.99,1046.50].forEach(function(freq){
+      var osc=ctx.createOscillator(); var gain=ctx.createGain();
+      osc.type='sine'; osc.frequency.setValueAtTime(freq,chordAt);
+      gain.gain.setValueAtTime(0.001,chordAt);
+      gain.gain.linearRampToValueAtTime(0.12,chordAt+0.03);
+      gain.gain.exponentialRampToValueAtTime(0.0008,chordAt+0.7);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(chordAt); osc.stop(chordAt+0.72);
+    });
+  };
+  sound.playLoss=function(){
+    var ctx=ctxOf(); if(!ctx) return;
+    var now=ctx.currentTime;
+    var notes=[392.00,329.63,261.63,196.00];
+    notes.forEach(function(freq,idx){
+      var t=now+idx*0.14;
+      var osc=ctx.createOscillator(); var gain=ctx.createGain();
+      osc.type='triangle'; osc.frequency.setValueAtTime(freq,t);
+      osc.frequency.exponentialRampToValueAtTime(freq*0.82,t+0.32);
+      gain.gain.setValueAtTime(0.001,t);
+      gain.gain.linearRampToValueAtTime(0.16,t+0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0008,t+0.46);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(t); osc.stop(t+0.48);
+    });
+    var thudAt=now+notes.length*0.14;
+    var thud=ctx.createOscillator(); var thudGain=ctx.createGain();
+    thud.type='sine'; thud.frequency.setValueAtTime(140,thudAt);
+    thud.frequency.exponentialRampToValueAtTime(70,thudAt+0.3);
+    thudGain.gain.setValueAtTime(0.001,thudAt);
+    thudGain.gain.linearRampToValueAtTime(0.2,thudAt+0.02);
+    thudGain.gain.exponentialRampToValueAtTime(0.0008,thudAt+0.5);
+    thud.connect(thudGain); thudGain.connect(ctx.destination);
+    thud.start(thudAt); thud.stop(thudAt+0.52);
+  };
+}catch(e){}})();
+
+(function initMp3SfxOverlay(){
+  try{
+    if(window.location.protocol==='file:')return;
+    const buffers={place:null,clear:null};let lastPlaceMs=0;
+    const ctxOf=()=>{try{return sound.ensureContext();}catch(e){return null;}};
+    const loadMp3=(url,key)=>{try{fetch(url).then(r=>{if(!r.ok)return null;return r.arrayBuffer();}).then(ab=>{if(!ab)return;const ctx=ctxOf();if(!ctx)return;try{ctx.decodeAudioData(ab,b=>{buffers[key]=b;},()=>{});}catch(e){}}).catch(()=>{});}catch(e){}};
+    const playBuf=(key,vol)=>{try{const ctx=ctxOf(),b=buffers[key];if(!ctx||!b)return false;const src=ctx.createBufferSource();src.buffer=b;const g=ctx.createGain();g.gain.value=vol||0.8;src.connect(g);g.connect(ctx.destination);try{src.start(0);}catch(e){try{src.start();}catch(e2){return false;}}return true;}catch(e){return false;}};
+    loadMp3('sfx/pop1.mp3','place');loadMp3('sfx/pop_multi.mp3','clear');
+    document.addEventListener('pointerdown',()=>{try{const c=ctxOf();if(c&&c.state==='suspended')c.resume().catch(()=>{});}catch(e){}if(!buffers.place)loadMp3('sfx/pop1.mp3','place');if(!buffers.clear)loadMp3('sfx/pop_multi.mp3','clear');},{passive:true});
+    const origPlace=sound.playPlace.bind(sound);
+    sound.playPlace=(k)=>{try{const now=Date.now();if(now-lastPlaceMs<50){origPlace(k);return;}lastPlaceMs=now;if(playBuf('place',0.8))return;}catch(e){}origPlace(k);};
+    const origFuse=sound.playFuse.bind(sound);
+    sound.playFuse=(w,v)=>{try{if(playBuf('clear',0.8))return;}catch(e){}origFuse(w,v);};
+  }catch(e){}
+})();
+
+/* ================= Persistence ================= */
+const BEST_KEY='sidefall_best_scores_v1',PROGRESS_KEY='sidefall_progress_v1',CHAIN_KEY='sidefall_best_chain_v1',SOUND_KEY='sidefall_sound_v1';
+function loadBestScores(){try{const m=JSON.parse(localStorage.getItem(BEST_KEY));return (m&&typeof m==='object')?m:{};}catch(e){return{};}}
+function saveBestScores(m){try{localStorage.setItem(BEST_KEY,JSON.stringify(m));}catch(e){}}
+function loadProgress(){try{const n=Number(localStorage.getItem(PROGRESS_KEY));return Number.isFinite(n)&&n>=1?Math.floor(n):1;}catch(e){return 1;}}
+function saveProgress(lv){try{localStorage.setItem(PROGRESS_KEY,String(lv));}catch(e){}}
+function loadBestChain(){try{const n=Number(localStorage.getItem(CHAIN_KEY));return Number.isFinite(n)&&n>=1?Math.floor(n):1;}catch(e){return 1;}}
+function saveBestChain(n){try{localStorage.setItem(CHAIN_KEY,String(n));}catch(e){}}
+function loadMuted(){try{return localStorage.getItem(SOUND_KEY)==='1';}catch(e){return false;}}
+function saveMuted(m){try{localStorage.setItem(SOUND_KEY,m?'1':'0');}catch(e){}}
+function trackEvent(name, obj) { return JPH.bridge.track(name, obj); }
+
+/* ================= State ================= */
+const state={
+  level:1,levelData:null,cols:[],rows:5,queue:[],scriptQueue:[],rng:null,
+  score:0,stacks:0,bestScores:loadBestScores(),unlockedLevel:loadProgress(),bestChain:loadBestChain(),
+  currentChain:0,isResolving:false,isGameOver:false,levelCompletedBannerShown:false,
+  previewCol:null,previewSim:null,animMap:{},highlightUids:new Set(),cellPx:56,
+  tutorialActive:false,tutorialStep:0,tutorialFallback:null,
+  rewardedPending:null,rewardedPendingId:null,rewardedPendingReady:false,rewardedPendingSessionId:null,rewardedPendingLevel:null,rewardRequestSequence:0,
+  revivePendingId:null,revivePendingSessionId:null,revivePendingLevel:null,reviveRequestSequence:0,
+  levelSessionId:0
+};
+let resolveSequence=0;
+const reducedMotion=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)');
+const sleep = JPH.sleep;
+const boardGridEl=document.getElementById('board-grid');
+let tileColEls=[],noteColEls=[],tutColEls=[];
+sound.muted=loadMuted();
+
+/* ================= Tutorial (SOFT) ================= */
+const TUTORIAL_STEPS=[{c:3},{c:0},{c:1},{c:2},{c:2}];
+function getTutorialCueTarget(){
+  if(!state.tutorialActive)return null;
+  const scripted=TUTORIAL_STEPS[state.tutorialStep];
+  if(scripted&&state.cols[scripted.c]&&isLegalCol(state.cols[scripted.c])){
+    state.tutorialFallback=null;return{c:scripted.c};
+  }
+  if(state.tutorialFallback&&state.tutorialFallback.step===state.tutorialStep&&
+     state.cols[state.tutorialFallback.c]&&isLegalCol(state.cols[state.tutorialFallback.c]))
+    return{c:state.tutorialFallback.c};
+  const legal=legalCols(state.cols);
+  if(!legal.length)return null;
+  const pick=legal[Math.floor(Math.random()*legal.length)];
+  state.tutorialFallback={step:state.tutorialStep,c:pick};
+  return{c:pick};
+}
+function advanceTutorial(){
+  if(!state.tutorialActive)return;
+  state.tutorialStep+=1;state.tutorialFallback=null;
+  if(state.tutorialStep>=TUTORIAL_STEPS.length)state.tutorialActive=false;
+}
+function createTutorialHandElement(){
+  const wrap=document.createElement('div');wrap.className='tutorial-hand-cue';wrap.setAttribute('aria-hidden','true');
+  wrap.innerHTML='<svg viewBox="0 0 32 32" width="28" height="28" fill="none"><path d="M13 4a2.5 2.5 0 0 1 2.5 2.5V15h1.5a2 2 0 0 1 2 2v1h1.5a2 2 0 0 1 2 2v1h1a2 2 0 0 1 2 2v3.5c0 3.5-2.8 5.5-6.5 5.5h-4.5c-2.8 0-4.8-1.4-6.2-3.7l-3-5.1a2.1 2.1 0 0 1 3.5-2.3l2.7 3.2V6.5A2.5 2.5 0 0 1 13 4Z" fill="#fbf9f5" stroke="#1f2421" stroke-width="2" stroke-linejoin="round"/></svg>';
+  return wrap;
+}
+
+/* ================= Polygon rendering helpers ================= */
+const KIND_COLORS={3:'#cb4f3c',4:'#c5a62a',5:'#4049b8',6:'#2f9e44'};
+function polyPoints(n,r){
+  const pts=[];
+  for(let i=0;i<n;i++){
+    const a=-Math.PI/2+i*2*Math.PI/n;
+    pts.push((50+r*Math.cos(a)).toFixed(1)+','+(50+r*Math.sin(a)).toFixed(1));
+  }
+  return pts.join(' ');
+}
+function polygonSVG(kind,extraClass,ghost){
+  const outer=polyPoints(kind,42);
+  const stroke=ghost?'#31786c':'rgba(31,36,33,0.35)';
+  const fill=ghost?'none':(KIND_COLORS[kind]||'#888888');
+  let s='<svg class="poly-svg '+(extraClass||'')+'" viewBox="0 0 100 100" aria-hidden="true" focusable="false">';
+  s+='<polygon points="'+outer+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+(ghost?4:3)+'" stroke-linejoin="round"'+(ghost?' stroke-dasharray="7 5"':'')+'/>';
+  if(!ghost)s+='<polygon points="'+polyPoints(kind,26)+'" fill="rgba(255,255,255,0.20)"/>';
+  s+='</svg>';
+  return s;
+}
+function kindName(k){return KIND_NAMES[k]||(''+k);}
+function createPiecePos(col,p,idx){
+  const pos=document.createElement('div');
+  pos.className='piece-pos';pos.dataset.uid=String(p.u);
+  pos.setAttribute('aria-hidden','true');
+  pos.style.bottom='calc(var(--cell) * '+(col.floor+idx)+' + 3px)';
+  const piece=document.createElement('div');piece.className='piece';
+  let html=polygonSVG(p.k,'',false)+'<span class="piece-num">'+p.k+'</span>';
+  if(p.a)html+='<span class="anchor-mark"></span>';
+  if(p.g)html+='<span class="glyph-mark">\u2605</span>';
+  piece.innerHTML=html;
+  pos.appendChild(piece);
+  return pos;
+}
+JPH.registerBoard({ densityClass: 'stack', blockerClass: 'standard' });
+  JPH.registerTiles({
+  paletteVars: ['--tile1-fill','--tile1-stroke','--tile2-fill','--tile2-stroke','--tile3-fill','--tile3-stroke','--tile4-fill','--tile4-stroke'],
+  paint: (kind, ctx) => { const d = document.createElement('div'); d.className = 'qpaint'; d.innerHTML = polygonSVG(kind, '', false) + '<span class="q-num">' + kind + '</span>'; const p = d.querySelector('polygon'); if (p && ctx && ctx.palette) { const f = ctx.var('--tile' + (kind - 2) + '-fill'); if (f) p.setAttribute('fill', f); } return d; }
+});
+function createHeightPips(col){
+  const span=document.createElement('span');span.className='height-pips';span.setAttribute('aria-hidden','true');
+  for(let i=0;i<col.limit;i++){
+    const dot=document.createElement('i');
+    if(i<col.pile.length)dot.className='on';
+    span.appendChild(dot);
+  }
+  return span;
+}
+function createChargePips(col){
+  const span=document.createElement('span');span.className='charge-pips';span.setAttribute('aria-hidden','true');
+  for(let i=0;i<3;i++){
+    const dot=document.createElement('i');
+    if(i<(col.charge||0))dot.className='on';
+    span.appendChild(dot);
+  }
+  return span;
+}
+function makeBadge(cls,text,isPreview){
+  const b=document.createElement('span');
+  b.className='col-badge '+cls;
+  if(isPreview)b.setAttribute('data-preview-badge','1');
+  b.setAttribute('aria-hidden','true');
+  b.textContent=text;
+  return b;
+}
+
+/* ================= Preview ================= */
+function computeCurrentPreview(){
+  state.previewSim=null;
+  if(state.previewCol===null||state.isResolving||!state.cols.length)return null;
+  const c=state.previewCol;
+  const col=state.cols[c];
+  if(!col||!isLegalCol(col))return null;
+  state.previewSim=simulateStackCols(state.cols,c,state.queue[0]);
+  return state.previewSim;
+}
+function previewSummaryText(sim,c) { return ''; }
+function describeColumn(c,previewSummary){
+  const col=state.cols[c];
+  const h=col.pile.length;
+  let s='Column '+(c+1)+', height '+h+' of '+col.limit;
+  if(col.shutter)s+=col.shutterClosed?('. Gate closed, reopens in '+col.shutterTimer+' turns'):('. Gate open, closes in '+col.shutterTimer+' turns');
+  if(col.charged)s+=', charge '+(col.charge||0)+' of 3';
+  if(h===0)s+='. Empty.';
+  else{
+    const top=col.pile[h-1];
+    s+='. Top is '+kindName(top.k)+' ('+top.k+' sides)'+(top.a?', anchored':'')+(top.g?', bonus glyph':'')+'.';
+    if(h>1)s+=' Buried: '+col.pile.slice(0,-1).map(function(p){return kindName(p.k);}).join(', ')+'.';
+  }
+  if(col.brittle)s+=' Stone pedestal, strength '+col.hp+'.';
+  if(!isLegalCol(col))s+=' Full'+(col.shutter&&col.shutterClosed?' (gate closed)':'')+', cannot stack.';
+  else s+=' Tap to stack '+kindName(state.queue[0])+' ('+state.queue[0]+' sides).';
+  if(previewSummary)s+=' '+previewSummary;
+  return s;
+}
+function clearPreviewDecorations(){
+  if(!boardGridEl)return;
+  boardGridEl.querySelectorAll('.col-btn').forEach(b=>{
+    b.classList.remove('preview-target','preview-fuse-col');
+    b.setAttribute('aria-label',describeColumn(Number(b.dataset.col),''));
+  });
+  boardGridEl.querySelectorAll('.piece-pos').forEach(p=>p.classList.remove('preview-fuse','preview-upgraded'));
+  boardGridEl.querySelectorAll('.preview-ghost,[data-preview-badge]').forEach(x=>x.remove());
+}
+function clearPreviewLayer(){
+  const svg=document.getElementById('preview-layer');if(svg)svg.innerHTML='';
+}
+function clearPreview(){
+  state.previewCol=null;state.previewSim=null;
+  clearPreviewDecorations();clearPreviewLayer();
+}
+function pieceCenter(uid){
+  const el=boardGridEl.querySelector('.piece-pos[data-uid="'+uid+'"]');
+  if(!el)return null;
+  if(!el.isConnected)return null;
+  const r=el.getBoundingClientRect();
+  return{x:r.left+r.width/2,y:r.top+r.height/2};
+}
+function drawPreviewArrows() { return; }
+function decoratePreview(){
+  const sim=computeCurrentPreview();
+  if(state.previewCol===null||state.isResolving||!sim){clearPreviewLayer();return;}
+  const c=state.previewCol;
+  const targetBtn=boardGridEl.querySelector('.col-btn[data-col="'+c+'"]');
+  if(!targetBtn)return;
+  const col=state.cols[c];
+  targetBtn.classList.add('preview-target');
+  targetBtn.setAttribute('aria-label',describeColumn(c,previewSummaryText(sim,c)));
+  // Ghost of the NOW polygon above the stack.
+  const ghost=document.createElement('div');
+  ghost.className='piece-pos preview-ghost';ghost.setAttribute('aria-hidden','true');
+  ghost.style.bottom='calc(var(--cell) * '+(col.floor+col.pile.length)+' + 3px)';
+  const gpiece=document.createElement('div');gpiece.className='piece';
+  gpiece.innerHTML=polygonSVG(state.queue[0],'',true)+'<span class="piece-num" style="color:#31786c;text-shadow:none">'+state.queue[0]+'</span>';
+  ghost.appendChild(gpiece);
+  (tileColEls[c]||targetBtn).appendChild(ghost);
+  if(sim.totalScore>0)(noteColEls[c]||targetBtn).appendChild(makeBadge('badge-score','+'+sim.totalScore,true));
+  if(sim.maxWave>1)(noteColEls[c]||targetBtn).appendChild(makeBadge('badge-wave',sim.maxWave+'\u00D7',true));
+  // Participant / upgraded outlines and first-fusion badges.
+  const fuseCols=new Set();
+  for(const ev of sim.events){
+    for(const u of ev.participants){
+      if(u===sim.placedUid)continue;
+      const el=boardGridEl.querySelector('.piece-pos[data-uid="'+u+'"]');
+      if(el)el.classList.add('preview-fuse');
+    }
+    if(ev.upgradedUid!==null&&ev.upgradedUid!==sim.placedUid){
+      const el=boardGridEl.querySelector('.piece-pos[data-uid="'+ev.upgradedUid+'"]');
+      if(el)el.classList.add('preview-upgraded');
+    }
+    if(ev.type==='stacked')fuseCols.add(ev.col);else{fuseCols.add(ev.colL);fuseCols.add(ev.colR);}
+  }
+  if(sim.events.length){
+    const ev0=sim.events[0];
+    const label=ev0.kind+'+'+ev0.kind+'\u2192'+(ev0.resultKind===null?'\u2715':ev0.resultKind);
+    const colsToBadge=ev0.type==='stacked'?[ev0.col]:[ev0.colL,ev0.colR];
+    colsToBadge.forEach(function(cc){
+      const b=boardGridEl.querySelector('.col-btn[data-col="'+cc+'"]');
+      if(b)(noteColEls[cc]||b).appendChild(makeBadge('badge-fuse',label,true));
+    });
+  }
+  
+  ;
+}
+function applyPreviewDOM(){
+  // Availability only: never decorate predicted fusions/gathers/drops.
+  clearPreviewDecorations();
+  state.previewSim=null;clearPreviewLayer();
+}
+
+/* ================= Rendering ================= */
+function renderBoard(){
+  const gridEl=document.getElementById('board-grid');
+  if(!state.cols.length)return;
+  gridEl.innerHTML='';
+  // Layered board: cells (columns/slots) below, tiles/notes/tutorial overlays above.
+  // #board-grid is flex (columns flex:1 1 0, gap 6px, height rows*var(--cell)), so
+  // retrack each overlay to row tracks of exactly var(--cell) with only the column
+  // gap; one layerCell per column spans all rows, mirroring its .col-btn exactly
+  // (same width/left, same height/top), so piece bottom:calc(var(--cell)*k+3px)
+  // positioning is unchanged inside the mirrored slot.
+  const colsN=state.cols.length,rowsN=state.rows||5;
+  const tilesEl=JPH.makeLayer(gridEl,'tiles',rowsN,colsN);
+  const notesEl=JPH.makeLayer(gridEl,'notes',rowsN,colsN);
+  const tutEl=JPH.makeLayer(gridEl,'tutorial',rowsN,colsN);
+  const rawGap=window.getComputedStyle(gridEl).columnGap;
+  const colGap=(rawGap&&rawGap!=='normal')?rawGap:'6px';
+  [tilesEl,notesEl,tutEl].forEach(function(el){
+    if(!el)return;
+    el.style.gridTemplateRows='repeat('+rowsN+', var(--cell))';
+    el.style.gap='0px '+colGap;
+  });
+  function colSlot(layerEl,c){
+    const s=JPH.layerCell(layerEl,0,c);
+    s.style.gridColumn=String(c+1);s.style.gridRow='1 / -1';
+    return s;
+  }
+  tileColEls=state.cols.map(function(col,c){return colSlot(tilesEl,c);});
+  noteColEls=state.cols.map(function(col,c){return colSlot(notesEl,c);});
+  tutColEls=state.cols.map(function(col,c){return colSlot(tutEl,c);});
+  const tutorialTarget=state.tutorialActive&&!state.isResolving?getTutorialCueTarget():null;
+  state.cols.forEach(function(col,c){
+    const btn=document.createElement('div');
+    btn.setAttribute('role','gridcell');btn.dataset.col=String(c);btn.dataset.row='0';
+    const full=!isLegalCol(col);
+    btn.className='board-cell col-btn'+(full?' full':'');
+    btn.setAttribute('aria-disabled',full?'true':'false');
+    btn.setAttribute('aria-label',describeColumn(c,''));
+    // Pedestal / brittle floor cells.
+    for(let r=0;r<col.floor;r++){
+      const fc=document.createElement('div');
+      fc.className='floor-cell'+(col.brittle&&col.hp<2?' cracked':'');
+      fc.setAttribute('aria-hidden','true');
+      fc.style.bottom='calc(var(--cell) * '+r+' + 3px)';
+      btn.appendChild(fc);
+    }
+    // Empty playable slots (top slot becomes the gate while closed).
+    for(let idx=col.pile.length;idx<col.limit;idx++){
+      const slot=document.createElement('div');
+      const isGate=col.shutter&&col.shutterClosed&&idx>=effLimit(col);
+      slot.className='slot'+(isGate?' gate':'');
+      slot.setAttribute('aria-hidden','true');
+      slot.style.bottom='calc(var(--cell) * '+(col.floor+idx)+' + 3px)';
+      btn.appendChild(slot);
+    }
+    // Stacked polygons, bottom to top.
+    col.pile.forEach(function(p,idx){
+      const pos=createPiecePos(col,p,idx);
+      const anim=state.animMap[p.u];
+      if(anim){
+        if(anim.cls==='place')pos.classList.add('animate-drop');
+        else if(anim.cls==='fuse')pos.classList.add('animate-grow');
+        else if(anim.cls==='move'){pos.style.setProperty('--slide-from-x',(anim.fx||0)+'px');pos.style.setProperty('--slide-from-y',(anim.fy||0)+'px');pos.classList.add('animate-move-slide');}
+        else pos.classList.add('anim-'+anim.cls);
+      }
+      if(state.highlightUids.has(p.u))pos.classList.add('fuse-pair');
+      (tileColEls[c]||btn).appendChild(pos);
+    });
+    (noteColEls[c]||btn).appendChild(createHeightPips(col));
+    if(col.charged)(noteColEls[c]||btn).appendChild(createChargePips(col));
+    if(col.shutter){
+      const gb=makeBadge('badge-gate','GATE '+col.shutterTimer,false);
+      if(col.shutterClosed)gb.classList.add('closed');
+      (noteColEls[c]||btn).appendChild(gb);
+    }
+    if(tutorialTarget&&tutorialTarget.c===c){
+      btn.classList.add('tutorial-hint');
+      (tutColEls[c]||btn).appendChild(createTutorialHandElement());
+    }
+    gridEl.appendChild(btn);
+  });
+  clearPreviewLayer();
+}
+function renderQueue(animateShift){
+  JPH.renderQueue(document.getElementById('queue-container'),state.queue,{
+    animate:!!animateShift,
+    consumed:1,
+    label:(t,i)=>(i===0?'NOW ':'NEXT ')+kindName(t)+' ('+t+' sides)',
+    tag:(t,i)=>(i===0?'NOW':'NEXT'),
+    ariaLabel:'Queue: NOW '+kindName(state.queue[0])+' ('+state.queue[0]+' sides), previews '+state.queue.slice(1).map(function(k){return kindName(k)+' '+k;}).join(', ')
+  });
+}
+const MECHANIC_INTRO_HINTS = {
+  "Gate": { level: 5, hint: "Gate — closes 3 turns, blocks one stack slot" },
+  "Charge": { level: 10, hint: "Charge — 3rd landing here bursts +30" },
+  "Anchors": { level: 15, hint: "Anchors — anchored stacks block side gathers" },
+  "Skyline": { level: 20, hint: "Skyline — uneven limits shift fusion rows" },
+  "Brittle": { level: 20, hint: "Brittle — neighbour fusions chip pedestal" },
+  "Glyphs": { level: 25, hint: "Glyphs — glyph in a fusion adds +15" }
+};
+function renderHUD(){
+  const lv=state.levelData||{targetScore:computeTarget(1)};
+  JPH.updateHUD({level:state.level,score:state.score,target:lv.targetScore,placements:state.stacks});
+  JPH.updateMechanicBadge(state.level, ((lv.mechanics) || []), MECHANIC_INTRO_HINTS, state.tutorialActive);
+}
+function updateChainIndicator(text,forceHot){
+  const el=document.getElementById('chain-live-indicator');if(!el)return;
+  el.textContent=text;
+  el.classList.toggle('hot',!!forceHot||state.currentChain>1);
+}
+function renderAll(){
+  renderHUD();renderQueue(false);renderBoard();
+  updatePowerupButtons();scheduleBoardFit();
+}
+function spawnScorePopup(col,rowAbs,points,wave,uid){
+  const rows=state.rows||5,colsN=state.cols.length;
+  const r=Math.max(0,rows-1-rowAbs);
+  let point=null;
+  if(uid){ const ctr=pieceCenter(uid); const fr=document.getElementById('board-frame'); if(ctr&&fr){ const b=fr.getBoundingClientRect(); point={x:ctr.x-b.left,y:ctr.y-b.top}; } }
+  JPH.spawnScorePopup({cells:[{r:r,c:col}],rows:rows,cols:colsN,points:points,point:point,chips:wave>1?[{text:JPH.chainMultiplier(wave)+'\u00D7 CHAIN',bg:'var(--coral)'}]:[]});
+}
+function showPowerupFeedback(message) { JPH.showPowerupFeedback(message); }
+function clearPowerupFeedback() { JPH.clearPowerupFeedback(); }
+function clearTransientAnimations(){state.animMap={};state.highlightUids=new Set();}
+
+/* ================= Fit ================= */
+function fitBoardToViewport(){
+  const section=document.getElementById('board-section'),frame=document.getElementById('board-frame'),
+    grid=document.getElementById('board-grid'),bar=document.getElementById('powerup-bar'),
+    main=document.querySelector('main'),app=document.getElementById('app');
+  if(!section||!frame||!grid||!bar||!main||!app)return;
+  if(!state.cols.length)return;
+  const colsN=state.cols.length,rows=state.rows||5;
+  const sectionStyle=window.getComputedStyle(section),mainStyle=window.getComputedStyle(main),
+    appStyle=window.getComputedStyle(app),frameStyle=window.getComputedStyle(frame);
+  const sectionGap=parseFloat(sectionStyle.rowGap)||0;
+  const bottomChrome=(parseFloat(mainStyle.marginBottom)||0)+(parseFloat(appStyle.paddingBottom)||0);
+  const framePadY=(parseFloat(frameStyle.paddingTop)||0)+(parseFloat(frameStyle.paddingBottom)||0);
+  const framePadX=(parseFloat(frameStyle.paddingLeft)||0)+(parseFloat(frameStyle.paddingRight)||0);
+  const frameBorderY=(parseFloat(frameStyle.borderTopWidth)||0)+(parseFloat(frameStyle.borderBottomWidth)||0);
+  const sectionTop=section.getBoundingClientRect().top;
+  const availableFrameHeight=window.innerHeight-sectionTop-bar.offsetHeight-sectionGap-bottomChrome;
+  const contentHeight=Math.max(0,availableFrameHeight-framePadY-frameBorderY-2);
+  const contentWidth=Math.max(0,frame.clientWidth-framePadX);
+  const gap=6;
+  const cellByW=Math.floor((contentWidth-gap*(colsN-1))/colsN);
+  const cellByH=Math.floor(contentHeight/rows);
+  let cell=Math.max(28,Math.min(cellByW,cellByH,120));
+  state.cellPx=cell;
+  grid.style.setProperty('--cell',cell+'px');
+  grid.style.height=(cell*rows)+'px';
+  grid.style.setProperty('--rows',String(rows));
+  syncOverlayCompact();
+}
+function syncOverlayCompact() { JPH.syncOverlayCompact(); }
+let boardFitRaf=null;
+function scheduleBoardFit(){if(boardFitRaf!==null)return;boardFitRaf=window.requestAnimationFrame(()=>{boardFitRaf=null;fitBoardToViewport();});}
+
+/* ================= Level start ================= */
+function clearPendingRewardedPowerup(){
+  state.rewardedPending=null;state.rewardedPendingId=null;state.rewardedPendingReady=false;
+  state.rewardedPendingSessionId=null;state.rewardedPendingLevel=null;
+}
+function clearPendingRevive(){state.revivePendingId=null;state.revivePendingSessionId=null;state.revivePendingLevel=null;}
+function drawValue(){
+  if(state.level===1&&state.scriptQueue.length)return state.scriptQueue.shift();
+  return rollKind(state.rng,state.level);
+}
+function startLevel(requestedLevel){
+  state.levelSessionId+=1;resolveSequence+=1;
+  clearPendingRewardedPowerup();clearPendingRevive();clearPowerupFeedback();
+  state.level=Math.max(1,Math.floor(requestedLevel));
+  const data=generateLevel(state.level);
+  state.levelData=data;
+  state.cols=cloneCols(data.cols);
+  state.rows=data.rows||5;
+  state.rng=mulberry32((Math.imul(state.level,2654435761)^0x9e3779b9^0x51ab7)>>>0);
+  state.tutorialActive=!!data.isTutorial;state.tutorialStep=0;state.tutorialFallback=null;
+  state.queue=(data.initialQueue&&data.initialQueue.length===4)?data.initialQueue.slice():[drawValue(),drawValue(),drawValue(),drawValue()];
+  state.scriptQueue=(data.scriptQueue||[]).slice();
+  while(state.queue.length<4)state.queue.push(drawValue());
+  state.score=0;state.stacks=0;state.currentChain=0;
+  state.isResolving=false;state.isGameOver=false;state.levelCompletedBannerShown=false;
+  state.previewCol=null;state.previewSim=null;state.animMap={};state.highlightUids=new Set();
+  hideEndOverlay();
+  clearPreviewLayer();
+  updateChainIndicator(state.bestChain>1?('Best '+state.bestChain+'\u00D7'):'Ready');
+  renderAll();
+  trackEvent('level_start',{level:state.level});
+}
+
+/* ================= Stack execution ================= */
+function addScore(n){
+  state.score+=n;
+  const k=String(state.level);
+  if(n>0&&state.score>(state.bestScores[k]||0)){state.bestScores[k]=state.score;saveBestScores(state.bestScores);}
+}
+function recordChainBest(wave){
+  if(wave>state.bestChain){state.bestChain=wave;saveBestChain(wave);}
+}
+function snapshotPositions(cols){
+  const m=new Map();
+  cols.forEach(function(col,c){col.pile.forEach(function(p,idx){m.set(p.u,{c:c,row:col.floor+idx});});});
+  return m;
+}
+function columnStridePx(){
+  const btn=boardGridEl.querySelector('.col-btn');
+  if(btn)return btn.offsetWidth+6;
+  return (state.cellPx||56)+6;
+}
+function diffAnimMap(before,upgradedUid){
+  const map={};
+  const strideX=columnStridePx();
+  const strideY=state.cellPx||56;
+  state.cols.forEach(function(col,c){
+    col.pile.forEach(function(p,idx){
+      const prev=before.get(p.u);
+      if(!prev)return;
+      const row=col.floor+idx;
+      if(prev.c!==c||prev.row!==row)
+        map[p.u]={cls:'move',fx:(prev.c-c)*strideX,fy:(prev.row-row)*strideY};
+    });
+  });
+  if(upgradedUid!==null&&upgradedUid!==undefined)map[upgradedUid]={cls:'fuse'};
+  return map;
+}
+async function executeStack(c){
+  if(state.isResolving||state.isGameOver||state.levelCompletedBannerShown)return;
+  const col=state.cols[c];
+  if(!col||!isLegalCol(col))return;
+  const seq=++resolveSequence;
+  const value=state.queue[0];
+  const sim=simulateStackCols(state.cols,c,value);
+  state.isResolving=true;state.previewCol=null;state.previewSim=null;clearPreviewLayer();
+  updatePowerupButtons();
+  clearTransientAnimations();
+  try{
+    const placed=makePiece(value);
+    const colBtnEl=JPH.cellEl(0,c);
+    const slotEl=colBtnEl?colBtnEl.querySelector('.slot'):null;
+    const queueFlight=JPH.prepareFlight(JPH.queueFrontEl(document.getElementById('queue-container')),slotEl||colBtnEl,{contain:true});
+    state.cols[c].pile.push(placed);
+    state.stacks+=1;state.currentChain=0;
+    state.animMap[placed.u]={cls:'place'};
+    sound.playPlace(value);
+    updateChainIndicator('Stacked '+kindName(value));
+    const charge=applyChargeLanding(state.cols,c);
+    if(charge.burst){
+      addScore(charge.bonus);
+      sound.playCharge();
+      spawnScorePopup(c,state.cols[c].floor+state.cols[c].pile.length-1,charge.bonus,1);
+      updateChainIndicator('Charge burst +'+charge.bonus,true);
+    }
+    renderHUD();renderBoard();
+    await queueFlight();if(seq!==resolveSequence)return;
+    clearTransientAnimations();
+    for(const desc of sim.events){
+      if(seq!==resolveSequence)return;
+      recordChainBest(desc.wave);
+      state.currentChain=desc.wave;
+      // Highlight the exact touching pair before it fuses.
+      state.highlightUids=new Set(desc.participants.map(function(u){return u===sim.placedUid?placed.u:u;}));
+      sound.playFuse(desc.wave-1,desc.resultKind===null);
+      renderBoard();
+      await JPH.sleepFor('upgradeHold');if(seq!==resolveSequence)return;
+      state.highlightUids=new Set();
+      const before=snapshotPositions(state.cols);
+      const ev=applyFusion(state.cols,desc,desc.wave);
+      state.animMap=diffAnimMap(before,ev.upgradedUid);
+      addScore(ev.score);
+      const popCol=ev.type==='stacked'?ev.col:ev.colL;
+      const popRow=ev.type==='stacked'?(state.cols[popCol].floor+Math.min(desc.idx,state.cols[popCol].pile.length-1)):ev.row;
+      spawnScorePopup(popCol,Math.max(0,popRow),ev.score,ev.wave,ev.upgradedUid);
+      updateChainIndicator(ev.resultKind===null?(ev.wave>1?(JPH.chainMultiplier(ev.wave)+'\u00D7 CHAIN \u00B7 vanish'):('Hexagons vanish +'+ev.score)):(ev.wave>1?(JPH.chainMultiplier(ev.wave)+'\u00D7 CHAIN'):('+'+ev.score+' \u00B7 '+kindName(ev.resultKind))),true);
+      if(ev.chips&&ev.chips.length&&ev.chips.some(function(ch){return ch.removed;}))
+        showPowerupFeedback('Brittle pedestal broke.');
+      renderHUD();renderBoard();
+      await JPH.sleepFor('upgradeHold');if(seq!==resolveSequence)return;
+      clearTransientAnimations();
+    }
+    // Queue advances only after the whole cascade settles.
+    JPH.shiftAndSpawn(state.queue, 1, () => drawValue());
+    if(state.tutorialActive)advanceTutorial();
+    // Gate clocks tick once per completed stack.
+    const gateMsgs=tickShutters(state.cols);
+    if(gateMsgs.length){
+      for(const m of gateMsgs){
+        if(m.type==='closed')showPowerupFeedback('Gate closed on column '+(m.col+1)+'.');
+        else if(m.type==='opened')showPowerupFeedback('Gate reopened on column '+(m.col+1)+'.');
+      }
+    }
+    const lastWave=sim.events.length?sim.events[sim.events.length-1].wave:0;
+    state.currentChain=lastWave;
+    updateChainIndicator(lastWave>0?('Last: '+lastWave+'\u00D7'):(state.bestChain>1?('Best '+state.bestChain+'\u00D7'):'Ready'));
+    renderQueue(true);
+    await JPH.sleepFor('flip');if(seq!==resolveSequence)return;
+  }finally{
+    if(seq===resolveSequence){
+      state.isResolving=false;
+      applyReadyRewardedPowerup();
+      renderAll();
+      checkEndConditions();
+    }
+  }
+}
+function handleColumnTap(c){
+  if(state.isResolving||state.isGameOver||state.levelCompletedBannerShown)return;
+  const col=state.cols[c];
+  if(!col)return;
+  if(!isLegalCol(col)){
+    state.previewCol=c;applyPreviewDOM();sound.playBlocked();
+    const btn=boardGridEl.querySelector('.col-btn[data-col="'+c+'"]');
+    if(btn&&typeof btn.animate==='function'){
+      try{btn.animate([{transform:'translateX(0)'},{transform:'translateX(-4px)'},{transform:'translateX(4px)'},{transform:'translateX(0)'}],{duration:180,iterations:1});}catch(e){}
+    }
+    return;
+  }
+  executeStack(c);
+}
+function checkEndConditions(){
+  if(state.levelCompletedBannerShown||state.isResolving)return;
+  const target=state.levelData?state.levelData.targetScore:computeTarget(1);
+  if(state.score>=target){completeLevel();return;}
+  if(state.isGameOver)return;
+  // Lose ONLY when every playable column is full (shutters force-open first).
+  if(allColumnsFull(state.cols)){
+    state.isGameOver=true;
+    state.previewCol=null;state.previewSim=null;clearPreviewLayer();
+    showGameOverOverlay();
+    renderBoard();
+  }
+}
+function saveBestScoreNow(){
+  const k=String(state.level);
+  if(!state.bestScores[k]||state.score>state.bestScores[k]){state.bestScores[k]=state.score;saveBestScores(state.bestScores);}
+}
+function completeLevel(){
+  state.levelCompletedBannerShown=true;
+  saveBestScoreNow();
+  if(state.level+1>state.unlockedLevel){state.unlockedLevel=state.level+1;saveProgress(state.unlockedLevel);}
+  const overlay=document.getElementById('end-overlay');
+  document.getElementById('overlay-eyebrow').textContent='Level Cleared';
+  document.getElementById('overlay-eyebrow').style.color='';
+  document.getElementById('overlay-title').textContent='Level '+state.level+' Complete';
+  document.getElementById('overlay-desc').textContent='Score: '+state.score.toLocaleString()+' pts in '+state.stacks+' stacks. Level '+(state.level+1)+' is now unlocked.';
+  document.getElementById('overlay-continue-btn').classList.add('hidden');
+  document.getElementById('overlay-next-btn').classList.remove('hidden');
+  document.getElementById('overlay-restart-btn').classList.remove('hidden');
+  document.getElementById('overlay-restart-btn').textContent='Replay';
+  document.getElementById('overlay-revive-btn').classList.add('hidden');
+  overlay.classList.remove('hidden'); // overlay visible FIRST
+  syncOverlayCompact();
+  sound.playWin();
+  JPH.bridge.interstitial('sidefall_level_complete');
+  trackEvent('level_complete',{level:state.level,score:state.score});
+}
+function showGameOverOverlay(){
+  saveBestScoreNow();
+  const overlay=document.getElementById('end-overlay');
+  document.getElementById('overlay-eyebrow').textContent='Columns Full \u00B7 No Legal Stack';
+  document.getElementById('overlay-eyebrow').style.color='var(--coral)';
+  document.getElementById('overlay-title').textContent='No Room to Stack';
+  document.getElementById('overlay-desc').textContent='Final Score: '+state.score.toLocaleString()+' / '+(state.levelData?state.levelData.targetScore:computeTarget(1)).toLocaleString()+' pts. Every column is full, so NOW has nowhere to go.';
+  document.getElementById('overlay-continue-btn').classList.add('hidden');
+  document.getElementById('overlay-next-btn').classList.add('hidden');
+  document.getElementById('overlay-restart-btn').classList.remove('hidden');
+  document.getElementById('overlay-restart-btn').textContent='Retry';
+  document.getElementById('overlay-revive-btn').classList.remove('hidden');
+  overlay.classList.remove('hidden');
+  syncOverlayCompact();
+  sound.playLoss();
+  trackEvent('game_over',{level:state.level,score:state.score});
+}
+function hideEndOverlay(){
+  const o=document.getElementById('end-overlay');if(o)o.classList.add('hidden');
+  updatePowerupButtons();
+}
+
+/* ================= Power-ups: helpful-front shuffle / spread-clear / revive ================= */
+function findHelpfulFrontKind(){
+  // Exact-sim search: every legal column x every kind 3..6, best total score.
+  const legal=legalCols(state.cols);
+  if(!legal.length)return null;
+  let bestKind=null,bestScore=0;
+  for(let kind=3;kind<=6;kind++){
+    let kindBest=0;
+    for(const c of legal){
+      const sim=simulateStackCols(state.cols,c,kind);
+      if(sim.totalScore>kindBest)kindBest=sim.totalScore;
+      if(kindBest>=600)break;
+    }
+    if(kindBest>bestScore){bestScore=kindBest;bestKind=kind;}
+  }
+  if(bestKind!==null&&bestScore>0)return bestKind;
+  // Fallback: the most common column-top kind (a stacking setup exists for it).
+  const counts=new Map();
+  state.cols.forEach(function(col){const t=topOfCol(col);if(t)counts.set(t.k,(counts.get(t.k)||0)+1);});
+  let top=null,topN=0;
+  counts.forEach(function(n,k){if(n>topN){topN=n;top=k;}});
+  return top;
+}
+function shuffleQueue(){
+  const helpful=findHelpfulFrontKind();
+  state.previewCol=null;state.previewSim=null;clearPreviewLayer();clearPreviewDecorations();
+  state.queue=JPH.usefulFrontQueue({candidates:helpful!==null?[helpful]:[],makeFront:(v)=>v,drawNext:()=>drawValue(),length:4});
+  updateChainIndicator(helpful!==null?'Helpful NOW ready':'Queue shuffled',helpful!==null);
+  renderQueue(true);updatePowerupButtons();
+  return helpful!==null;
+}
+function spreadRemoveTops(count){
+  // Spread-clear: peel tops from tall columns across both halves, preferring
+  // tops that are not part of an immediate setup for NOW/next. Removal can
+  // never create a fusion, and at least one shortened column is left non-full.
+  const candidates=[];
+  state.cols.forEach(function(col,c){
+    if(col.stone||col.pile.length===0)return;
+    const top=col.pile[col.pile.length-1];
+    let penalty=0;
+    if(top.k===state.queue[0])penalty+=3;
+    else if(top.k===state.queue[1])penalty+=2;
+    if(top.a)penalty+=1;
+    candidates.push({c:c,height:col.pile.length,penalty:penalty});
+  });
+  candidates.sort(function(a,b){return a.penalty-b.penalty||b.height-a.height||a.c-b.c;});
+  const selected=[];
+  const pickedCols=new Set();
+  let guard=0;
+  while(selected.length<count&&guard<200){
+    guard++;
+    let pick=null;
+    for(const cand of candidates){
+      if(pickedCols.has(cand.c))continue;
+      const adjacentPicked=selected.some(function(s){return Math.abs(s.c-cand.c)===1;});
+      if(!adjacentPicked){pick=cand;break;}
+    }
+    if(!pick){
+      for(const cand of candidates)if(!pickedCols.has(cand.c)){pick=cand;break;}
+    }
+    if(!pick)break;
+    pickedCols.add(pick.c);
+    selected.push(pick);
+  }
+  const removedUids=[];
+  selected.forEach(function(s){
+    const col=state.cols[s.c];
+    if(col.pile.length){removedUids.push(col.pile[col.pile.length-1].u);col.pile.pop();}
+  });
+  // Preserve a playable setup: if NOW no longer matches any top but next does,
+  // swap them so the setup is immediately usable.
+  const tops=state.cols.map(topOfCol).filter(Boolean).map(function(p){return p.k;});
+  if(state.queue.length>=2&&tops.indexOf(state.queue[0])<0&&tops.indexOf(state.queue[1])>=0){
+    const tmp=state.queue[0];state.queue[0]=state.queue[1];state.queue[1]=tmp;
+  }
+  return removedUids;
+}
+function spreadClearBoard(count){
+  spreadRemoveTops(count);
+  // Safety: removal cannot create a fusion, but resolve anyway if one appears.
+  if(findFusion(state.cols)){
+    const res=resolveCols(state.cols);
+    state.cols=res.cols;
+    if(res.totalScore>0)addScore(res.totalScore);
+  }
+  state.isGameOver=false;state.currentChain=0;
+  state.previewCol=null;state.previewSim=null;clearPreviewLayer();clearPreviewDecorations();
+  hideEndOverlay();
+  updateChainIndicator('Ready');
+  renderAll();
+}
+function reviveBoard(){
+  // Guarantee a non-full column: peel tops spread across the board.
+  spreadRemoveTops(Math.min(totalPieces(state.cols),state.cols.length+2));
+  if(findFusion(state.cols)){
+    const res=resolveCols(state.cols);
+    state.cols=res.cols;
+    if(res.totalScore>0)addScore(res.totalScore);
+  }
+  state.isGameOver=false;state.currentChain=0;
+  state.previewCol=null;state.previewSim=null;clearPreviewLayer();clearPreviewDecorations();
+  hideEndOverlay();
+  updateChainIndicator('Ready');
+  renderAll();
+}
+function isPowerupActionAvailable(action){
+  if(action==='shuffle')return !allColumnsFull(state.cols);
+  if(action==='clear')return state.cols.some(function(col){return !col.stone&&col.pile.length>0;});
+  return false;
+}
+function getPowerupUnavailableMessage(action){
+  return action==='shuffle'?'No column can take a polygon right now.':'There are no column tops to peel.';
+}
+function applyReadyRewardedPowerup(){
+  if(state.isResolving||state.rewardedPending===null||!state.rewardedPendingReady)return;
+  const action=state.rewardedPending,sessionId=state.rewardedPendingSessionId,requestedLevel=state.rewardedPendingLevel;
+  clearPendingRewardedPowerup();
+  if(sessionId!==state.levelSessionId||requestedLevel!==state.level){updatePowerupButtons();return;}
+  if(state.levelCompletedBannerShown){showPowerupFeedback('Level complete. The power-up was not applied.');updatePowerupButtons();return;}
+  if(state.isGameOver&&action!=='clear'){showPowerupFeedback('The board is locked. Clear can reopen it.');updatePowerupButtons();return;}
+  if(!isPowerupActionAvailable(action)){showPowerupFeedback(getPowerupUnavailableMessage(action));updatePowerupButtons();return;}
+  let helpful=false;
+  if(action==='shuffle')helpful=shuffleQueue();else spreadClearBoard(state.cols.length+1);
+  showPowerupFeedback(action==='shuffle'?(helpful?'Queue shuffled \u2014 helpful NOW ready.':'Queue shuffled.'):'Column tops peeled \u2014 a fusion setup is preserved.');
+  trackEvent(action+'_granted',{level:state.level});
+  updatePowerupButtons();
+}
+function updatePowerupButtons(){
+  const bar=document.getElementById('powerup-bar');
+  if(!bar)return;
+  const visible=state.level>=2;
+  bar.classList.toggle('powerup-bar-hidden',!visible);
+  if(visible)bar.removeAttribute('aria-hidden');else bar.setAttribute('aria-hidden','true');
+  // Rewarded buttons stay tappable regardless of board state (never disabled).
+  const s=document.getElementById('btn-shuffle'),cl=document.getElementById('btn-clear');
+  if(s)s.disabled=false;if(cl)cl.disabled=false;
+}
+function requestRewardedPowerup(action){
+  const label=action==='shuffle'?'Shuffle':'Clear';
+  if(action!=='shuffle'&&action!=='clear')return;
+  if(state.level<2){showPowerupFeedback('Power-ups unlock at Level 2.');return;}
+  if(state.rewardedPending!==null){showPowerupFeedback('A power-up request is already in progress.');return;}
+  if(state.levelCompletedBannerShown){showPowerupFeedback('This level is already complete.');return;}
+  if(!state.isResolving){
+    if(state.isGameOver&&action!=='clear'){showPowerupFeedback('The board is locked. Clear can reopen it.');return;}
+    if(!isPowerupActionAvailable(action)){showPowerupFeedback(getPowerupUnavailableMessage(action));return;}
+  }
+  state.rewardRequestSequence+=1;
+  const requestId=state.rewardRequestSequence,sessionId=state.levelSessionId,requestedLevel=state.level;
+  const callbackName='__jaykaPowerupCallback'+requestId;
+  state.rewardedPending=action;state.rewardedPendingId=requestId;state.rewardedPendingReady=false;
+  state.rewardedPendingSessionId=sessionId;state.rewardedPendingLevel=requestedLevel;
+  showPowerupFeedback(state.isResolving?(label+' will apply after this move.'):(label+' requested.'));
+  let settled=false;
+  const complete=(_granted)=>{
+    if(settled)return;settled=true;delete window[callbackName];
+    if(state.rewardedPendingId!==requestId)return;
+    state.rewardedPendingReady=true; // shuffle/clear apply after ANY callback result
+    if(state.isResolving){showPowerupFeedback(label+' is ready; waiting for the move.');return;}
+    applyReadyRewardedPowerup();
+  };
+  window[callbackName]=complete;
+  const bridgeState = JPH.bridge.rewarded('sidefall_' + action, callbackName);
+  if (bridgeState === 'missing') complete(true);
+  else if (bridgeState === 'error') complete(false);
+}
+function requestRevive(){
+  if(state.isResolving||!state.isGameOver||state.levelCompletedBannerShown)return;
+  if(state.revivePendingId!==null){showPowerupFeedback('A revive request is already in progress.');return;}
+  state.reviveRequestSequence+=1;
+  const requestId=state.reviveRequestSequence,sessionId=state.levelSessionId,requestedLevel=state.level;
+  const callbackName='__jaykaReviveCallback'+requestId;
+  state.revivePendingId=requestId;state.revivePendingSessionId=sessionId;state.revivePendingLevel=requestedLevel;
+  let settled=false;
+  const complete=(granted)=>{
+    if(settled)return;settled=true;delete window[callbackName];
+    if(state.revivePendingId!==requestId)return;
+    clearPendingRevive();
+    if(sessionId!==state.levelSessionId||requestedLevel!==state.level||!state.isGameOver||state.levelCompletedBannerShown||state.isResolving)return;
+    if(granted===true){trackEvent('revive_granted',{level:state.level});reviveBoard();}
+  };
+  window[callbackName]=complete;
+  const bridgeState = JPH.bridge.rewarded('sidefall_revive', callbackName);
+  if (bridgeState === 'missing') complete(true);
+  else if (bridgeState === 'error') complete(false);
+}
+
+/* ================= Level picker modal ================= */
+let modalReturnFocusEl=null;
+function renderLevelTabs(){
+  const container=document.getElementById('level-modal-grid');if(!container)return;
+  container.innerHTML='';
+  for(let lv=1;lv<=state.unlockedLevel;lv++){
+    const active=lv===state.level;
+    const btn=document.createElement('button');btn.type='button';btn.textContent=String(lv);
+    btn.className='level-cell'+(active?' is-active':'');
+    btn.setAttribute('aria-label','Play level '+lv);
+    if(active)btn.setAttribute('aria-current','true');
+    btn.addEventListener('click',()=>{if(state.isResolving)return;startLevel(lv);closeLevelModal();});
+    container.appendChild(btn);
+  }
+}
+function openLevelModal(){
+  const modal=document.getElementById('level-modal');if(!modal)return;
+  modalReturnFocusEl=document.activeElement;
+  renderLevelTabs();modal.classList.remove('hidden');
+  const closeBtn=document.getElementById('level-modal-close');if(closeBtn)closeBtn.focus();
+}
+function closeLevelModal(){
+  const modal=document.getElementById('level-modal');
+  if(!modal||modal.classList.contains('hidden'))return;
+  modal.classList.add('hidden');
+  if(modalReturnFocusEl&&typeof modalReturnFocusEl.focus==='function'&&document.contains(modalReturnFocusEl))modalReturnFocusEl.focus();
+  modalReturnFocusEl=null;
+}
+
+function extractCol(target){
+  if(!target||typeof target.closest!=='function')return null;
+  const btn=target.closest('.col-btn[data-col]');
+  if(!btn||!boardGridEl.contains(btn))return null;
+  const c=Number(btn.dataset.col);
+  return Number.isInteger(c)?c:null;
+}
+JPH.input.bindBoard(boardGridEl,{drag:false,canInteract:()=>!state.isResolving&&!state.isGameOver&&!state.levelCompletedBannerShown,onTap:(info)=>handleColumnTap(info.endCell.c)});
+JPH.input.bindHover(boardGridEl,{onHover:()=>{},onLeave:()=>{if(!state.isResolving)clearPreview();}});
+
+
+document.getElementById('btn-shuffle').addEventListener('click',()=>requestRewardedPowerup('shuffle'));
+document.getElementById('btn-clear').addEventListener('click',()=>requestRewardedPowerup('clear'));
+
+document.getElementById('level-pill-btn').addEventListener('click',()=>{sound.playSelect();openLevelModal();});
+document.getElementById('level-modal-close').addEventListener('click',closeLevelModal);
+document.getElementById('level-modal').addEventListener('click',event=>{if(event.target.id==='level-modal')closeLevelModal();});
+document.addEventListener('keydown',event=>{
+  if(event.key==='Escape'){closeLevelModal();if(!state.isResolving)clearPreview();}
+});
+document.getElementById('overlay-continue-btn').addEventListener('click',()=>hideEndOverlay());
+document.getElementById('overlay-next-btn').addEventListener('click',()=>startLevel(state.level+1));
+document.getElementById('overlay-restart-btn').addEventListener('click',()=>startLevel(state.level));
+document.getElementById('overlay-revive-btn').addEventListener('click',()=>requestRevive());
+document.getElementById('game-back-btn').addEventListener('click',()=>{
+  try{
+    if(JPH.bridge.exitGame())return;
+  }catch(e){}
+  openLevelModal();
+});
+JPH.input.watchBoardFit(scheduleBoardFit);
+
+/* Sound icon reflects persisted mute */
+
+
+/* Boot into highest unlocked level */
+JPH.tutorial.init({ rule: 'Stack matching polygons so touching pairs fuse and grow' });
+startLevel(state.unlockedLevel);
+scheduleBoardFit();
+</script>
+<script>/* JPH_GAME_ICON_DL_V1 */
+(function(){if(window.__jphIconDl)return;window.__jphIconDl=1;document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-jph-icon-download]');if(!b)return;var s=b.querySelector('svg');if(!s)return;var str=new XMLSerializer().serializeToString(s);if(str.indexOf('xmlns=')<0)str=str.replace('<svg','<svg xmlns="http://www.w3.org/2000/svg"');var blob=new Blob([str],{type:'image/svg+xml;charset=utf-8'});var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=b.getAttribute('data-jph-icon-download')||'game.svg';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},4000);});})();
+</script>
+</body>
+</html>

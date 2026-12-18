@@ -1,0 +1,2140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Stairbent — Staircase Path Puzzle</title>
+<link rel="stylesheet" href="jph-common.css" />
+<style>
+  :root {
+    --accent: #31786c; --accent-light: #3da594;
+    --power-shuffle: #523178; --power-shuffle-hover: #452966;
+    --power-clear: #d55a47; --power-clear-hover: #be5140;
+    --tile1-fill: #c04b39; --tile1-stroke: #fff7f2;
+    --tile2-fill: #bc9e28; --tile2-stroke: #fffaf0;
+    --tile3-fill: #4049b8; --tile3-stroke: #f2f5fc;
+    --tile4-fill: #307b6f; --tile4-stroke: #f0fdfa;
+  }
+  .spawn-candidate { outline: 1.5px dotted rgba(104,109,103,0.55); outline-offset: -4px; }
+  .path-near { outline: 2px dotted #31786c; outline-offset: -4px; }
+  .path-solid { outline: 3px solid #31786c; outline-offset: -5px; box-shadow: inset 0 0 0 2px rgba(47,122,120,0.35), 0 0 0 2px rgba(47,122,120,0.28) !important; z-index: 3; }
+  .halo-1 { box-shadow: inset 0 0 0 2px #bc9e28 !important; }
+  .halo-2 { box-shadow: inset 0 0 0 2px #bc9e28, inset 0 0 0 5px rgba(194,125,34,0.42) !important; }
+  .preview-badge-halo { background: #bc9e28; color: #fbf9f5; }
+</style>
+</head>
+<body>
+  <div id="app" class="jph-app">
+    <header class="jph-header">
+      <div class="jph-header-side">
+        <button id="game-back-btn" type="button" class="icon-btn" title="Levels / Back" aria-label="Levels / Back">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M19 12H5M12 19l-7-7 7-7"></path>
+          </svg>
+        </button>
+      </div>
+      <span class="jph-game-title-wrap"><button class="jph-game-icon-btn" data-jph-icon-download="stairbent.svg" title="Download Stairbent icon (SVG)" aria-label="Download Stairbent icon as SVG"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>Stairbent — tile stepping right along the bent staircase</title><rect x="0" y="0" width="64" height="64" rx="12" fill="#e6e1d6"/><rect x="5" y="5" width="18" height="18" rx="4.5" fill="#efeae0"/><rect x="24" y="5" width="18" height="18" rx="4.5" fill="#efeae0"/><rect x="43" y="24" width="18" height="18" rx="4.5" fill="#efeae0"/><rect x="24" y="43" width="18" height="18" rx="4.5" fill="#efeae0"/><rect x="43" y="43" width="18" height="18" rx="4.5" fill="#efeae0"/><path d="M33 33V14H40" fill="none" stroke="#31786c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 3"/><polygon points="37,10 43,14 37,18" fill="#31786c"/><ellipse cx="52" cy="28" rx="8" ry="2.2" fill="#1f2421" opacity="0.18"/><rect x="5" y="43" width="18" height="18" rx="4.5" fill="#4049b8"/><path d="M10.58,53.88L12.49,53.65Q12.58,54.38 12.98,54.77Q13.38,55.16 13.95,55.16Q14.56,55.16 14.98,54.69Q15.4,54.23 15.4,53.44Q15.4,52.69 15,52.26Q14.6,51.82 14.02,51.82Q13.64,51.82 13.11,51.97L13.33,50.36Q14.13,50.38 14.56,50.01Q14.98,49.64 14.98,49.03Q14.98,48.51 14.67,48.2Q14.36,47.89 13.85,47.89Q13.34,47.89 12.98,48.24Q12.62,48.6 12.54,49.27L10.72,48.96Q10.91,48.03 11.3,47.47Q11.68,46.91 12.37,46.59Q13.05,46.27 13.9,46.27Q15.36,46.27 16.24,47.2Q16.96,47.96 16.96,48.91Q16.96,50.27 15.48,51.08Q16.36,51.27 16.89,51.93Q17.42,52.59 17.42,53.52Q17.42,54.88 16.43,55.84Q15.44,56.79 13.96,56.79Q12.57,56.79 11.64,55.99Q10.72,55.18 10.58,53.88Z" fill="#f2f5fc"/><rect x="5" y="24" width="18" height="18" rx="4.5" fill="#4049b8"/><path d="M10.58,34.88L12.49,34.65Q12.58,35.38 12.98,35.77Q13.38,36.16 13.95,36.16Q14.56,36.16 14.98,35.69Q15.4,35.23 15.4,34.44Q15.4,33.69 15,33.26Q14.6,32.82 14.02,32.82Q13.64,32.82 13.11,32.97L13.33,31.36Q14.13,31.38 14.56,31.01Q14.98,30.64 14.98,30.03Q14.98,29.51 14.67,29.2Q14.36,28.89 13.85,28.89Q13.34,28.89 12.98,29.24Q12.62,29.6 12.54,30.27L10.72,29.96Q10.91,29.03 11.3,28.47Q11.68,27.91 12.37,27.59Q13.05,27.27 13.9,27.27Q15.36,27.27 16.24,28.2Q16.96,28.96 16.96,29.91Q16.96,31.27 15.48,32.08Q16.36,32.27 16.89,32.93Q17.42,33.59 17.42,34.52Q17.42,35.88 16.43,36.84Q15.44,37.79 13.96,37.79Q12.57,37.79 11.64,36.99Q10.72,36.18 10.58,34.88Z" fill="#f2f5fc"/><rect x="24" y="24" width="18" height="18" rx="4.5" fill="#4049b8"/><path d="M29.58,34.88L31.49,34.65Q31.58,35.38 31.98,35.77Q32.38,36.16 32.95,36.16Q33.56,36.16 33.98,35.69Q34.4,35.23 34.4,34.44Q34.4,33.69 34,33.26Q33.6,32.82 33.02,32.82Q32.64,32.82 32.11,32.97L32.33,31.36Q33.13,31.38 33.56,31.01Q33.98,30.64 33.98,30.03Q33.98,29.51 33.67,29.2Q33.36,28.89 32.85,28.89Q32.34,28.89 31.98,29.24Q31.62,29.6 31.54,30.27L29.72,29.96Q29.91,29.03 30.3,28.47Q30.68,27.91 31.37,27.59Q32.05,27.27 32.9,27.27Q34.36,27.27 35.24,28.2Q35.96,28.96 35.96,29.91Q35.96,31.27 34.48,32.08Q35.36,32.27 35.89,32.93Q36.42,33.59 36.42,34.52Q36.42,35.88 35.43,36.84Q34.44,37.79 32.96,37.79Q31.57,37.79 30.64,36.99Q29.72,36.18 29.58,34.88Z" fill="#f2f5fc"/><rect x="43" y="5" width="18" height="18" rx="4.5" fill="#4049b8" stroke="#f2f5fc" stroke-width="1.5"/><path d="M48.58,15.88L50.49,15.65Q50.58,16.38 50.98,16.77Q51.38,17.16 51.95,17.16Q52.56,17.16 52.98,16.69Q53.4,16.23 53.4,15.44Q53.4,14.69 53,14.26Q52.6,13.82 52.02,13.82Q51.64,13.82 51.11,13.97L51.33,12.36Q52.13,12.38 52.56,12.01Q52.98,11.64 52.98,11.03Q52.98,10.51 52.67,10.2Q52.36,9.89 51.85,9.89Q51.34,9.89 50.98,10.24Q50.62,10.6 50.54,11.27L48.72,10.96Q48.91,10.03 49.3,9.47Q49.68,8.91 50.37,8.59Q51.05,8.27 51.9,8.27Q53.36,8.27 54.24,9.2Q54.96,9.96 54.96,10.91Q54.96,12.27 53.48,13.08Q54.36,13.27 54.89,13.93Q55.42,14.59 55.42,15.52Q55.42,16.88 54.43,17.84Q53.44,18.79 51.96,18.79Q50.57,18.79 49.64,17.99Q48.72,17.18 48.58,15.88Z" fill="#f2f5fc"/></svg></button><h1 class="jph-title">Stairbent</h1></span>
+      <div class="jph-header-side jph-header-side--right">
+        <button id="level-pill-btn" type="button" class="level-pill" title="Select Level" aria-label="Select Level">
+          <span class="lab">Level</span><span id="hud-level" class="val">1</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="jph-main">
+      <section class="card jph-hud" aria-label="Score and target">
+        <div class="hud-row">
+          <div class="hud-metric"><span class="k">Score</span><span id="hud-score" class="v">0</span></div>
+          <div class="jph-hud-c"><span class="jph-hud-i"><span class="k">Moves</span><span class="v" id="hud-placements">0</span></span></div>
+          <div class="hud-metric"><span class="k">Target</span><span id="hud-target" class="v">80</span></div>
+        </div>
+        <div class="progress-track"><div id="hud-progress-bar"></div></div>
+      </section>
+
+      <div id="level-modal" class="level-modal hidden" role="dialog" aria-modal="true" aria-labelledby="level-modal-title">
+        <div class="level-modal-card">
+          <div class="level-modal-head">
+            <h2 id="level-modal-title">Select Level</h2>
+            <button id="level-modal-close" type="button" class="icon-btn" title="Close" aria-label="Close level selector">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M18 6 6 18M6 6l12 12"></path>
+              </svg>
+            </button>
+          </div>
+          <div id="level-modal-grid" class="level-grid" role="group" aria-label="Unlocked levels"></div>
+        </div>
+      </div>
+
+      <section class="card jph-queue-section" aria-label="Next tiles">
+        <span class="jph-queue-label">Next</span>
+        <div id="queue-container" aria-label="Spawn queue: NOW tile, then NEXT, NEXT"></div>
+        <span id="mechanic-badge" class="mechanic-badge jph-queue-mechanic-badge hidden"></span>
+      </section>
+      <div class="jph-queue-status-hidden hidden" aria-hidden="true"><span id="chain-live-indicator" class="chain-live">Ready</span></div>
+
+      <div id="powerup-feedback" class="powerup-feedback hidden" role="status" aria-live="polite"></div>
+
+      <section id="board-section" class="jph-board-section">
+        <div id="board-frame" class="jph-board-frame board-well">
+          <div id="board-grid" role="group" aria-label="Stairbent board"></div>
+          <svg id="preview-layer" class="preview-layer" aria-hidden="true"></svg>
+          <div id="popup-layer" aria-hidden="true"></div>
+          <div id="end-overlay" class="end-overlay hidden" role="dialog" aria-modal="false" aria-labelledby="overlay-title">
+            <div class="overlay-card">
+              <div id="overlay-eyebrow" class="overlay-eyebrow">Level Cleared</div>
+              <h2 id="overlay-title">Target Reached!</h2>
+              <p id="overlay-desc" class="overlay-desc">You hit the level score goal.</p>
+              <div class="overlay-btns">
+                <button id="overlay-continue-btn" type="button" class="obtn obtn--cont hidden">Continue</button>
+                <button id="overlay-next-btn" type="button" class="obtn obtn--next">Next Level</button>
+                <button id="overlay-restart-btn" type="button" class="obtn obtn--main">Replay</button>
+                <button id="overlay-revive-btn" type="button" class="obtn obtn--revive hidden">Revive</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="powerup-bar" class="card powerup-bar powerup-bar-hidden" role="group" aria-label="Rewarded power-ups" aria-hidden="true">
+          <button id="btn-shuffle" type="button" class="queue-powerup-button queue-powerup-shuffle" aria-label="Shuffle queue with a rewarded ad">
+            <svg class="queue-powerup-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h2.5c5.5 0 7.5 12 13 12H22"/><path d="m18 14 4 4-4 4"/><path d="M3 18h2.5c5.5 0 7.5-12 13-12H22"/><path d="m18 2 4 4-4 4"/></svg>
+            <span class="queue-powerup-video-badge" aria-hidden="true"><svg viewBox="0 0 20 16" fill="none"><rect x="1" y="1" width="18" height="14" rx="3" stroke="currentColor" stroke-width="2"/><path d="m8 4.5 5 3.5-5 3.5z" fill="currentColor"/></svg></span>
+          </button>
+          <button id="btn-clear" type="button" class="queue-powerup-button queue-powerup-clear" aria-label="Clear tiles with a rewarded ad">
+            <svg class="queue-powerup-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 4.5 5 5-9.5 9.5H5l-3-3 9.5-9.5a2.1 2.1 0 0 1 3 0Z"/><path d="m7 12 5.5 5.5"/><path d="M13 20h8"/></svg>
+            <span class="queue-powerup-video-badge" aria-hidden="true"><svg viewBox="0 0 20 16" fill="none"><rect x="1" y="1" width="18" height="14" rx="3" stroke="currentColor" stroke-width="2"/><path d="m8 4.5 5 3.5-5 3.5z" fill="currentColor"/></svg></span>
+          </button>
+        
+        </div>
+      </section>
+    </main>
+  </div>
+
+<script src="jph-shell.js"></script>
+  <script>
+    /**
+     * STAIRBENT — staircase-path puzzle.
+     * Move any one number tile exactly one cell orthogonally into an adjacent
+     * empty cell (number kept). The front queue number (NOW of NOW/NEXT/NEXT,
+     * uniform 1-4) then spawns in a uniformly random empty cell and only then
+     * is the board scanned: a spawn can complete the sixth cell of a staircase
+     * path, and a spawn landing in a halo cell rises with that halo.
+     * Six tiles of the same number occupying a bent staircase path
+     * (0,0)(1,0)(1,1)(2,1)(2,2)(3,2) in any rotation/reflection clear for
+     * 60 points per path x wave; a shared tile scores in both paths but is
+     * removed once. Surviving halo tiles touching cleared cells rise by the
+     * number of distinct cleared cells touched: 1 touch +1 cycle step,
+     * 2+ touches +2 (4 wraps to 1). Chains rescan with no mid-chain spawns.
+     * Win at the target score; lose only when no tile has an orthogonally
+     * adjacent empty cell to move into.
+     */
+    /*CORE-LOGIC-START*/
+    const mulberry32 = JPH.mulberry32;
+    const nextInt = JPH.nextInt;
+    const nextIntRange = JPH.nextIntRange;
+    const ORTHO = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+
+    // Staircase path transforms: all 8 dihedral maps of the base path,
+    // normalized to min row/col 0 and deduplicated (the zigzag set is
+    // 180-degree symmetric, so 4 unique cell sets remain).
+    const STAIRCASE_BASE = [[0, 0], [1, 0], [1, 1], [2, 1], [2, 2], [3, 2]];
+    function buildStairTransforms() {
+      const mats = [
+        [1, 0, 0, 1], [0, -1, 1, 0], [-1, 0, 0, -1], [0, 1, -1, 0],
+        [-1, 0, 0, 1], [1, 0, 0, -1], [0, 1, 1, 0], [0, -1, -1, 0]
+      ];
+      const seen = new Map();
+      for (const [a, b, cc, d] of mats) {
+        let pts = STAIRCASE_BASE.map(([r, c]) => [a * r + b * c, cc * r + d * c]);
+        const minR = Math.min(...pts.map((p) => p[0]));
+        const minC = Math.min(...pts.map((p) => p[1]));
+        pts = pts.map(([r, c]) => [r - minR, c - minC]);
+        pts.sort((p, q) => p[0] - q[0] || p[1] - q[1]);
+        const key = pts.map((p) => p[0] + ',' + p[1]).join(';');
+        if (!seen.has(key)) seen.set(key, pts.map(([r, c]) => ({ dr: r, dc: c })));
+      }
+      return Array.from(seen.values());
+    }
+    const STAIR_TRANSFORMS = buildStairTransforms();
+
+    // Five-level unlocks (GDD). Early milestones are faithful; later levels
+    // combine at most two already-unlocked modifiers.
+    const MECHANIC_TABLE = [
+      { level: 5, key: 'shutters', label: 'Timed Shutters' },
+      { level: 10, key: 'charged', label: 'Charged Cells' },
+      { level: 15, key: 'anchored', label: 'Anchored Tiles' },
+      { level: 20, key: 'brittle', label: 'Brittle Walls' },
+      { level: 25, key: 'stones', label: 'Stone Walls' }
+    ];
+    function getLevelMechanics(level, rng) {
+      if (level < 5) return [];
+      const exact = MECHANIC_TABLE.find((m) => m.level === level);
+      if (exact) return [exact.key];
+      const unlocked = MECHANIC_TABLE.filter((m) => m.level <= level).map((m) => m.key);
+      const result = [];
+      while (unlocked.length > 0 && result.length < 2) {
+        const pick = unlocked.splice(nextInt(rng, unlocked.length), 1)[0];
+        if (!result.includes(pick)) result.push(pick);
+        if (rng() < 0.4) break;
+      }
+      if (result.length === 0) result.push('stones');
+      return result.slice(0, 2);
+    }
+
+    // Placement = one committed turn: slide one existing tile one orthogonal
+    // step, then the NOW queue tile spawns in a random empty cell (1 spawn/turn).
+    // A staircase path scores 60 x wave. With 5-of-6 near-path/preview hints,
+    // planted sockets and halo rises, a competent player completes a path on
+    // ~20% of placements; chains give wave factor ~1.15 and ~1.1 paths per
+    // scoring turn (rare charged-cell +30s neglected): 60*0.20*1.15*1.1 ~= 15.
+    const AVG_POINTS_PER_PLACEMENT = 15;
+
+    function targetMultiplierForLevelBase(level) {
+      const lv = Math.max(1, Math.floor(level) || 1);
+      if (lv >= 31) {
+        const rng = mulberry32((Math.imul(lv, 2654435761) ^ 0x31a57) >>> 0);
+        return 50 + Math.floor(rng() * 36);
+      }
+      return 15 + 2 * (lv - 1) - 4 * Math.floor((lv - 1) / 5);
+    }
+    function targetMultiplierForLevel(...args) { return JPH.applyTargetFactor(args[0], targetMultiplierForLevelBase(...args)); }
+
+    function computeTargetScore(level) {
+      const lv = Math.max(1, Math.floor(level) || 1);
+      return Math.ceil(targetMultiplierForLevel(lv) * AVG_POINTS_PER_PLACEMENT / 10) * 10;
+    }
+
+    // Canonical board sizes (rows x cols), level-determined.
+    function boardDimsForLevel(level) { return JPH.boardDims(level); }
+
+    let nextTileUid = 1;
+    function makeTile(val, opts = {}) {
+      return { id: nextTileUid++, val: Number(val), anchored: !!opts.anchored };
+    }
+    function tileVal(tile) {
+      if (tile === null || tile === undefined) return 0;
+      return typeof tile === 'number' ? tile : (Number(tile.val) || 0);
+    }
+    function isTileCell(tile) { return tile !== null && tile !== undefined && typeof tile === 'object'; }
+    function cloneGrid(grid) {
+      return grid.map((row) => row.map((tile) => (tile === null || tile === undefined ? null : (typeof tile === 'number' ? tile : { ...tile }))));
+    }
+    function cloneTerrain(terrain) {
+      return terrain.map((row) => row.map((cell) => ({ ...cell })));
+    }
+    function inBoundsGrid(r, c, grid) {
+      return grid.length > 0 && r >= 0 && r < grid.length && c >= 0 && c < grid[0].length;
+    }
+    function floorCell() { return { type: 'floor' }; }
+    function stoneCell() { return { type: 'stone' }; }
+    function brittleCell() { return { type: 'brittle', hp: 2 }; }
+    function chargedCell() { return { type: 'charged', charge: 0 }; }
+    function shutterCell(timer) { return { type: 'shutter', open: true, timer: timer || 3 }; }
+    function isBlockerTerrain(cell) { return !!cell && (cell.type === 'stone' || cell.type === 'brittle'); }
+    function isPlayableTerrain(cell) {
+      return !!cell && (cell.type === 'floor' || cell.type === 'charged' || cell.type === 'shutter');
+    }
+    function isOpenPlayableTerrain(cell) {
+      if (!cell) return false;
+      if (cell.type === 'floor' || cell.type === 'charged') return true;
+      if (cell.type === 'shutter') return !!cell.open;
+      return false;
+    }
+    function cycleVal(v, steps) { return ((Number(v) - 1 + steps) % 4 + 4) % 4 + 1; }
+    function riseStepsForTouches(touches) { return touches >= 2 ? 2 : 1; }
+    function cycleRise(v, touches) { return cycleVal(v, riseStepsForTouches(touches)); }
+
+    function findPaths(grid, terrain) {
+      const rows = grid.length; const cols = grid[0].length;
+      const out = [];
+      for (const shape of STAIR_TRANSFORMS) {
+        let maxDr = 0; let maxDc = 0;
+        for (const p of shape) { if (p.dr > maxDr) maxDr = p.dr; if (p.dc > maxDc) maxDc = p.dc; }
+        for (let r = 0; r + maxDr < rows; r++) {
+          for (let c = 0; c + maxDc < cols; c++) {
+            const cells = shape.map((p) => ({ r: r + p.dr, c: c + p.dc }));
+            let terrainOk = true;
+            for (const cell of cells) if (!isOpenPlayableTerrain(terrain[cell.r][cell.c])) { terrainOk = false; break; }
+            if (!terrainOk) continue;
+            const v = tileVal(grid[cells[0].r][cells[0].c]);
+            if (v < 1 || v > 4) continue;
+            let ok = true;
+            for (const cell of cells) if (tileVal(grid[cell.r][cell.c]) !== v) { ok = false; break; }
+            if (ok) out.push({ val: v, cells });
+          }
+        }
+      }
+      return out;
+    }
+
+    // Five-of-six: exactly five cells hold the same value v and the sixth is
+    // an empty open playable cell (a move or the random spawn can fill it).
+    function findNearPaths(grid, terrain) {
+      const rows = grid.length; const cols = grid[0].length;
+      const out = [];
+      for (const shape of STAIR_TRANSFORMS) {
+        let maxDr = 0; let maxDc = 0;
+        for (const p of shape) { if (p.dr > maxDr) maxDr = p.dr; if (p.dc > maxDc) maxDc = p.dc; }
+        for (let r = 0; r + maxDr < rows; r++) {
+          for (let c = 0; c + maxDc < cols; c++) {
+            const cells = shape.map((p) => ({ r: r + p.dr, c: c + p.dc }));
+            let terrainOk = true;
+            for (const cell of cells) if (!isOpenPlayableTerrain(terrain[cell.r][cell.c])) { terrainOk = false; break; }
+            if (!terrainOk) continue;
+            const counts = new Map();
+            let empties = 0; let emptyCell = null;
+            for (const cell of cells) {
+              const t = grid[cell.r][cell.c];
+              if (t === null || t === undefined) { empties++; emptyCell = cell; }
+              else counts.set(tileVal(t), (counts.get(tileVal(t)) || 0) + 1);
+            }
+            if (empties !== 1) continue;
+            for (const [v, n] of counts.entries()) {
+              if (n === 5) {
+                const matched = cells.filter((cell) => tileVal(grid[cell.r][cell.c]) === v);
+                out.push({ val: v, cells: matched, allCells: cells, emptyCell });
+              }
+            }
+          }
+        }
+      }
+      return out;
+    }
+
+    // Halo rises for a cleared set: each surviving tile counts the distinct
+    // cleared cells it touches orthogonally; 1 touch = +1 step, 2+ = +2.
+    function haloForCleared(grid, clearedSet) {
+      const rows = grid.length; const cols = grid[0].length;
+      const rises = [];
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          if (clearedSet.has(r + ',' + c)) continue;
+          const tile = grid[r][c];
+          if (!isTileCell(tile)) continue;
+          let touches = 0;
+          for (const [dr, dc] of ORTHO) {
+            const nr = r + dr; const nc = c + dc;
+            if (nr >= 0 && nr < rows && nc >= 0 && nc < cols && clearedSet.has(nr + ',' + nc)) touches++;
+          }
+          if (touches > 0) {
+            const from = tileVal(tile);
+            rises.push({ r, c, from, to: cycleRise(from, touches), touches, steps: riseStepsForTouches(touches) });
+          }
+        }
+      }
+      return rises;
+    }
+
+    function isLegalMoveOn(grid, terrain, sr, sc, dr, dc) {
+      if (!inBoundsGrid(sr, sc, grid) || !inBoundsGrid(dr, dc, grid)) return false;
+      const tile = grid[sr][sc];
+      if (!isTileCell(tile) || tile.anchored) return false;
+      if (!isOpenPlayableTerrain(terrain[dr][dc])) return false;
+      return grid[dr][dc] === null || grid[dr][dc] === undefined;
+    }
+    function getLegalMovesOn(grid, terrain) {
+      const moves = [];
+      const rows = grid.length; const cols = grid[0].length;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const tile = grid[r][c];
+          if (!isTileCell(tile) || tile.anchored) continue;
+          for (const [ddr, ddc] of ORTHO) {
+            const nr = r + ddr; const nc = c + ddc;
+            if (isLegalMoveOn(grid, terrain, r, c, nr, nc)) moves.push({ sr: r, sc: c, dr: nr, dc: nc, val: tileVal(tile) });
+          }
+        }
+      }
+      return moves;
+    }
+    function hasAnyLegalMoveOn(grid, terrain) { return getLegalMovesOn(grid, terrain).length > 0; }
+    function getEmptyOpenCellsOn(grid, terrain) {
+      const cells = [];
+      for (let r = 0; r < grid.length; r++) {
+        for (let c = 0; c < grid[0].length; c++) {
+          if (isOpenPlayableTerrain(terrain[r][c]) && (grid[r][c] === null || grid[r][c] === undefined)) cells.push({ r, c });
+        }
+      }
+      return cells;
+    }
+    function getMoveDestinationsOn(grid, terrain, sr, sc) {
+      const dests = [];
+      for (const [ddr, ddc] of ORTHO) {
+        const nr = sr + ddr; const nc = sc + ddc;
+        if (isLegalMoveOn(grid, terrain, sr, sc, nr, nc)) dests.push({ r: nr, c: nc });
+      }
+      return dests;
+    }
+
+    function tickShuttersOn(terrain, grid) {
+      for (let r = 0; r < terrain.length; r++) {
+        for (let c = 0; c < terrain[0].length; c++) {
+          const cell = terrain[r][c];
+          if (cell.type !== 'shutter') continue;
+          cell.timer -= 1;
+          if (cell.timer <= 0) {
+            const occupied = isTileCell(grid[r] && grid[r][c]);
+            if (cell.open && occupied) {
+              cell.timer = 1; // never closes on a piece; retry next turn
+            } else {
+              cell.open = !cell.open;
+              cell.timer = 3;
+            }
+          }
+        }
+      }
+    }
+
+    // Pure simulation of one full turn, in canonical order:
+    //   1) move the tile (exactly one orthogonal cell, number kept)
+    //   2) spawn the front value in the given random empty cell
+    //   3) scan staircase paths; clear waves with halo touch-count rises
+    //      and chained rescans. No spawns mid-chain.
+    function simulateMove(baseGrid, baseTerrain, move, spawnCell, spawnVal) {
+  try{globalThis.__jphProtected=(((typeof move!=='undefined'&&move&&(move.to||move.toPos))?{r:(move.to||move.toPos).r,c:(move.to||move.toPos).c}:(typeof moveArg!=='undefined'&&moveArg&&moveArg.to?{r:moveArg.to.r,c:moveArg.to.c}:null)))||null;}catch(e){}
+      if (!move || !isLegalMoveOn(baseGrid, baseTerrain, move.sr, move.sc, move.dr, move.dc)) return null;
+      const simGrid = cloneGrid(baseGrid);
+      const simTerrain = cloneTerrain(baseTerrain);
+      const rows = simGrid.length; const cols = simGrid[0].length;
+      let bonusScore = 0;
+      const chargeEvents = [];
+      function chargeCell(r, c) {
+        const terr = simTerrain[r][c];
+        if (terr.type !== 'charged') return;
+        terr.charge = (terr.charge || 0) + 1;
+        if (terr.charge >= 3) {
+          terr.charge = 0;
+          bonusScore += 30;
+          chargeEvents.push({ r, c, points: 30 });
+        }
+      }
+      // 1) Move.
+      const movedTile = simGrid[move.sr][move.sc];
+      simGrid[move.sr][move.sc] = null;
+      simGrid[move.dr][move.dc] = movedTile;
+      chargeCell(move.dr, move.dc);
+      // 2) Spawn (the vacated origin guarantees an empty cell exists).
+      let spawned = null;
+      if (spawnCell && spawnVal >= 1 && spawnVal <= 4) {
+        if (!inBoundsGrid(spawnCell.r, spawnCell.c, simGrid)) return null;
+        if (!isOpenPlayableTerrain(simTerrain[spawnCell.r][spawnCell.c])) return null;
+        if (!(simGrid[spawnCell.r][spawnCell.c] === null || simGrid[spawnCell.r][spawnCell.c] === undefined)) return null;
+        simGrid[spawnCell.r][spawnCell.c] = makeTile(spawnVal);
+        spawned = { r: spawnCell.r, c: spawnCell.c, val: spawnVal };
+        chargeCell(spawnCell.r, spawnCell.c);
+      }
+      // 3) Scan + chain waves.
+      const waves = [];
+      let totalScore = bonusScore;
+      let wave = 0;
+      let guard = 0;
+      while (guard++ < 40) {
+        const paths = findPaths(simGrid, simTerrain);
+        if (paths.length === 0) break;
+        wave += 1;
+        const clearedMap = new Map();
+        for (const p of paths) for (const cell of p.cells) clearedMap.set(cell.r + ',' + cell.c, cell);
+        const clearedSet = new Set(clearedMap.keys());
+        const waveScore = paths.length * 60 * JPH.chainMultiplier(wave);
+        totalScore += waveScore;
+        // Halo rises are computed simultaneously from the pre-wave board,
+        // including a just-spawned tile that landed in the halo.
+        const riseCells = haloForCleared(simGrid, clearedSet);
+        for (const rise of riseCells) {
+          const tile = simGrid[rise.r][rise.c];
+          if (typeof tile === 'number') simGrid[rise.r][rise.c] = makeTile(rise.to);
+          else tile.val = rise.to;
+        }
+        // Brittle walls chip once per wave when orthogonally adjacent to a clear.
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const terr = simTerrain[r][c];
+            if (terr.type !== 'brittle') continue;
+            let adjacent = false;
+            for (const [drr, dcc] of ORTHO) {
+              if (clearedSet.has((r + drr) + ',' + (c + dcc))) { adjacent = true; break; }
+            }
+            if (adjacent) {
+              terr.hp -= 1;
+              if (terr.hp <= 0) { simTerrain[r][c] = floorCell(); }
+            }
+          }
+        }
+        for (const cell of clearedMap.values()) simGrid[cell.r][cell.c] = null;
+        waves.push({
+          wave, paths,
+          clearedCoords: Array.from(clearedMap.values()),
+          riseCells, waveScore,
+          snapshotAfter: cloneGrid(simGrid),
+          terrainAfter: cloneTerrain(simTerrain)
+        });
+      }
+      tickShuttersOn(simTerrain, simGrid);
+      return {
+        move: { sr: move.sr, sc: move.sc, dr: move.dr, dc: move.dc },
+        spawned, waves, totalScore, bonusScore, chargeEvents, maxWave: wave,
+        finalGrid: simGrid, finalTerrain: simTerrain
+      };
+    }
+
+    // Is there a legal move (ignoring the random spawn) that completes a path?
+    function hasCompletingMoveOn(grid, terrain) {
+      const moves = getLegalMovesOn(grid, terrain);
+      for (const m of moves) {
+        const trial = cloneGrid(grid);
+        const tile = trial[m.sr][m.sc];
+        trial[m.sr][m.sc] = null;
+        trial[m.dr][m.dc] = tile;
+        if (findPaths(trial, terrain).length > 0) return true;
+      }
+      return false;
+    }
+
+    function tryPlantSocket(grid, terrain, rng) {
+      const rows = grid.length; const cols = grid[0].length;
+      for (let attempt = 0; attempt < 80; attempt++) {
+        const shape = STAIR_TRANSFORMS[nextInt(rng, STAIR_TRANSFORMS.length)];
+        let maxDr = 0; let maxDc = 0;
+        for (const p of shape) { if (p.dr > maxDr) maxDr = p.dr; if (p.dc > maxDc) maxDc = p.dc; }
+        const spanR = rows - maxDr; const spanC = cols - maxDc;
+        if (spanR <= 0 || spanC <= 0) continue;
+        const or = nextInt(rng, spanR); const oc = nextInt(rng, spanC);
+        const cells = shape.map((p) => ({ r: or + p.dr, c: oc + p.dc }));
+        let terrainOk = true;
+        for (const cell of cells) if (!isOpenPlayableTerrain(terrain[cell.r][cell.c])) { terrainOk = false; break; }
+        if (!terrainOk) continue;
+        const v = 1 + nextInt(rng, 4);
+        const sixthIdx = nextInt(rng, 6);
+        const sixth = cells[sixthIdx];
+        // Feeder: a same-value tile orthogonally adjacent to the empty sixth,
+        // outside the path, so one legal move completes the staircase.
+        const feederCands = [];
+        for (const [ddr, ddc] of ORTHO) {
+          const nr = sixth.r + ddr; const nc = sixth.c + ddc;
+          if (nr < 0 || nr >= rows || nc < 0 || nc >= cols) continue;
+          if (cells.some((cell) => cell.r === nr && cell.c === nc)) continue;
+          if (!isOpenPlayableTerrain(terrain[nr][nc])) continue;
+          feederCands.push({ r: nr, c: nc });
+        }
+        if (feederCands.length === 0) continue;
+        const feeder = feederCands[nextInt(rng, feederCands.length)];
+        let ok = true;
+        const trial = cloneGrid(grid);
+        for (let i = 0; i < 6; i++) {
+          if (i === sixthIdx) {
+            if (!(trial[cells[i].r][cells[i].c] === null || trial[cells[i].r][cells[i].c] === undefined)) { ok = false; break; }
+          } else {
+            const cur = trial[cells[i].r][cells[i].c];
+            if (cur !== null && cur !== undefined && tileVal(cur) !== v) { ok = false; break; }
+            trial[cells[i].r][cells[i].c] = makeTile(v);
+          }
+        }
+        if (!ok) continue;
+        const feederCur = trial[feeder.r][feeder.c];
+        if (feederCur !== null && feederCur !== undefined && tileVal(feederCur) !== v) continue;
+        trial[feeder.r][feeder.c] = makeTile(v);
+        if (findPaths(trial, terrain).length > 0) continue;
+        if (!hasCompletingMoveOn(trial, terrain)) continue;
+        for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) grid[r][c] = trial[r][c];
+        return v;
+      }
+      return null;
+    }
+
+    function placeTerrainCells(rng, terrain, count, makeCell) {
+      const rows = terrain.length; const cols = terrain[0].length;
+      let placed = 0; let guard = 0;
+      while (placed < count && guard++ < 120) {
+        const r = nextInt(rng, rows); const c = nextInt(rng, cols);
+        if (terrain[r][c].type !== 'floor') continue;
+        terrain[r][c] = makeCell();
+        placed++;
+      }
+      return placed;
+    }
+
+    function buildTutorialLevel() {
+      const { rows, cols } = boardDimsForLevel(1);
+      const terrain = Array.from({ length: rows }, () => Array.from({ length: cols }, () => floorCell()));
+      // Five-of-six staircase of 2s at bbox (0,0)..(3,2); sixth cell (3,2)
+      // is empty and the feeder 2 at (3,3) can step left to complete it.
+      // Halo demos: (0,1)=3 touches 2 path cells, (3,1)=4 touches 2 once the
+      // sixth fills, (4,2)=1 grazes 1.
+      const tiles = [
+        { r: 0, c: 0, val: 2 }, { r: 0, c: 1, val: 3 }, { r: 0, c: 3, val: 1 },
+        { r: 1, c: 0, val: 2 }, { r: 1, c: 1, val: 2 }, { r: 1, c: 2, val: 1 }, { r: 1, c: 4, val: 3 },
+        { r: 2, c: 0, val: 2 }, { r: 2, c: 1, val: 2 }, { r: 2, c: 2, val: 2 }, { r: 2, c: 4, val: 4 },
+        { r: 3, c: 1, val: 4 }, { r: 3, c: 3, val: 2 }, { r: 3, c: 4, val: 3 },
+        { r: 4, c: 2, val: 1 }, { r: 4, c: 3, val: 4 }
+      ];
+      return {
+        level: 1, rows, cols, terrain, initialTiles: tiles,
+        initialQueue: [2, 4, 1], mechanics: [],
+        targetScore: computeTargetScore(1), seed: 0x57a12b01, isTutorial: true
+      };
+    }
+
+    function buildFallbackLevel(level) {
+      const { rows, cols } = boardDimsForLevel(level);
+      const terrain = Array.from({ length: rows }, () => Array.from({ length: cols }, () => floorCell()));
+      if (level >= 5) { terrain[0][cols - 1] = stoneCell(); terrain[rows - 1][0] = stoneCell(); }
+      const base = buildTutorialLevel();
+      const tiles = base.initialTiles.filter((t) => t.r >= 0 && t.r < rows && t.c >= 0 && t.c < cols && isOpenPlayableTerrain(terrain[t.r][t.c]));
+      return {
+        level, rows, cols, terrain, initialTiles: tiles,
+        initialQueue: [2, 4, 1], mechanics: level >= 5 ? ['stones'] : [],
+        targetScore: computeTargetScore(level), seed: (Math.imul(level, 2654435761) ^ 0x51ab) >>> 0, isTutorial: false
+      };
+    }
+
+    function generateLevel(requestedLevel) {
+      const level = Math.max(1, Math.floor(requestedLevel));
+      if (level === 1) return buildTutorialLevel();
+
+      for (let attempt = 0; attempt < 40; attempt++) {
+        const seed = (Math.imul(level, 2654435761) ^ Math.imul(attempt + 1, 1597334677)) >>> 0;
+        const rng = mulberry32(seed);
+        const mechanics = getLevelMechanics(level, rng);
+        const { rows, cols } = boardDimsForLevel(level);
+        const terrain = Array.from({ length: rows }, () => Array.from({ length: cols }, () => floorCell()));
+
+        const baseStones = level <= 4 ? nextIntRange(rng, 1, 3) : nextIntRange(rng, 2, 4);
+        placeTerrainCells(rng, terrain, baseStones, () => stoneCell());
+        if (mechanics.includes('stones')) placeTerrainCells(rng, terrain, 2, () => stoneCell());
+        if (mechanics.includes('brittle')) placeTerrainCells(rng, terrain, nextIntRange(rng, 2, 4), () => brittleCell());
+        if (mechanics.includes('shutters')) {
+          placeTerrainCells(rng, terrain, 2, () => shutterCell(3));
+        }
+        if (mechanics.includes('charged')) placeTerrainCells(rng, terrain, 2, () => chargedCell());
+
+        const openCells = [];
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) if (isOpenPlayableTerrain(terrain[r][c])) openCells.push({ r, c });
+        }
+        if (openCells.length < Math.floor(rows * cols * 0.65)) continue;
+
+        const grid = Array.from({ length: rows }, () => Array(cols).fill(null));
+        const density = JPH.densityFraction('dense', level, rng);
+        const targetCount = Math.floor(openCells.length * density);
+        let placed = 0; let tries = 0;
+        while (placed < targetCount && tries++ < 700) {
+          const cell = openCells[nextInt(rng, openCells.length)];
+          if (grid[cell.r][cell.c] !== null) continue;
+          const values = [1, 2, 3, 4].sort(() => rng() - 0.5);
+          let put = false;
+          for (const v of values) {
+            grid[cell.r][cell.c] = makeTile(v);
+            if (findPaths(grid, terrain).length === 0) { put = true; break; }
+            grid[cell.r][cell.c] = null;
+          }
+          if (put) placed++;
+        }
+        if (placed < Math.floor(openCells.length * 0.28)) continue;
+        if (findPaths(grid, terrain).length > 0) continue;
+
+        const socketVals = [];
+        for (let s = 0; s < 2; s++) {
+          const v = tryPlantSocket(grid, terrain, rng);
+          if (v !== null) socketVals.push(v);
+        }
+        if (socketVals.length < 1) continue;
+        if (findPaths(grid, terrain).length > 0) continue;
+
+        // Anchored tiles (L15+ pool): immobilized but still clear/rise normally.
+        if (mechanics.includes('anchored')) {
+          const occupied = [];
+          for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) if (grid[r][c]) occupied.push({ r, c });
+          let anchoredCount = 0; let guard2 = 0;
+          while (anchoredCount < 2 && occupied.length > 0 && guard2++ < 24) {
+            const pick = occupied.splice(nextInt(rng, occupied.length), 1)[0];
+            const tile = grid[pick.r][pick.c];
+            tile.anchored = true;
+            if (hasCompletingMoveOn(grid, terrain)) anchoredCount++;
+            else tile.anchored = false;
+          }
+        }
+
+        if (!hasAnyLegalMoveOn(grid, terrain)) continue;
+        if (getLegalMovesOn(grid, terrain).length < Math.max(2, Math.round((rows * cols) / 12))) continue;
+        if (!hasCompletingMoveOn(grid, terrain)) continue;
+
+        const initialTiles = [];
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const t = grid[r][c];
+            if (t) initialTiles.push({ r, c, val: t.val, anchored: !!t.anchored });
+          }
+        }
+        return {
+          level, rows, cols, terrain, initialTiles,
+          initialQueue: [socketVals[0], 1 + nextInt(rng, 4), 1 + nextInt(rng, 4)],
+          mechanics, targetScore: computeTargetScore(level), seed, isTutorial: false
+        };
+      }
+      return buildFallbackLevel(level);
+    }
+    /*CORE-LOGIC-END*/
+
+    // SOFT tutorial: prepopulated L1 board + full queue; every valid move
+    // advances the cue regardless of location; an unavailable suggested cell
+    // falls back to a random valid destination; ends after the scripted count.
+    const TUTORIAL_STEPS = [
+  { r: 3, c: 2 }, { r: 4, c: 1 }, { r: 0, c: 2 }
+];
+
+    // =========================================================================
+    // SOUND: WebAudio synth + MP3 overlay (sfx/pop1.mp3 place, sfx/pop_multi.mp3 clear)
+    // =========================================================================
+    class SoundEngine {
+      constructor() { this.ctx = null; this.muted = false; }
+      ensureContext() {
+        if (this.muted) return null;
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+        return this.ctx;
+      }
+      tone(freqA, freqB, dur, type, vol, delay = 0) {
+        const ctx = this.ensureContext(); if (!ctx) return;
+        const now = ctx.currentTime + delay;
+        const osc = ctx.createOscillator(); const gain = ctx.createGain();
+        osc.type = type || 'sine';
+        osc.frequency.setValueAtTime(freqA, now);
+        if (freqB && freqB !== freqA) osc.frequency.exponentialRampToValueAtTime(freqB, now + dur * 0.8);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(vol || 0.12, now + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + dur);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(now); osc.stop(now + dur + 0.03);
+      }
+      playSelect() { this.tone(520, 640, 0.055, 'sine', 0.06); }
+      playPlace() { this.tone(240, 140, 0.09, 'triangle', 0.16); }
+      playBlocked() { this.tone(145, 96, 0.09, 'sine', 0.11); }
+      playRise() { this.tone(440, 660, 0.11, 'sine', 0.09); this.tone(660, 880, 0.12, 'sine', 0.07, 0.05); }
+      playClearWave(waveIndex = 0) {
+        const scale = [329.63, 392.0, 440.0, 523.25, 587.33, 659.25, 783.99, 880.0];
+        const freq = scale[Math.min(waveIndex, scale.length - 1)];
+        this.tone(freq, freq, 0.32, 'sine', 0.18);
+        this.tone(freq * 1.5, freq * 1.5, 0.16, 'triangle', 0.07);
+      }
+      playLevelWin() { [523.25, 659.25, 783.99, 1046.5, 1318.51].forEach((f, i) => this.tone(f, f, 0.42, 'triangle', 0.14, i * 0.06)); }
+      playLoss() { [392.0, 329.63, 261.63, 196.0].forEach((f, i) => this.tone(f, f * 0.84, 0.38, 'triangle', 0.13, i * 0.13)); }
+    }
+    const sound = new SoundEngine();
+/* JPH_CANONICAL_WIN_LOSS_SFX_V1 */
+(function(){try{
+  function ctxOf(){try{return sound.ensureContext();}catch(e){return null;}}
+  sound.playLevelWin=function(){
+    var ctx=ctxOf(); if(!ctx) return;
+    var now=ctx.currentTime;
+    var arp=[523.25,659.25,783.99,1046.50,1318.51];
+    arp.forEach(function(freq,idx){
+      var t=now+idx*0.06;
+      var osc=ctx.createOscillator(); var gain=ctx.createGain();
+      osc.type='triangle'; osc.frequency.setValueAtTime(freq,t);
+      gain.gain.setValueAtTime(0.001,t);
+      gain.gain.linearRampToValueAtTime(0.18,t+0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0008,t+0.5);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(t); osc.stop(t+0.52);
+      var shimmer=ctx.createOscillator(); var shimmerGain=ctx.createGain();
+      shimmer.type='sine'; shimmer.frequency.setValueAtTime(freq*2,t);
+      shimmerGain.gain.setValueAtTime(0.001,t);
+      shimmerGain.gain.linearRampToValueAtTime(0.05,t+0.01);
+      shimmerGain.gain.exponentialRampToValueAtTime(0.0005,t+0.3);
+      shimmer.connect(shimmerGain); shimmerGain.connect(ctx.destination);
+      shimmer.start(t); shimmer.stop(t+0.32);
+    });
+    var chordAt=now+arp.length*0.06;
+    [523.25,659.25,783.99,1046.50].forEach(function(freq){
+      var osc=ctx.createOscillator(); var gain=ctx.createGain();
+      osc.type='sine'; osc.frequency.setValueAtTime(freq,chordAt);
+      gain.gain.setValueAtTime(0.001,chordAt);
+      gain.gain.linearRampToValueAtTime(0.12,chordAt+0.03);
+      gain.gain.exponentialRampToValueAtTime(0.0008,chordAt+0.7);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(chordAt); osc.stop(chordAt+0.72);
+    });
+  };
+  sound.playLoss=function(){
+    var ctx=ctxOf(); if(!ctx) return;
+    var now=ctx.currentTime;
+    var notes=[392.00,329.63,261.63,196.00];
+    notes.forEach(function(freq,idx){
+      var t=now+idx*0.14;
+      var osc=ctx.createOscillator(); var gain=ctx.createGain();
+      osc.type='triangle'; osc.frequency.setValueAtTime(freq,t);
+      osc.frequency.exponentialRampToValueAtTime(freq*0.82,t+0.32);
+      gain.gain.setValueAtTime(0.001,t);
+      gain.gain.linearRampToValueAtTime(0.16,t+0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0008,t+0.46);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(t); osc.stop(t+0.48);
+    });
+    var thudAt=now+notes.length*0.14;
+    var thud=ctx.createOscillator(); var thudGain=ctx.createGain();
+    thud.type='sine'; thud.frequency.setValueAtTime(140,thudAt);
+    thud.frequency.exponentialRampToValueAtTime(70,thudAt+0.3);
+    thudGain.gain.setValueAtTime(0.001,thudAt);
+    thudGain.gain.linearRampToValueAtTime(0.2,thudAt+0.02);
+    thudGain.gain.exponentialRampToValueAtTime(0.0008,thudAt+0.5);
+    thud.connect(thudGain); thudGain.connect(ctx.destination);
+    thud.start(thudAt); thud.stop(thudAt+0.52);
+  };
+}catch(e){}})();
+
+    (function initMp3SfxOverlay() {
+      try {
+        if (window.location.protocol === 'file:') return;
+        var buffers = { place: null, clear: null };
+        var lastPlaceMs = 0;
+        function ctxOf() { try { return sound.ensureContext(); } catch (e) { return null; } }
+        function loadMp3(url, key) {
+          try {
+            fetch(url).then(function (r) { if (!r.ok) return null; return r.arrayBuffer(); }).then(function (ab) {
+              if (!ab) return;
+              var ctx = ctxOf();
+              if (!ctx) return;
+              try { ctx.decodeAudioData(ab, function (b) { buffers[key] = b; }, function () {}); } catch (e) {}
+            }).catch(function () {});
+          } catch (e) {}
+        }
+        function playBuf(key, vol, rate) {
+          try {
+            if (sound.muted) return true;
+            var ctx = ctxOf(); var b = buffers[key];
+            if (!ctx || !b) return false;
+            var src = ctx.createBufferSource();
+            src.buffer = b;
+            if (rate) src.playbackRate.value = rate;
+            var g = ctx.createGain(); g.gain.value = vol || 0.78;
+            src.connect(g); g.connect(ctx.destination);
+            try { src.start(0); } catch (e) { try { src.start(); } catch (e2) { return false; } }
+            return true;
+          } catch (e) { return false; }
+        }
+        loadMp3('sfx/pop1.mp3', 'place');
+        loadMp3('sfx/pop_multi.mp3', 'clear');
+        document.addEventListener('pointerdown', function () {
+          try {
+            var c = ctxOf();
+            if (c && c.state === 'suspended') c.resume().catch(function () {});
+          } catch (e) {}
+          if (!buffers.place) loadMp3('sfx/pop1.mp3', 'place');
+          if (!buffers.clear) loadMp3('sfx/pop_multi.mp3', 'clear');
+        }, { passive: true });
+        var origPlace = sound.playPlace.bind(sound);
+        sound.playPlace = function () {
+          try {
+            var now = Date.now();
+            if (now - lastPlaceMs < 50) { origPlace(); return; }
+            lastPlaceMs = now;
+            if (playBuf('place', 0.78, 1)) return;
+          } catch (e) {}
+          origPlace();
+        };
+        var origClear = sound.playClearWave.bind(sound);
+        sound.playClearWave = function (waveIndex) {
+          try {
+            var rate = Math.min(1.45, 1 + (waveIndex || 0) * 0.08);
+            if (playBuf('clear', 0.75, rate)) {
+              if ((waveIndex || 0) >= 1) origClear(waveIndex);
+              return;
+            }
+          } catch (e) {}
+          origClear(waveIndex);
+        };
+      } catch (e) {}
+    })();
+
+    // =========================================================================
+    // PERSISTENCE & STATE
+    // =========================================================================
+    const STORAGE_BEST_KEY = 'stairbent_best_scores_v1';
+    const STORAGE_PROGRESS_KEY = 'stairbent_progress_v1';
+    const STORAGE_CHAIN_KEY = 'stairbent_best_chain_v1';
+    function loadBestScores() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(STORAGE_BEST_KEY));
+        return raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+      } catch { return {}; }
+    }
+    function saveBestScores(map) { try { localStorage.setItem(STORAGE_BEST_KEY, JSON.stringify(map)); } catch {} }
+    function loadProgress() {
+      try {
+        const n = Number(localStorage.getItem(STORAGE_PROGRESS_KEY));
+        return Number.isFinite(n) && n >= 1 ? Math.floor(n) : 1;
+      } catch { return 1; }
+    }
+    function saveProgress(level) { try { localStorage.setItem(STORAGE_PROGRESS_KEY, String(level)); } catch {} }
+    function loadBestChain() {
+      try {
+        const n = Number(localStorage.getItem(STORAGE_CHAIN_KEY));
+        return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 0;
+      } catch { return 0; }
+    }
+    function saveBestChain(chain) { try { localStorage.setItem(STORAGE_CHAIN_KEY, String(chain)); } catch {} }
+
+    const state = {
+      level: 1, levelData: null, terrain: [], grid: [], queue: [],
+      rng: null, score: 0, moves: 0,
+      bestScores: loadBestScores(), unlockedLevel: loadProgress(), bestChain: loadBestChain(),
+      currentChain: 0,
+      isResolving: false, isGameOver: false, levelCompletedBannerShown: false,
+      tutorialActive: false, tutorialStep: 0, tutorialFallback: null,
+      selected: null, previewMove: null,
+      rewardedPending: null, rewardedPendingId: null, rewardedPendingReady: false,
+      rewardedPendingSessionId: null, rewardedPendingLevel: null, rewardRequestSequence: 0,
+      revivePendingId: null, revivePendingSessionId: null, revivePendingLevel: null, reviveRequestSequence: 0,
+      levelSessionId: 0
+    };
+
+    function trackEvent(name, payload) { JPH.bridge.track(name, payload); }
+    function getCurrentLevel() { return state.levelData; }
+    function inBounds(r, c) { return state.grid.length > 0 && r >= 0 && r < state.grid.length && c >= 0 && c < state.grid[0].length; }
+    function isLegalMove(sr, sc, dr, dc) { return state.grid.length ? isLegalMoveOn(state.grid, state.terrain, sr, sc, dr, dc) : false; }
+    function getLegalMoves() { return state.grid.length ? getLegalMovesOn(state.grid, state.terrain) : []; }
+    function getEmptyOpenCells() { return state.grid.length ? getEmptyOpenCellsOn(state.grid, state.terrain) : []; }
+    function hasAnyPlayableTile() {
+      return state.grid.some((row) => row.some((cell) => isTileCell(cell)));
+    }
+    function clearPendingRewardedPowerup() {
+      state.rewardedPending = null; state.rewardedPendingId = null; state.rewardedPendingReady = false;
+      state.rewardedPendingSessionId = null; state.rewardedPendingLevel = null;
+    }
+    function clearPendingRevive() {
+      state.revivePendingId = null; state.revivePendingSessionId = null; state.revivePendingLevel = null;
+    }
+    function drawRawValue() { return 1 + nextInt(state.rng, 4); }
+    function addScore(points) {
+      state.score += points;
+      const key = 'level-' + state.level;
+      if (points > 0 && state.score > (state.bestScores[key] || 0)) {
+        state.bestScores[key] = state.score;
+        saveBestScores(state.bestScores);
+      }
+    }
+    function recordChainBest(wave) {
+      if (wave > state.bestChain) { state.bestChain = wave; saveBestChain(state.bestChain); }
+    }
+    function clearTransientAnimations() {
+      if (!state.grid.length) return;
+      for (let r = 0; r < state.grid.length; r++) {
+        for (let c = 0; c < state.grid[0].length; c++) {
+          const tile = state.grid[r][c];
+          if (isTileCell(tile)) { delete tile.anim; delete tile.slideFrom; }
+        }
+      }
+    }
+
+    // =========================================================================
+    // LEVEL START, TUTORIAL CUE, MOVE EXECUTION, END CONDITIONS
+    // =========================================================================
+    function startLevel(requestedLevel) {
+      state.levelSessionId += 1;
+      clearPendingRewardedPowerup();
+      clearPendingRevive();
+      clearPowerupFeedback();
+      state.level = Math.max(1, Math.floor(requestedLevel));
+      const data = generateLevel(state.level);
+      state.levelData = data;
+      state.terrain = cloneTerrain(data.terrain);
+      state.rng = mulberry32(((data.seed || 1) ^ 0x9e3779b9) >>> 0);
+      const grid = Array.from({ length: data.rows }, () => Array(data.cols).fill(null));
+      for (const t of data.initialTiles) {
+        if (t.r >= 0 && t.r < data.rows && t.c >= 0 && t.c < data.cols &&
+            isOpenPlayableTerrain(state.terrain[t.r][t.c]) && grid[t.r][t.c] === null) {
+          grid[t.r][t.c] = makeTile(t.val, { anchored: !!t.anchored });
+        }
+      }
+      state.grid = grid;
+      state.tutorialActive = !!data.isTutorial;
+      state.tutorialStep = 0;
+      state.tutorialFallback = null;
+      state.queue = data.initialQueue && data.initialQueue.length === 3
+        ? [...data.initialQueue] : [drawRawValue(), drawRawValue(), drawRawValue()];
+      state.score = 0;
+      state.moves = 0;
+      state.currentChain = 0;
+      state.isResolving = false;
+      state.isGameOver = false;
+      state.levelCompletedBannerShown = false;
+      state.selected = null;
+      state.previewMove = null;
+      hideEndOverlay();
+      updateChainIndicator(state.bestChain > 1 ? 'Best ' + state.bestChain + 'x chain' : 'Ready');
+      renderAll();
+      trackEvent('level_start', { level: state.level });
+    }
+
+    function advanceTutorial() {
+      state.tutorialStep += 1;
+      state.tutorialFallback = null;
+      if (state.tutorialStep >= TUTORIAL_STEPS.length) state.tutorialActive = false;
+    }
+    // Valid cue destinations: empty open cells orthogonally adjacent to a
+    // movable tile (some tile could step into them).
+    function getCueDestinations() {
+      const dests = [];
+      const seen = new Set();
+      for (const m of getLegalMoves()) {
+        const key = m.dr + ',' + m.dc;
+        if (!seen.has(key)) { seen.add(key); dests.push({ r: m.dr, c: m.dc }); }
+      }
+      return dests;
+    }
+    function getTutorialCueTarget() {
+      if (!state.tutorialActive) return null;
+      const legal = getCueDestinations();
+      if (legal.length === 0) return null;
+      const scripted = TUTORIAL_STEPS[state.tutorialStep];
+      if (scripted && legal.some((x) => x.r === scripted.r && x.c === scripted.c)) {
+        state.tutorialFallback = null;
+        return scripted;
+      }
+      if (state.tutorialFallback && state.tutorialFallback.step === state.tutorialStep &&
+          legal.some((x) => x.r === state.tutorialFallback.r && x.c === state.tutorialFallback.c)) {
+        return { r: state.tutorialFallback.r, c: state.tutorialFallback.c };
+      }
+      const pick = legal[nextInt(state.rng, legal.length)];
+      state.tutorialFallback = { step: state.tutorialStep, r: pick.r, c: pick.c };
+      return pick;
+    }
+
+    let resolveSequence = 0;
+    async function executeMove(sr, sc, dr, dc) {
+      if (state.isResolving || state.isGameOver || state.levelCompletedBannerShown) return;
+      if (!isLegalMove(sr, sc, dr, dc)) { sound.playBlocked(); return; }
+      const spawnVal = state.queue[0];
+      // Spawn cell: uniformly random empty cell AFTER the move (the vacated
+      // origin guarantees at least one). The board is scanned only after the
+      // spawn lands, so it can join paths and halo rises.
+      const trial = cloneGrid(state.grid);
+      const trialTile = trial[sr][sc];
+      trial[sr][sc] = null;
+      trial[dr][dc] = trialTile;
+      const empties = getEmptyOpenCellsOn(trial, state.terrain);
+      if (empties.length === 0) { sound.playBlocked(); return; }
+      const spawnCell = empties[nextInt(state.rng, empties.length)];
+      const simResult = simulateMove(state.grid, state.terrain, { sr, sc, dr, dc }, spawnCell, spawnVal);
+      if (!simResult) { sound.playBlocked(); return; }
+
+      const seq = ++resolveSequence;
+      state.isResolving = true;
+      state.selected = null;
+      state.previewMove = null;
+      updatePowerupButtons();
+      clearTransientAnimations();
+
+      // Stage 1: slide the moved tile one cell.
+      const tile = state.grid[sr][sc];
+      state.grid[sr][sc] = null;
+      tile.anim = 'slide';
+      tile.slideFrom = { dr: sr - dr, dc: sc - dc };
+      state.grid[dr][dc] = tile;
+      state.currentChain = 0;
+      state.moves += 1;
+      sound.playPlace();
+      updateChainIndicator('Moving');
+      renderHUD();
+      renderBoard();
+      await JPH.sleepFor('slide');
+      if (seq !== resolveSequence) return;
+      clearTransientAnimations();
+
+      // Stage 2: spawn NOW in the random empty cell, advance the queue.
+      const spawnFlight = prepareQueueTileFlight(spawnCell.r, spawnCell.c);
+      const spawnedTile = makeTile(spawnVal);
+      spawnedTile.anim = 'flight';
+      state.grid[spawnCell.r][spawnCell.c] = spawnedTile;
+      JPH.shiftAndSpawn(state.queue, 1, () => drawRawValue());
+      renderQueue(true);
+      renderBoard();
+      await spawnFlight();
+      if (seq !== resolveSequence) return;
+      spawnedTile.anim = 'place';
+      renderBoard();
+      await JPH.sleepFor('place');
+      if (seq !== resolveSequence) return;
+      clearTransientAnimations();
+
+      // Charged-cell bonuses earned by the move/spawn itself.
+      if (simResult.bonusScore > 0) {
+        addScore(simResult.bonusScore);
+        for (const ev of simResult.chargeEvents) spawnScorePopup([{ r: ev.r, c: ev.c }], ev.points, 0, 0);
+        renderHUD();
+      }
+
+      try {
+        // Stage 3: replay each clear wave (clear pop, then halo rises).
+        for (const w of simResult.waves) {
+          if (seq !== resolveSequence) return;
+          state.currentChain = w.wave;
+          recordChainBest(w.wave);
+          addScore(w.waveScore);
+          sound.playClearWave(w.wave - 1);
+          updateChainIndicator(w.wave > 1 ? w.wave + 'x CHAIN' : 'Cleared +' + w.waveScore);
+          for (const cell of w.clearedCoords) {
+            if (isTileCell(state.grid[cell.r][cell.c])) state.grid[cell.r][cell.c].anim = 'clear';
+          }
+          renderHUD();
+          renderBoard();
+          spawnScorePopup(w.clearedCoords, w.waveScore, w.wave, w.paths.length);
+          await JPH.sleepFor('clearHold');
+          if (seq !== resolveSequence) return;
+          state.grid = cloneGrid(w.snapshotAfter);
+          state.terrain = cloneTerrain(w.terrainAfter);
+          for (const rise of w.riseCells) {
+            const t = state.grid[rise.r][rise.c];
+            if (isTileCell(t)) t.anim = 'rise';
+          }
+          if (w.riseCells.length > 0) sound.playRise();
+          renderBoard();
+          await JPH.sleepFor('upgradeHold');
+          if (seq !== resolveSequence) return;
+          clearTransientAnimations();
+        }
+
+        state.grid = cloneGrid(simResult.finalGrid);
+        state.terrain = cloneTerrain(simResult.finalTerrain);
+        updateChainIndicator(
+          state.currentChain > 1 ? 'Last: ' + state.currentChain + 'x'
+            : state.bestChain > 1 ? 'Best ' + state.bestChain + 'x chain' : 'Ready'
+        );
+        if (state.tutorialActive) advanceTutorial();
+      } finally {
+        if (seq === resolveSequence) {
+          state.isResolving = false;
+          applyReadyRewardedPowerup();
+          updatePowerupButtons();
+          renderAll();
+          checkEndConditions();
+        } else {
+          state.isResolving = false;
+        }
+      }
+    }
+
+    function checkEndConditions() {
+      const target = getCurrentLevel().targetScore;
+      if (state.score >= target && !state.levelCompletedBannerShown) {
+        state.levelCompletedBannerShown = true;
+        state.tutorialActive = false;
+        state.selected = null;
+        state.previewMove = null;
+        if (state.level + 1 > state.unlockedLevel) {
+          state.unlockedLevel = state.level + 1;
+          saveProgress(state.unlockedLevel);
+        }
+        sound.playLevelWin();
+        renderLevelTabs();
+        showLevelCompleteOverlay();
+        return;
+      }
+      if (!state.levelCompletedBannerShown && getEmptyOpenCells().length === 0) {
+        state.isGameOver = true;
+        state.selected = null;
+        state.previewMove = null;
+        sound.playLoss();
+        showGameOverOverlay();
+      }
+    }
+
+    // =========================================================================
+    // MOVE PREVIEW (deterministic part: the move itself, before the random spawn)
+    // =========================================================================
+    function haloMapForCells(grid, allCells) {
+      const set = new Set(allCells.map((cell) => cell.r + ',' + cell.c));
+      const map = new Map();
+      for (const rise of haloForCleared(grid, set)) {
+        const key = rise.r + ',' + rise.c;
+        const prev = map.get(key);
+        if (!prev || rise.touches > prev.touches) map.set(key, rise);
+      }
+      return map;
+    }
+    function computeMovePreview(sr, sc, dr, dc) {
+      const trial = cloneGrid(state.grid);
+      const tile = trial[sr][sc];
+      trial[sr][sc] = null;
+      trial[dr][dc] = tile;
+      const paths = findPaths(trial, state.terrain);
+      if (paths.length > 0) {
+        const clearedMap = new Map();
+        for (const p of paths) for (const cell of p.cells) clearedMap.set(cell.r + ',' + cell.c, cell);
+        const halo = new Map();
+        for (const rise of haloForCleared(trial, new Set(clearedMap.keys()))) {
+          halo.set(rise.r + ',' + rise.c, rise);
+        }
+        return { paths, pathCells: new Set(clearedMap.keys()), halo, nearCells: new Set(), nearHalo: new Map(), nearValByKey: new Map() };
+      }
+      const near = findNearPaths(trial, state.terrain);
+      const nearCells = new Set();
+      const nearValByKey = new Map();
+      const nearHalo = new Map();
+      for (const n of near) {
+        for (const cell of n.cells) { nearCells.add(cell.r + ',' + cell.c); nearValByKey.set(cell.r + ',' + cell.c, n.val); }
+        for (const [key, rise] of haloMapForCells(trial, n.allCells).entries()) {
+          const prev = nearHalo.get(key);
+          if (!prev || rise.touches > prev.touches) nearHalo.set(key, rise);
+        }
+      }
+      return { paths: [], pathCells: new Set(), halo: new Map(), nearCells, nearHalo, nearValByKey };
+    }
+    function computeIdleNearInfo() {
+      const near = findNearPaths(state.grid, state.terrain);
+      const nearCells = new Set();
+      const nearValByKey = new Map();
+      const halo = new Map();
+      for (const n of near) {
+        for (const cell of n.cells) { nearCells.add(cell.r + ',' + cell.c); nearValByKey.set(cell.r + ',' + cell.c, n.val); }
+        for (const [key, rise] of haloMapForCells(state.grid, n.allCells).entries()) {
+          const prev = halo.get(key);
+          if (!prev || rise.touches > prev.touches) halo.set(key, rise);
+        }
+      }
+      return { nearCells, nearValByKey, halo };
+    }
+
+    // =========================================================================
+    // SHUFFLE (helpful-front reroll by exact simulation over every legal move,
+    // every candidate front value, and every possible spawn cell), SPREAD-CLEAR
+    // =========================================================================
+    function findHelpfulFrontValue() {
+      const moves = getLegalMoves();
+      if (moves.length === 0) return null;
+      let bestValue = null;
+      let bestScore = -1;
+      let bestNear = -1;
+      for (let v = 1; v <= 4; v++) {
+        let valueBestScore = -1;
+        let valueBestNear = -1;
+        for (const m of moves) {
+          const trial = cloneGrid(state.grid);
+          const t = trial[m.sr][m.sc];
+          trial[m.sr][m.sc] = null;
+          trial[m.dr][m.dc] = t;
+          const empties = getEmptyOpenCellsOn(trial, state.terrain);
+          for (const spawnCell of empties) {
+            const sim = simulateMove(state.grid, state.terrain, m, spawnCell, v);
+            if (!sim) continue;
+            const nearCount = findNearPaths(sim.finalGrid, sim.finalTerrain).length;
+            if (sim.totalScore > valueBestScore ||
+                (sim.totalScore === valueBestScore && nearCount > valueBestNear)) {
+              valueBestScore = sim.totalScore;
+              valueBestNear = nearCount;
+            }
+          }
+        }
+        if (valueBestScore > bestScore ||
+            (valueBestScore === bestScore && valueBestNear > bestNear)) {
+          bestScore = valueBestScore;
+          bestNear = valueBestNear;
+          bestValue = v;
+        }
+      }
+      return bestValue;
+    }
+    function shuffleQueue() {
+      const helpful = findHelpfulFrontValue();
+      state.queue = JPH.usefulFrontQueue({
+        candidates: helpful !== null ? [helpful] : [],
+        makeFront: (v) => v,
+        drawNext: () => drawRawValue(),
+        length: 3
+      });
+      updateChainIndicator(helpful !== null ? 'Match ready' : 'Queue shuffled');
+      state.selected = null;
+      state.previewMove = null;
+      renderQueue(true);
+      updatePowerupButtons();
+      renderBoard();
+    }
+
+    function pickSpreadClearCells(count) {
+      const rows = state.grid.length; const cols = state.grid[0].length;
+      // Preserve tiles belonging to a five-of-six staircase setup.
+      const preserve = new Set();
+      for (const n of findNearPaths(state.grid, state.terrain)) {
+        for (const cell of n.cells) preserve.add(cell.r + ',' + cell.c);
+      }
+      const buckets = Array.from({ length: 9 }, () => []);
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const tile = state.grid[r][c];
+          if (!isTileCell(tile) || tile.anchored) continue;
+          if (preserve.has(r + ',' + c)) continue;
+          const bucketRow = Math.min(2, Math.floor((r * 3) / rows));
+          const bucketCol = Math.min(2, Math.floor((c * 3) / cols));
+          let adjTiles = 0;
+          for (const [dr, dc] of ORTHO) {
+            const nr = r + dr; const nc = c + dc;
+            if (inBounds(nr, nc) && isTileCell(state.grid[nr][nc])) adjTiles++;
+          }
+          buckets[bucketRow * 3 + bucketCol].push({ r, c, adjTiles });
+        }
+      }
+      const cmp = (a, b) => b.adjTiles - a.adjTiles || a.r - b.r || a.c - b.c;
+      const selected = [];
+      let cursor = ((state.level - 1) % 9 + 9) % 9;
+      while (selected.length < count) {
+        let found = false;
+        for (let off = 0; off < 9; off++) {
+          const bIdx = (cursor + off) % 9;
+          const b = buckets[bIdx];
+          if (b.length === 0) continue;
+          b.sort(cmp);
+          const pick = b.shift();
+          selected.push([pick.r, pick.c]);
+          cursor = (bIdx + 1) % 9;
+          found = true;
+          break;
+        }
+        if (!found) break;
+      }
+      return selected;
+    }
+
+    function countTiles() {
+      let n = 0;
+      for (const row of state.grid) for (const t of row) if (isTileCell(t)) n++;
+      return n;
+    }
+    function reviveBoard() {
+      let removed = 0;
+      for (const [r, c] of pickSpreadClearCells(6)) {
+        if (isTileCell(state.grid[r][c])) { state.grid[r][c] = null; removed++; }
+      }
+      // Guarantee a playable setup: keep freeing (spread first, then any
+      // non-preserved tile) until a legal move exists.
+      let guard = 0;
+      while (getLegalMoves().length === 0 && countTiles() > 2 && guard++ < 24) {
+        const extra = pickSpreadClearCells(1);
+        if (extra.length > 0) {
+          state.grid[extra[0][0]][extra[0][1]] = null;
+          removed++;
+          continue;
+        }
+        // Only preserved/anchored tiles remain: free the first movable one
+        // (or an anchored tile as a last resort) so neighbours can move.
+        let freed = false;
+        outer: for (let r = 0; r < state.grid.length; r++) {
+          for (let c = 0; c < state.grid[0].length; c++) {
+            const t = state.grid[r][c];
+            if (isTileCell(t) && !t.anchored) { state.grid[r][c] = null; removed++; freed = true; break outer; }
+          }
+        }
+        if (!freed) break;
+      }
+      // If the board was nearly wiped, reseed a few tiles safely.
+      if (countTiles() < 3) {
+        const empties = getEmptyOpenCells().sort(() => state.rng() - 0.5);
+        for (const cell of empties.slice(0, 4)) {
+          state.grid[cell.r][cell.c] = makeTile(1 + nextInt(state.rng, 4));
+          if (findPaths(state.grid, state.terrain).length > 0) state.grid[cell.r][cell.c] = null;
+        }
+      }
+      state.isGameOver = false;
+      state.levelCompletedBannerShown = false;
+      state.currentChain = 0;
+      state.selected = null;
+      state.previewMove = null;
+      clearTransientAnimations();
+      hideEndOverlay();
+      updateChainIndicator('Ready');
+      renderAll();
+      return removed;
+    }
+
+    // =========================================================================
+    // RENDERING: TILES, TERRAIN, BOARD, QUEUE, PREVIEW
+    // =========================================================================
+    function getNumberPalette(val) {
+      const palettes = {
+        1: { fill: '#c04b39', stroke: '#fff7f2' },
+        2: { fill: '#bc9e28', stroke: '#fffaf0' },
+        3: { fill: '#4049b8', stroke: '#f2f5fc' },
+        4: { fill: '#307b6f', stroke: '#f0fdfa' }
+      };
+      return palettes[Math.max(1, Math.min(4, Number(val) || 1))];
+    }
+    // Distinct pip motifs per value, so tiles never rely on color alone:
+    // 1 = one diamond, 2 = two diagonal dots, 3 = triangle, 4 = four corners.
+    function appendTileMotif(svg, ns, val, strokeColor) {
+      const g = document.createElementNS(ns, 'g');
+      g.setAttribute('stroke', strokeColor); g.setAttribute('fill', strokeColor);
+      g.setAttribute('opacity', '0.4'); g.setAttribute('stroke-width', '2');
+      g.setAttribute('stroke-linecap', 'round'); g.setAttribute('stroke-linejoin', 'round');
+      function dot(cx, cy) {
+        const d = document.createElementNS(ns, 'circle');
+        d.setAttribute('cx', String(cx)); d.setAttribute('cy', String(cy)); d.setAttribute('r', '2.6');
+        g.appendChild(d);
+      }
+      if (val === 1) {
+        const d = document.createElementNS(ns, 'polygon');
+        d.setAttribute('points', '32,7 39,14 32,21 25,14'); d.setAttribute('fill', 'none'); g.appendChild(d);
+      } else if (val === 2) {
+        dot(21, 21); dot(43, 43);
+      } else if (val === 3) {
+        dot(32, 15); dot(18, 43); dot(46, 43);
+      } else if (val === 4) {
+        [[17, 17], [47, 17], [17, 47], [47, 47]].forEach(([x, y]) => dot(x, y));
+      }
+      svg.appendChild(g);
+    }
+    function createTileSVG(tileLike, options = {}) {
+      const ghost = !!options.ghost;
+      const tile = (tileLike && typeof tileLike === 'object') ? tileLike : { val: tileLike };
+      const basePal = getNumberPalette(tile.val);
+      const pal = (options.palette && options.palette['--tile' + tile.val + '-fill'])
+        ? { fill: options.palette['--tile' + tile.val + '-fill'], stroke: options.palette['--tile' + tile.val + '-stroke'] || basePal.stroke }
+        : basePal;
+      const ns = 'http://www.w3.org/2000/svg';
+      const svg = document.createElementNS(ns, 'svg');
+      svg.setAttribute('viewBox', '0 0 64 64');
+      svg.setAttribute('class', `jph-tilepaint ${ghost ? 'is-ghost' : 'tile-solid'}`);
+      svg.setAttribute('aria-hidden', 'true');
+      const rect = document.createElementNS(ns, 'rect');
+      rect.setAttribute('x', '3'); rect.setAttribute('y', '3'); rect.setAttribute('width', '58'); rect.setAttribute('height', '58'); rect.setAttribute('rx', '14');
+      rect.setAttribute('fill', pal.fill);
+      if (ghost) {
+        rect.setAttribute('stroke', pal.stroke);
+        rect.setAttribute('stroke-width', '2.5');
+        rect.setAttribute('stroke-dasharray', '5 3');
+      } else if (tile.anchored) {
+        rect.setAttribute('stroke', '#1f2421'); rect.setAttribute('stroke-width', '3');
+      }
+      svg.appendChild(rect);
+      if (!ghost) {
+        const rim = document.createElementNS(ns, 'path');
+        rim.setAttribute('d', 'M3,17 Q3,3 17,3 L47,3 Q61,3 61,17 L61,21 Q32,11 3,21 Z');
+        rim.setAttribute('fill', '#ffffff'); rim.setAttribute('opacity', '0.22');
+        svg.appendChild(rim);
+      }
+      appendTileMotif(svg, ns, tile.val, pal.stroke);
+      if (tile.anchored && !ghost) {
+        [[11, 11], [53, 11], [11, 53], [53, 53]].forEach(([cx, cy]) => {
+          const rivet = document.createElementNS(ns, 'circle');
+          rivet.setAttribute('cx', String(cx)); rivet.setAttribute('cy', String(cy)); rivet.setAttribute('r', '2.6');
+          rivet.setAttribute('fill', '#fbf9f5'); rivet.setAttribute('stroke', '#1f2421'); rivet.setAttribute('stroke-width', '1.2');
+          svg.appendChild(rivet);
+        });
+      }
+      const txt = document.createElementNS(ns, 'text');
+      txt.setAttribute('x', '32'); txt.setAttribute('y', '43'); txt.setAttribute('text-anchor', 'middle');
+      txt.setAttribute('fill', pal.stroke); txt.setAttribute('stroke', 'rgba(31,36,33,0.34)');
+      txt.setAttribute('stroke-width', '2'); txt.setAttribute('paint-order', 'stroke');
+      txt.setAttribute('font-size', '30'); txt.setAttribute('font-weight', '800');
+      txt.setAttribute('font-family', '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif');
+      txt.textContent = String(tile.val);
+      svg.appendChild(txt);
+      return svg;
+    }
+    JPH.registerBoard({ densityClass: 'dense', blockerClass: 'standard' });
+  JPH.registerTiles({
+      paletteVars: ['--tile1-fill', '--tile1-stroke', '--tile2-fill', '--tile2-stroke', '--tile3-fill', '--tile3-stroke', '--tile4-fill', '--tile4-stroke'],
+      paint: (tile, ctx) => createTileSVG(tile, ctx)
+    });
+
+    function createTerrainOverlaySVG(cellTerrain) {
+      if (!cellTerrain) return null;
+      const ns = 'http://www.w3.org/2000/svg';
+      const svg = document.createElementNS(ns, 'svg');
+      svg.setAttribute('viewBox', '0 0 64 64');
+      svg.setAttribute('class', 'terrain-deco');
+      svg.setAttribute('aria-hidden', 'true');
+      function el(name, attrs) {
+        const node = document.createElementNS(ns, name);
+        for (const k in attrs) node.setAttribute(k, String(attrs[k]));
+        return node;
+      }
+      if (cellTerrain.type === 'stone') {
+        svg.appendChild(el('polygon', { points: '16,12 48,14 54,44 38,54 12,48', fill: '#b7afa0', stroke: '#9e9585', 'stroke-width': '2' }));
+        svg.appendChild(el('path', { d: 'M16,12 31,29 54,44 M31,29 12,48', fill: 'none', stroke: 'rgba(251,249,245,0.4)', 'stroke-width': '2' }));
+      } else if (cellTerrain.type === 'brittle') {
+        svg.appendChild(el('rect', { x: '10', y: '10', width: '44', height: '44', rx: '8', fill: '#c4bda9', stroke: '#a79f8c', 'stroke-width': '2' }));
+        svg.appendChild(el('polyline', { points: '18,14 30,30 24,48', fill: 'none', stroke: 'rgba(31,36,33,0.55)', 'stroke-width': '2.2' }));
+        if (cellTerrain.hp === 1) {
+          svg.appendChild(el('polyline', { points: '44,16 34,32 42,50', fill: 'none', stroke: 'rgba(31,36,33,0.65)', 'stroke-width': '2.2' }));
+        }
+      } else if (cellTerrain.type === 'charged') {
+        svg.appendChild(el('circle', { cx: '32', cy: '32', r: '21', fill: 'rgba(47,122,120,0.10)', stroke: '#31786c', 'stroke-width': '2.5', 'stroke-dasharray': '5 4' }));
+        svg.appendChild(el('polyline', { points: '24,36 32,26 40,36', fill: 'none', stroke: '#31786c', 'stroke-width': '3', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
+        const charge = cellTerrain.charge || 0;
+        [[20, 52], [32, 55], [44, 52]].forEach(([cx, cy], i) => {
+          svg.appendChild(el('circle', { cx: String(cx), cy: String(cy), r: '3.4', fill: i < charge ? '#31786c' : 'rgba(47,122,120,0.25)', stroke: '#31786c', 'stroke-width': '1.4' }));
+        });
+      } else if (cellTerrain.type === 'shutter') {
+        if (cellTerrain.open) {
+          svg.appendChild(el('path', { d: 'M14,50 L14,22 Q14,12 24,12 L40,12 Q50,12 50,22 L50,50', fill: 'none', stroke: '#31786c', 'stroke-width': '2.5', 'stroke-dasharray': '4 3', opacity: '0.7' }));
+          const timer = Math.max(1, cellTerrain.timer || 1);
+          for (let i = 0; i < timer; i++) {
+            svg.appendChild(el('circle', { cx: String(24 + i * 8), cy: '56', r: '2.4', fill: '#31786c' }));
+          }
+        } else {
+          svg.appendChild(el('rect', { x: '12', y: '12', width: '40', height: '40', rx: '8', fill: '#a89f8b', stroke: '#8d8471', 'stroke-width': '2' }));
+          [22, 32, 42].forEach((y) => {
+            svg.appendChild(el('line', { x1: '16', y1: String(y), x2: '48', y2: String(y), stroke: 'rgba(31,36,33,0.4)', 'stroke-width': '3' }));
+          });
+        }
+      }
+      return svg;
+    }
+
+    function createTutorialHandElement() {
+      const wrap = document.createElement('div');
+      wrap.className = 'tutorial-hand-cue';
+      wrap.setAttribute('aria-hidden', 'true');
+      wrap.innerHTML =
+        '<svg viewBox="0 0 32 32" width="28" height="28" fill="none">' +
+        '<path d="M13 4a2.5 2.5 0 0 1 2.5 2.5V15h1.5a2 2 0 0 1 2 2v1h1.5a2 2 0 0 1 2 2v1h1a2 2 0 0 1 2 2v3.5c0 3.5-2.8 5.5-6.5 5.5h-4.5c-2.8 0-4.8-1.4-6.2-3.7l-3-5.1a2.1 2.1 0 0 1 3.5-2.3l2.7 3.2V6.5A2.5 2.5 0 0 1 13 4Z" ' +
+        'fill="#fbf9f5" stroke="#1f2421" stroke-width="2" stroke-linejoin="round"/>' +
+        '</svg>';
+      return wrap;
+    }
+
+    let modalReturnFocusEl = null;
+    function renderLevelTabs() {
+      const container = document.getElementById('level-modal-grid');
+      if (!container) return;
+      container.innerHTML = '';
+      for (let lv = 1; lv <= state.unlockedLevel; lv++) {
+        const active = lv === state.level;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = String(lv);
+        btn.className = 'level-cell' + (active ? ' is-active' : '');
+        btn.setAttribute('aria-label', 'Play level ' + lv);
+        if (active) btn.setAttribute('aria-current', 'true');
+        btn.addEventListener('click', () => {
+          if (state.isResolving) return;
+          startLevel(lv);
+          closeLevelModal();
+        });
+        container.appendChild(btn);
+      }
+    }
+    function openLevelModal() {
+      const modal = document.getElementById('level-modal');
+      if (!modal) return;
+      modalReturnFocusEl = document.activeElement;
+      renderLevelTabs();
+      modal.classList.remove('hidden');
+      const closeBtn = document.getElementById('level-modal-close');
+      if (closeBtn) closeBtn.focus();
+    }
+    function closeLevelModal() {
+      const modal = document.getElementById('level-modal');
+      if (!modal || modal.classList.contains('hidden')) return;
+      modal.classList.add('hidden');
+      if (modalReturnFocusEl && typeof modalReturnFocusEl.focus === 'function' && document.contains(modalReturnFocusEl)) {
+        modalReturnFocusEl.focus();
+      }
+      modalReturnFocusEl = null;
+    }
+
+const MECHANIC_INTRO_HINTS = {
+  "shutters": { level: 5, hint: "Timed Shutters — toggle/3; closed blocks" },
+  "charged": { level: 10, hint: "Charged Cells — 3 move/spawn hits pay +30" },
+  "anchored": { level: 15, hint: "Anchored Tiles — cannot move; clears/rises" },
+  "brittle": { level: 20, hint: "Brittle Walls — adjacent clears chip; 2 opens" },
+  "stones": { level: 25, hint: "Stone Walls — block paths; can't be entered" }
+};
+    function renderHUD() {
+      const level = getCurrentLevel();
+      if (!level) return;
+      JPH.updateHUD({ level: state.level, score: state.score, target: level.targetScore, placements: state.moves });
+      JPH.updateMechanicBadge(state.level, ((level.mechanics) || []), MECHANIC_INTRO_HINTS, state.tutorialActive);
+    }
+
+    function prepareQueueTileFlight(r, c) {
+      const targetCell = document.querySelector(`#board-grid .board-cell[data-row="${r}"][data-col="${c}"]`);
+      const sourceEl = JPH.queueFrontEl(document.getElementById('queue-container'));
+      return JPH.prepareFlight(sourceEl, targetCell);
+    }
+
+    function renderQueue(animateShift = false) {
+      const container = document.getElementById('queue-container');
+      JPH.renderQueue(container, state.queue, {
+        animate: !!animateShift, consumed: 1,
+        ariaLabel: 'Spawn queue: NOW tile, then NEXT, NEXT',
+        label: (val, idx) => idx === 0 ? 'NOW tile ' + val + ', spawns in a random empty cell after your move' : 'Next tile ' + val,
+        tag: (val, idx) => idx === 0 ? 'NOW' : 'NEXT'
+      });
+    }
+
+    function addPreviewBadge(btn, text, className) {
+      if (!btn || btn.querySelector('[data-preview-badge]')) return;
+      const badge = document.createElement('span');
+      badge.className = 'preview-badge ' + className;
+      badge.setAttribute('data-preview-badge', '1');
+      badge.setAttribute('aria-hidden', 'true');
+      badge.textContent = text;
+      btn.appendChild(badge);
+    }
+
+    function describeCellAriaLabel(r, c, cellTerrain, tile, info) {
+      const pos = 'row ' + (r + 1) + ', column ' + (c + 1);
+      if (cellTerrain.type === 'stone') return 'Stone blocker at ' + pos;
+      if (cellTerrain.type === 'brittle') {
+        return 'Brittle wall at ' + pos + ', ' + (cellTerrain.hp || 2) + ' hits left; adjacent staircase clears chip it';
+      }
+      if (cellTerrain.type === 'shutter' && !cellTerrain.open) return 'Closed timed shutter at ' + pos + ', reopens soon';
+      const parts = [];
+      if (tile) {
+        parts.push('Number ' + tile.val + ' tile at ' + pos);
+        if (tile.anchored) parts.push('anchored, cannot move');
+      } else {
+        parts.push('Empty cell at ' + pos);
+        if (cellTerrain.type === 'charged') parts.push('charged cell, ' + (cellTerrain.charge || 0) + ' of 3 charges');
+        if (cellTerrain.type === 'shutter') parts.push('open timed shutter, closes in ' + (cellTerrain.timer || 3) + ' moves');
+      }
+      if (info && info.nearValByKey && info.nearValByKey.has(r + ',' + c)) {
+        parts.push('part of a five-of-six staircase path of ' + info.nearValByKey.get(r + ',' + c) + 's');
+      }
+      if (info && info.halo && info.halo.has(r + ',' + c)) {
+        const h = info.halo.get(r + ',' + c);
+        parts.push('touches the cleared staircase at ' + h.touches + (h.touches === 1 ? ' cell' : ' cells') +
+          ', would rise ' + h.steps + ' to ' + h.to);
+      }
+      if (info && info.destSet && info.destSet.has(r + ',' + c)) {
+        parts.push('valid step for the selected tile, tap to move');
+      }
+      return parts.join('; ');
+    }
+
+    function renderBoard() {
+      const gridEl = document.getElementById('board-grid');
+      if (!gridEl || !state.grid.length) return;
+      boardRebuilding = true;
+      const rows = state.grid.length;
+      const cols = state.grid[0].length;
+      const prevFocused = document.activeElement && gridEl.contains(document.activeElement)
+        ? { r: document.activeElement.dataset.row, c: document.activeElement.dataset.col } : null;
+      gridEl.style.gridTemplateColumns = 'repeat(' + cols + ', minmax(0, 1fr))';
+      gridEl.style.gridTemplateRows = 'repeat(' + rows + ', minmax(0, 1fr))';
+      gridEl.style.aspectRatio = cols + ' / ' + rows;
+      gridEl.innerHTML = '';
+      const tilesEl = JPH.makeLayer(gridEl, 'tiles', rows, cols);
+      const notesEl = JPH.makeLayer(gridEl, 'notes', rows, cols);
+      const tutEl = JPH.makeLayer(gridEl, 'tutorial', rows, cols);
+
+      const tutorialTarget = state.tutorialActive && !state.isResolving ? getTutorialCueTarget() : null;
+
+      // Preview / near-path info.
+      let preview = null;
+      let idleInfo = null;
+      if (state.previewMove && !state.isResolving) {
+        const pm = state.previewMove;
+        if (isLegalMove(pm.sr, pm.sc, pm.dr, pm.dc)) preview = computeMovePreview(pm.sr, pm.sc, pm.dr, pm.dc);
+      }
+      if (!preview) idleInfo = computeIdleNearInfo();
+      const activeInfo = preview
+        ? {
+            nearValByKey: preview.paths.length > 0 ? new Map() : preview.nearValByKey,
+            nearCells: preview.paths.length > 0 ? new Set() : preview.nearCells,
+            halo: preview.paths.length > 0 ? preview.halo : preview.nearHalo,
+            pathCells: preview.pathCells
+          }
+        : {
+            nearValByKey: idleInfo.nearValByKey,
+            nearCells: idleInfo.nearCells,
+            halo: idleInfo.halo,
+            pathCells: new Set()
+          };
+
+      const destSet = new Set();
+      if (state.selected && !state.isResolving) {
+        for (const d of getMoveDestinationsOn(state.grid, state.terrain, state.selected.r, state.selected.c)) {
+          destSet.add(d.r + ',' + d.c);
+        }
+      }
+      const spawnRegion = state.selected && !state.isResolving ? getEmptyOpenCells() : [];
+      const spawnSet = new Set(spawnRegion.map((x) => x.r + ',' + x.c));
+
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const cellTerrain = state.terrain[r][c];
+          const tile = state.grid[r][c];
+          const key = r + ',' + c;
+          const cellEl = document.createElement('div');
+          cellEl.type = 'button';
+          cellEl.dataset.row = String(r);
+          cellEl.dataset.col = String(c);
+          const tc = JPH.layerCell(tilesEl, r, c);
+          const nc = JPH.layerCell(notesEl, r, c);
+          const uc = JPH.layerCell(tutEl, r, c);
+
+          const isBlockerCell = isBlockerTerrain(cellTerrain) ||
+            (cellTerrain.type === 'shutter' && !cellTerrain.open);
+          if (isBlockerCell) {
+            cellEl.className = 'board-cell is-blocked';
+            cellEl.disabled = true;cellEl.setAttribute('aria-disabled','true');
+            cellEl.setAttribute('aria-label', describeCellAriaLabel(r, c, cellTerrain, null, null));
+            const terrainSvg = createTerrainOverlaySVG(cellTerrain);
+            if (terrainSvg) cellEl.appendChild(terrainSvg);
+            gridEl.appendChild(cellEl);
+            continue;
+          }
+
+          cellEl.className = 'board-cell' + (!state.isGameOver && !state.levelCompletedBannerShown ? ' is-legal' : '');
+          cellEl.setAttribute('aria-label', describeCellAriaLabel(r, c, cellTerrain, tile, {
+            nearValByKey: activeInfo.nearValByKey, halo: activeInfo.halo, destSet
+          }));
+
+          if (isPlayableTerrain(cellTerrain) && cellTerrain.type !== 'floor') {
+            const terrainSvg = createTerrainOverlaySVG(cellTerrain);
+            if (terrainSvg) {
+              terrainSvg.style.position = 'absolute';
+              terrainSvg.style.inset = '0';
+              cellEl.appendChild(terrainSvg);
+            }
+          }
+
+          if (tutorialTarget && tutorialTarget.r === r && tutorialTarget.c === c) {
+            cellEl.classList.add('tutorial-hint');
+            uc.appendChild(createTutorialHandElement());
+          }
+
+          if (state.selected && state.selected.r === r && state.selected.c === c) {
+            cellEl.classList.add('cell-selected');
+            tc.classList.add('cell-selected');
+          }
+          if (destSet.has(key)) {
+            cellEl.classList.add('animate-legal-glow');
+            const dot = document.createElement('span');
+            dot.className = 'legal-dot';
+            dot.setAttribute('aria-hidden', 'true');
+            nc.appendChild(dot);
+            if (preview && preview.paths.length > 0 && preview.pathCells.has(key)) {
+              const ghost = createTileSVG({ val: tileVal(state.grid[previewMoveSource().sr][previewMoveSource().sc]) }, { ghost: true });
+              ghost.setAttribute('data-hover-ghost', '1');
+              ghost.style.position = 'relative';
+              ghost.style.zIndex = '6';
+              nc.appendChild(ghost);
+            }
+          } else if (!tile && spawnSet.has(key)) {
+            cellEl.classList.add('spawn-candidate');
+          }
+
+          if (activeInfo.pathCells.has(key)) cellEl.classList.add('path-solid');
+          else if (activeInfo.nearCells.has(key)) cellEl.classList.add('path-near');
+
+          if (isTileCell(tile) && tile.anim !== 'flight') {
+            const wrapper = document.createElement('div');
+            wrapper.className = 'tile-wrap';
+            if (tile.anim === 'place') wrapper.classList.add('animate-place');
+            else if (tile.anim === 'slide' && tile.slideFrom) {
+              wrapper.style.setProperty('--slide-from-x', (tile.slideFrom.dc * 42) + 'px');
+              wrapper.style.setProperty('--slide-from-y', (tile.slideFrom.dr * 42) + 'px');
+              wrapper.classList.add('animate-slide');
+            } else if (tile.anim === 'clear') wrapper.classList.add('animate-clear');
+            else if (tile.anim === 'rise') wrapper.classList.add('animate-rise');
+            wrapper.appendChild(createTileSVG(tile));
+            tc.appendChild(wrapper);
+          }
+
+          const haloInfo = activeInfo.halo.get(key);
+          if (haloInfo && isTileCell(tile)) {
+            cellEl.classList.add(haloInfo.touches >= 2 ? 'halo-2' : 'halo-1');
+            addPreviewBadge(nc, haloInfo.touches + 'x→' + haloInfo.to, 'preview-badge-halo');
+          }
+          if (preview && preview.paths.length > 0 && preview.pathCells.has(key) && key === (previewMoveSource().dr + ',' + previewMoveSource().dc)) {
+            addPreviewBadge(nc, '+' + (preview.paths.length * 60), 'preview-badge-ten');
+          }
+
+          gridEl.appendChild(cellEl);
+        }
+      }
+
+      if (preview && preview.paths.length > 0) {
+        updateChainIndicator('+' + (preview.paths.length * 60) + ' staircase', true);
+      }
+
+      if (prevFocused && !state.isGameOver && !state.levelCompletedBannerShown) {
+        const restoreBtn = gridEl.querySelector('.board-cell[data-row="' + prevFocused.r + '"][data-col="' + prevFocused.c + '"]');
+        if (restoreBtn && !restoreBtn.disabled) restoreBtn.focus();
+      }
+      boardRebuilding = false;
+    }
+    function previewMoveSource() { return state.previewMove || { sr: 0, sc: 0, dr: 0, dc: 0 }; }
+
+    function clearPreviewLayer() {
+      const pm = state.previewMove;
+      if (pm) { state.previewMove = null; renderBoard(); }
+    }
+
+    function fitBoardToViewport() {
+      if (!state.grid.length || !state.grid[0].length) return;
+      JPH.fitBoard(state.grid.length, state.grid[0].length);
+    }
+
+    function updateChainIndicator(text, forceHot = false) {
+      const el = document.getElementById('chain-live-indicator');
+      if (!el) return;
+      el.textContent = text;
+      el.className = 'chain-live' + (state.currentChain > 1 || forceHot ? ' is-hot' : '');
+    }
+
+    function showPowerupFeedback(message) { JPH.showPowerupFeedback(message); }
+    function clearPowerupFeedback() { JPH.clearPowerupFeedback(); }
+
+    function spawnScorePopup(clearedCells, points, wave, pathCount = 1) {
+      JPH.spawnScorePopup({
+        cells: clearedCells, points,
+        chips: [
+          wave > 1 ? { text: wave + 'x CHAIN', bg: '#d55a47' } : null,
+          pathCount > 1 ? { text: pathCount + ' staircases', bg: '#31786c' } : null
+        ],
+        rows: state.grid.length, cols: state.grid[0] ? state.grid[0].length : 0
+      });
+    }
+
+    function syncOverlayCompact() {
+      JPH.syncOverlayCompact();
+    }
+
+    function showLevelCompleteOverlay() {
+      const overlay = document.getElementById('end-overlay');
+      const eyebrow = document.getElementById('overlay-eyebrow');
+      const title = document.getElementById('overlay-title');
+      const desc = document.getElementById('overlay-desc');
+      eyebrow.textContent = 'Level Cleared';
+      eyebrow.className = 'overlay-eyebrow';
+      title.textContent = 'Level ' + state.level + ' Complete';
+      desc.textContent = 'Score: ' + state.score.toLocaleString() + ' pts in ' + state.moves + ' moves. Level ' + (state.level + 1) + ' is now unlocked.';
+      document.getElementById('overlay-continue-btn').classList.add('hidden');
+      document.getElementById('overlay-next-btn').classList.remove('hidden');
+      document.getElementById('overlay-restart-btn').classList.remove('hidden');
+      document.getElementById('overlay-restart-btn').textContent = 'Replay';
+      document.getElementById('overlay-revive-btn').classList.add('hidden');
+      overlay.classList.remove('hidden');
+      updatePowerupButtons();
+      syncOverlayCompact();
+      JPH.bridge.interstitial('stairbent_level_complete');
+      trackEvent('level_complete', { level: state.level, score: state.score });
+    }
+
+    function showGameOverOverlay() {
+      const overlay = document.getElementById('end-overlay');
+      const eyebrow = document.getElementById('overlay-eyebrow');
+      const title = document.getElementById('overlay-title');
+      const desc = document.getElementById('overlay-desc');
+      eyebrow.textContent = 'Board Locked';
+      eyebrow.className = 'overlay-eyebrow overlay-eyebrow--bad';
+      title.textContent = 'No Moves Left';
+      desc.textContent = 'Final Score: ' + state.score.toLocaleString() + ' / ' + getCurrentLevel().targetScore.toLocaleString() + ' pts.';
+      document.getElementById('overlay-continue-btn').classList.add('hidden');
+      document.getElementById('overlay-next-btn').classList.add('hidden');
+      document.getElementById('overlay-restart-btn').classList.remove('hidden');
+      document.getElementById('overlay-restart-btn').textContent = 'Retry';
+      document.getElementById('overlay-revive-btn').classList.remove('hidden');
+      overlay.classList.remove('hidden');
+      updatePowerupButtons();
+      syncOverlayCompact();
+      trackEvent('game_over', { level: state.level, score: state.score });
+    }
+
+    function hideEndOverlay() {
+      const overlay = document.getElementById('end-overlay');
+      if (overlay) overlay.classList.add('hidden');
+      updatePowerupButtons();
+    }
+
+    // =========================================================================
+    // REWARDED POWER-UPS (shuffle + clear from Level 2, never disabled;
+    // applied after ANY ad callback, or immediately without a bridge) & REVIVE
+    // =========================================================================
+    function updatePowerupButtons() {
+      const bar = document.getElementById('powerup-bar');
+      const shuffleButton = document.getElementById('btn-shuffle');
+      const clearButton = document.getElementById('btn-clear');
+      if (!bar || !shuffleButton || !clearButton) return;
+      const visible = state.level >= 2;
+      bar.classList.toggle('powerup-bar-hidden', !visible);
+      if (visible) bar.removeAttribute('aria-hidden');
+      else bar.setAttribute('aria-hidden', 'true');
+      shuffleButton.disabled = false;
+      clearButton.disabled = false;
+    }
+
+    function applyReadyRewardedPowerup() {
+      if (state.isResolving || state.rewardedPending === null || !state.rewardedPendingReady) return;
+      const action = state.rewardedPending;
+      const sessionId = state.rewardedPendingSessionId;
+      const requestedLevel = state.rewardedPendingLevel;
+      clearPendingRewardedPowerup();
+      if (sessionId !== state.levelSessionId || requestedLevel !== state.level) {
+        updatePowerupButtons();
+        return;
+      }
+      if (state.levelCompletedBannerShown) {
+        showPowerupFeedback('Level complete. The power-up was not applied.');
+        updatePowerupButtons();
+        return;
+      }
+      if (action === 'shuffle') shuffleQueue();
+      else reviveBoard();
+      showPowerupFeedback(action === 'shuffle' ? 'Queue shuffled — NOW is set up to help.' : 'Board cleared — a route is open.');
+      trackEvent(action + '_granted', { level: state.level });
+      updatePowerupButtons();
+    }
+
+    function requestRewardedPowerup(action) {
+      const actionLabel = action === 'shuffle' ? 'Shuffle' : 'Clear';
+      if (action !== 'shuffle' && action !== 'clear') return;
+      if (state.level < 2) {
+        showPowerupFeedback('Power-ups unlock at Level 2.');
+        return;
+      }
+      if (state.rewardedPending !== null) {
+        showPowerupFeedback('A power-up ad is already in progress.');
+        return;
+      }
+      state.rewardRequestSequence += 1;
+      const requestId = state.rewardRequestSequence;
+      const sessionId = state.levelSessionId;
+      const requestedLevel = state.level;
+      const callbackName = '__jaykaPowerupCallback' + requestId;
+      state.rewardedPending = action;
+      state.rewardedPendingId = requestId;
+      state.rewardedPendingReady = false;
+      state.rewardedPendingSessionId = sessionId;
+      state.rewardedPendingLevel = requestedLevel;
+      showPowerupFeedback(
+        state.isResolving
+          ? actionLabel + ' will apply after this move.'
+          : actionLabel + ' requested.'
+      );
+      let settled = false;
+      const complete = (granted) => {
+        if (settled) return;
+        settled = true;
+        delete window[callbackName];
+        if (state.rewardedPendingId !== requestId) return;
+        // Rewarded power-ups intentionally grant on any callback result, including false.
+        state.rewardedPendingReady = true;
+        if (state.isResolving) {
+          showPowerupFeedback(actionLabel + ' is ready; waiting for the move.');
+          return;
+        }
+        applyReadyRewardedPowerup();
+      };
+      window[callbackName] = complete;
+      const bridgeState = JPH.bridge.rewarded('stairbent_' + action, callbackName);
+      if (bridgeState === 'missing') complete(true);
+      else if (bridgeState === 'error') complete(false);
+    }
+
+    function handleReviveClick() {
+      if (state.isResolving || state.revivePendingId !== null) return;
+      state.reviveRequestSequence += 1;
+      const requestId = state.reviveRequestSequence;
+      const sessionId = state.levelSessionId;
+      const requestedLevel = state.level;
+      state.revivePendingId = requestId;
+      state.revivePendingSessionId = sessionId;
+      state.revivePendingLevel = requestedLevel;
+      const callbackName = '__jaykaStairReviveCallback' + requestId;
+      let settled = false;
+      const complete = (granted) => {
+        if (settled) return;
+        settled = true;
+        delete window[callbackName];
+        if (state.revivePendingId !== requestId) return;
+        state.revivePendingId = null;
+        state.revivePendingSessionId = null;
+        state.revivePendingLevel = null;
+        // Revive applies ONLY on a true callback (or immediately with no bridge).
+        if (granted !== true) return;
+        if (sessionId !== state.levelSessionId || requestedLevel !== state.level) return;
+        if (state.isResolving) return;
+        trackEvent('revive_granted', { level: state.level });
+        reviveBoard();
+        showPowerupFeedback('Revived — a route is open.');
+      };
+      window[callbackName] = complete;
+      const bridgeState = JPH.bridge.rewarded('stairbent_revive', callbackName);
+      if (bridgeState === 'missing') complete(true);
+      else if (bridgeState === 'error') complete(false);
+    }
+
+    function renderAll() {
+      renderLevelTabs();
+      renderHUD();
+      renderQueue();
+      renderBoard();
+      updatePowerupButtons();
+      scheduleBoardFit();
+    }
+
+    // =========================================================================
+    // INPUT HANDLING (tap tile -> tap adjacent step; swipe; keyboard)
+    // =========================================================================
+    const boardGridEl = document.getElementById('board-grid');
+    let suppressClickUntil = 0;
+    /* Press/rebuild guards: hover/focus preview must not rebuild the board
+       during a real press (pointerdown..click) or during a programmatic
+       renderBoard focus-restore. Keyboard focus preview is unaffected. */
+    let boardPressAt = 0;
+    let boardRebuilding = false;
+    function boardPressFresh() { return boardPressAt > 0 && (Date.now() - boardPressAt) < 1000; }
+
+    function nudgeCellButton(r, c) {
+      const btn = boardGridEl.querySelector('.board-cell[data-row="' + r + '"][data-col="' + c + '"]');
+      if (btn && typeof btn.animate === 'function' && !JPH.reducedMotion()) {
+        btn.animate([
+          { transform: 'translateX(0)' },
+          { transform: 'translateX(-4px)' },
+          { transform: 'translateX(4px)' },
+          { transform: 'translateX(0)' }
+        ], { duration: 180, iterations: 1 });
+      }
+    }
+
+    function handleCellTap(r, c) {
+      boardPressAt = 0;
+      if (Date.now() < suppressClickUntil) return;
+      if (state.isResolving || state.isGameOver || state.levelCompletedBannerShown) return;
+      const cellTerrain = state.terrain[r][c];
+      if (isBlockerTerrain(cellTerrain)) return;
+      if (cellTerrain.type === 'shutter' && !cellTerrain.open) return;
+      const tile = state.grid[r][c];
+
+      if (isTileCell(tile)) {
+        if (tile.anchored) {
+          sound.playBlocked();
+          nudgeCellButton(r, c);
+          showPowerupFeedback('Anchored tiles cannot move, but they still clear and rise.');
+          return;
+        }
+        if (state.selected && state.selected.r === r && state.selected.c === c) {
+          state.selected = null;
+          state.previewMove = null;
+          sound.playSelect();
+          renderBoard();
+          return;
+        }
+        state.selected = { r, c };
+        state.previewMove = null;
+        sound.playSelect();
+        renderBoard();
+        return;
+      }
+
+      // Empty cell: commit when it is the selected tile's one-step destination.
+      if (state.selected && isLegalMove(state.selected.r, state.selected.c, r, c)) {
+        const sr = state.selected.r; const sc = state.selected.c;
+        executeMove(sr, sc, r, c);
+        return;
+      }
+      sound.playBlocked();
+      nudgeCellButton(r, c);
+      showPowerupFeedback(state.selected ? 'Tap any empty open cell to move there.' : 'Tap a tile first, then tap an empty cell.');
+    }
+
+    function setPreviewForCell(r, c) {
+      if (boardRebuilding || boardPressFresh()) return;
+      if (state.isResolving || state.isGameOver || state.levelCompletedBannerShown) return;
+      if (!state.selected) return;
+      if (!state.grid[r] || !isLegalMove(state.selected.r, state.selected.c, r, c)) return;
+      const key = state.selected.r + ',' + state.selected.c + '>' + r + ',' + c;
+      const cur = state.previewMove;
+      const curKey = cur ? cur.sr + ',' + cur.sc + '>' + cur.dr + ',' + cur.dc : null;
+      if (curKey === key) return;
+      state.previewMove = { sr: state.selected.r, sc: state.selected.c, dr: r, dc: c };
+      renderBoard();
+    }
+
+    JPH.input.bindBoard(boardGridEl, {
+      ghostThreshold: 24,
+      tapThreshold: 24,
+      canInteract: () => !state.isResolving && !state.isGameOver && !state.levelCompletedBannerShown,
+      onPress: (info) => { if (info.from) boardPressAt = Date.now(); },
+      onTap: (info) => handleCellTap(info.from.r, info.from.c),
+      onDragEnd: (info) => {
+        const start = info.from;
+        if (!start) return false;
+        const dx = info.dx || 0, dy = info.dy || 0;
+        if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return false;
+        const dirR = Math.abs(dy) > Math.abs(dx) ? Math.sign(dy) : 0;
+        const dirC = Math.abs(dx) >= Math.abs(dy) ? Math.sign(dx) : 0;
+        const { r, c } = start;
+        const tile = state.grid[r] && state.grid[r][c];
+        if (isTileCell(tile) && !tile.anchored) {
+          const dr = r + dirR, dc = c + dirC;
+          if (isLegalMove(r, c, dr, dc)) {
+            executeMove(r, c, dr, dc);
+            return true;
+          }
+          sound.playBlocked();
+          nudgeCellButton(r, c);
+          return true;
+        }
+        return false;
+      },
+      onCancel: () => { boardPressAt = 0; }
+    });
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') {
+        const modal = document.getElementById('level-modal');
+        if (modal && !modal.classList.contains('hidden')) { closeLevelModal(); return; }
+        if (state.selected && !state.isResolving) {
+          state.selected = null;
+          state.previewMove = null;
+          renderBoard();
+        }
+        return;
+      }
+      // Board moves are pointer/touch only: no keyboard gameplay.
+    });
+
+    // Header & modal controls
+    document.getElementById('level-pill-btn').addEventListener('click', () => {
+      sound.playSelect();
+      openLevelModal();
+    });
+    document.getElementById('level-modal-close').addEventListener('click', closeLevelModal);
+    document.getElementById('level-modal').addEventListener('click', (event) => {
+      if (event.target.id === 'level-modal') closeLevelModal();
+    });
+    document.getElementById('game-back-btn').addEventListener('click', () => {
+      if (!JPH.bridge.exitGame()) openLevelModal();
+    });
+
+    
+    document.getElementById('overlay-continue-btn').addEventListener('click', () => { hideEndOverlay(); });
+    document.getElementById('overlay-next-btn').addEventListener('click', () => { startLevel(state.level + 1); });
+    document.getElementById('overlay-restart-btn').addEventListener('click', () => { startLevel(state.level); });
+    document.getElementById('overlay-revive-btn').addEventListener('click', handleReviveClick);
+    document.getElementById('btn-shuffle').addEventListener('click', () => requestRewardedPowerup('shuffle'));
+    document.getElementById('btn-clear').addEventListener('click', () => requestRewardedPowerup('clear'));
+
+    let boardFitRaf = null;
+    function scheduleBoardFit() {
+      if (boardFitRaf !== null) return;
+      boardFitRaf = window.requestAnimationFrame(() => {
+        boardFitRaf = null;
+        fitBoardToViewport();
+      });
+    }
+    JPH.input.watchBoardFit(scheduleBoardFit);
+    document.addEventListener('pointerdown', () => {
+      try {
+        const ctx = sound.ensureContext();
+        if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
+      } catch (e) {}
+    }, { passive: true });
+
+    JPH.tutorial.init({ rule: 'Move a tile to any empty cell. Six matching tiles on a bent staircase clear.' });
+    // Boot into highest unlocked level
+    startLevel(state.unlockedLevel);
+    scheduleBoardFit();
+  </script>
+<script>/* JPH_GAME_ICON_DL_V1 */
+(function(){if(window.__jphIconDl)return;window.__jphIconDl=1;document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-jph-icon-download]');if(!b)return;var s=b.querySelector('svg');if(!s)return;var str=new XMLSerializer().serializeToString(s);if(str.indexOf('xmlns=')<0)str=str.replace('<svg','<svg xmlns="http://www.w3.org/2000/svg"');var blob=new Blob([str],{type:'image/svg+xml;charset=utf-8'});var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=b.getAttribute('data-jph-icon-download')||'game.svg';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},4000);});})();
+</script>
+</body>
+</html>

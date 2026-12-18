@@ -1,0 +1,38 @@
+/* Shared chrome: hamburger menu + footer year. Loaded on every page. */
+(function () {
+  var yearEl = document.querySelector('[data-year]');
+  if (yearEl) yearEl.textContent = String(new Date().getFullYear());
+
+  var btn = document.querySelector('.menu-btn');
+  var panel = document.querySelector('.menu-panel');
+  if (!btn || !panel) return;
+
+  function open() {
+    panel.hidden = false;
+    panel.classList.remove('hidden');
+    btn.setAttribute('aria-expanded', 'true');
+    btn.setAttribute('aria-label', 'Close menu');
+  }
+  function close(returnFocus) {
+    panel.hidden = true;
+    panel.classList.add('hidden');
+    btn.setAttribute('aria-expanded', 'false');
+    btn.setAttribute('aria-label', 'Open menu');
+    if (returnFocus) btn.focus();
+  }
+  function isOpen() { return btn.getAttribute('aria-expanded') === 'true'; }
+
+  btn.addEventListener('click', function (ev) {
+    ev.stopPropagation();
+    if (isOpen()) close(false); else open();
+  });
+  panel.addEventListener('click', function (ev) {
+    if (ev.target.closest('a, button')) close(false);
+  });
+  document.addEventListener('click', function (ev) {
+    if (isOpen() && !panel.contains(ev.target)) close(false);
+  });
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape' && isOpen()) close(true);
+  });
+})();

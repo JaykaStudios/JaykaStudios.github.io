@@ -1,0 +1,2980 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Slantline — Diagonal Slide-Turn Puzzle</title>
+<link rel="stylesheet" href="jph-common.css" />
+<style>
+  :root {
+    --accent: #31786c; --accent-light: #3da594;
+    --power-shuffle: #523178; --power-shuffle-hover: #452966;
+    --power-clear: #d55a47; --power-clear-hover: #be5140;
+    --gold: #d9bc4a; --gold-hover: #c6a83a;
+    --power-wild: #bca328; --power-wild-hover: #a08b22;
+    --tile1-fill: #d55643; --tile1-stroke: #fff7f0;
+    --tile2-fill: #d3b22d; --tile2-stroke: #fffaf0;
+    --tile3-fill: #298475; --tile3-stroke: #f0fdfa;
+  }
+.cell-preview-clear{box-shadow:inset 0 0 0 3px #c44532!important}
+.cell-preview-sealed{box-shadow:inset 0 0 0 3px #774da6!important}
+.cell-preview-push-src{box-shadow:inset 0 0 0 3px #af9325,inset 0 0 0 6px rgba(185,117,27,.28)!important}
+.cell-preview-push-dest{background-color:rgba(185,117,27,.16)!important;border:2px dashed #af9325!important}
+.cell-preview-push-blocked{box-shadow:inset 0 0 0 3px #b55b4d,inset 0 0 0 6px rgba(184,74,84,.25)!important}
+.turn-badge{background:#1f2421;color:#fbf9f5;bottom:-4px;right:-4px;letter-spacing:.02em}
+.push-badge{background:#af9325;color:#fbf9f5;top:-6px;right:-4px}
+.chain-badge{background:#31786c;color:#fbf9f5;top:-6px;left:-4px}
+.push-label-badge{background:#af9325;color:#fbf9f5;bottom:-4px;left:-4px}
+.ghost-wrap{opacity:.55}
+</style>
+</head>
+<body>
+<div id="app" class="jph-app">
+  <header class="jph-header">
+    <div class="jph-header-side">
+      <button id="game-back-btn" type="button" class="icon-btn" title="Levels / Back" aria-label="Levels / Back">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+      </button>
+    </div>
+    <span class="jph-game-title-wrap"><button type="button" class="jph-game-icon-btn" data-jph-icon-download="slantline.svg" title="Download Slantline icon (SVG)" aria-label="Download Slantline icon as SVG"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>Slantline — coral tile sliding diagonally and turning amber</title><rect x="0" y="0" width="64" height="64" rx="12" fill="#e6e1d6"/><rect x="5" y="5" width="20" height="20" rx="5" fill="#d55643"/><path d="M5 10Q5 5 10 5L20 5Q25 5 25 10L25 11.5Q15 8 5 11.5Z" fill="#ffffff" opacity="0.22"/><line x1="9.5" y1="20.5" x2="20.5" y2="9.5" stroke="#fff7f0" stroke-width="2.6" stroke-linecap="round"/><circle cx="9.5" cy="20.5" r="1.6" fill="#fff7f0"/><circle cx="20.5" cy="9.5" r="1.6" fill="#fff7f0"/><path d="M27 27L34.5 34.5" fill="none" stroke="#1f2421" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="3 2.4"/><path d="M32 37L37 37L37 32" fill="none" stroke="#1f2421" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><rect x="39" y="39" width="20" height="20" rx="5" fill="#d3b22d"/><path d="M39 44Q39 39 44 39L54 39Q59 39 59 44L59 45.5Q49 42 39 45.5Z" fill="#ffffff" opacity="0.22"/><line x1="44" y1="44" x2="54" y2="54" stroke="#fffaf0" stroke-width="2.6" stroke-linecap="round"/><circle cx="44" cy="44" r="1.6" fill="#fffaf0"/><circle cx="54" cy="54" r="1.6" fill="#fffaf0"/><path d="M54 25A6 6 0 1 1 48 31" fill="none" stroke="#298475" stroke-width="2.2" stroke-linecap="round"/><path d="M45.4 33.6L48 31L50.6 33.6" fill="none" stroke="#298475" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h1 class="jph-title">Slantline</h1></span>
+    <div class="jph-header-side jph-header-side--right">
+      <button id="level-pill-btn" type="button" class="level-pill" title="Select Level" aria-label="Select Level" aria-haspopup="dialog">
+        <span class="lab">Level</span><span id="hud-level" class="val">1</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="jph-main">
+    <section class="card jph-hud" aria-label="Score and target">
+      <div class="hud-row">
+        <div class="hud-metric"><span class="k">Score</span><span id="hud-score" class="v">0</span></div>
+        <div class="jph-hud-c"><span class="jph-hud-i"><span class="k">Moves</span><span class="v" id="hud-placements">0</span></span></div>
+        <div class="hud-metric target"><span class="k">Target</span><span id="hud-target" class="v">300</span></div>
+      </div>
+      <div class="progress-track"><div id="hud-progress-bar" style="width: 0%"></div></div>
+    </section>
+
+    <div id="level-modal" class="level-modal hidden" role="dialog" aria-modal="true" aria-labelledby="level-modal-title">
+      <div class="level-modal-card">
+        <div class="level-modal-head">
+          <h2 id="level-modal-title">Select Level</h2>
+          <button id="level-modal-close" type="button" class="icon-btn" title="Close" aria-label="Close level selector">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+        <div id="level-modal-grid" class="level-grid" role="group" aria-label="Unlocked levels"></div>
+      </div>
+    </div>
+    <section class="card jph-queue-section" aria-label="Next tiles">
+      <span class="jph-queue-label">Next</span>
+      <div id="queue-container" aria-label="Spawn queue: NOW, NEXT, NEXT"></div>
+      <span id="mechanic-badge" class="mechanic-badge jph-queue-mechanic-badge hidden"></span>
+    </section>
+    <span id="hud-keystone-badge" class="keystone-badge hidden">Keystone pending</span>
+
+    <div id="powerup-feedback" class="powerup-feedback hidden" role="status" aria-live="polite"></div>
+
+    <div id="status-live" class="sr-only" role="status" aria-live="polite"></div>
+
+    <section id="board-section" class="jph-board-section">
+      <div id="board-frame" class="jph-board-frame board-well">
+        <div role="grid" id="board-grid"></div>
+        
+        <div id="popup-layer" aria-hidden="true"></div>
+        <div id="end-overlay" class="hidden" role="dialog" aria-modal="false" aria-labelledby="overlay-title">
+          <div class="overlay-card">
+            <div id="overlay-eyebrow" class="overlay-eyebrow">Level Cleared</div>
+            <h2 id="overlay-title">Target Reached!</h2>
+            <p id="overlay-desc" class="overlay-desc">You hit the level score goal.</p>
+            <div class="overlay-btns">
+              <button id="overlay-continue-btn" type="button" class="obtn obtn--cont hidden">Continue</button>
+              <button id="overlay-next-btn" type="button" class="obtn obtn--next">Next Level</button>
+              <button id="overlay-restart-btn" type="button" class="obtn obtn--main">Replay</button>
+              <button id="overlay-revive-btn" type="button" class="obtn obtn--revive hidden">Revive</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="powerup-bar" class="card powerup-bar powerup-bar-hidden" role="group" aria-label="Rewarded power-ups" aria-hidden="true">
+        <button id="btn-shuffle" type="button" class="queue-powerup-button queue-powerup-shuffle" aria-label="Shuffle queue with a rewarded ad">
+          <svg class="queue-powerup-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h2.5c5.5 0 7.5 12 13 12H22"/><path d="m18 14 4 4-4 4"/><path d="M3 18h2.5c5.5 0 7.5-12 13-12H22"/><path d="m18 2 4 4-4 4"/></svg>
+          <span class="queue-powerup-video-badge" aria-hidden="true"><svg viewBox="0 0 20 16" fill="none"><rect x="1" y="1" width="18" height="14" rx="3" stroke="currentColor" stroke-width="2"/><path d="m8 4.5 5 3.5-5 3.5z" fill="currentColor"/></svg></span>
+        </button>
+        <button id="btn-clear" type="button" class="queue-powerup-button queue-powerup-clear" aria-label="Clear tiles with a rewarded ad">
+          <svg class="queue-powerup-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 4.5 5 5-9.5 9.5H5l-3-3 9.5-9.5a2.1 2.1 0 0 1 3 0Z"/><path d="m7 12 5.5 5.5"/><path d="M13 20h8"/></svg>
+          <span class="queue-powerup-video-badge" aria-hidden="true"><svg viewBox="0 0 20 16" fill="none"><rect x="1" y="1" width="18" height="14" rx="3" stroke="currentColor" stroke-width="2"/><path d="m8 4.5 5 3.5-5 3.5z" fill="currentColor"/></svg></span>
+        </button>
+        <button id="btn-wild" type="button" class="hidden queue-powerup-button queue-powerup-wild" aria-label="Set NOW to a tapped tile colour">
+          <svg class="queue-powerup-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.4 5.2 5.6.8-4 4 1 5.6-5-2.7-5 2.7 1-5.6-4-4 5.6-.8Z"/></svg>
+          <span id="wild-count-badge" class="queue-powerup-count-badge" aria-hidden="true">1</span>
+        </button>
+      </div>
+    </section>
+  </main>
+</div>
+<script src="jph-shell.js"></script>
+<script>
+/* PURE_LOGIC_START */
+/**
+ * SLANTLINE — slide one card diagonally any positive number of empty squares
+ * (NE/NW/SE/SW only, before a tile/blocker/edge; checkerboard parity is kept).
+ * A slide of 3+ steps turns the moved card one step coral->amber->teal->coral
+ * as it lands (1-2 steps keep colour). Maximal contiguous diagonal runs of 4+
+ * same-colour cards then clear simultaneously: 40 points per card in each run
+ * x wave (a crossing card scores in both runs, clears once). Every surviving
+ * card orthogonally touching a cleared card is pushed one diagonal step away
+ * from the cleared line (NW-SE line: NE side steps NE, SW side steps SW;
+ * NE-SW line mirrored), only if the destination was playable and empty at the
+ * start of the wave; a pushed card that shifts also advances one colour,
+ * a blocked card stays and keeps its colour. Resolution order is exactly
+ * slide -> turn -> clear -> push, rescanned for chain waves. After the slide
+ * chain, the front queue card spawns on a uniformly random empty cell and its
+ * own run resolves as a fresh wave-1 chain. Cards come from a shuffled
+ * 12-card bag (4 each, reshuffled when empty); three are previewed.
+ * Lose only when no card can slide diagonally to a reachable empty cell.
+ * DOM-free (used by the game and by logic tests).
+ */
+const mulberry32 = JPH.mulberry32;
+const nextInt = JPH.nextInt;
+const nextIntRange = JPH.nextIntRange;
+
+const COLORS = [
+  { name: 'Coral', symbol: 'slash-up', symLabel: 'rising slash', glyph: '\u2571', fill: '#d55643', stroke: '#fff7f0' },
+  { name: 'Amber', symbol: 'slash-down', symLabel: 'falling slash', glyph: '\u2572', fill: '#d3b22d', stroke: '#fffaf0' },
+  { name: 'Teal', symbol: 'diamond', symLabel: 'diamond', glyph: '\u25c6', fill: '#298475', stroke: '#f0fdfa' }
+];
+function nextColor(color) { return (((color | 0) + 1) % 3 + 3) % 3; }
+function slideResultColor(color, dist) { return dist >= 3 ? nextColor(color) : color; }
+// Diagonal directions only. Family NWSE runs NW(-1,-1) <-> SE(1,1);
+// NE-SW family runs NE(-1,1) <-> SW(1,-1).
+const DIAG_DIRS = [
+  { key: 'NE', dr: -1, dc: 1, family: 'NESW', label: 'north-east' },
+  { key: 'NW', dr: -1, dc: -1, family: 'NWSE', label: 'north-west' },
+  { key: 'SE', dr: 1, dc: 1, family: 'NWSE', label: 'south-east' },
+  { key: 'SW', dr: 1, dc: -1, family: 'NESW', label: 'south-west' }
+];
+const FAMILIES = {
+  NWSE: { key: 'NWSE', dr: 1, dc: 1, label: 'north-west to south-east', short: 'NW-SE' },
+  NESW: { key: 'NESW', dr: 1, dc: -1, label: 'north-east to south-west', short: 'NE-SW' }
+};
+const FAMILY_ORDER = ['NWSE', 'NESW'];
+const key2 = (r, c) => r + ',' + c;
+function inGrid(grid, r, c) { return r >= 0 && c >= 0 && grid.length > 0 && r < grid.length && c < grid[0].length; }
+function seamKey(r1, c1, r2, c2) {
+  const a = key2(r1, c1), b = key2(r2, c2);
+  return a < b ? a + '|' + b : b + '|' + a;
+}
+function seamBlockedBetween(ctx, r1, c1, r2, c2) {
+  return !!(ctx && ctx.seams && ctx.seams.has(seamKey(r1, c1, r2, c2)));
+}
+function cloneGrid(grid) {
+  return grid.map((row) => row.map((t) => {
+    if (!t) return null;
+    const o = Object.assign({}, t);
+    delete o.anim; delete o.slideFrom;
+    return o;
+  }));
+}
+function shuffledCopy(rng, arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = nextInt(rng, i + 1);
+    const t = a[i]; a[i] = a[j]; a[j] = t;
+  }
+  return a;
+}
+/** Shuffled 12-card bag: four coral, four amber, four teal; reshuffles when empty. */
+class ColourBag {
+  constructor(rng) {
+    this.rng = rng;
+    this.pool = [];
+    this.refill();
+  }
+  refill() {
+    this.pool = shuffledCopy(this.rng, [0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2]);
+  }
+  draw() {
+    if (!this.pool.length) this.refill();
+    return this.pool.pop();
+  }
+  drawSpecific(color) {
+    let idx = this.pool.lastIndexOf(color);
+    if (idx === -1) {
+      this.refill();
+      idx = this.pool.lastIndexOf(color);
+    }
+    return this.pool.splice(idx, 1)[0];
+  }
+}
+function makeTerrain(rows, cols) {
+  const terrain = [];
+  for (let r = 0; r < rows; r++) {
+    const row = [];
+    for (let c = 0; c < cols; c++) {
+      row.push({ type: 'floor', hp: 0, gate: null, bonus: false, charged: null, fragile: null, shutter: null, veiled: false, keystone: false });
+    }
+    terrain.push(row);
+  }
+  return terrain;
+}
+function isTerrainBlockedCell(tc) {
+  if (!tc) return true;
+  if (tc.type === 'stone' || tc.type === 'brittle') return true;
+  if (tc.veiled) return true;
+  if (tc.shutter && tc.shutter.closed > 0) return true;
+  return false;
+}
+function ctxFromTerrain(terrain, seams) {
+  const rows = terrain.length, cols = terrain[0].length;
+  const blocked = [], gates = [], bonus = [];
+  for (let r = 0; r < rows; r++) {
+    blocked.push([]); gates.push([]); bonus.push([]);
+    for (let c = 0; c < cols; c++) {
+      blocked[r].push(isTerrainBlockedCell(terrain[r][c]));
+      gates[r].push(terrain[r][c].gate || null);
+      bonus[r].push(!!terrain[r][c].bonus);
+    }
+  }
+  const seamSet = new Set();
+  for (const s of seams || []) {
+    if (!s.open) seamSet.add(seamKey(s.r1, s.c1, s.r2, s.c2));
+  }
+  return { blocked, gates, bonus, seams: seamSet };
+}
+/**
+ * Legal landings for the card at (r,c): any positive number of cells along
+ * NE/NW/SE/SW through empty playable cells, stopping before a card, blocker,
+ * edge, wrong-orientation gate, or sealed seam. dist is in steps.
+ */
+function legalLandingsOn(grid, ctx, r, c) {
+  const out = [];
+  if (!grid.length || !inGrid(grid, r, c)) return out;
+  const tile = grid[r][c];
+  if (!tile || tile.anchored) return out;
+  const rows = grid.length, cols = grid[0].length;
+  for (const d of DIAG_DIRS) {
+    let pr = r, pc = c;
+    for (;;) {
+      const nr = pr + d.dr, nc = pc + d.dc;
+      if (nr < 0 || nr >= rows || nc < 0 || nc >= cols) break;
+      if (ctx.blocked && ctx.blocked[nr][nc]) break;
+      if (seamBlockedBetween(ctx, pr, pc, nr, nc)) break;
+      const gate = ctx.gates ? ctx.gates[nr][nc] : null;
+      if (gate && gate !== d.family) break;
+      if (grid[nr][nc] !== null) break;
+      out.push({ r: nr, c: nc, dir: d.key, family: d.family, dist: Math.abs(nr - r) });
+      pr = nr; pc = nc;
+    }
+  }
+  return out;
+}
+function hasAnyEmptyPlayableOn(grid, ctx) {
+  if (!grid.length) return false;
+  for (let r = 0; r < grid.length; r++) {
+    for (let c = 0; c < grid[0].length; c++) {
+      if (grid[r][c] === null && !(ctx && ctx.blocked && ctx.blocked[r][c])) return true;
+    }
+  }
+  return false;
+}
+function allLegalSlidesOn(grid, ctx) {
+  const slides = [];
+  if (!grid.length) return slides;
+  for (let r = 0; r < grid.length; r++) {
+    for (let c = 0; c < grid[0].length; c++) {
+      if (!grid[r][c]) continue;
+      for (const to of legalLandingsOn(grid, ctx, r, c)) {
+        slides.push({ from: { r, c }, to: { r: to.r, c: to.c }, dir: to.dir, family: to.family, dist: to.dist, color: grid[r][c].color });
+      }
+    }
+  }
+  return slides;
+}
+function diagonalLines(rows, cols, family) {
+  const lines = [];
+  const f = FAMILIES[family];
+  const starts = [];
+  if (family === 'NWSE') {
+    for (let c = 0; c < cols; c++) starts.push([0, c]);
+    for (let r = 1; r < rows; r++) starts.push([r, 0]);
+  } else {
+    for (let c = 0; c < cols; c++) starts.push([0, c]);
+    for (let r = 1; r < rows; r++) starts.push([r, cols - 1]);
+  }
+  for (const [sr, sc] of starts) {
+    const cells = [];
+    let r = sr, c = sc;
+    while (r >= 0 && r < rows && c >= 0 && c < cols) { cells.push([r, c]); r += f.dr; c += f.dc; }
+    if (cells.length >= 4) lines.push(cells);
+  }
+  return lines;
+}
+/** All maximal contiguous same-colour diagonal runs of length >= 4 (both slopes).
+ * Blocked cells and sealed seams split a line. A crossing card is in one run
+ * per slope and scores in both, but is listed once per run. */
+function findRunsOn(grid, ctx) {
+  const runs = [];
+  if (!grid.length || !grid[0].length) return { runs };
+  const rows = grid.length, cols = grid[0].length;
+  for (const famKey of FAMILY_ORDER) {
+    for (const line of diagonalLines(rows, cols, famKey)) {
+      const segments = [];
+      let seg = [];
+      let prevR = null, prevC = null;
+      for (const [r, c] of line) {
+        if (ctx && ctx.blocked && ctx.blocked[r][c]) {
+          if (seg.length) segments.push(seg);
+          seg = []; prevR = null; prevC = null;
+          continue;
+        }
+        if (prevR !== null && seamBlockedBetween(ctx, prevR, prevC, r, c)) {
+          if (seg.length) segments.push(seg);
+          seg = [];
+        }
+        seg.push([r, c]);
+        prevR = r; prevC = c;
+      }
+      if (seg.length) segments.push(seg);
+      for (const segment of segments) {
+        let i = 0;
+        while (i < segment.length) {
+          const [r, c] = segment[i];
+          const t = grid[r][c];
+          if (!t) { i++; continue; }
+          const color = t.color;
+          const runCells = [];
+          let j = i;
+          while (j < segment.length) {
+            const [rr, cc] = segment[j];
+            const tt = grid[rr][cc];
+            if (!tt || tt.color !== color) break;
+            runCells.push([rr, cc]);
+            j++;
+          }
+          if (runCells.length >= 4) {
+            runs.push({ family: famKey, color, cells: runCells.map(([rr, cc]) => [rr, cc]) });
+          }
+          i = j;
+        }
+      }
+    }
+  }
+  return { runs };
+}
+/** Perpendicular push direction for an orthogonal neighbour at offset (dr,dc)
+ * from a cleared card of the given run family. NW-SE line: N/E neighbours are
+ * on the NE side and step NE, S/W neighbours step SW. NE-SW line mirrored:
+ * S/E neighbours step SE, N/W neighbours step NW. */
+function pushDirFor(family, dr, dc) {
+  if (family === 'NWSE') {
+    if (dr < 0 || dc > 0) return { dr: -1, dc: 1, key: 'NE', label: 'north-east', family: 'NESW' };
+    return { dr: 1, dc: -1, key: 'SW', label: 'south-west', family: 'NESW' };
+  }
+  if (dr > 0 || dc > 0) return { dr: 1, dc: 1, key: 'SE', label: 'south-east', family: 'NWSE' };
+  return { dr: -1, dc: -1, key: 'NW', label: 'north-west', family: 'NWSE' };
+}
+/**
+ * Plan one simultaneous wave on a clone. Every maximal run >= 4 clears at
+ * once (sealed cards survive their first clear), scoring 40 per card in each
+ * run x wave (a crossing card scores in both runs, clears once; +40 flat per
+ * bonus-glyph card actually cleared). Then every surviving card orthogonally
+ * touching a cleared card attempts one diagonal push step away from its run,
+ * evaluated against the board at the START of the wave: it moves (and
+ * advances one colour) only if the destination was playable and empty then;
+ * otherwise it stays and keeps its colour. A surviving card is pushed at most
+ * once per wave (NW-SE runs take precedence on a crossing conflict).
+ */
+function planWaveOn(gridIn, ctx, wave) {
+  const grid = cloneGrid(gridIn);
+  const rows = grid.length, cols = grid[0].length;
+  const found = findRunsOn(grid, ctx);
+  if (!found.runs.length) return null;
+  const clearedAllSet = new Set();
+  for (const run of found.runs) for (const [r, c] of run.cells) clearedAllSet.add(key2(r, c));
+  const sealedSurvivors = [];
+  const cleared = [];
+  const clearedRemovedSet = new Set();
+  for (const k of clearedAllSet) {
+    const parts = k.split(',');
+    const r = Number(parts[0]), c = Number(parts[1]);
+    const t = grid[r][c];
+    if (t && t.sealed) {
+      sealedSurvivors.push([r, c]);
+      t.sealed = false;
+      t.cracked = true;
+    } else {
+      cleared.push([r, c]);
+      clearedRemovedSet.add(k);
+    }
+  }
+  let bonusCount = 0;
+  if (ctx.bonus) {
+    for (const [r, c] of cleared) if (ctx.bonus[r][c]) bonusCount++;
+  }
+  // Push candidates from actually-cleared cards.
+  const candMap = new Map();
+  const ORTHO = [[-1, 0], [1, 0], [0, 1], [0, -1]];
+  for (const run of found.runs) {
+    for (const [r, c] of run.cells) {
+      if (!clearedRemovedSet.has(key2(r, c))) continue;
+      for (const [dr, dc] of ORTHO) {
+        const nr = r + dr, nc = c + dc;
+        if (!inGrid(grid, nr, nc)) continue;
+        const nk = key2(nr, nc);
+        if (clearedAllSet.has(nk)) continue;
+        if (!gridIn[nr][nc]) continue;
+        const dir = pushDirFor(run.family, dr, dc);
+        if (!candMap.has(nk)) candMap.set(nk, { src: [nr, nc], list: [] });
+        candMap.get(nk).list.push({ dir, runFamily: run.family, clearedCell: [r, c] });
+      }
+    }
+  }
+  const candEntries = Array.from(candMap.values()).sort((a, b) => a.src[0] - b.src[0] || a.src[1] - b.src[1]);
+  const pushes = [];
+  const blockedPushes = [];
+  const claimedDest = new Set();
+  for (const entry of candEntries) {
+    const sr = entry.src[0], sc = entry.src[1];
+    const srcTile = gridIn[sr][sc];
+    const chosen = entry.list[0];
+    const dir = chosen.dir;
+    const distinctDirs = new Set(entry.list.map((x) => x.dir.key)).size;
+    const tr = sr + dir.dr, tc = sc + dir.dc;
+    const base = {
+      from: { r: sr, c: sc }, to: { r: tr, c: tc }, dir: dir.key, dirLabel: dir.label,
+      runFamily: chosen.runFamily, colorFrom: srcTile.color, colorTo: nextColor(srcTile.color),
+      conflict: distinctDirs > 1
+    };
+    let reason = null;
+    if (srcTile.anchored) reason = 'anchored';
+    else if (tr < 0 || tr >= rows || tc < 0 || tc >= cols) reason = 'edge';
+    else if (ctx.blocked && ctx.blocked[tr][tc]) reason = 'block';
+    else if (seamBlockedBetween(ctx, sr, sc, tr, tc)) reason = 'seam';
+    else if (ctx.gates && ctx.gates[tr][tc] && ctx.gates[tr][tc] !== dir.family) reason = 'gate';
+    else if (gridIn[tr][tc] !== null) reason = 'occupied';
+    else if (claimedDest.has(key2(tr, tc))) reason = 'claimed';
+    if (reason) {
+      blockedPushes.push(Object.assign({}, base, { reason }));
+    } else {
+      claimedDest.add(key2(tr, tc));
+      pushes.push(base);
+    }
+  }
+  for (const [r, c] of cleared) grid[r][c] = null;
+  const moving = pushes.map((p) => ({ p, tile: grid[p.from.r][p.from.c] }));
+  for (const m of moving) if (m.tile) grid[m.p.from.r][m.p.from.c] = null;
+  for (const m of moving) {
+    if (!m.tile) continue;
+    m.tile.color = m.p.colorTo;
+    grid[m.p.to.r][m.p.to.c] = m.tile;
+  }
+  const runCardTotal = found.runs.reduce((s, run) => s + run.cells.length, 0);
+  const points = runCardTotal * 40 * JPH.chainMultiplier(wave) + bonusCount * 40;
+  return {
+    waveData: {
+      wave, runs: found.runs, cleared, clearedAll: Array.from(clearedAllSet).map((k) => k.split(',').map(Number)),
+      sealedSurvivors, pushes, blockedPushes, bonusCount, points
+    },
+    grid
+  };
+}
+/** Full chain resolution on a clone: clear -> push -> rescan, wave by wave. */
+function simulateChainOn(gridIn, ctx) {
+  let grid = cloneGrid(gridIn);
+  const waves = [];
+  let totalScore = 0;
+  for (let wave = 1; wave <= 24; wave++) {
+    const plan = planWaveOn(grid, ctx, wave);
+    if (!plan) break;
+    waves.push(plan.waveData);
+    totalScore += plan.waveData.points;
+    grid = plan.grid;
+  }
+  return { waves, totalScore, maxWave: waves.length, grid, clearedAny: waves.length > 0 };
+}
+/** Simulate slide -> turn -> clear -> push chains (spawn not included). */
+function simulateSlideOn(gridIn, ctx, from, to) {
+  try{globalThis.__jphProtected=(to)||null;}catch(e){}
+  const grid = cloneGrid(gridIn);
+  const tile = grid[from.r] && grid[from.r][from.c];
+  if (!tile) return null;
+  const landings = legalLandingsOn(grid, ctx, from.r, from.c);
+  const landing = landings.find((l) => l.r === to.r && l.c === to.c);
+  if (!landing) return null;
+  const colorFrom = tile.color;
+  const colorTo = slideResultColor(colorFrom, landing.dist);
+  grid[from.r][from.c] = null;
+  tile.color = colorTo;
+  grid[to.r][to.c] = tile;
+  const chain = simulateChainOn(grid, ctx);
+  return {
+    dist: landing.dist, dir: landing.dir, family: landing.family,
+    turned: colorTo !== colorFrom, colorFrom, colorTo,
+    waves: chain.waves, totalScore: chain.totalScore, maxWave: chain.maxWave,
+    gridAfterChain: chain.grid
+  };
+}
+/** Simulate one spawn landing: the spawned card does not slide-turn, and any
+ * run it completes resolves as its own fresh wave-1 chain (with pushes). */
+function simulateSpawnOn(gridIn, ctx, cell, color) {
+  try{globalThis.__jphProtected=(cell)||null;}catch(e){}
+  const grid = cloneGrid(gridIn);
+  if (!inGrid(grid, cell.r, cell.c) || grid[cell.r][cell.c] !== null) return null;
+  if (ctx.blocked && ctx.blocked[cell.r][cell.c]) return null;
+  grid[cell.r][cell.c] = { color };
+  const chain = simulateChainOn(grid, ctx);
+  return {
+    waves: chain.waves, totalScore: chain.totalScore, maxWave: chain.maxWave,
+    gridAfterChain: chain.grid
+  };
+}
+/** Longest same-colour diagonal run through a hypothetical card at (r,c). */
+function diagonalRunThrough(grid, r, c, color) {
+  let best = 0;
+  let bestFamily = null;
+  for (const famKey of FAMILY_ORDER) {
+    const f = FAMILIES[famKey];
+    let count = 1;
+    for (const s of [1, -1]) {
+      let nr = r + f.dr * s, nc = c + f.dc * s;
+      while (inGrid(grid, nr, nc) && grid[nr][nc] && grid[nr][nc].color === color) {
+        count++;
+        nr += f.dr * s; nc += f.dc * s;
+      }
+    }
+    if (count > best) { best = count; bestFamily = famKey; }
+  }
+  return { run: best, family: bestFamily };
+}
+// 1 placement = 1 committed slide turn: exactly one existing card is slid
+// (turning one colour if the slide is 3+ steps), then the front NOW card
+// spawns on a random empty cell; slide-chain and/or spawn-chain points in
+// that turn count toward the placement. A 4+ diagonal run pays 40/card/run
+// x wave, so a typical wave-1 four-run = 160. With exact slide preview,
+// colour-turn and planted completable setups, a competent player scores on
+// ~30% of placements (diagonal-only paths/parity and random spawns blocking
+// gaps keep it well below half); wave factor ~1.15 (occasional push chain
+// wave 2) x ~1.08 patterns per scoring turn (occasional crossing/second run)
+// gives P = 160 x 0.30 x 1.15 x 1.08 = 59.6, taken as 60. Bonus-glyph +40
+// (L25+) is rare and ignored.
+const AVG_POINTS_PER_PLACEMENT = 60;
+function targetMultiplierForLevelBase(level) {
+  const lvl = Math.max(1, Math.floor(level) || 1);
+  if (lvl <= 30) return 15 + 2 * (lvl - 1) - 4 * Math.floor((lvl - 1) / 5);
+  const rng = mulberry32((Math.imul(lvl, 2654435761) ^ 0x5a17) >>> 0);
+  return 50 + Math.floor(rng() * 36);
+}
+    function targetMultiplierForLevel(...args) { return JPH.applyTargetFactor(args[0], targetMultiplierForLevelBase(...args)); }
+function targetForLevel(level) {
+  const lvl = Math.max(1, Math.floor(level) || 1);
+  return Math.ceil(targetMultiplierForLevel(lvl) * AVG_POINTS_PER_PLACEMENT / 10) * 10;
+}
+    
+// Canonical dims (rows x cols): L1-2 5x5, L3 5x6, L4-5 6x6, L6 6x7, L7 7x6,
+// L8-10 7x7, L11-14 alternate 7x8 (odd) / 8x7 (even), L15-19 8x8,
+// L20-24 alternate 8x9 (even) / 9x8 (odd), L25+ 9x9.
+function sizeForLevel(level) { return JPH.boardDims(level); }
+// Five-level unlocks. Exact-band introductions stay faithful; later levels run
+// stones plus at most one simplified modifier (max ~2 active pressures):
+// pulse/relays/charge-objective reuse charged cells, echo reuses bonus glyphs,
+// rewind/queue-fork reuse the once-per-level wildcard NOW, closing pulse
+// reuses timed shutters.
+const MECHANIC_INTROS = [
+  { level: 5, key: 'shutters' }, { level: 10, key: 'charged' }, { level: 15, key: 'anchored' },
+  { level: 20, key: 'brittle' }, { level: 25, key: 'bonus' }, { level: 30, key: 'pulse' },
+  { level: 35, key: 'relays' }, { level: 40, key: 'echo' }, { level: 45, key: 'chargeobj' },
+  { level: 50, key: 'rewind' }, { level: 55, key: 'sealed' }, { level: 60, key: 'rotgate' },
+  { level: 65, key: 'veiled' }, { level: 70, key: 'drift' }, { level: 75, key: 'fragile' },
+  { level: 80, key: 'wild' }, { level: 85, key: 'queuefork' }, { level: 90, key: 'closing' },
+  { level: 95, key: 'split' }, { level: 100, key: 'keystone' }
+];
+function simplifiedKeyForExact(level) {
+  const hit = MECHANIC_INTROS.find((m) => m.level === level);
+  return hit ? hit.key : null;
+}
+function latestIntroKey(level) {
+  let key = null;
+  for (const m of MECHANIC_INTROS) if (level >= m.level) key = m.key;
+  return key;
+}
+function getLevelMechanics(level, rng) {
+  if (level < 5) return [];
+  if (level === 100) return ['stones', 'keystone'];
+  const exactKey = simplifiedKeyForExact(level);
+  if (exactKey) return ['stones', exactKey];
+  const out = ['stones'];
+  const band = latestIntroKey(level);
+  if (band && band !== 'stones') out.push(band);
+  else if (rng && rng() < 0.5) {
+    const pool = MECHANIC_INTROS.filter((m) => m.level <= level).map((m) => m.key);
+    if (pool.length) out.push(pool[nextInt(rng, pool.length)]);
+  }
+  return out.slice(0, 2);
+}
+function wildMechanics() {
+  return ['wild', 'rewind', 'queuefork'];
+}
+// SOFT tutorial (features_design overrides the GDD scripted tutorial): the cue
+// advances after EVERY valid committed slide wherever the player acted, and an
+// unavailable suggestion falls back to a random legal slide. Never blocks.
+const TUTORIAL_STEPS = [
+  { from: { r: 4, c: 4 }, to: { r: 3, c: 3 } }, { from: { r: 3, c: 4 }, to: { r: 1, c: 2 } }, { from: { r: 0, c: 1 }, to: { r: 2, c: 3 } }
+];
+function buildLevel1() {
+  const size = sizeForLevel(1);
+  const rows = size.rows, cols = size.cols;
+  const terrain = makeTerrain(rows, cols);
+  const T = (r, c, color) => ({ r, c, color });
+  // 5x5 tutorial: a 3+ step slide that turns into a scoring 4-run is not
+  // geometrically possible here (a 3-step perpendicular approach only lands
+  // on runs of length <=3, and an along-line approach is blocked by the run
+  // itself), so the setups are 1-/2-step keep-colour slides, plus a final
+  // non-scoring 3-step turn cue. No live run of 4 at start.
+  const initialTiles = [
+    // Coral triple NW-SE (0,0)(1,1)(2,2); coral spare (4,4) slides 1 NW to
+    // (3,3) keeping coral and clears for 160 (hero move).
+    T(0, 0, 0), T(1, 1, 0), T(2, 2, 0), T(4, 4, 0),
+    // Teal triple NE-SW (0,3)(2,1)(3,0) with gap (1,2); teal spare (3,4)
+    // slides 2 NW through empty (2,3) to (1,2) keeping teal, clears for 160.
+    T(0, 3, 2), T(2, 1, 2), T(3, 0, 2), T(3, 4, 2),
+    // Amber triple NE-SW (1,4)(3,2)(4,1) with gap (2,3); amber spare (0,1)
+    // slides 2 SE through empty (1,2) to (2,3) keeping amber, clears for 160.
+    T(1, 4, 1), T(3, 2, 1), T(4, 1, 1), T(0, 1, 1),
+    // Isolated coral filler (4,0) for the turn cue: after the three clears
+    // above (its push attempts are edge-blocked) it slides 3 NE to (1,3),
+    // turning coral->amber as it lands.
+    T(4, 0, 0)
+  ];
+  return {
+    level: 1, rows, cols, terrain, seams: [], drift: null,
+    initialTiles, seed: 20240613,
+    targetScore: targetForLevel(1), mechanics: [], isTutorial: true
+  };
+}
+function gridFromLevelData(data) {
+  const grid = Array.from({ length: data.rows }, () => Array(data.cols).fill(null));
+  for (const t of data.initialTiles) {
+    if (grid[t.r] && grid[t.r][t.c] === null && !isTerrainBlockedCell(data.terrain[t.r][t.c])) {
+      const tile = { color: t.color };
+      if (t.anchored) tile.anchored = true;
+      if (t.sealed) tile.sealed = true;
+      if (t.keystone) tile.keystone = true;
+      grid[t.r][t.c] = tile;
+    }
+  }
+  return grid;
+}
+function buildFallbackLevel(level) {
+  const size = sizeForLevel(level);
+  const rows = size.rows, cols = size.cols;
+  const rng = mulberry32((Math.imul(level, 2654435761) ^ 0x51ab) >>> 0);
+  const terrain = makeTerrain(rows, cols);
+  const pattern = buildLevel1().initialTiles;
+  const taken = new Set(pattern.map((t) => key2(t.r, t.c)));
+  // Missing/path cells of the L1 setups, kept empty for fallback fillers.
+  taken.add(key2(3, 3)); taken.add(key2(1, 2)); taken.add(key2(2, 3));
+  if (level >= 5) {
+    const spots = [[rows - 1, cols - 1], [rows - 1, 0], [0, cols - 1]];
+    for (const [r, c] of spots) {
+      if (!taken.has(key2(r, c)) && r < rows && c < cols) terrain[r][c].type = 'stone';
+    }
+  }
+  const ctx = ctxFromTerrain(terrain, []);
+  const grid = Array.from({ length: rows }, () => Array(cols).fill(null));
+  const initialTiles = [];
+  for (const t of pattern) {
+    if (ctx.blocked[t.r] && ctx.blocked[t.r][t.c]) continue;
+    grid[t.r][t.c] = { color: t.color };
+    initialTiles.push({ r: t.r, c: t.c, color: t.color });
+  }
+  let playable = 0;
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) if (!ctx.blocked[r][c]) playable++;
+  const targetTotal = Math.floor(playable * 0.4);
+  let guard = 0;
+  while (initialTiles.length < targetTotal && guard < 400) {
+    guard++;
+    const r = nextInt(rng, rows), c = nextInt(rng, cols);
+    if (grid[r][c] || ctx.blocked[r][c] || taken.has(key2(r, c))) continue;
+    const color = nextInt(rng, 3);
+    grid[r][c] = { color };
+    if (findRunsOn(grid, ctx).runs.length) { grid[r][c] = null; continue; }
+    initialTiles.push({ r, c, color });
+  }
+  return {
+    level, rows, cols, terrain, seams: [], drift: null,
+    initialTiles, seed: (Math.imul(level, 2654435761) ^ 0x51ab) >>> 0,
+    targetScore: targetForLevel(level),
+    mechanics: level >= 5 ? ['stones'] : [], isTutorial: false
+  };
+}
+function pickSetup(rng, rows, cols, reserved) {
+  for (let attempt = 0; attempt < 90; attempt++) {
+    const family = rng() < 0.5 ? 'NWSE' : 'NESW';
+    // Prefer classic 5-cell setups; on small boards (where only the two main
+    // diagonals reach length 5 and they intersect) fall back to 4-cell
+    // setups (triple + missing, no beyond cell) so 5x5/6x6 can generate.
+    const needFive = attempt < 45;
+    const lines = diagonalLines(rows, cols, family).filter((l) => l.length >= (needFive ? 5 : 4));
+    if (!lines.length) continue;
+    const line = lines[nextInt(rng, lines.length)];
+    const sliceLen = Math.min(5, line.length);
+    const start = nextInt(rng, line.length - sliceLen + 1);
+    const cells = line.slice(start, start + sliceLen);
+    if (cells.some(([r, c]) => reserved.has(key2(r, c)))) continue;
+    const color = nextInt(rng, 3);
+    const triple = cells.slice(0, 3);
+    const missing = cells[3];
+    const beyond = cells[4] || null;
+    const other = FAMILIES[family === 'NWSE' ? 'NESW' : 'NWSE'];
+    const candidates = [];
+    for (const s of [1, -1]) {
+      for (let step = 1; step <= 4; step++) {
+        const fr = missing[0] + other.dr * s * step, fc = missing[1] + other.dc * s * step;
+        if (fr < 0 || fr >= rows || fc < 0 || fc >= cols) break;
+        const path = [];
+        let blockedPath = false;
+        for (let k = 1; k < step; k++) {
+          const pr = missing[0] + other.dr * s * k, pc = missing[1] + other.dc * s * k;
+          if (reserved.has(key2(pr, pc))) { blockedPath = true; break; }
+          path.push([pr, pc]);
+        }
+        if (blockedPath || reserved.has(key2(fr, fc))) continue;
+        candidates.push({ r: fr, c: fc, step, path });
+      }
+    }
+    if (!candidates.length) continue;
+    const cand = candidates[nextInt(rng, candidates.length)];
+    // Close spare (1-2 steps) keeps the triple colour; a far spare (3+ steps)
+    // must carry the PREVIOUS cycle colour so the distance turn converts it in.
+    const spareColor = cand.step >= 3 ? (color + 2) % 3 : color;
+    const tiles = triple.map(([r, c]) => ({ r, c, color, role: 'triple' }));
+    tiles.push({ r: cand.r, c: cand.c, color: spareColor, role: 'spare' });
+    const reservedCells = new Set(reserved);
+    for (const t of tiles) reservedCells.add(key2(t.r, t.c));
+    reservedCells.add(key2(missing[0], missing[1]));
+    if (beyond) reservedCells.add(key2(beyond[0], beyond[1]));
+    for (const [pr, pc] of cand.path) reservedCells.add(key2(pr, pc));
+    return {
+      family, color, triple,
+      missing: { r: missing[0], c: missing[1] },
+      spare: { r: cand.r, c: cand.c },
+      tiles, pathCells: cand.path, reservedCells
+    };
+  }
+  return null;
+}
+function generateLevel(requestedLevel) {
+  const level = Math.max(1, Math.floor(requestedLevel) || 1);
+  if (level === 1) return buildLevel1();
+  const size = sizeForLevel(level);
+  const rows = size.rows, cols = size.cols;
+  for (let attempt = 0; attempt < 60; attempt++) {
+    const seed = (Math.imul(level, 2654435761) ^ Math.imul(attempt + 1, 1597334677)) >>> 0;
+    const rng = mulberry32(seed);
+    const mechanics = getLevelMechanics(level, rng);
+    const reserved = new Set();
+    const setups = [];
+    const first = pickSetup(rng, rows, cols, reserved);
+    if (!first) continue;
+    setups.push(first);
+    for (const k of first.reservedCells) reserved.add(k);
+    const second = pickSetup(rng, rows, cols, reserved);
+    if (!second) continue;
+    setups.push(second);
+    for (const k of second.reservedCells) reserved.add(k);
+    if (rows * cols >= 64) {
+      const third = pickSetup(rng, rows, cols, reserved);
+      if (third) {
+        setups.push(third);
+        for (const k of third.reservedCells) reserved.add(k);
+      }
+    }
+    const terrain = makeTerrain(rows, cols);
+    function placeTerrain(count, canFn, assignFn) {
+      let placed = 0, guard = 0;
+      while (placed < count && guard < 90) {
+        guard++;
+        const r = nextInt(rng, rows), c = nextInt(rng, cols);
+        if (reserved.has(key2(r, c))) continue;
+        if (!canFn(terrain[r][c], r, c)) continue;
+        assignFn(terrain[r][c], r, c);
+        placed++;
+      }
+      return placed;
+    }
+    const isFloor = (tc) => tc.type === 'floor' && !tc.veiled && !tc.shutter && !tc.gate && !tc.bonus && !tc.charged && tc.fragile === null;
+    const stoneCount = rows * cols >= 81 ? nextIntRange(rng, 4, 7) : (rows * cols >= 64 ? nextIntRange(rng, 3, 6) : nextIntRange(rng, 2, 5));
+    const seams = [];
+    if (level >= 5) {
+      if (mechanics.includes('brittle')) {
+        placeTerrain(2, isFloor, (tc) => { tc.type = 'brittle'; tc.hp = 2; });
+        placeTerrain(Math.max(0, stoneCount - 2), isFloor, (tc) => { tc.type = 'stone'; });
+      } else {
+        placeTerrain(stoneCount, isFloor, (tc) => { tc.type = 'stone'; });
+      }
+    }
+    if (mechanics.includes('shutters') || mechanics.includes('closing')) {
+      placeTerrain(2, (tc) => tc.type === 'floor' && !tc.shutter, (tc) => { tc.shutter = { in: nextIntRange(rng, 2, 4), closed: 0 }; });
+    }
+    if (mechanics.includes('veiled')) {
+      placeTerrain(3, (tc) => tc.type === 'floor' && !tc.veiled, (tc) => { tc.veiled = true; });
+    }
+    if (mechanics.includes('rotgate')) {
+      placeTerrain(3, isFloor, (tc) => { tc.gate = rng() < 0.5 ? 'NWSE' : 'NESW'; });
+    }
+    if (mechanics.includes('bonus') || mechanics.includes('echo')) {
+      placeTerrain(3, isFloor, (tc) => { tc.bonus = true; });
+    }
+    if (mechanics.includes('charged') || mechanics.includes('chargeobj')) {
+      placeTerrain(3, isFloor, (tc) => { tc.charged = { charges: 0, group: null }; });
+    }
+    if (mechanics.includes('pulse')) {
+      const fam = rng() < 0.5 ? 'NWSE' : 'NESW';
+      const lines = diagonalLines(rows, cols, fam).filter((l) => l.length >= 3);
+      if (lines.length) {
+        const line = lines[nextInt(rng, lines.length)];
+        let placed = 0;
+        for (const [r, c] of shuffledCopy(rng, line)) {
+          if (placed >= 3) break;
+          if (reserved.has(key2(r, c)) || !isFloor(terrain[r][c])) continue;
+          terrain[r][c].charged = { charges: 0, group: null };
+          placed++;
+        }
+      }
+      placeTerrain(1, isFloor, (tc) => { tc.charged = { charges: 0, group: null }; });
+    }
+    if (mechanics.includes('relays')) {
+      placeTerrain(2, isFloor, (tc) => { tc.charged = { charges: 0, group: 1 }; });
+    }
+    if (mechanics.includes('fragile')) {
+      placeTerrain(3, isFloor, (tc) => { tc.fragile = 2; });
+    }
+    if (mechanics.includes('split')) {
+      let guard = 0;
+      const want = 2;
+      while (seams.length < want && guard < 80) {
+        guard++;
+        const r = nextInt(rng, rows - 1), c = nextInt(rng, cols);
+        const dc = rng() < 0.5 ? 1 : -1;
+        const c2 = c + dc;
+        if (c2 < 0 || c2 >= cols) continue;
+        if (reserved.has(key2(r, c)) || reserved.has(key2(r + 1, c2))) continue;
+        if (terrain[r][c].type !== 'floor' || terrain[r + 1][c2].type !== 'floor') continue;
+        seams.push({ r1: r, c1: c, r2: r + 1, c2, open: false });
+      }
+    }
+    const drift = mechanics.includes('drift') ? { period: 4, countdown: 4, dirIndex: 0 } : null;
+    const ctx = ctxFromTerrain(terrain, seams);
+    const grid = Array.from({ length: rows }, () => Array(cols).fill(null));
+    const initialTiles = [];
+    for (const s of setups) {
+      for (const t of s.tiles) {
+        if (grid[t.r][t.c]) continue;
+        grid[t.r][t.c] = { color: t.color };
+        initialTiles.push({ r: t.r, c: t.c, color: t.color, role: t.role, setup: true });
+      }
+    }
+    let playable = 0;
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) if (!ctx.blocked[r][c]) playable++;
+    const targetTotal = Math.floor(playable * 0.4);
+    let tries = 0;
+    while (initialTiles.length < targetTotal && tries < 300) {
+      tries++;
+      const r = nextInt(rng, rows), c = nextInt(rng, cols);
+      if (grid[r][c] || ctx.blocked[r][c] || reserved.has(key2(r, c))) continue;
+      const color = nextInt(rng, 3);
+      grid[r][c] = { color };
+      if (findRunsOn(grid, ctx).runs.length) { grid[r][c] = null; continue; }
+      initialTiles.push({ r, c, color, role: 'filler' });
+    }
+    if (findRunsOn(grid, ctx).runs.length) continue; // reject live runs
+    const fillerIdx = initialTiles.map((t, i) => i).filter((i) => !initialTiles[i].setup);
+    function markFillers(count, prop) {
+      const pool = shuffledCopy(rng, fillerIdx);
+      for (let i = 0; i < Math.min(count, pool.length); i++) {
+        const tile = initialTiles[pool[i]];
+        tile[prop] = true;
+        if (grid[tile.r][tile.c]) grid[tile.r][tile.c][prop] = true;
+      }
+    }
+    if (mechanics.includes('anchored')) markFillers(2, 'anchored');
+    if (mechanics.includes('sealed')) markFillers(2, 'sealed');
+    if (mechanics.includes('keystone') && setups.length) {
+      const s = setups[0];
+      const kt = initialTiles.find((t) => t.setup && t.r === s.triple[0][0] && t.c === s.triple[0][1]);
+      if (kt) { kt.keystone = true; if (grid[kt.r][kt.c]) grid[kt.r][kt.c].keystone = true; }
+    }
+    const slides = allLegalSlidesOn(grid, ctx);
+    const sources = new Set(slides.map((s2) => key2(s2.from.r, s2.from.c)));
+    // Min-slide threshold scaled by area so small boards can generate.
+    const minSlides = rows * cols <= 36 ? 2 : 3;
+    if (slides.length < minSlides || sources.size < minSlides) continue; // reject no-slide starts
+    let completable = 0;
+    for (const s of setups) {
+      const sim = simulateSlideOn(grid, ctx, s.spare, s.missing);
+      if (sim && sim.totalScore > 0) completable++;
+    }
+    if (!completable) continue;
+    const cleanTiles = initialTiles.map((t) => {
+      const o = { r: t.r, c: t.c, color: t.color };
+      if (t.anchored) o.anchored = true;
+      if (t.sealed) o.sealed = true;
+      if (t.keystone) o.keystone = true;
+      return o;
+    });
+    return {
+      level, rows, cols, terrain, seams, drift,
+      initialTiles: cleanTiles, seed,
+      targetScore: targetForLevel(level), mechanics, isTutorial: false
+    };
+  }
+  const fb = buildFallbackLevel(level);
+  fb.mechanics = getLevelMechanics(level, mulberry32(level));
+  fb.drift = fb.mechanics.includes('drift') ? { period: 4, countdown: 4, dirIndex: 0 } : null;
+  return fb;
+}
+/* PURE_LOGIC_END */
+
+// =========================================================================
+// SLANTLINE — shell, rendering, audio, persistence, rewarded power-ups
+// =========================================================================
+const STORAGE_BEST_KEY = 'slantline_best_scores_v1';
+const STORAGE_PROGRESS_KEY = 'slantline_progress_v1';
+const STORAGE_CHAIN_KEY = 'slantline_best_chain_v1';
+
+function loadBestScores() {
+  try {
+    const v = JSON.parse(localStorage.getItem(STORAGE_BEST_KEY));
+    if (!v || typeof v !== 'object') return {};
+    const out = {};
+    for (const k of Object.keys(v)) { const n = Number(v[k]); if (Number.isFinite(n) && n > 0) out[k] = n; }
+    return out;
+  } catch { return {}; }
+}
+function saveBestScores(map) { try { localStorage.setItem(STORAGE_BEST_KEY, JSON.stringify(map)); } catch {} }
+function loadProgress() {
+  try {
+    const n = Number(localStorage.getItem(STORAGE_PROGRESS_KEY));
+    return Number.isFinite(n) && n >= 1 ? Math.floor(n) : 1;
+  } catch { return 1; }
+}
+function saveProgress(level) { try { localStorage.setItem(STORAGE_PROGRESS_KEY, String(level)); } catch {} }
+function loadBestChain() {
+  try {
+    const n = Number(localStorage.getItem(STORAGE_CHAIN_KEY));
+    return Number.isFinite(n) && n >= 1 ? Math.floor(n) : 1;
+  } catch { return 1; }
+}
+function saveBestChain(chain) { try { localStorage.setItem(STORAGE_CHAIN_KEY, String(chain)); } catch {} }
+function trackEvent(name, obj) { JPH.bridge.track(name, obj); }
+
+const MECHANIC_LABELS = {
+  stones: 'Stone blockers', shutters: 'Timed shutters', charged: 'Charged cells', anchored: 'Anchored cards',
+  brittle: 'Brittle walls', bonus: 'Bonus glyphs', pulse: 'Pulse lane', relays: 'Paired relays',
+  echo: 'Echo glyphs', chargeobj: 'Charge objective', rewind: 'Rewind charge', sealed: 'Sealed cards',
+  rotgate: 'Rotating gates', veiled: 'Veiled cells', drift: 'Drift current', fragile: 'Fragile floor',
+  wild: 'Wildcard NOW', queuefork: 'Queue fork', closing: 'Closing pulse', split: 'Split chambers',
+  keystone: 'Keystone objective'
+};
+
+const state = {
+  level: 1, levelData: null, grid: [], terrain: [], seams: [], drift: null,
+  queue: [], bag: null, spawnRng: null,
+  score: 0, moves: 0, currentChain: 0,
+  bestScores: loadBestScores(), bestChain: loadBestChain(), unlockedLevel: loadProgress(),
+  isResolving: false, isGameOver: false, levelCompletedBannerShown: false,
+  selected: null, previewLanding: null,
+  tutorialActive: false, tutorialStep: 0, tutorialCueCache: null, tutorialRng: null,
+  wildLeft: 0, wildMode: false, keystoneRequired: false, keystoneDone: false,
+  rewardedPending: null, rewardedPendingId: null, rewardedPendingReady: false,
+  rewardedPendingSessionId: null, rewardedPendingLevel: null, rewardedCallbackName: null,
+  rewardRequestSequence: 0,
+  revivePendingId: null, revivePendingSessionId: null, revivePendingLevel: null,
+  reviveRequestSequence: 0, reviveCallbackName: null,
+  levelSessionId: 0
+};
+
+const boardGridEl = document.getElementById('board-grid');
+
+/* Press/rebuild guards: hover/focus preview must not rebuild the board
+   during a real press (pointerdown..click) or during a programmatic
+   renderBoard focus-restore. Keyboard focus preview is unaffected. */
+let boardPressAt = 0;
+let boardRebuilding = false;
+function boardPressFresh() { return boardPressAt > 0 && (Date.now() - boardPressAt) < 1000; }
+
+function getCurrentLevel() { return state.levelData; }
+function buildCtx() { return ctxFromTerrain(state.terrain, state.seams); }
+function isTileAt(r, c) {
+  return !!(state.grid[r] && state.grid[r][c] && typeof state.grid[r][c] === 'object');
+}
+function announce(message) {
+  const el = document.getElementById('status-live');
+  if (el) el.textContent = message;
+}
+function colorDesc(colorIndex) {
+  const pal = COLORS[Math.max(0, Math.min(2, colorIndex || 0))];
+  return pal.name + ' ' + pal.symLabel;
+}
+
+// =========================================================================
+// AUDIO — WebAudio synth + MP3 overlay (sfx/pop1.mp3 slide, sfx/pop_multi.mp3 clear)
+// =========================================================================
+class SoundEngine {
+  constructor() { this.ctx = null; this.muted = false; }
+  ensureContext() {
+    if (this.muted) return null;
+    if (!this.ctx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx) this.ctx = new AudioCtx();
+    }
+    if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+    return this.ctx;
+  }
+  tone(freq, dur, type, vol, slideTo, delay) {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime + (delay || 0);
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type || 'sine';
+    osc.frequency.setValueAtTime(freq, now);
+    if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + dur);
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(vol || 0.14, now + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.0008, now + dur);
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.start(now); osc.stop(now + dur + 0.03);
+  }
+  playSelect() { this.tone(520, 0.06, 'sine', 0.07, 640); }
+  playSlide(steps) {
+    const base = 195 + Math.min(Math.max(steps || 1, 0), 6) * 20;
+    this.tone(base, 0.1, 'triangle', 0.16, base * 0.58);
+  }
+  playPlace() { this.tone(240, 0.09, 'triangle', 0.14, 150); }
+  playPush() { this.tone(420, 0.12, 'sine', 0.1, 300); this.tone(630, 0.1, 'sine', 0.07, 470, 0.05); }
+  playAdvance() { this.tone(660, 0.09, 'sine', 0.08, 880); }
+  playBlocked() { this.tone(140, 0.09, 'sine', 0.1, 98); }
+  playChainStep(waveIdx) {
+    const scale = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.25, 783.99, 880.0];
+    const f = scale[Math.min(Math.max(waveIdx || 0, 0), scale.length - 1)];
+    this.tone(f, 0.36, 'sine', 0.2);
+    this.tone(f * 2, 0.15, 'triangle', 0.06);
+  }
+  playLevelWin() { [523.25, 659.25, 783.99, 1046.5, 1318.51].forEach((f, i) => this.tone(f, 0.48, 'triangle', 0.16, null, i * 0.06)); }
+  playLoss() { [392.0, 329.63, 261.63, 196.0].forEach((f, i) => this.tone(f, 0.42, 'triangle', 0.14, f * 0.84, i * 0.13)); }
+}
+const sound = new SoundEngine();
+/* JPH_CANONICAL_WIN_LOSS_SFX_V1 */
+(function(){try{
+  function ctxOf(){try{return sound.ensureContext();}catch(e){return null;}}
+  sound.playLevelWin=function(){
+    var ctx=ctxOf(); if(!ctx) return;
+    var now=ctx.currentTime;
+    var arp=[523.25,659.25,783.99,1046.50,1318.51];
+    arp.forEach(function(freq,idx){
+      var t=now+idx*0.06;
+      var osc=ctx.createOscillator(); var gain=ctx.createGain();
+      osc.type='triangle'; osc.frequency.setValueAtTime(freq,t);
+      gain.gain.setValueAtTime(0.001,t);
+      gain.gain.linearRampToValueAtTime(0.18,t+0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0008,t+0.5);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(t); osc.stop(t+0.52);
+      var shimmer=ctx.createOscillator(); var shimmerGain=ctx.createGain();
+      shimmer.type='sine'; shimmer.frequency.setValueAtTime(freq*2,t);
+      shimmerGain.gain.setValueAtTime(0.001,t);
+      shimmerGain.gain.linearRampToValueAtTime(0.05,t+0.01);
+      shimmerGain.gain.exponentialRampToValueAtTime(0.0005,t+0.3);
+      shimmer.connect(shimmerGain); shimmerGain.connect(ctx.destination);
+      shimmer.start(t); shimmer.stop(t+0.32);
+    });
+    var chordAt=now+arp.length*0.06;
+    [523.25,659.25,783.99,1046.50].forEach(function(freq){
+      var osc=ctx.createOscillator(); var gain=ctx.createGain();
+      osc.type='sine'; osc.frequency.setValueAtTime(freq,chordAt);
+      gain.gain.setValueAtTime(0.001,chordAt);
+      gain.gain.linearRampToValueAtTime(0.12,chordAt+0.03);
+      gain.gain.exponentialRampToValueAtTime(0.0008,chordAt+0.7);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(chordAt); osc.stop(chordAt+0.72);
+    });
+  };
+  sound.playLoss=function(){
+    var ctx=ctxOf(); if(!ctx) return;
+    var now=ctx.currentTime;
+    var notes=[392.00,329.63,261.63,196.00];
+    notes.forEach(function(freq,idx){
+      var t=now+idx*0.14;
+      var osc=ctx.createOscillator(); var gain=ctx.createGain();
+      osc.type='triangle'; osc.frequency.setValueAtTime(freq,t);
+      osc.frequency.exponentialRampToValueAtTime(freq*0.82,t+0.32);
+      gain.gain.setValueAtTime(0.001,t);
+      gain.gain.linearRampToValueAtTime(0.16,t+0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0008,t+0.46);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(t); osc.stop(t+0.48);
+    });
+    var thudAt=now+notes.length*0.14;
+    var thud=ctx.createOscillator(); var thudGain=ctx.createGain();
+    thud.type='sine'; thud.frequency.setValueAtTime(140,thudAt);
+    thud.frequency.exponentialRampToValueAtTime(70,thudAt+0.3);
+    thudGain.gain.setValueAtTime(0.001,thudAt);
+    thudGain.gain.linearRampToValueAtTime(0.2,thudAt+0.02);
+    thudGain.gain.exponentialRampToValueAtTime(0.0008,thudAt+0.5);
+    thud.connect(thudGain); thudGain.connect(ctx.destination);
+    thud.start(thudAt); thud.stop(thudAt+0.52);
+  };
+}catch(e){}})();
+
+(function initMp3SfxOverlay() {
+  try {
+    if (window.location.protocol === 'file:') return;
+    const buffers = { place: null, clear: null };
+    let lastPlaceMs = 0;
+    function ctxOf() { try { return sound.ensureContext(); } catch { return null; } }
+    function loadMp3(url, key) {
+      try {
+        fetch(url).then((r) => (r.ok ? r.arrayBuffer() : null)).then((ab) => {
+          if (!ab) return;
+          const ctx = ctxOf();
+          if (!ctx) return;
+          try { ctx.decodeAudioData(ab, (b) => { buffers[key] = b; }, () => {}); } catch {}
+        }).catch(() => {});
+      } catch {}
+    }
+    function playBuf(key, vol) {
+      try {
+        const ctx = ctxOf();
+        const b = buffers[key];
+        if (!ctx || !b) return false;
+        const src = ctx.createBufferSource();
+        src.buffer = b;
+        const g = ctx.createGain();
+        g.gain.value = vol || 0.8;
+        src.connect(g); g.connect(ctx.destination);
+        try { src.start(0); } catch { try { src.start(); } catch { return false; } }
+        return true;
+      } catch { return false; }
+    }
+    loadMp3('sfx/pop1.mp3', 'place');
+    loadMp3('sfx/pop_multi.mp3', 'clear');
+    document.addEventListener('pointerdown', () => {
+      try { const c = ctxOf(); if (c && c.state === 'suspended') c.resume().catch(() => {}); } catch {}
+      if (!buffers.place) loadMp3('sfx/pop1.mp3', 'place');
+      if (!buffers.clear) loadMp3('sfx/pop_multi.mp3', 'clear');
+    }, { passive: true });
+    const origSlide = sound.playSlide.bind(sound);
+    sound.playSlide = function (steps) {
+      try {
+        const now = Date.now();
+        if (now - lastPlaceMs < 50) { origSlide(steps); return; }
+        lastPlaceMs = now;
+        if (playBuf('place', 0.8)) return;
+      } catch {}
+      origSlide(steps);
+    };
+    const origChain = sound.playChainStep.bind(sound);
+    sound.playChainStep = function (wave) {
+      try { if (playBuf('clear', 0.8)) return; } catch {}
+      origChain(wave);
+    };
+  } catch {}
+})();
+
+// =========================================================================
+// CARD ART — never colour-only: coral = rising slash, amber = falling slash,
+// teal = diamond.
+// =========================================================================
+function createTileSVG(tileLike, options) {
+  const opts = options || {};
+  const colorIndex = typeof tileLike === 'number' ? tileLike
+    : (tileLike && Number.isFinite(tileLike.color) ? tileLike.color : 0);
+  const palIdx = Math.max(0, Math.min(2, colorIndex));
+  const basePal = COLORS[palIdx];
+  const pal = opts.palette ? { ...basePal, fill: opts.palette['--tile' + (palIdx + 1) + '-fill'] || basePal.fill, stroke: opts.palette['--tile' + (palIdx + 1) + '-stroke'] || basePal.stroke } : basePal;
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 64 64');
+  svg.setAttribute('class', 'jph-tilepaint tile-solid');
+  if (opts.ghost) svg.style.opacity = '0.85';
+  svg.setAttribute('aria-hidden', 'true');
+  const rect = document.createElementNS(ns, 'rect');
+  rect.setAttribute('x', '3'); rect.setAttribute('y', '3');
+  rect.setAttribute('width', '58'); rect.setAttribute('height', '58'); rect.setAttribute('rx', '14');
+  rect.setAttribute('fill', pal.fill);
+  if (opts.ghost) {
+    rect.setAttribute('fill', 'rgba(251,249,245,0.35)');
+    rect.setAttribute('stroke', pal.fill);
+    rect.setAttribute('stroke-width', '3');
+    rect.setAttribute('stroke-dasharray', '5 3');
+  }
+  svg.appendChild(rect);
+  if (!opts.ghost) {
+    const rim = document.createElementNS(ns, 'path');
+    rim.setAttribute('d', 'M3,17 Q3,3 17,3 L47,3 Q61,3 61,17 L61,21 Q32,11 3,21 Z');
+    rim.setAttribute('fill', '#ffffff'); rim.setAttribute('opacity', '0.22');
+    svg.appendChild(rim);
+  }
+  const framed = !opts.ghost && tileLike && typeof tileLike === 'object';
+  const symColor = opts.ghost ? pal.fill : pal.stroke;
+  if (pal.symbol === 'slash-up' || pal.symbol === 'slash-down') {
+    const up = pal.symbol === 'slash-up';
+    const ln = document.createElementNS(ns, 'line');
+    ln.setAttribute('x1', up ? '19' : '19');
+    ln.setAttribute('y1', up ? '45' : '19');
+    ln.setAttribute('x2', up ? '45' : '45');
+    ln.setAttribute('y2', up ? '19' : '45');
+    ln.setAttribute('stroke', symColor);
+    ln.setAttribute('stroke-width', '7');
+    ln.setAttribute('stroke-linecap', 'round');
+    svg.appendChild(ln);
+    [[up ? '19' : '19', up ? '45' : '19'], [up ? '45' : '45', up ? '19' : '45']].forEach(([cx, cy]) => {
+      const dot = document.createElementNS(ns, 'circle');
+      dot.setAttribute('cx', cx); dot.setAttribute('cy', cy); dot.setAttribute('r', '4.5');
+      dot.setAttribute('fill', symColor);
+      svg.appendChild(dot);
+    });
+  } else {
+    const p = document.createElementNS(ns, 'path');
+    p.setAttribute('d', 'M32 14 L48 32 L32 50 L16 32 Z');
+    p.setAttribute('fill', 'none'); p.setAttribute('stroke', symColor);
+    p.setAttribute('stroke-width', '5'); p.setAttribute('stroke-linejoin', 'round');
+    svg.appendChild(p);
+    const dot = document.createElementNS(ns, 'circle');
+    dot.setAttribute('cx', '32'); dot.setAttribute('cy', '32'); dot.setAttribute('r', '3.5');
+    dot.setAttribute('fill', symColor);
+    svg.appendChild(dot);
+  }
+  if (framed && tileLike.anchored) {
+    const frame = document.createElementNS(ns, 'rect');
+    frame.setAttribute('x', '9'); frame.setAttribute('y', '9');
+    frame.setAttribute('width', '46'); frame.setAttribute('height', '46'); frame.setAttribute('rx', '10');
+    frame.setAttribute('fill', 'none'); frame.setAttribute('stroke', pal.stroke);
+    frame.setAttribute('stroke-width', '2'); frame.setAttribute('stroke-dasharray', '4 3');
+    svg.appendChild(frame);
+  }
+  if (framed && tileLike.sealed) {
+    const ring = document.createElementNS(ns, 'circle');
+    ring.setAttribute('cx', '32'); ring.setAttribute('cy', '32'); ring.setAttribute('r', '24');
+    ring.setAttribute('fill', 'rgba(251,249,245,0.28)'); ring.setAttribute('stroke', '#1f2421');
+    ring.setAttribute('stroke-width', '3'); ring.setAttribute('stroke-dasharray', '6 4');
+    svg.appendChild(ring);
+    const slash = document.createElementNS(ns, 'line');
+    slash.setAttribute('x1', '16'); slash.setAttribute('y1', '48'); slash.setAttribute('x2', '48'); slash.setAttribute('y2', '16');
+    slash.setAttribute('stroke', '#1f2421'); slash.setAttribute('stroke-width', '3'); slash.setAttribute('stroke-linecap', 'round');
+    svg.appendChild(slash);
+  }
+  return svg;
+}
+function createBlockerSVG(tc) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 64 64');
+  svg.setAttribute('class', 'jph-tilepaint');
+  svg.setAttribute('aria-hidden', 'true');
+  const rect = document.createElementNS(ns, 'rect');
+  rect.setAttribute('x', '5'); rect.setAttribute('y', '5');
+  rect.setAttribute('width', '54'); rect.setAttribute('height', '54'); rect.setAttribute('rx', '10');
+  rect.setAttribute('fill', tc && tc.type === 'brittle' ? '#c4bba8' : '#b8b0a0');
+  rect.setAttribute('stroke', '#9d9482'); rect.setAttribute('stroke-width', '2');
+  svg.appendChild(rect);
+  const bar = document.createElementNS(ns, 'path');
+  bar.setAttribute('d', 'M14 20 L50 20 M14 44 L50 44');
+  bar.setAttribute('stroke', '#9d9482'); bar.setAttribute('stroke-width', '3'); bar.setAttribute('stroke-linecap', 'round');
+  svg.appendChild(bar);
+  if (tc && tc.type === 'brittle') {
+    const crack = document.createElementNS(ns, 'polyline');
+    crack.setAttribute('points', tc.hp === 1 ? '18,8 28,22 24,34 36,48 34,58' : '26,10 32,24 28,36');
+    crack.setAttribute('fill', 'none'); crack.setAttribute('stroke', '#5c5648');
+    crack.setAttribute('stroke-width', '2.5'); crack.setAttribute('stroke-linejoin', 'round');
+    svg.appendChild(crack);
+  }
+  if (tc && tc.veiled) {
+    const q = document.createElementNS(ns, 'text');
+    q.setAttribute('x', '32'); q.setAttribute('y', '42'); q.setAttribute('text-anchor', 'middle');
+    q.setAttribute('fill', '#5c5648'); q.setAttribute('font-size', '26'); q.setAttribute('font-weight', '800');
+    q.textContent = '?';
+    svg.appendChild(q);
+  }
+  return svg;
+}
+function createGateMarkerSVG(family) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 64 64');
+  svg.setAttribute('class', 'jph-tilepaint');
+  svg.setAttribute('aria-hidden', 'true');
+  const nwse = family === 'NWSE';
+  const ln = document.createElementNS(ns, 'line');
+  ln.setAttribute('x1', '16'); ln.setAttribute('y1', nwse ? '16' : '48');
+  ln.setAttribute('x2', '48'); ln.setAttribute('y2', nwse ? '48' : '16');
+  ln.setAttribute('stroke', '#31786c'); ln.setAttribute('stroke-width', '6'); ln.setAttribute('stroke-linecap', 'round');
+  svg.appendChild(ln);
+  const head = document.createElementNS(ns, 'polyline');
+  head.setAttribute('points', nwse ? '36,48 48,48 48,36' : '36,16 48,16 48,28');
+  head.setAttribute('fill', 'none'); head.setAttribute('stroke', '#31786c');
+  head.setAttribute('stroke-width', '5'); head.setAttribute('stroke-linecap', 'round'); head.setAttribute('stroke-linejoin', 'round');
+  svg.appendChild(head);
+  return svg;
+}
+function createSeamMarkerSVG(dr, dc) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 64 64');
+  svg.setAttribute('class', 'jph-tilepaint');
+  svg.setAttribute('aria-hidden', 'true');
+  const ln = document.createElementNS(ns, 'line');
+  ln.setAttribute('x1', '32'); ln.setAttribute('y1', '32');
+  ln.setAttribute('x2', String(32 + dc * 26)); ln.setAttribute('y2', String(32 + dr * 26));
+  ln.setAttribute('stroke', '#b55b4d'); ln.setAttribute('stroke-width', '6'); ln.setAttribute('stroke-linecap', 'round');
+  svg.appendChild(ln);
+  return svg;
+}
+function createTutorialHandElement() {
+  const wrap = document.createElement('div');
+  wrap.className = 'tutorial-hand-cue';
+  wrap.setAttribute('aria-hidden', 'true');
+  wrap.innerHTML =
+    '<svg viewBox="0 0 32 32" width="28" height="28" fill="none">' +
+    '<path d="M13 4a2.5 2.5 0 0 1 2.5 2.5V15h1.5a2 2 0 0 1 2 2v1h1.5a2 2 0 0 1 2 2v1h1a2 2 0 0 1 2 2v3.5c0 3.5-2.8 5.5-6.5 5.5h-4.5c-2.8 0-4.8-1.4-6.2-3.7l-3-5.1a2.1 2.1 0 0 1 3.5-2.3l2.7 3.2V6.5A2.5 2.5 0 0 1 13 4Z" ' +
+    'fill="#fbf9f5" stroke="#1f2421" stroke-width="2" stroke-linejoin="round"/></svg>';
+  return wrap;
+}
+
+// =========================================================================
+// LEVEL LIFECYCLE
+// =========================================================================
+function clearPendingRewarded() {
+  if (state.rewardedCallbackName) { try { delete window[state.rewardedCallbackName]; } catch {} }
+  state.rewardedPending = null;
+  state.rewardedPendingId = null;
+  state.rewardedPendingReady = false;
+  state.rewardedPendingSessionId = null;
+  state.rewardedPendingLevel = null;
+  state.rewardedCallbackName = null;
+}
+function clearPendingRevive() {
+  if (state.reviveCallbackName) { try { delete window[state.reviveCallbackName]; } catch {} }
+  state.revivePendingId = null;
+  state.revivePendingSessionId = null;
+  state.revivePendingLevel = null;
+  state.reviveCallbackName = null;
+}
+function startLevel(requestedLevel) {
+  state.levelSessionId += 1;
+  clearPendingRewarded();
+  clearPendingRevive();
+  clearPowerupFeedback();
+  const level = Math.max(1, Math.floor(requestedLevel) || 1);
+  state.level = level;
+  const data = generateLevel(level);
+  state.levelData = data;
+  state.terrain = JSON.parse(JSON.stringify(data.terrain));
+  state.seams = JSON.parse(JSON.stringify(data.seams || []));
+  state.drift = data.drift ? Object.assign({}, data.drift) : null;
+  state.grid = gridFromLevelData({ rows: data.rows, cols: data.cols, terrain: state.terrain, initialTiles: data.initialTiles });
+  const bagRng = mulberry32((data.seed ^ 0x9e3779b9) >>> 0);
+  state.bag = new ColourBag(bagRng);
+  state.spawnRng = mulberry32((data.seed ^ 0x51ab1234) >>> 0);
+  state.queue = [state.bag.draw(), state.bag.draw(), state.bag.draw()];
+  state.score = 0;
+  state.moves = 0;
+  state.currentChain = 0;
+  state.isResolving = false;
+  state.isGameOver = false;
+  state.levelCompletedBannerShown = false;
+  state.selected = null;
+  state.previewLanding = null;
+  state.tutorialActive = !!data.isTutorial;
+  state.tutorialStep = 0;
+  state.tutorialCueCache = null;
+  state.tutorialRng = mulberry32((data.seed ^ 0x77aa) >>> 0);
+  state.keystoneRequired = (data.mechanics || []).includes('keystone');
+  state.keystoneDone = false;
+  state.wildMode = false;
+  state.wildLeft = level >= 2 && (data.mechanics || []).some((k) => wildMechanics().includes(k)) ? 1 : 0;
+  hideEndOverlay();
+  updateChainIndicator('Ready');
+  announce('Level ' + level + ' started. Target ' + data.targetScore + ' points. Slide a card diagonally; slides of 3 or more steps turn it one colour as it lands.');
+  renderAll();
+  trackEvent('level_start', { level: state.level });
+}
+
+// =========================================================================
+// CORE PLAY — slide -> turn -> clear -> push chains -> spawn -> spawn chain
+// =========================================================================
+function addScore(points) {
+  state.score += points;
+  const key = 'level-' + state.level;
+  if (points > 0 && state.score > (state.bestScores[key] || 0)) {
+    state.bestScores[key] = state.score;
+    saveBestScores(state.bestScores);
+  }
+}
+function clearTransientAnimations() {
+  for (const row of state.grid) {
+    for (const t of row) {
+      if (t && typeof t === 'object') { delete t.anim; delete t.slideFrom; }
+    }
+  }
+}
+function applyWaveTerrainEffects(clearedCells) {
+  const clearedSet = new Set(clearedCells.map(([r, c]) => key2(r, c)));
+  const chipped = new Set();
+  const revealed = new Set();
+  for (const [r, c] of clearedCells) {
+    for (let dr = -1; dr <= 1; dr++) {
+      for (let dc = -1; dc <= 1; dc++) {
+        if (!dr && !dc) continue;
+        const nr = r + dr, nc = c + dc;
+        if (!inGrid(state.grid, nr, nc)) continue;
+        const tc = state.terrain[nr][nc];
+        if (tc.type === 'brittle' && !chipped.has(key2(nr, nc))) {
+          chipped.add(key2(nr, nc));
+          tc.hp -= 1;
+          if (tc.hp <= 0) { tc.type = 'floor'; tc.hp = 0; }
+        }
+        if (tc.veiled && !revealed.has(key2(nr, nc))) {
+          revealed.add(key2(nr, nc));
+          tc.veiled = false;
+        }
+      }
+    }
+  }
+  for (const s of state.seams) {
+    if (!s.open && (clearedSet.has(key2(s.r1, s.c1)) || clearedSet.has(key2(s.r2, s.c2)))) s.open = true;
+  }
+}
+async function resolveChainWavesLive(sessionId) {
+  let waveCount = 0;
+  let total = 0;
+  for (;;) {
+    const ctx = buildCtx();
+    const plan = planWaveOn(state.grid, ctx, waveCount + 1);
+    if (!plan) break;
+    const wave = plan.waveData;
+    waveCount += 1;
+    state.currentChain = waveCount;
+    if (waveCount > state.bestChain) { state.bestChain = waveCount; saveBestChain(waveCount); }
+    addScore(wave.points);
+    total += wave.points;
+    sound.playChainStep(waveCount - 1);
+    for (const [r, c] of wave.cleared) {
+      const t = state.grid[r][c];
+      if (t) t.anim = 'clear';
+    }
+    for (const [r, c] of wave.sealedSurvivors) {
+      const t = state.grid[r][c];
+      if (t) t.anim = 'advance';
+    }
+    updateChainIndicator('Wave ' + waveCount + (waveCount > 1 ? ' \u00d7' + waveCount : '') + ' \u00b7 +' + wave.points);
+    const pushNote = wave.pushes.length
+      ? ' ' + wave.pushes.length + (wave.pushes.length === 1 ? ' neighbouring card pushes' : ' neighbouring cards push') + ' one diagonal step away and advances a colour.'
+      : (wave.blockedPushes.length ? ' Blocked neighbours stay and keep their colour.' : '');
+    announce(wave.runs.length + (wave.runs.length === 1 ? ' diagonal run' : ' diagonal runs') + ' cleared for ' + wave.points + ' points, wave ' + waveCount + '.' + pushNote +
+      (wave.sealedSurvivors.length ? ' A sealed card survived and cracked.' : ''));
+    renderHUD();
+    renderBoard();
+    spawnScorePopup(wave.cleared, wave.points, waveCount, wave.runs.length, wave.pushes.length);
+    await JPH.sleepFor('clearHold');
+    if (sessionId !== state.levelSessionId) return { waves: waveCount, totalScore: total };
+    if (state.keystoneRequired) {
+      for (const [r, c] of wave.clearedAll) {
+        const t = state.grid[r][c];
+        if (t && (t.keystone || state.terrain[r][c].keystone)) state.keystoneDone = true;
+      }
+    }
+    for (const [r, c] of wave.sealedSurvivors) {
+      const t = state.grid[r][c];
+      if (t) { t.sealed = false; t.cracked = true; }
+    }
+    for (const [r, c] of wave.cleared) state.grid[r][c] = null;
+    applyWaveTerrainEffects(wave.cleared);
+    let anyPush = false;
+    const moving = [];
+    for (const p of wave.pushes) {
+      const t = state.grid[p.from.r][p.from.c];
+      if (t) moving.push({ p, tile: t });
+    }
+    for (const m of moving) state.grid[m.p.from.r][m.p.from.c] = null;
+    for (const m of moving) {
+      m.tile.color = m.p.colorTo;
+      m.tile.slideFrom = { dr: m.p.from.r - m.p.to.r, dc: m.p.from.c - m.p.to.c };
+      m.tile.anim = 'slide';
+      state.grid[m.p.to.r][m.p.to.c] = m.tile;
+      anyPush = true;
+    }
+    if (anyPush) sound.playPush();
+    renderBoard();
+    await JPH.sleepFor(anyPush ? 'slide' : 'noopHold');
+    if (sessionId !== state.levelSessionId) return { waves: waveCount, totalScore: total };
+    clearTransientAnimations();
+  }
+  return { waves: waveCount, totalScore: total };
+}
+function applyChargingOnSlide(pathCells) {
+  const chargedGroups = new Set();
+  let bonusPoints = 0;
+  let bonusCell = null;
+  for (const cell of pathCells) {
+    const tc = state.terrain[cell.r][cell.c];
+    if (!tc.charged) continue;
+    const groupKey = tc.charged.group !== null && tc.charged.group !== undefined ? 'g' + tc.charged.group : key2(cell.r, cell.c);
+    if (chargedGroups.has(groupKey)) continue;
+    chargedGroups.add(groupKey);
+    const targets = [];
+    if (tc.charged.group !== null && tc.charged.group !== undefined) {
+      for (let r = 0; r < state.terrain.length; r++) {
+        for (let c = 0; c < state.terrain[0].length; c++) {
+          const other = state.terrain[r][c];
+          if (other.charged && other.charged.group === tc.charged.group) targets.push([r, c]);
+        }
+      }
+    } else {
+      targets.push([cell.r, cell.c]);
+    }
+    let reached = false;
+    for (const [r, c] of targets) {
+      const ch = state.terrain[r][c].charged;
+      if (!ch) continue;
+      ch.charges += 1;
+      if (ch.charges >= 3) reached = true;
+    }
+    if (reached) {
+      bonusPoints += 40;
+      bonusCell = cell;
+      for (const [r, c] of targets) {
+        if (state.terrain[r][c].charged) state.terrain[r][c].charged.charges = 0;
+      }
+    }
+  }
+  if (bonusPoints > 0) {
+    addScore(bonusPoints);
+    sound.playAdvance();
+    announce('Charged cells completed for +' + bonusPoints + ' points.');
+    if (bonusCell) {
+      const t = state.grid[bonusCell.r][bonusCell.c];
+      if (t) t.anim = 'advance';
+      spawnScorePopup([[bonusCell.r, bonusCell.c]], bonusPoints, 1, 0, 0);
+    }
+    renderHUD();
+  }
+  return bonusPoints;
+}
+function applyFragileAfterSlide(pathCells) {
+  const seen = new Set();
+  for (const cell of pathCells) {
+    const k = key2(cell.r, cell.c);
+    if (seen.has(k)) continue;
+    seen.add(k);
+    const tc = state.terrain[cell.r][cell.c];
+    if (tc.fragile === null || tc.fragile === undefined) continue;
+    tc.fragile = Math.max(0, tc.fragile - 1);
+  }
+  for (let r = 0; r < state.terrain.length; r++) {
+    for (let c = 0; c < state.terrain[0].length; c++) {
+      const tc = state.terrain[r][c];
+      if (tc.fragile === 0 && !state.grid[r][c] && !isTerrainBlockedCell(tc)) {
+        tc.type = 'stone';
+        tc.fragile = null;
+      }
+    }
+  }
+}
+function applyShutterAfterMove() {
+  for (let r = 0; r < state.terrain.length; r++) {
+    for (let c = 0; c < state.terrain[0].length; c++) {
+      const tc = state.terrain[r][c];
+      if (!tc.shutter) continue;
+      if (tc.shutter.closed > 0) {
+        tc.shutter.closed -= 1;
+        if (tc.shutter.closed <= 0) { tc.shutter.closed = 0; tc.shutter.in = 3; }
+      } else {
+        tc.shutter.in -= 1;
+        if (tc.shutter.in <= 0) {
+          if (!state.grid[r][c] && !isTerrainBlockedCell(tc)) {
+            tc.shutter.closed = 3;
+            tc.shutter.in = 3;
+          } else {
+            tc.shutter.in = 1;
+          }
+        }
+      }
+    }
+  }
+}
+function applyRotgateAfterMove() {
+  for (const row of state.terrain) {
+    for (const tc of row) {
+      if (tc.gate) tc.gate = tc.gate === 'NWSE' ? 'NESW' : 'NWSE';
+    }
+  }
+}
+function shiftDriftLive() {
+  if (!state.drift) return false;
+  const DRIFT_DIRS = [
+    { dr: 1, dc: 1, label: 'south-east', family: 'NWSE' },
+    { dr: 1, dc: -1, label: 'south-west', family: 'NESW' },
+    { dr: -1, dc: -1, label: 'north-west', family: 'NWSE' },
+    { dr: -1, dc: 1, label: 'north-east', family: 'NESW' }
+  ];
+  const dir = DRIFT_DIRS[state.drift.dirIndex % DRIFT_DIRS.length];
+  state.drift.dirIndex += 1;
+  state.drift.lastDirLabel = dir.label;
+  const tiles = [];
+  for (let r = 0; r < state.grid.length; r++) {
+    for (let c = 0; c < state.grid[0].length; c++) {
+      if (state.grid[r][c]) tiles.push([r, c]);
+    }
+  }
+  tiles.sort((a, b) => ((b[0] * dir.dr + b[1] * dir.dc) - (a[0] * dir.dr + a[1] * dir.dc)));
+  const ctx = buildCtx();
+  let moved = false;
+  for (const [r, c] of tiles) {
+    const t = state.grid[r][c];
+    if (!t || t.anchored) continue;
+    const nr = r + dir.dr, nc = c + dir.dc;
+    if (!inGrid(state.grid, nr, nc)) continue;
+    if (ctx.blocked[nr][nc] || state.grid[nr][nc]) continue;
+    if (seamBlockedBetween(ctx, r, c, nr, nc)) continue;
+    const gate = ctx.gates ? ctx.gates[nr][nc] : null;
+    if (gate && gate !== dir.family) continue;
+    state.grid[r][c] = null;
+    t.slideFrom = { dr: r - nr, dc: c - nc };
+    t.anim = 'slide';
+    state.grid[nr][nc] = t;
+    moved = true;
+  }
+  return moved;
+}
+async function commitSlide(from, to) {
+  if (state.isResolving || state.isGameOver || state.levelCompletedBannerShown) return;
+  const sessionId = state.levelSessionId;
+  const tile = state.grid[from.r] && state.grid[from.r][from.c];
+  if (!tile) return;
+  if (tile.anchored) return;
+  const ctx = buildCtx();
+  const landings = legalLandingsOn(state.grid, ctx, from.r, from.c);
+  let landing = landings.find((l) => l.r === to.r && l.c === to.c);
+  if (!landing) {
+    if (!inGrid(state.grid, to.r, to.c) || state.grid[to.r][to.c] !== null || (ctx.blocked && ctx.blocked[to.r][to.c])) return;
+    const tdr = to.r - from.r, tdc = to.c - from.c;
+    if (tdr === 0 && tdc === 0) return;
+    const dObj = (Math.abs(tdr) === Math.abs(tdc)) ? DIAG_DIRS.find((d) => d.dr === Math.sign(tdr) && d.dc === Math.sign(tdc)) : null;
+    landing = { r: to.r, c: to.c, dist: Math.max(Math.abs(tdr), Math.abs(tdc)), dir: dObj ? dObj.key : '', family: dObj ? dObj.family : '' };
+  }
+  const pathCells = [];
+  {
+    const drTot = to.r - from.r, dcTot = to.c - from.c;
+    if (Math.abs(drTot) === Math.abs(dcTot) && drTot !== 0) {
+      const dr = Math.sign(drTot), dc = Math.sign(dcTot);
+      let r = from.r + dr, c = from.c + dc;
+      while (true) {
+        pathCells.push({ r, c });
+        if (r === to.r && c === to.c) break;
+        r += dr; c += dc;
+      }
+    } else {
+      let r = from.r, c = from.c;
+      while (r !== to.r) { r += Math.sign(to.r - r); pathCells.push({ r, c }); }
+      while (c !== to.c) { c += Math.sign(to.c - c); pathCells.push({ r, c }); }
+      if (!pathCells.length) pathCells.push({ r: to.r, c: to.c });
+    }
+  }
+  const colorFrom = tile.color;
+  const colorTo = slideResultColor(colorFrom, landing.dist);
+  const turned = colorTo !== colorFrom;
+  state.selected = null;
+  state.previewLanding = null;
+  state.isResolving = true;
+  state.moves += 1;
+  state.currentChain = 0;
+  updatePowerupButtons();
+  state.grid[from.r][from.c] = null;
+  tile.anim = 'slide';
+  tile.slideFrom = { dr: from.r - to.r, dc: from.c - to.c };
+  state.grid[to.r][to.c] = tile;
+  sound.playSlide(landing.dist);
+  updateChainIndicator('Sliding');
+  announce('Slid ' + colorDesc(colorFrom) + ' card ' + landing.dist + (landing.dist === 1 ? ' step' : ' steps') + ' ' + ((DIAG_DIRS.find((d) => d.key === landing.dir) || {}).label || 'to the tapped cell') +
+    (turned ? ', turning to ' + colorDesc(colorTo) + ' as it lands.' : ', colour kept.'));
+  renderHUD();
+  renderBoard();
+  await JPH.sleepFor('slide');
+  if (sessionId !== state.levelSessionId) return;
+  clearTransientAnimations();
+  if (turned) {
+    tile.color = colorTo;
+    tile.anim = 'advance';
+    sound.playAdvance();
+    renderBoard();
+    await JPH.sleepFor('upgradeHold');
+    if (sessionId !== state.levelSessionId) return;
+    clearTransientAnimations();
+  }
+  applyChargingOnSlide(pathCells);
+  renderBoard();
+  const slideChain = await resolveChainWavesLive(sessionId);
+  if (sessionId !== state.levelSessionId) return;
+  // Spawn: front card lands on a uniformly random empty playable cell.
+  const spawnColor = state.queue[0];
+  const empties = [];
+  {
+    const c2 = buildCtx();
+    for (let r = 0; r < state.grid.length; r++) {
+      for (let c = 0; c < state.grid[0].length; c++) {
+        if (state.grid[r][c] === null && !c2.blocked[r][c]) empties.push({ r, c });
+      }
+    }
+  }
+  let spawned = null;
+  let spawnFlight = null;
+  if (empties.length) {
+    const pick = empties[nextInt(state.spawnRng || Math.random, empties.length)];
+    spawned = pick;
+    spawnFlight = JPH.prepareFlight(JPH.queueFrontEl(document.getElementById('queue-container')), JPH.cellEl(pick.r, pick.c));
+    state.grid[pick.r][pick.c] = { color: spawnColor, anim: 'place' };
+    sound.playPlace();
+    announce(colorDesc(spawnColor) + ' spawned at row ' + (pick.r + 1) + ', column ' + (pick.c + 1) + '.');
+  } else {
+    announce('No empty square for the ' + colorDesc(spawnColor) + ' spawn.');
+  }
+  JPH.shiftAndSpawn(state.queue, 1, () => state.bag.draw());
+  while (state.queue.length < 3) state.queue.push(state.bag.draw());
+  renderQueue(true);
+  renderHUD();
+  renderBoard();
+  if (spawnFlight) await spawnFlight(); else await JPH.sleepFor('place');
+  if (sessionId !== state.levelSessionId) return;
+  clearTransientAnimations();
+  renderBoard();
+  // A spawn-completed run resolves as its own wave-1 chain.
+  const spawnChain = await resolveChainWavesLive(sessionId);
+  if (sessionId !== state.levelSessionId) return;
+  state.currentChain = Math.max(slideChain.waves, spawnChain.waves);
+  // Post-turn terrain consequences (never mid-chain).
+  applyFragileAfterSlide(pathCells);
+  if (state.drift) {
+    state.drift.countdown -= 1;
+    if (state.drift.countdown <= 0) {
+      state.drift.countdown = state.drift.period;
+      if (shiftDriftLive()) {
+        announce('Drift current shifts cards ' + (state.drift.lastDirLabel || '') + '.');
+        renderBoard();
+        await JPH.sleepFor('slide');
+        if (sessionId !== state.levelSessionId) return;
+        clearTransientAnimations();
+        const driftChain = await resolveChainWavesLive(sessionId);
+        if (sessionId !== state.levelSessionId) return;
+        state.currentChain = Math.max(state.currentChain, driftChain.waves);
+      }
+    }
+  }
+  applyShutterAfterMove();
+  applyRotgateAfterMove();
+  state.isResolving = false;
+  updateChainIndicator(state.currentChain >= 2 ? 'Last chain \u00d7' + state.currentChain : 'Ready');
+  if (state.tutorialActive) advanceTutorialStep();
+  applyReadyRewardedPowerup();
+  checkEndConditions();
+  renderAll();
+}
+function checkEndConditions() {
+  if (state.levelCompletedBannerShown || state.isGameOver) return;
+  const target = getCurrentLevel().targetScore;
+  if (state.score >= target && (!state.keystoneRequired || state.keystoneDone)) {
+    state.levelCompletedBannerShown = true;
+    if (state.level + 1 > state.unlockedLevel) {
+      state.unlockedLevel = state.level + 1;
+      saveProgress(state.unlockedLevel);
+    }
+    sound.playLevelWin();
+    showLevelCompleteOverlay();
+    return;
+  }
+  const ctx = buildCtx();
+  if (!hasAnyEmptyPlayableOn(state.grid, ctx)) {
+    state.isGameOver = true;
+    sound.playLoss();
+    showGameOverOverlay();
+  }
+}
+
+// =========================================================================
+// SOFT TUTORIAL (Level 1): every valid committed slide advances the cue
+// wherever the player acted; unavailable suggestions fall back to a random
+// legal slide; cues end and live play continues. Never blocks input.
+// =========================================================================
+function isValidCueSuggestion(sug) {
+  if (!sug || !sug.from || !sug.to) return false;
+  if (!isTileAt(sug.from.r, sug.from.c)) return false;
+  const landings = legalLandingsOn(state.grid, buildCtx(), sug.from.r, sug.from.c);
+  return landings.some((l) => l.r === sug.to.r && l.c === sug.to.c);
+}
+function currentTutorialSuggestion() {
+  if (!state.tutorialActive) return null;
+  const cache = state.tutorialCueCache;
+  if (cache && cache.step === state.tutorialStep && cache.suggestion && isValidCueSuggestion(cache.suggestion)) {
+    return cache.suggestion;
+  }
+  const scripted = TUTORIAL_STEPS[state.tutorialStep];
+  let suggestion = null;
+  if (scripted && isValidCueSuggestion(scripted)) {
+    suggestion = { from: Object.assign({}, scripted.from), to: Object.assign({}, scripted.to) };
+  } else {
+    const slides = allLegalSlidesOn(state.grid, buildCtx());
+    if (slides.length) {
+      const rng = state.tutorialRng || mulberry32(12345);
+      const pick = slides[nextInt(rng, slides.length)];
+      suggestion = { from: Object.assign({}, pick.from), to: Object.assign({}, pick.to) };
+    }
+  }
+  state.tutorialCueCache = { step: state.tutorialStep, suggestion };
+  return suggestion;
+}
+function advanceTutorialStep() {
+  state.tutorialStep += 1;
+  state.tutorialCueCache = null;
+  if (state.tutorialStep >= TUTORIAL_STEPS.length) {
+    state.tutorialActive = false;
+    announce('Tutorial cues complete. Play continues on the live board.');
+  }
+}
+
+// =========================================================================
+// SPREAD CLEAR / REVIVE — spread across the board, preserve diagonal lanes
+// =========================================================================
+function tileDiagonalPotential(r, c, grid) {
+  const tile = grid[r] && grid[r][c];
+  if (!tile) return 0;
+  let best = 0;
+  for (const famKey of FAMILY_ORDER) {
+    const f = FAMILIES[famKey];
+    let run = 1;
+    for (const s of [1, -1]) {
+      let nr = r + f.dr * s, nc = c + f.dc * s;
+      while (inGrid(grid, nr, nc) && grid[nr][nc] && grid[nr][nc].color === tile.color) {
+        run++;
+        nr += f.dr * s; nc += f.dc * s;
+      }
+    }
+    best = Math.max(best, run);
+    const line = [];
+    let sr = r, sc = c;
+    while (inGrid(grid, sr - f.dr, sc - f.dc)) { sr -= f.dr; sc -= f.dc; }
+    let nr = sr, nc = sc;
+    while (inGrid(grid, nr, nc)) { line.push([nr, nc]); nr += f.dr; nc += f.dc; }
+    const idx = line.findIndex(([rr, cc]) => rr === r && cc === c);
+    for (let w = Math.max(0, idx - 3); w <= Math.min(idx, line.length - 4); w++) {
+      let same = 0;
+      for (let k = w; k < w + 4; k++) {
+        const t = grid[line[k][0]][line[k][1]];
+        if (t && t.color === tile.color) same++;
+      }
+      best = Math.max(best, same);
+    }
+  }
+  if (tile.keystone && state.keystoneRequired && !state.keystoneDone) best += 10;
+  if (tile.anchored) best += 2;
+  return best;
+}
+function pickSpreadClearCells(count) {
+  const rows = state.grid.length, cols = state.grid[0].length;
+  const buckets = Array.from({ length: 9 }, () => []);
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const t = state.grid[r][c];
+      if (!t) continue;
+      if (t.keystone && state.keystoneRequired && !state.keystoneDone) continue;
+      const bucketRow = Math.min(2, Math.floor((r * 3) / rows));
+      const bucketCol = Math.min(2, Math.floor((c * 3) / cols));
+      buckets[bucketRow * 3 + bucketCol].push({ r, c, potential: tileDiagonalPotential(r, c, state.grid) });
+    }
+  }
+  const compare = (a, b) => a.potential - b.potential || a.r - b.r || a.c - b.c;
+  const selected = [];
+  let cursor = ((state.level - 1) % 9 + 9) % 9;
+  function takePass(maxPotential) {
+    let guard = 0;
+    while (selected.length < count && guard < 60) {
+      guard++;
+      let found = false;
+      for (let offset = 0; offset < 9; offset++) {
+        const bucket = buckets[(cursor + offset) % 9];
+        bucket.sort(compare);
+        const idx = bucket.findIndex((x) => x.potential <= maxPotential);
+        if (idx === -1) continue;
+        const cell = bucket.splice(idx, 1)[0];
+        selected.push([cell.r, cell.c]);
+        cursor = (cursor + offset + 1) % 9;
+        found = true;
+        break;
+      }
+      if (!found) break;
+    }
+  }
+  takePass(2);
+  if (selected.length < count) takePass(99);
+  return selected;
+}
+function tileCountLive() {
+  let n = 0;
+  for (const row of state.grid) for (const t of row) if (t) n++;
+  return n;
+}
+function doSpreadClear(count) {
+  let removed = 0;
+  const cells = pickSpreadClearCells(count);
+  for (const [r, c] of cells) {
+    if (state.grid[r][c]) { state.grid[r][c] = null; removed++; }
+  }
+  let guard = 0;
+  while (removed > 0 && guard < 30) {
+    guard++;
+    if (allLegalSlidesOn(state.grid, buildCtx()).length) break;
+    if (tileCountLive() <= 1) break;
+    const extra = pickSpreadClearCells(1);
+    if (!extra.length || !state.grid[extra[0][0]][extra[0][1]]) break;
+    state.grid[extra[0][0]][extra[0][1]] = null;
+    removed++;
+  }
+  return removed;
+}
+function reviveBoard() {
+  doSpreadClear(6);
+  state.isGameOver = false;
+  state.levelCompletedBannerShown = false;
+  state.currentChain = 0;
+  state.selected = null;
+  state.previewLanding = null;
+  hideEndOverlay();
+  updateChainIndicator('Ready');
+  announce('Board revived. Diagonal slides are available again.');
+  renderAll();
+  checkEndConditions();
+}
+function applyClearPowerup() {
+  const removed = doSpreadClear(6);
+  if (!removed) {
+    return 'No cards to clear right now.';
+  }
+  state.selected = null;
+  state.previewLanding = null;
+  state.isGameOver = false;
+  hideEndOverlay();
+  renderAll();
+  checkEndConditions();
+  return 'Cards cleared. Diagonal lanes were preserved.';
+}
+
+// =========================================================================
+// SHUFFLE POWER-UP — helpful-front reroll by exact simulation over every
+// legal slide (including distance turn and pushes) and every spawn colour.
+// =========================================================================
+function spawnPotentialOn(grid, ctx, color) {
+  let bestSpawn = 0;
+  let bestBuild = 0;
+  for (let r = 0; r < grid.length; r++) {
+    for (let c = 0; c < grid[0].length; c++) {
+      if (grid[r][c] !== null || (ctx.blocked && ctx.blocked[r][c])) continue;
+      let total = 0;
+      let bestRun = 0;
+      for (const famKey of FAMILY_ORDER) {
+        const f = FAMILIES[famKey];
+        let before = 0;
+        let nr = r - f.dr, nc = c - f.dc;
+        while (inGrid(grid, nr, nc) && grid[nr][nc] && grid[nr][nc].color === color) { before++; nr -= f.dr; nc -= f.dc; }
+        let after = 0;
+        nr = r + f.dr; nc = c + f.dc;
+        while (inGrid(grid, nr, nc) && grid[nr][nc] && grid[nr][nc].color === color) { after++; nr += f.dr; nc += f.dc; }
+        const runLen = before + 1 + after;
+        if (runLen >= 4) total += runLen * 40;
+        bestRun = Math.max(bestRun, runLen);
+      }
+      const through = diagonalRunThrough(grid, r, c, color);
+      bestRun = Math.max(bestRun, through.run);
+      bestSpawn = Math.max(bestSpawn, total);
+      bestBuild = Math.max(bestBuild, bestRun);
+    }
+  }
+  return bestSpawn + bestBuild * 3;
+}
+function doShuffleQueue() {
+  const ctx = buildCtx();
+  const slides = allLegalSlidesOn(state.grid, ctx);
+  let bestColor = state.bag.draw();
+  let bestScore = -Infinity;
+  let bestSlideScore = 0;
+  let bestSpawnScore = 0;
+  if (slides.length) {
+    const offset = nextInt(state.spawnRng || Math.random, 3);
+    for (let ci = 0; ci < 3; ci++) {
+      const color = (offset + ci) % 3;
+      for (const slide of slides) {
+        const sim = simulateSlideOn(state.grid, ctx, slide.from, slide.to);
+        if (!sim) continue;
+        const spawnScore = spawnPotentialOn(sim.gridAfterChain, ctx, color);
+        const score = sim.totalScore * 2 + spawnScore;
+        if (score > bestScore) {
+          bestScore = score;
+          bestColor = color;
+          bestSlideScore = sim.totalScore;
+          bestSpawnScore = spawnScore;
+        }
+      }
+    }
+    const front = state.bag.drawSpecific(bestColor);
+    state.queue = [front, state.bag.draw(), state.bag.draw()];
+  } else {
+    state.queue = [bestColor, state.bag.draw(), state.bag.draw()];
+  }
+  renderQueue(true);
+  updateChainIndicator(bestSlideScore > 0 || bestSpawnScore > 0 ? 'Match ready' : 'Ready');
+  return (bestSlideScore > 0 || bestSpawnScore > 0)
+    ? 'Queue shuffled. NOW can complete a diagonal.'
+    : 'Queue shuffled.';
+}
+
+// =========================================================================
+// REWARDED POWER-UPS (shuffle/clear, Level 2+): 44px buttons, never disabled
+// by board state; applied after ANY ad callback (incl. false) and immediately
+// without a bridge; single pending request guarded by session + level.
+// =========================================================================
+function showPowerupFeedback(message) { JPH.showPowerupFeedback(message); }
+function clearPowerupFeedback() { JPH.clearPowerupFeedback(); }
+function updatePowerupButtons() {
+  const bar = document.getElementById('powerup-bar');
+  const shuffleButton = document.getElementById('btn-shuffle');
+  const clearButton = document.getElementById('btn-clear');
+  const wildButton = document.getElementById('btn-wild');
+  if (!bar || !shuffleButton || !clearButton) return;
+  const visible = state.level >= 2;
+  bar.classList.toggle('powerup-bar-hidden', !visible);
+  if (visible) bar.removeAttribute('aria-hidden'); else bar.setAttribute('aria-hidden', 'true');
+  shuffleButton.disabled = false;
+  clearButton.disabled = false;
+  if (wildButton) {
+    const showWild = visible && (state.wildLeft > 0 || state.wildMode);
+    wildButton.classList.toggle('hidden', !showWild);
+    wildButton.disabled = false;
+    wildButton.classList.toggle('powerup-mode-active', state.wildMode);
+    const badge = document.getElementById('wild-count-badge');
+    if (badge) badge.textContent = String(Math.max(0, state.wildLeft));
+  }
+}
+function applyReadyRewardedPowerup() {
+  if (state.isResolving || state.rewardedPending === null || !state.rewardedPendingReady) return;
+  const action = state.rewardedPending;
+  const sessionId = state.rewardedPendingSessionId;
+  const requestedLevel = state.rewardedPendingLevel;
+  clearPendingRewarded();
+  if (sessionId !== state.levelSessionId || requestedLevel !== state.level) {
+    updatePowerupButtons();
+    return;
+  }
+  if (state.levelCompletedBannerShown) {
+    showPowerupFeedback('Level complete. The power-up was not applied.');
+    updatePowerupButtons();
+    return;
+  }
+  if (state.isGameOver && action !== 'clear') {
+    showPowerupFeedback('The board is stalled. Clear can reopen it.');
+    updatePowerupButtons();
+    return;
+  }
+  const message = action === 'shuffle' ? doShuffleQueue() : applyClearPowerup();
+  showPowerupFeedback(message);
+  announce(message);
+  trackEvent(action + '_granted', { level: state.level });
+  updatePowerupButtons();
+  renderHUD();
+}
+function requestRewardedPowerup(action) {
+  const actionLabel = action === 'shuffle' ? 'Shuffle' : 'Clear';
+  if (action !== 'shuffle' && action !== 'clear') return;
+  if (state.level < 2 || state.tutorialActive) {
+    showPowerupFeedback('Power-ups unlock at Level 2.');
+    return;
+  }
+  if (state.rewardedPending !== null) {
+    showPowerupFeedback('A power-up ad is already in progress.');
+    return;
+  }
+  if (state.levelCompletedBannerShown) {
+    showPowerupFeedback('This level is already complete.');
+    return;
+  }
+  if (!state.isResolving && state.isGameOver && action !== 'clear') {
+    showPowerupFeedback('The board is stalled. Clear can reopen it.');
+    return;
+  }
+  state.rewardRequestSequence += 1;
+  const requestId = state.rewardRequestSequence;
+  const sessionId = state.levelSessionId;
+  const requestedLevel = state.level;
+  const callbackName = '__jaykaPowerupCallback' + requestId;
+  state.rewardedPending = action;
+  state.rewardedPendingId = requestId;
+  state.rewardedPendingReady = false;
+  state.rewardedPendingSessionId = sessionId;
+  state.rewardedPendingLevel = requestedLevel;
+  state.rewardedCallbackName = callbackName;
+  showPowerupFeedback(state.isResolving ? actionLabel + ' will apply after this move.' : actionLabel + ' requested.');
+  let settled = false;
+  const complete = () => {
+    if (settled) return;
+    settled = true;
+    try { delete window[callbackName]; } catch {}
+    if (state.rewardedPendingId !== requestId) return;
+    // Rewarded power-ups grant on ANY callback result, including false.
+    state.rewardedPendingReady = true;
+    if (state.isResolving) {
+      showPowerupFeedback(actionLabel + ' is ready; waiting for the move to finish.');
+      return;
+    }
+    applyReadyRewardedPowerup();
+  };
+  window[callbackName] = complete;
+  const bridgeState = JPH.bridge.rewarded('slantline_' + action, callbackName);
+  if (bridgeState !== 'presented') complete();
+}
+// Revive: pending + session/level guards; applies ONLY on callback true,
+// or immediately when no bridge is present.
+function requestRevive() {
+  if (state.isResolving) return;
+  if (state.revivePendingId !== null) {
+    showPowerupFeedback('A revive ad is already in progress.');
+    return;
+  }
+  state.reviveRequestSequence += 1;
+  const requestId = state.reviveRequestSequence;
+  const sessionId = state.levelSessionId;
+  const requestedLevel = state.level;
+  const callbackName = '__jaykaReviveCallback' + requestId;
+  state.revivePendingId = requestId;
+  state.revivePendingSessionId = sessionId;
+  state.revivePendingLevel = requestedLevel;
+  state.reviveCallbackName = callbackName;
+  let settled = false;
+  const complete = (granted) => {
+    if (settled) return;
+    settled = true;
+    try { delete window[callbackName]; } catch {}
+    if (state.revivePendingId !== requestId) return;
+    const cbSession = state.revivePendingSessionId;
+    const cbLevel = state.revivePendingLevel;
+    clearPendingRevive();
+    if (granted !== true) return;
+    if (cbSession !== state.levelSessionId || cbLevel !== state.level) return;
+    if (state.isResolving) return;
+    trackEvent('revive_granted', { level: state.level });
+    reviveBoard();
+  };
+  window[callbackName] = complete;
+  const bridgeState = JPH.bridge.rewarded('slantline_revive', callbackName);
+  if (bridgeState !== 'presented') complete(true);
+}
+
+// =========================================================================
+// RENDERING
+// =========================================================================
+function renderLevelTabs() {
+  const container = document.getElementById('level-modal-grid');
+  if (!container) return;
+  container.innerHTML = '';
+  for (let lv = 1; lv <= state.unlockedLevel; lv++) {
+    const active = lv === state.level;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = String(lv);
+    btn.className = 'level-cell' + (active ? ' is-active' : '');
+    btn.setAttribute('aria-label', 'Play level ' + lv);
+    if (active) btn.setAttribute('aria-current', 'true');
+    btn.addEventListener('click', () => {
+      if (state.isResolving) return;
+      startLevel(lv);
+      closeLevelModal();
+    });
+    container.appendChild(btn);
+  }
+}
+function openLevelModal() {
+  const modal = document.getElementById('level-modal');
+  if (!modal) return;
+  renderLevelTabs();
+  modal.classList.remove('hidden');
+  const closeBtn = document.getElementById('level-modal-close');
+  if (closeBtn) closeBtn.focus();
+}
+function closeLevelModal() {
+  const modal = document.getElementById('level-modal');
+  if (modal) modal.classList.add('hidden');
+  const pill = document.getElementById('level-pill-btn');
+  if (pill) { try { pill.focus({ preventScroll: true }); } catch {} }
+}
+const MECHANIC_INTRO_HINTS = {
+  "stones": { level: 5, hint: "Stone blockers — break runs, block slides" },
+  "shutters": { level: 5, hint: "Timed shutters — close 3 moves, then reopen" },
+  "charged": { level: 10, hint: "Charged cells — slide over 3× to burst +40" },
+  "anchored": { level: 15, hint: "Anchored cards — can't slide or be pushed" },
+  "brittle": { level: 20, hint: "Brittle walls — adjacent clears chip; 2 opens" },
+  "bonus": { level: 25, hint: "Bonus glyphs — cleared glyph card pays +40" },
+  "pulse": { level: 30, hint: "Pulse lane — diagonal charged cells pay at 3" },
+  "relays": { level: 35, hint: "Paired relays — sliding one charges its pair" },
+  "echo": { level: 40, hint: "Echo glyphs — glyph cells pay +40 on clear" },
+  "chargeobj": { level: 45, hint: "Charge objective — charge cells 3× for +40" },
+  "rewind": { level: 50, hint: "Rewind charge — once: tap card, set NOW" },
+  "sealed": { level: 55, hint: "Sealed cards — survive first clear, crack" },
+  "rotgate": { level: 60, hint: "Rotating gates — allowed diagonal flips/move" },
+  "veiled": { level: 65, hint: "Veiled cells — blocked until nearby clear" },
+  "drift": { level: 70, hint: "Drift current — cards shift diagonal/4 moves" },
+  "fragile": { level: 75, hint: "Fragile floor — 2 uses, then turns to stone" },
+  "wild": { level: 80, hint: "Wildcard NOW — once: tap card, set its colour" },
+  "queuefork": { level: 85, hint: "Queue fork — once: tap card, set NOW colour" },
+  "closing": { level: 90, hint: "Closing pulse — shutters close 3 moves" },
+  "split": { level: 95, hint: "Split chambers — seams open at cleared ends" },
+  "keystone": { level: 100, hint: "Keystone objective — clear keystone card" }
+};
+function renderHUD() {
+  const level = getCurrentLevel();
+  if (!level) return;
+  JPH.updateHUD({ level: state.level, score: state.score, target: level.targetScore, placements: state.moves });
+  JPH.updateMechanicBadge(state.level, ((level.mechanics) || []), MECHANIC_INTRO_HINTS, state.tutorialActive);
+  const keyBadge = document.getElementById('hud-keystone-badge');
+  if (keyBadge) {
+    if (state.keystoneRequired) {
+      keyBadge.textContent = state.keystoneDone ? 'Keystone complete' : 'Keystone pending';
+      keyBadge.classList.remove('hidden');
+    } else {
+      keyBadge.classList.add('hidden');
+    }
+  }
+}
+function updateChainIndicator(text) {
+  const el = document.getElementById('chain-live-indicator');
+  if (!el) return;
+  el.textContent = text;
+  el.className = 'chain-live' + (state.currentChain > 1 ? ' is-hot' : '');
+}
+JPH.registerBoard({ densityClass: 'standard', blockerClass: 'slide' });
+  JPH.registerTiles({
+  paletteVars: ['--tile1-fill', '--tile1-stroke', '--tile2-fill', '--tile2-stroke', '--tile3-fill', '--tile3-stroke'],
+  paint: (color, ctx) => createTileSVG({ color }, { ghost: !!ctx.ghost, palette: ctx.palette })
+});
+function renderQueue(animateShift) {
+  const container = document.getElementById('queue-container');
+  if (!container) return;
+  JPH.renderQueue(container, state.queue, {
+    animate: !!animateShift,
+    consumed: 1,
+    tag: (tile, idx) => idx === 0 ? 'NOW' : 'NEXT',
+    label: (color, idx) => (idx === 0 ? 'NOW ' : 'NEXT ') + colorDesc(color) + ' card' + (idx === 0 ? ' spawns on a random empty square after the next slide' : '')
+  });
+}
+function nudgeCellButton(r, c) {
+  const btn = boardGridEl.querySelector('.board-cell[data-row="' + r + '"][data-col="' + c + '"]');
+  if (btn && typeof btn.animate === 'function') {
+    btn.animate(
+      [{ transform: 'translateX(0)' }, { transform: 'translateX(-4px)' }, { transform: 'translateX(4px)' }, { transform: 'translateX(0)' }],
+      { duration: 180, iterations: 1 }
+    );
+  }
+}
+const PUSH_ARROWS = { NE: '\u2197', SW: '\u2199', SE: '\u2198', NW: '\u2196' };
+function cellAriaLabel(r, c, tc, tile, extras) {
+  const row = r + 1, col = c + 1;
+  if (tc.veiled) return 'Veiled covered cell at row ' + row + ', column ' + col + '. Revealed by a nearby clear';
+  if (tc.type === 'stone') return 'Stone blocker at row ' + row + ', column ' + col;
+  if (tc.type === 'brittle') return 'Brittle wall at row ' + row + ', column ' + col + '. Needs ' + tc.hp + ' more adjacent clear' + (tc.hp === 1 ? '' : 's');
+  if (tc.shutter && tc.shutter.closed > 0) return 'Shutter closed at row ' + row + ', column ' + col + '. Reopens in ' + tc.shutter.closed + ' moves';
+  const bits = [];
+  if (tc.gate) bits.push('rotating gate open along the ' + FAMILIES[tc.gate].short + ' diagonal');
+  if (tc.bonus) bits.push('bonus glyph');
+  if (tc.charged) bits.push('charged cell ' + tc.charged.charges + ' of 3');
+  if (tc.fragile !== null && tc.fragile !== undefined) bits.push('fragile floor with ' + tc.fragile + ' uses left');
+  if (tc.shutter) bits.push('shutter closing in ' + tc.shutter.in + ' moves');
+  const suffix = bits.length ? (' ' + bits.join(', ') + ' at') : '';
+  if (tile) {
+    let label = colorDesc(tile.color) + ' card' + suffix + ' row ' + row + ', column ' + col;
+    if (tile.anchored) label += '. Anchored: cannot slide or be pushed';
+    if (tile.sealed) label += '. Sealed: survives its first diagonal clear';
+    if (tile.keystone) label += '. Keystone card';
+    if (extras.selected) {
+      label += '. Selected with ' + (extras.legalCount || 0) + ' diagonal landings. Slides of 3 or more steps turn this card to ' + colorDesc(nextColor(tile.color)) + ' as it lands; 1 to 2 steps keep its colour. NOW ' + colorDesc(state.queue[0]) + ' spawns on a random empty after the slide';
+    }
+    if (extras.tutorialSource) label += '. Tutorial suggestion: slide this card diagonally';
+    if (extras.clearPreview) label += '. Will clear in the previewed diagonal run';
+    if (extras.pushOut) {
+      label += '. Preview push: steps ' + extras.pushOut.dirLabel + ' to row ' + (extras.pushOut.to.r + 1) + ', column ' + (extras.pushOut.to.c + 1) + ' and turns ' + colorDesc(extras.pushOut.colorTo);
+    }
+    if (extras.blockedPush) {
+      label += '. Preview push blocked ' + extras.blockedPush.dirLabel + ': stays here and keeps its colour';
+    }
+    return label;
+  }
+  let label = 'Empty cell' + suffix + ' row ' + row + ', column ' + col;
+  if (extras.legal) {
+    const lg = extras.legal;
+    label += '. Legal landing ' + lg.dist + (lg.dist === 1 ? ' step' : ' steps') + ' ' + DIAG_DIRS.find((d) => d.key === lg.dir).label;
+    if (extras.selectedColor !== null && extras.selectedColor !== undefined) {
+      const res = slideResultColor(extras.selectedColor, lg.dist);
+      label += lg.dist >= 3
+        ? ', turns the sliding ' + colorDesc(extras.selectedColor) + ' card to ' + colorDesc(res) + ' as it lands'
+        : ', keeps the sliding card ' + colorDesc(res);
+    }
+  }
+  if (extras.previewPoints > 0) {
+    label += '. Completes a diagonal run for ' + extras.previewPoints + ' points';
+    if (extras.previewWaves > 1) label += ' over ' + extras.previewWaves + ' chain waves';
+    if (extras.previewPushCount > 0) label += (extras.previewPushCount === 1 ? ' and pushes 1 neighbouring card' : ' and pushes ' + extras.previewPushCount + ' neighbouring cards');
+  }
+  if (extras.pushIn) {
+    const p = extras.pushIn;
+    label += '. Push destination: the ' + colorDesc(p.colorFrom) + ' card pushes ' + p.dirLabel + ' from row ' + (p.from.r + 1) + ', column ' + (p.from.c + 1) + ' and turns ' + colorDesc(p.colorTo) + ' here';
+  }
+  if (extras.tutorialLanding) label += '. Tutorial suggestion: slide the cued card here';
+  return label;
+}
+function renderBoard() {
+  const gridEl = boardGridEl;
+  if (!gridEl || !state.grid.length) return;
+  boardRebuilding = true;
+  const rows = state.grid.length, cols = state.grid[0].length;
+  let focusCoords = null;
+  const active = document.activeElement;
+  if (active && gridEl.contains(active) && active.dataset && active.dataset.row !== undefined) {
+    focusCoords = { r: Number(active.dataset.row), c: Number(active.dataset.col) };
+  }
+  gridEl.style.gridTemplateColumns = 'repeat(' + cols + ', minmax(0, 1fr))';
+  gridEl.style.gridTemplateRows = 'repeat(' + rows + ', minmax(0, 1fr))';
+  gridEl.style.aspectRatio = cols + ' / ' + rows;
+  gridEl.innerHTML = '';
+  const tilesEl = JPH.makeLayer(gridEl, 'tiles', rows, cols);
+  const notesEl = JPH.makeLayer(gridEl, 'notes', rows, cols);
+  const tutEl = JPH.makeLayer(gridEl, 'tutorial', rows, cols);
+  const ctx = buildCtx();
+  const cue = state.tutorialActive && !state.isResolving ? currentTutorialSuggestion() : null;
+  let legalList = [];
+  let legalMap = new Map();
+  let selectedColor = null;
+  if (state.selected && isTileAt(state.selected.r, state.selected.c)) {
+    legalList = legalLandingsOn(state.grid, ctx, state.selected.r, state.selected.c);
+    legalMap = new Map(legalList.map((l) => [key2(l.r, l.c), l]));
+    selectedColor = state.grid[state.selected.r][state.selected.c].color;
+  } else if (state.selected) {
+    state.selected = null;
+  }
+  let preview = null;
+  const previewClearSet = new Set();
+  const previewSealedSet = new Set();
+  const previewPushSrcMap = new Map();
+  const previewPushDestMap = new Map();
+  const previewBlockedMap = new Map();
+  if (state.selected && state.previewLanding && legalMap.has(key2(state.previewLanding.r, state.previewLanding.c))) {
+    preview = simulateSlideOn(state.grid, ctx, state.selected, state.previewLanding);
+    if (preview && preview.waves.length) {
+      for (const w of preview.waves) {
+        for (const [r, c] of w.cleared) previewClearSet.add(key2(r, c));
+        for (const [r, c] of w.sealedSurvivors) previewSealedSet.add(key2(r, c));
+        for (const p of w.pushes) {
+          const pk = key2(p.from.r, p.from.c);
+          if (!previewPushSrcMap.has(pk)) previewPushSrcMap.set(pk, p);
+          const dk = key2(p.to.r, p.to.c);
+          if (!previewPushDestMap.has(dk)) previewPushDestMap.set(dk, p);
+        }
+        for (const p of w.blockedPushes) {
+          const pk = key2(p.from.r, p.from.c);
+          if (!previewBlockedMap.has(pk) && !previewPushSrcMap.has(pk)) previewBlockedMap.set(pk, p);
+        }
+      }
+    }
+  }
+  const previewPushCount = previewPushSrcMap.size + previewBlockedMap.size;
+  const pathSet = new Set();
+  if (state.selected && state.previewLanding && preview) {
+    const dr = Math.sign(state.previewLanding.r - state.selected.r);
+    const dc = Math.sign(state.previewLanding.c - state.selected.c);
+    let r = state.selected.r + dr, c = state.selected.c + dc;
+    while (!(r === state.previewLanding.r && c === state.previewLanding.c)) {
+      pathSet.add(key2(r, c));
+      r += dr; c += dc;
+    }
+  }
+  const seamHints = new Map();
+  for (const s of state.seams) {
+    if (s.open) continue;
+    seamHints.set(key2(s.r1, s.c1), [Math.sign(s.r2 - s.r1), Math.sign(s.c2 - s.c1)]);
+    seamHints.set(key2(s.r2, s.c2), [Math.sign(s.r1 - s.r2), Math.sign(s.c1 - s.c2)]);
+  }
+  const cellPx = gridEl.clientWidth ? gridEl.clientWidth / cols : 44;
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const tc = state.terrain[r][c];
+      const tile = state.grid[r][c];
+      const btn = document.createElement('div');
+      btn.type = 'button';
+      btn.dataset.row = String(r);
+      btn.dataset.col = String(c);
+      const tileCell = JPH.layerCell(tilesEl, r, c);
+      const noteCell = JPH.layerCell(notesEl, r, c);
+      const tutCell = JPH.layerCell(tutEl, r, c);
+      const isBlocked = isTerrainBlockedCell(tc);
+      if (isBlocked) {
+        btn.className = 'board-cell cell-blocked' + (tc.veiled ? ' cell-veiled' : '') + (tc.shutter && tc.shutter.closed > 0 ? ' cell-shutter-closed' : '');
+        btn.disabled = true;btn.setAttribute('aria-disabled','true');
+        btn.setAttribute('aria-label', cellAriaLabel(r, c, tc, null, {}));
+        btn.appendChild(createBlockerSVG(tc));
+        if (tc.shutter && tc.shutter.closed > 0) {
+          const badge = document.createElement('span');
+          badge.className = 'corner-badge shutter-badge';
+          badge.textContent = String(tc.shutter.closed);
+          badge.setAttribute('aria-hidden', 'true');
+          noteCell.appendChild(badge);
+        }
+        gridEl.appendChild(btn);
+        continue;
+      }
+      const ck = key2(r, c);
+      const isSelected = !!(state.selected && state.selected.r === r && state.selected.c === c);
+      const legal = legalMap.get(ck);
+      const isLegal = !!legal;
+      const isPreviewLanding = !!(preview && state.previewLanding && state.previewLanding.r === r && state.previewLanding.c === c);
+      const isCueSource = !!(cue && cue.from.r === r && cue.from.c === c);
+      const isCueLanding = !!(cue && cue.to.r === r && cue.to.c === c);
+      const pushOut = previewPushSrcMap.get(ck) || null;
+      const blockedPush = pushOut ? null : (previewBlockedMap.get(ck) || null);
+      const pushIn = (!tile && previewPushDestMap.has(ck)) ? previewPushDestMap.get(ck) : null;
+      let cls = 'board-cell';
+      if (isSelected) cls += ' cell-selected';
+      else if (isLegal) cls += ' cell-legal';
+      if (pathSet.has(ck)) cls += ' cell-path';
+      if (isPreviewLanding) cls += ' cell-preview-landing';
+      if (previewClearSet.has(ck)) cls += ' cell-preview-clear';
+      if (previewSealedSet.has(ck)) cls += ' cell-preview-sealed';
+      if (pushOut) cls += ' cell-preview-push-src';
+      if (blockedPush) cls += ' cell-preview-push-blocked';
+      if (pushIn) cls += ' cell-preview-push-dest';
+      if (state.wildMode && tile) cls += ' cell-preview-landing';
+      if (isCueSource) cls += ' tutorial-hint';
+      if (isCueLanding) cls += ' tutorial-landing';
+      btn.className = cls;
+      if (isSelected) tileCell.classList.add('cell-selected');
+      btn.setAttribute('aria-label', cellAriaLabel(r, c, tc, tile, {
+        selected: isSelected,
+        legalCount: legalList.length,
+        legal: isLegal ? legal : null,
+        selectedColor,
+        tutorialSource: isCueSource,
+        tutorialLanding: isCueLanding && !tile,
+        clearPreview: previewClearSet.has(ck),
+        pushOut,
+        blockedPush,
+        pushIn,
+        previewPoints: isPreviewLanding && preview ? preview.totalScore : 0,
+        previewWaves: isPreviewLanding && preview ? preview.maxWave : 0,
+        previewPushCount: isPreviewLanding ? previewPushCount : 0
+      }));
+      if (tc.gate) {
+        const marker = document.createElement('div');
+        marker.className = tile ? 'corner-marker' : 'terrain-marker';
+        marker.appendChild(createGateMarkerSVG(tc.gate));
+        btn.appendChild(marker);
+      }
+      if (seamHints.has(ck) && !tile) {
+        const hint = seamHints.get(ck);
+        const marker = document.createElement('div');
+        marker.className = 'terrain-marker';
+        marker.appendChild(createSeamMarkerSVG(hint[0], hint[1]));
+        btn.appendChild(marker);
+      }
+      if (isLegal && !isPreviewLanding) {
+        const dot = document.createElement('span');
+        dot.className = 'legal-dot';
+        noteCell.appendChild(dot);
+      }
+      if (legal && legal.dist >= 3 && !isPreviewLanding) {
+        // Quiet turn hint on every far landing once selected.
+        const tb = document.createElement('span');
+        tb.className = 'corner-badge turn-badge';
+        tb.textContent = String(legal.dist);
+        tb.setAttribute('aria-hidden', 'true');
+        noteCell.appendChild(tb);
+      }
+      if (tc.bonus) {
+        const star = document.createElement('span');
+        star.className = 'corner-badge bonus-badge';
+        star.textContent = '\u2726';
+        star.setAttribute('aria-hidden', 'true');
+        noteCell.appendChild(star);
+      }
+      if (tc.charged) {
+        const badge = document.createElement('span');
+        badge.className = 'corner-badge charge-badge';
+        badge.textContent = '\u25cf'.repeat(Math.max(0, Math.min(3, tc.charged.charges))) + '\u25cb'.repeat(Math.max(0, 3 - Math.min(3, tc.charged.charges)));
+        badge.setAttribute('aria-hidden', 'true');
+        noteCell.appendChild(badge);
+      }
+      if (tc.shutter && (!tc.shutter.closed || tc.shutter.closed <= 0)) {
+        const badge = document.createElement('span');
+        badge.className = 'corner-badge shutter-badge';
+        badge.textContent = String(tc.shutter.in);
+        badge.setAttribute('aria-hidden', 'true');
+        noteCell.appendChild(badge);
+      }
+      if (tc.fragile !== null && tc.fragile !== undefined) {
+        const badge = document.createElement('span');
+        badge.className = 'corner-badge fragile-badge';
+        badge.textContent = '\u25cf'.repeat(Math.max(0, tc.fragile));
+        badge.setAttribute('aria-hidden', 'true');
+        noteCell.appendChild(badge);
+      }
+      if (tile) {
+        if (tile.keystone) {
+          const star = document.createElement('span');
+          star.className = 'corner-badge keystone-badge';
+          star.textContent = '\u2605';
+          star.setAttribute('aria-hidden', 'true');
+          noteCell.appendChild(star);
+        }
+        const wrap = document.createElement('div');
+        wrap.className = 'tile-wrap';
+        if (tile.anim === 'place') wrap.classList.add('animate-place');
+        else if (tile.anim === 'slide' && tile.slideFrom) {
+          wrap.style.setProperty('--slide-from-x', (tile.slideFrom.dc * cellPx) + 'px');
+          wrap.style.setProperty('--slide-from-y', (tile.slideFrom.dr * cellPx) + 'px');
+          wrap.classList.add('animate-slide');
+        } else if (tile.anim === 'advance') wrap.classList.add('animate-advance');
+        else if (tile.anim === 'clear') wrap.classList.add('animate-clear');
+        wrap.appendChild(createTileSVG(tile));
+        tileCell.appendChild(wrap);
+      } else if (pushIn) {
+        const ghostWrap = document.createElement('div');
+        ghostWrap.className = 'tile-wrap ghost-wrap';
+        noteCell.appendChild(ghostWrap);
+      }
+      if (isPreviewLanding && preview) {
+        if (preview.totalScore > 0) {
+          const badge = document.createElement('span');
+          badge.className = 'corner-badge preview-badge';
+          badge.textContent = '+' + preview.totalScore;
+          badge.setAttribute('aria-hidden', 'true');
+          noteCell.appendChild(badge);
+        }
+        if (preview.turned) {
+          const tb = document.createElement('span');
+          tb.className = 'corner-badge turn-badge';
+          tb.textContent = preview.dist + '\u25b8' + COLORS[preview.colorTo].glyph;
+          tb.setAttribute('aria-hidden', 'true');
+          noteCell.appendChild(tb);
+        }
+        if (preview.maxWave > 1) {
+          const cb = document.createElement('span');
+          cb.className = 'corner-badge chain-badge';
+          cb.textContent = '\u00d7' + preview.maxWave + ' CHAIN';
+          cb.setAttribute('aria-hidden', 'true');
+          noteCell.appendChild(cb);
+        }
+        if (previewPushCount > 0) {
+          const pb = document.createElement('span');
+          pb.className = 'corner-badge push-label-badge';
+          pb.textContent = 'PUSH';
+          pb.setAttribute('aria-hidden', 'true');
+          noteCell.appendChild(pb);
+        }
+      }
+      if (pushOut && !isPreviewLanding) {
+        const pb = document.createElement('span');
+        pb.className = 'corner-badge push-badge';
+        pb.textContent = (PUSH_ARROWS[pushOut.dir] || '') + COLORS[pushOut.colorTo].glyph;
+        pb.setAttribute('aria-hidden', 'true');
+        noteCell.appendChild(pb);
+      }
+      if (blockedPush && !isPreviewLanding) {
+        const bb = document.createElement('span');
+        bb.className = 'corner-badge blocked-badge';
+        bb.textContent = '\u2715';
+        bb.setAttribute('aria-hidden', 'true');
+        noteCell.appendChild(bb);
+      }
+      if (pushIn) {
+        const pb = document.createElement('span');
+        pb.className = 'corner-badge push-badge';
+        pb.textContent = PUSH_ARROWS[pushIn.dir] || '';
+        pb.setAttribute('aria-hidden', 'true');
+        noteCell.appendChild(pb);
+      }
+      if (isCueSource) tutCell.appendChild(createTutorialHandElement());
+      gridEl.appendChild(btn);
+    }
+  }
+  if (focusCoords) {
+    const target = gridEl.querySelector('.board-cell[data-row="' + focusCoords.r + '"][data-col="' + focusCoords.c + '"]');
+    if (target && !target.disabled) {
+      try { target.focus({ preventScroll: true }); } catch {}
+    }
+  }
+  boardRebuilding = false;
+}
+function spawnScorePopup(clearedCells, points, wave, runCount, pushCount) {
+  const chips = [];
+  if (wave > 1) chips.push({ text: '\u00d7' + wave + ' CHAIN', bg: '#c44532' });
+  if (runCount > 1) chips.push({ text: runCount + ' RUNS', bg: '#31786c' });
+  if (pushCount > 0) chips.push({ text: 'PUSH', bg: '#af9325' });
+  JPH.spawnScorePopup({
+    cells: clearedCells, points: points, chips: chips,
+    rows: state.grid.length, cols: state.grid[0] ? state.grid[0].length : 0
+  });
+}
+function syncOverlayCompact() { JPH.syncOverlayCompact(); }
+function showLevelCompleteOverlay() {
+  const overlay = document.getElementById('end-overlay');
+  document.getElementById('overlay-eyebrow').textContent = 'Level Cleared';
+  document.getElementById('overlay-eyebrow').className = 'overlay-eyebrow';
+  document.getElementById('overlay-title').textContent = 'Level ' + state.level + ' Complete';
+  document.getElementById('overlay-desc').textContent =
+    'Score: ' + state.score.toLocaleString() + ' pts \u00b7 Best chain \u00d7' + state.bestChain +
+    '. Level ' + (state.level + 1) + ' is now unlocked.';
+  document.getElementById('overlay-continue-btn').classList.add('hidden');
+  document.getElementById('overlay-next-btn').classList.remove('hidden');
+  document.getElementById('overlay-restart-btn').classList.remove('hidden');
+  document.getElementById('overlay-restart-btn').textContent = 'Replay';
+  document.getElementById('overlay-revive-btn').classList.add('hidden');
+  overlay.classList.remove('hidden');
+  updatePowerupButtons();
+  syncOverlayCompact();
+  const nextBtn = document.getElementById('overlay-next-btn');
+  if (nextBtn) { try { nextBtn.focus({ preventScroll: true }); } catch {} }
+  // Interstitial only AFTER the completion overlay is shown.
+  JPH.bridge.interstitial('slantline_level_complete');
+  trackEvent('level_complete', { level: state.level, score: state.score });
+}
+function showGameOverOverlay() {
+  const overlay = document.getElementById('end-overlay');
+  document.getElementById('overlay-eyebrow').textContent = 'Board Full';
+  document.getElementById('overlay-eyebrow').className = 'overlay-eyebrow overlay-eyebrow--bad';
+  document.getElementById('overlay-title').textContent = 'Board Full';
+  document.getElementById('overlay-desc').textContent =
+    'Final Score: ' + state.score.toLocaleString() + ' / ' + getCurrentLevel().targetScore.toLocaleString() +
+    ' pts. No empty playable cell remains for a slide.';
+  document.getElementById('overlay-continue-btn').classList.add('hidden');
+  document.getElementById('overlay-next-btn').classList.add('hidden');
+  document.getElementById('overlay-restart-btn').classList.remove('hidden');
+  document.getElementById('overlay-restart-btn').textContent = 'Retry';
+  document.getElementById('overlay-revive-btn').classList.remove('hidden');
+  overlay.classList.remove('hidden');
+  updatePowerupButtons();
+  syncOverlayCompact();
+  const retryBtn = document.getElementById('overlay-restart-btn');
+  if (retryBtn) { try { retryBtn.focus({ preventScroll: true }); } catch {} }
+  trackEvent('game_over', { level: state.level, score: state.score });
+}
+function hideEndOverlay() {
+  const overlay = document.getElementById('end-overlay');
+  if (overlay) overlay.classList.add('hidden');
+  updatePowerupButtons();
+}
+function fitBoardToViewport() {
+  if (!state.grid.length || !state.grid[0].length) return;
+  JPH.fitBoard(state.grid.length, state.grid[0].length);
+}
+function renderAll() {
+  renderLevelTabs();
+  renderHUD();
+  renderQueue(false);
+  renderBoard();
+  updatePowerupButtons();
+  scheduleBoardFit();
+}
+
+// =========================================================================
+// INPUT — tap card to select, tap a highlighted diagonal landing to slide;
+// tap selected card again to cancel; another card switches selection.
+// =========================================================================
+function selectTile(r, c) {
+  const landings = legalLandingsOn(state.grid, buildCtx(), r, c);
+  const tile = state.grid[r][c];
+  if (!tile || tile.anchored || !hasAnyEmptyPlayableOn(state.grid, buildCtx())) {
+    sound.playBlocked();
+    nudgeCellButton(r, c);
+    if (tile) announce(colorDesc(tile.color) + ' card has no open landing' + (tile.anchored ? ' because it is anchored' : '') + '.');
+    return false;
+  }
+  state.selected = { r, c };
+  state.previewLanding = null;
+  sound.playSelect();
+  const farCount = landings.filter((l) => l.dist >= 3).length;
+  announce(colorDesc(tile.color) + ' card selected at row ' + (r + 1) + ', column ' + (c + 1) +
+    '. ' + landings.length + ' diagonal landings' +
+    (farCount ? '; ' + farCount + ' of those are 3+ steps and would turn it ' + colorDesc(nextColor(tile.color)) : '; all keep its colour') +
+    '. NOW ' + colorDesc(state.queue[0]) + ' spawns on a random empty after the slide.');
+  return true;
+}
+function cancelSelection() {
+  state.selected = null;
+  state.previewLanding = null;
+}
+function handleCellTap(r, c) {
+  boardPressAt = 0;
+  if (state.isResolving || state.isGameOver || state.levelCompletedBannerShown) return;
+  sound.ensureContext();
+  const tc = state.terrain[r][c];
+  const tile = state.grid[r][c];
+  if (state.wildMode) {
+    state.wildMode = false;
+    if (tile && !isTerrainBlockedCell(tc)) {
+      state.queue[0] = tile.color;
+      state.wildLeft = Math.max(0, state.wildLeft - 1);
+      sound.playSelect();
+      showPowerupFeedback('NOW set to ' + colorDesc(tile.color) + '.');
+      announce('NOW set to ' + colorDesc(tile.color) + '.');
+      trackEvent('wild_used', { level: state.level });
+      renderQueue(true);
+      renderBoard();
+      updatePowerupButtons();
+    } else {
+      showPowerupFeedback('Wild NOW cancelled.');
+      renderBoard();
+      updatePowerupButtons();
+    }
+    return;
+  }
+  if (state.selected) {
+    if (state.selected.r === r && state.selected.c === c) {
+      cancelSelection();
+      sound.playSelect();
+      renderBoard();
+      return;
+    }
+    if (!tile && !isTerrainBlockedCell(tc)) {
+      const from = Object.assign({}, state.selected);
+      commitSlide(from, { r, c });
+      return;
+    }
+    if (tile) {
+      if (selectTile(r, c)) renderBoard();
+      return;
+    }
+    cancelSelection();
+    sound.playBlocked();
+    nudgeCellButton(r, c);
+    renderBoard();
+    return;
+  }
+  if (tile) {
+    if (selectTile(r, c)) renderBoard();
+    return;
+  }
+  sound.playBlocked();
+  nudgeCellButton(r, c);
+}
+function boardCellCenter(r, c) {
+  const btn = boardGridEl.querySelector('.board-cell[data-row="' + r + '"][data-col="' + c + '"]');
+  if (!btn) return null;
+  const rect = btn.getBoundingClientRect();
+  return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+}
+/* Touch pointers are implicitly captured by their start cell, so pointerup's
+ * target is often the source tile rather than the cell under the finger.
+ * Resolve the release point from the viewport first, then use the swipe vector
+ * as a fallback when the finger is lifted over a gap or outside the board. */
+function swipeLandingFor(source, landings, dx, dy, endCoords) {
+  if (!landings.length) return null;
+  if (endCoords) {
+    const exact = landings.find((l) => l.r === endCoords.r && l.c === endCoords.c);
+    if (exact) return exact;
+    const dr = endCoords.r - source.r, dc = endCoords.c - source.c;
+    if (Math.abs(dr) === Math.abs(dc) && dr !== 0) {
+      const wantDir = DIAG_DIRS.find((d) => d.dr === Math.sign(dr) && d.dc === Math.sign(dc));
+      if (wantDir) {
+        const wantDist = Math.abs(dr);
+        const sameRay = landings.filter((l) => l.dir === wantDir.key).sort((a, b) => a.dist - b.dist);
+        const atOrBefore = sameRay.filter((l) => l.dist <= wantDist);
+        const chosen = atOrBefore.length ? atOrBefore[atOrBefore.length - 1] : (sameRay[0] || null);
+        if (chosen) return chosen;
+      }
+    }
+  }
+  const start = boardCellCenter(source.r, source.c);
+  const len = Math.hypot(dx, dy);
+  if (!start || len < 1) return null;
+  let best = null;
+  let bestScore = -Infinity;
+  let fallback = null;
+  let fallbackCos = 0.2;
+  for (const l of landings) {
+    const center = boardCellCenter(l.r, l.c);
+    if (!center) continue;
+    const vx = center.x - start.x, vy = center.y - start.y;
+    const vlen = Math.hypot(vx, vy);
+    if (vlen < 1) continue;
+    const cos = (vx * dx + vy * dy) / (vlen * len);
+    if (cos < 0.2) continue;
+    if (cos >= 0.35) {
+      const distErr = Math.abs(vlen - len) / Math.max(len, 1);
+      const score = cos - distErr * 0.35;
+      if (score > bestScore) { bestScore = score; best = l; }
+    }
+    if (cos > fallbackCos) { fallbackCos = cos; fallback = l; }
+  }
+  return best || fallback;
+}
+JPH.input.bindBoard(boardGridEl, {
+  ghostThreshold: 24,
+  tapThreshold: 24,
+  canInteract: () => !state.isResolving && !state.isGameOver && !state.levelCompletedBannerShown,
+  onPress: () => { boardPressAt = Date.now(); },
+  onTap: (info) => handleCellTap(info.from.r, info.from.c),
+  onDragEnd: (info) => {
+    const startCoords = info.from;
+    const dx = info.dx, dy = info.dy;
+    let endCoords = info.endCell;
+    const startTile = isTileAt(startCoords.r, startCoords.c) ? startCoords : null;
+    const source = startTile || state.selected;
+    if (!source) return false;
+    const srcTile = state.grid[source.r] && state.grid[source.r][source.c];
+    if (!srcTile || srcTile.anchored) return false;
+    const landings = legalLandingsOn(state.grid, buildCtx(), source.r, source.c);
+    if (!landings.length) return false;
+    if (endCoords && endCoords.r === source.r && endCoords.c === source.c) endCoords = null;
+    const chosen = swipeLandingFor(source, landings, dx, dy, endCoords);
+    if (chosen) {
+      commitSlide({ r: source.r, c: source.c }, { r: chosen.r, c: chosen.c });
+      return true;
+    }
+    return false;
+  }
+});
+JPH.input.bindHover(boardGridEl, {
+  enabled: () => !boardRebuilding && !boardPressFresh(),
+  onHover: (cell) => {
+    if (boardRebuilding || boardPressFresh()) return;
+    if (!cell) {
+      if (state.previewLanding) { state.previewLanding = null; renderBoard(); }
+      return;
+    }
+    if (state.isResolving || !state.selected) return;
+    if (state.previewLanding && state.previewLanding.r === cell.r && state.previewLanding.c === cell.c) return;
+    const landings = legalLandingsOn(state.grid, buildCtx(), state.selected.r, state.selected.c);
+    if (landings.some((l) => l.r === cell.r && l.c === cell.c)) {
+      state.previewLanding = { r: cell.r, c: cell.c };
+      renderBoard();
+    }
+  },
+  onLeave: () => {
+    if (boardRebuilding || boardPressFresh()) return;
+    if (state.previewLanding) { state.previewLanding = null; renderBoard(); }
+  }
+});
+boardGridEl.addEventListener('focusin', (event) => {
+  if (boardRebuilding || boardPressFresh()) return;
+  const btn = event.target.closest ? event.target.closest('.board-cell[data-row][data-col]') : null;
+  if (!btn || !boardGridEl.contains(btn)) return;
+  const r = Number(btn.dataset.row), c = Number(btn.dataset.col);
+  if (state.selected && !(state.previewLanding && state.previewLanding.r === r && state.previewLanding.c === c)) {
+    const landings = legalLandingsOn(state.grid, buildCtx(), state.selected.r, state.selected.c);
+    if (landings.some((l) => l.r === r && l.c === c)) { state.previewLanding = { r, c }; renderBoard(); }
+  }
+});
+
+
+// =========================================================================
+// SHELL WIRING
+// =========================================================================
+document.getElementById('level-pill-btn').addEventListener('click', () => {
+  sound.ensureContext();
+  sound.playSelect();
+  openLevelModal();
+});
+document.getElementById('level-modal-close').addEventListener('click', closeLevelModal);
+document.getElementById('level-modal').addEventListener('click', (event) => {
+  if (event.target.id === 'level-modal') closeLevelModal();
+});
+
+document.getElementById('overlay-next-btn').addEventListener('click', () => {
+  startLevel(state.level + 1);
+});
+document.getElementById('overlay-restart-btn').addEventListener('click', () => {
+  startLevel(state.level);
+});
+document.getElementById('overlay-continue-btn').addEventListener('click', () => {
+  hideEndOverlay();
+});
+document.getElementById('overlay-revive-btn').addEventListener('click', () => {
+  sound.ensureContext();
+  requestRevive();
+});
+document.getElementById('btn-shuffle').addEventListener('click', () => {
+  sound.ensureContext();
+  requestRewardedPowerup('shuffle');
+});
+document.getElementById('btn-clear').addEventListener('click', () => {
+  sound.ensureContext();
+  requestRewardedPowerup('clear');
+});
+const wildBtnEl = document.getElementById('btn-wild');
+if (wildBtnEl) {
+  wildBtnEl.addEventListener('click', () => {
+    sound.ensureContext();
+    if (state.isResolving || state.isGameOver || state.levelCompletedBannerShown) return;
+    if (state.wildLeft <= 0 && !state.wildMode) {
+      showPowerupFeedback('Wild NOW is no longer available this level.');
+      return;
+    }
+    state.wildMode = !state.wildMode;
+    if (state.wildMode) {
+      cancelSelection();
+      showPowerupFeedback('Tap a card to set NOW to its colour.');
+      announce('Wild NOW active. Tap a card to set NOW to its colour.');
+    } else {
+      showPowerupFeedback('Wild NOW cancelled.');
+    }
+    sound.playSelect();
+    renderBoard();
+    updatePowerupButtons();
+  });
+}
+document.getElementById('game-back-btn').addEventListener('click', () => {
+  if (!JPH.bridge.exitGame()) openLevelModal();
+});
+document.addEventListener('keydown', (event) => {
+  if (event.key !== 'Escape') return;
+  const modal = document.getElementById('level-modal');
+  if (modal && !modal.classList.contains('hidden')) {
+    closeLevelModal();
+    return;
+  }
+  if (state.wildMode) {
+    state.wildMode = false;
+    renderBoard();
+    updatePowerupButtons();
+    return;
+  }
+  if (state.selected) {
+    cancelSelection();
+    renderBoard();
+  }
+});
+let boardFitRaf = null;
+function scheduleBoardFit() {
+  if (boardFitRaf !== null) return;
+  boardFitRaf = window.requestAnimationFrame(() => {
+    boardFitRaf = null;
+    fitBoardToViewport();
+  });
+}
+JPH.input.watchBoardFit(scheduleBoardFit);
+
+// Boot into the highest unlocked level.
+JPH.tutorial.init({ rule: 'Slide a card to any empty cell. A diagonal run of four matching cards clears.' });
+
+startLevel(state.unlockedLevel);
+scheduleBoardFit();
+</script>
+<script>/* JPH_GAME_ICON_DL_V1 */
+(function(){if(window.__jphIconDl)return;window.__jphIconDl=1;document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-jph-icon-download]');if(!b)return;var s=b.querySelector('svg');if(!s)return;var str=new XMLSerializer().serializeToString(s);if(str.indexOf('xmlns=')<0)str=str.replace('<svg','<svg xmlns="http://www.w3.org/2000/svg"');var blob=new Blob([str],{type:'image/svg+xml;charset=utf-8'});var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=b.getAttribute('data-jph-icon-download')||'game.svg';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},4000);});})();
+</script>
+
+</body>
+</html>

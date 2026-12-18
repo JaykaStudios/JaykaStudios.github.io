@@ -1,0 +1,2153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Trimline — Segment-End Trim Puzzle</title>
+<link rel="stylesheet" href="jph-common.css" />
+<style>
+  :root {
+    --accent: #316678; --accent-light: #3d8ba5;
+    --power-shuffle: #6a3178; --power-shuffle-hover: #5a2966;
+    --power-clear: #d57647; --power-clear-hover: #be6a40;
+    --gold: #d9c54a; --gold-hover: #c6b12a;
+    --tile1-fill: #d57647; --tile1-stroke: #fff7f2;
+    --tile2-fill: #d0ba2e; --tile2-stroke: #fffaf0;
+    --tile3-fill: #4049b8; --tile3-stroke: #f2f5fc;
+    --tile4-fill: #8a4fc0; --tile4-stroke: #f7f0ff;
+  }
+  .legal-end { border-color: var(--accent) !important; box-shadow: 0 0 0 2px rgba(47,122,120,0.35), inset 0 1px 3px rgba(31,36,33,0.14) !important; z-index: 3; }
+  .end-badge {
+    position: absolute; top: -6px; right: -5px; z-index: 13; min-width: 17px; height: 17px; padding: 0 3px;
+    display: grid; place-items: center; border-radius: 9999px;
+    background: var(--accent); color: #fbf9f5; font-size: 10px; font-weight: 800; line-height: 1;
+    box-shadow: 0 1px 2px rgba(31,36,33,0.28); pointer-events: none; font-variant-numeric: tabular-nums;
+  }
+  .end-tick { position: absolute; z-index: 7; pointer-events: none; border-radius: 2px; background: var(--accent); opacity: 0.55; }
+  .tick-left { left: 1px; top: 33%; width: 4px; height: 34%; }
+  .tick-right { right: 1px; top: 33%; width: 4px; height: 34%; }
+  .tick-top { top: 1px; left: 33%; height: 4px; width: 34%; }
+  .tick-bottom { bottom: 1px; left: 33%; height: 4px; width: 34%; }
+  .remainder-row, .split-row { outline: 2px dashed rgba(47,122,120,0.85); outline-offset: -5px; }
+  .remainder-col, .split-col { outline: 2px dotted rgba(122,75,120,0.9); outline-offset: -5px; }
+  .preview-wave { box-shadow: inset 0 0 0 2.5px var(--accent), 0 0 0 1.5px rgba(47,122,120,0.3) !important; border-color: var(--accent) !important; }
+  .preview-wave-chain { box-shadow: inset 0 0 0 2.5px var(--power-clear), 0 0 0 1.5px rgba(217,107,67,0.3) !important; border-color: var(--power-clear) !important; }
+  .illegal-preview { outline: 2px dashed rgba(217,107,67,0.8); outline-offset: -5px; }
+  .terrain-mark {
+    position: absolute; z-index: 12; width: 17px; height: 17px; display: grid; place-items: center;
+    border-radius: 9999px; font-size: 10px; font-weight: 800; line-height: 1; pointer-events: none;
+    box-shadow: 0 1px 2px rgba(31,36,33,0.25); border: 1px solid #e2dcd0;
+  }
+  .terrain-mark-charged { left: -4px; bottom: -4px; background: #fbf9f5; color: var(--accent); }
+  .terrain-mark-bonus { right: -4px; bottom: -4px; background: #fbf9f5; color: #ad9b25; }
+  #board-grid { touch-action: none; }
+</style>
+</head>
+<body>
+<div id="app" class="jph-app">
+  <header class="jph-header">
+    <div class="jph-header-side">
+      <button id="game-back-btn" type="button" class="icon-btn" title="Levels / Back" aria-label="Levels / Back"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M19 12H5M12 19l-7-7 7-7"></path>
+          </svg></button>
+    </div>
+    <span class="jph-game-title-wrap"><button type="button" class="jph-game-icon-btn" data-jph-icon-download="trimline.svg" title="Download Trimline icon (SVG)" aria-label="Download Trimline icon as SVG"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>Trimline — end 4 tile trimmed from a 1-2-3 segment</title><rect x="0" y="0" width="64" height="64" rx="12" fill="#e6e1d6"/><rect x="3" y="11" width="19" height="19" rx="5" fill="#efeae0" stroke="#ddd6c8"/><rect x="23" y="11" width="19" height="19" rx="5" fill="#efeae0" stroke="#ddd6c8"/><rect x="3" y="40" width="19" height="19" rx="5" fill="#d57647"/><path d="M3 45Q3 40 8 40L17 40Q22 40 22 45L22 46Q12.5 43 3 46Z" fill="#ffffff" opacity="0.22"/><path d="M15.02,52.56L12.82,52.56L12.82,44.29Q11.62,45.41 9.98,45.95L9.98,43.96Q10.84,43.68 11.85,42.89Q12.86,42.11 13.23,41.06L15.02,41.06Z" fill="#fff7f2"/><circle cx="12.5" cy="57" r="1.15" fill="#fff7f2" opacity="0.9"/><rect x="3.6" y="46.5" width="2" height="6.5" rx="1" fill="#316678" opacity="0.55"/><rect x="23" y="40" width="19" height="19" rx="5" fill="#d0ba2e"/><path d="M23 45Q23 40 28 40L37 40Q42 40 42 45L42 46Q32.5 43 23 46Z" fill="#ffffff" opacity="0.22"/><path d="M36.35,50.52L36.35,52.56L28.65,52.56Q28.78,51.41 29.4,50.37Q30.03,49.34 31.87,47.63Q33.36,46.24 33.69,45.75Q34.14,45.07 34.14,44.41Q34.14,43.67 33.75,43.28Q33.36,42.88 32.66,42.88Q31.97,42.88 31.57,43.3Q31.16,43.71 31.1,44.67L28.91,44.45Q29.11,42.64 30.14,41.85Q31.17,41.06 32.71,41.06Q34.41,41.06 35.38,41.98Q36.35,42.89 36.35,44.25Q36.35,45.02 36.07,45.72Q35.79,46.42 35.19,47.19Q34.79,47.7 33.75,48.65Q32.71,49.6 32.44,49.91Q32.16,50.23 31.99,50.52Z" fill="#fffaf0"/><circle cx="30.9" cy="57" r="1.15" fill="#fffaf0" opacity="0.9"/><circle cx="34.1" cy="57" r="1.15" fill="#fffaf0" opacity="0.9"/><rect x="43" y="40" width="19" height="19" rx="5" fill="#4049b8"/><path d="M43 45Q43 40 48 40L57 40Q62 40 62 45L62 46Q52.5 43 43 46Z" fill="#ffffff" opacity="0.22"/><path d="M48.7,49.43L50.82,49.17Q50.92,49.98 51.37,50.41Q51.81,50.84 52.45,50.84Q53.13,50.84 53.59,50.32Q54.05,49.81 54.05,48.93Q54.05,48.11 53.61,47.62Q53.16,47.14 52.52,47.14Q52.1,47.14 51.52,47.3L51.76,45.51Q52.65,45.54 53.12,45.13Q53.59,44.71 53.59,44.04Q53.59,43.46 53.24,43.11Q52.9,42.77 52.33,42.77Q51.77,42.77 51.37,43.16Q50.97,43.55 50.88,44.3L48.86,43.96Q49.07,42.92 49.5,42.3Q49.92,41.68 50.68,41.32Q51.45,40.96 52.39,40.96Q54.01,40.96 54.98,42Q55.79,42.84 55.79,43.9Q55.79,45.41 54.14,46.31Q55.13,46.52 55.71,47.25Q56.3,47.99 56.3,49.03Q56.3,50.54 55.2,51.6Q54.1,52.66 52.46,52.66Q50.91,52.66 49.88,51.77Q48.86,50.87 48.7,49.43Z" fill="#f2f5fc"/><circle cx="49.3" cy="57" r="1.15" fill="#f2f5fc" opacity="0.9"/><circle cx="52.5" cy="57" r="1.15" fill="#f2f5fc" opacity="0.9"/><circle cx="55.7" cy="57" r="1.15" fill="#f2f5fc" opacity="0.9"/><rect x="58.4" y="46.5" width="2" height="6.5" rx="1" fill="#316678" opacity="0.55"/><g opacity="0.55"><rect x="41" y="11" width="19" height="19" rx="5" fill="#8a4fc0" stroke="#f7f0ff" stroke-width="1.6" stroke-dasharray="2.6 2"/><path d="M41 16Q41 11 46 11L55 11Q60 11 60 16L60 17Q50.5 14 41 17Z" fill="#ffffff" opacity="0.22"/><path d="M51.07,23.56L51.07,21.26L46.38,21.26L46.38,19.34L51.35,12.06L53.2,12.06L53.2,19.33L54.62,19.33L54.62,21.26L53.2,21.26L53.2,23.56ZM51.07,19.33L51.07,15.41L48.44,19.33Z" fill="#f7f0ff"/><circle cx="45.7" cy="28" r="1.15" fill="#f7f0ff" opacity="0.9"/><circle cx="48.9" cy="28" r="1.15" fill="#f7f0ff" opacity="0.9"/><circle cx="52.1" cy="28" r="1.15" fill="#f7f0ff" opacity="0.9"/><circle cx="55.3" cy="28" r="1.15" fill="#f7f0ff" opacity="0.9"/></g><path d="M52.5 11L59.5 4.5M59.8 10.2V4.2H53.8" fill="none" stroke="#316678" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h1 class="jph-title">Trimline</h1></span>
+    <div class="jph-header-side jph-header-side--right">
+      <button id="level-pill-btn" type="button" class="level-pill" title="Select Level" aria-label="Select Level" aria-haspopup="dialog">
+        <span class="lab">Level</span><span id="hud-level" class="val">1</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="jph-main">
+    <section class="card jph-hud" aria-label="Score and target">
+      <div class="hud-row">
+        <div class="hud-metric"><span class="k">Score</span><span id="hud-score" class="v">0</span></div>
+        <div class="jph-hud-c"><span class="jph-hud-i"><span class="k">Moves</span><span class="v" id="hud-placements">0</span></span></div>
+        <div class="hud-metric target"><span class="k">Target</span><span id="hud-target" class="v">80</span></div>
+      </div>
+      <div class="progress-track"><div id="hud-progress-bar"></div></div>
+    </section>
+
+    <div id="level-modal" class="level-modal hidden" role="dialog" aria-modal="true" aria-labelledby="level-modal-title">
+      <div class="level-modal-card">
+        <div class="level-modal-head">
+          <h2 id="level-modal-title">Select Level</h2>
+          <button id="level-modal-close" type="button" class="icon-btn" title="Close" aria-label="Close level selector"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M18 6 6 18M6 6l12 12"></path>
+              </svg></button>
+        </div>
+        <div id="level-modal-grid" class="level-grid" role="group" aria-label="Unlocked levels"></div>
+      </div>
+    </div>
+
+    <section class="card jph-queue-section" aria-label="Next tiles">
+      <span class="jph-queue-label">Next</span>
+      <div id="queue-container" aria-label="Queue: NOW tile to match, NEXT tile spawns after waves"></div>
+      <span id="mechanic-badge" class="mechanic-badge jph-queue-mechanic-badge hidden"></span>
+    </section>
+    <div class="jph-queue-status-hidden hidden" aria-hidden="true"><span id="chain-live-indicator" class="chain-indicator">Ready</span><span id="preview-status" class="is-default" aria-live="polite">Remove a NOW tile at a segment end</span></div>
+
+    <div id="powerup-feedback" class="powerup-feedback hidden" role="status" aria-live="polite"></div>
+
+    <section id="board-section" class="jph-board-section">
+      <div id="board-frame" class="jph-board-frame board-well">
+        <div id="board-grid" role="grid"></div>
+        <div id="popup-layer"></div>
+        <div id="end-overlay" class="end-overlay hidden">
+          <div class="overlay-card">
+            <div id="overlay-eyebrow" class="overlay-eyebrow">Level Cleared</div>
+            <h2 id="overlay-title">Target Reached!</h2>
+            <p id="overlay-desc" class="overlay-desc">You hit the level score goal. Jump to the next board or replay.</p>
+            <div class="overlay-btns">
+              <button id="overlay-continue-btn" type="button" class="obtn obtn--cont hidden">Continue</button>
+              <button id="overlay-next-btn" type="button" class="obtn obtn--next">Next Level</button>
+              <button id="overlay-restart-btn" type="button" class="obtn obtn--main">Replay</button>
+              <button id="overlay-revive-btn" type="button" class="obtn obtn--revive hidden">Revive</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="powerup-bar" class="card powerup-bar powerup-bar-hidden" role="group" aria-label="Rewarded power-ups" aria-hidden="true">
+        <button id="btn-shuffle" type="button" class="queue-powerup-button queue-powerup-shuffle" aria-label="Shuffle queue to a helpful NOW tile">
+            <svg class="queue-powerup-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h2.5c5.5 0 7.5 12 13 12H22"/><path d="m18 14 4 4-4 4"/><path d="M3 18h2.5c5.5 0 7.5-12 13-12H22"/><path d="m18 2 4 4-4 4"/></svg>
+            <span class="queue-powerup-video-badge" aria-hidden="true"><svg viewBox="0 0 20 16" fill="none"><rect x="1" y="1" width="18" height="14" rx="3" stroke="currentColor" stroke-width="2"/><path d="m8 4.5 5 3.5-5 3.5z" fill="currentColor"/></svg></span>
+          </button>
+        <button id="btn-clear" type="button" class="queue-powerup-button queue-powerup-clear" aria-label="Spread clear tiles while keeping a legal trim">
+            <svg class="queue-powerup-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 4.5 5 5-9.5 9.5H5l-3-3 9.5-9.5a2.1 2.1 0 0 1 3 0Z"/><path d="m7 12 5.5 5.5"/><path d="M13 20h8"/></svg>
+            <span class="queue-powerup-video-badge" aria-hidden="true"><svg viewBox="0 0 20 16" fill="none"><rect x="1" y="1" width="18" height="14" rx="3" stroke="currentColor" stroke-width="2"/><path d="m8 4.5 5 3.5-5 3.5z" fill="currentColor"/></svg></span>
+          </button>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script src="jph-shell.js"></script>
+<script>
+    /**
+     * TRIMLINE — remove one NOW-matching tile at an end of its maximal row or
+     * column segment. A maximal straight segment of exactly four tiles holding
+     * 1,2,3,4 once each clears (40 x wave; a shared crossing tile scores in
+     * both segments). Vacated cells split perpendicular segments into
+     * remainders, re-scanned as the next wave. After all removal waves, the
+     * NEXT queue tile spawns in a random empty cell (the removed cell always
+     * remains empty), the queue advances with a random back tile, and any
+     * segment the spawn completes clears as the following wave with no
+     * second spawn. Win at the target after settling; lose only when no
+     * segment-end tile shows the new NOW number.
+     */
+
+    /*PURE-LOGIC-START*/
+    const mulberry32 = JPH.mulberry32;
+    const nextInt = JPH.nextInt;
+    const nextIntRange = JPH.nextIntRange;
+    const cellKey = (r, c) => r + ',' + c;
+    // Abstract encoding: -1 empty playable, -2 stone/shutter,
+    // -3 cracked wall (2 chips), -4 cracked wall (1 chip),
+    // 1..4 tile value, 11..14 anchored tile (value = v - 10).
+    function decodeVal(v) {
+      if (v >= 11 && v <= 14) return { value: v - 10, anchored: true };
+      if (v >= 1 && v <= 4) return { value: v, anchored: false };
+      return null;
+    }
+    function encodeVal(value, anchored) { return anchored ? value + 10 : value; }
+    function cloneVals(vals) { return vals.map((row) => row.slice()); }
+    function inVals(vals, r, c) { return r >= 0 && r < vals.length && c >= 0 && c < (vals[0] ? vals[0].length : 0); }
+
+    function getRowSegments(vals) {
+      const rows = vals.length, cols = vals[0] ? vals[0].length : 0;
+      const out = [];
+      for (let r = 0; r < rows; r++) {
+        let c = 0;
+        while (c < cols) {
+          if (!decodeVal(vals[r][c])) { c++; continue; }
+          const cells = [], values = [];
+          while (c < cols && decodeVal(vals[r][c])) {
+            cells.push({ r, c }); values.push(decodeVal(vals[r][c]).value); c++;
+          }
+          out.push({ dir: 'row', cells, values });
+        }
+      }
+      return out;
+    }
+    function getColSegments(vals) {
+      const rows = vals.length, cols = vals[0] ? vals[0].length : 0;
+      const out = [];
+      for (let c = 0; c < cols; c++) {
+        let r = 0;
+        while (r < rows) {
+          if (!decodeVal(vals[r][c])) { r++; continue; }
+          const cells = [], values = [];
+          while (r < rows && decodeVal(vals[r][c])) {
+            cells.push({ r, c }); values.push(decodeVal(vals[r][c]).value); r++;
+          }
+          out.push({ dir: 'col', cells, values });
+        }
+      }
+      return out;
+    }
+    function getAllSegments(vals) { return getRowSegments(vals).concat(getColSegments(vals)); }
+
+    // Per-cell end info for every occupied cell (null elsewhere).
+    function segmentEndInfo(vals) {
+      const rows = vals.length, cols = vals[0] ? vals[0].length : 0;
+      const info = Array.from({ length: rows }, () => Array(cols).fill(null));
+      const ensure = (r, c) => {
+        if (!info[r][c]) info[r][c] = {
+          rowEnd: false, colEnd: false, isEnd: false, singleton: false,
+          rowStart: false, rowLast: false, colStart: false, colLast: false,
+          rowLen: 0, colLen: 0
+        };
+        return info[r][c];
+      };
+      for (const seg of getRowSegments(vals)) {
+        seg.cells.forEach((cell, i) => {
+          const inf = ensure(cell.r, cell.c);
+          inf.rowLen = seg.cells.length;
+          if (i === 0) inf.rowStart = true;
+          if (i === seg.cells.length - 1) inf.rowLast = true;
+          if (i === 0 || i === seg.cells.length - 1) inf.rowEnd = true;
+        });
+      }
+      for (const seg of getColSegments(vals)) {
+        seg.cells.forEach((cell, i) => {
+          const inf = ensure(cell.r, cell.c);
+          inf.colLen = seg.cells.length;
+          if (i === 0) inf.colStart = true;
+          if (i === seg.cells.length - 1) inf.colLast = true;
+          if (i === 0 || i === seg.cells.length - 1) inf.colEnd = true;
+        });
+      }
+      for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+        const inf = info[r][c];
+        if (!inf) continue;
+        inf.isEnd = inf.rowEnd || inf.colEnd;
+        inf.singleton = inf.rowLen === 1 && inf.colLen === 1;
+      }
+      return info;
+    }
+    function isSegmentEnd(vals, r, c) {
+      if (!inVals(vals, r, c) || !decodeVal(vals[r][c])) return false;
+      const inf = segmentEndInfo(vals)[r][c];
+      return !!(inf && inf.isEnd);
+    }
+    function getLegalRemovals(vals, nowValue) {
+      const info = segmentEndInfo(vals);
+      const out = [];
+      for (let r = 0; r < vals.length; r++) {
+        for (let c = 0; c < vals[0].length; c++) {
+          const d = decodeVal(vals[r][c]);
+          if (!d || d.anchored || d.value !== nowValue) continue;
+          if (info[r][c] && info[r][c].isEnd) out.push({ r, c, value: d.value, info: info[r][c] });
+        }
+      }
+      return out;
+    }
+    function isQualifyingSegment(seg) {
+      if (!seg || seg.cells.length !== 4) return false;
+      const seen = new Set(seg.values);
+      return seen.size === 4 && seen.has(1) && seen.has(2) && seen.has(3) && seen.has(4);
+    }
+    function findQualifyingSegments(vals) {
+      return getAllSegments(vals).filter(isQualifyingSegment);
+    }
+
+    function splitPieces(cells) {
+      const pieces = [];
+      let cur = [];
+      for (const cell of cells) {
+        if (cur.length) {
+          const prev = cur[cur.length - 1];
+          if (Math.abs(prev.r - cell.r) + Math.abs(prev.c - cell.c) !== 1) { pieces.push(cur); cur = []; }
+        }
+        cur.push(cell);
+      }
+      if (cur.length) pieces.push(cur);
+      return pieces;
+    }
+
+    // Resolve clear waves on a cloned abstract board starting at startWave.
+    function simulateWaves(inputVals, startWave) {
+      const vals = cloneVals(inputVals);
+      const rows = vals.length, cols = vals[0] ? vals[0].length : 0;
+      const waves = [];
+      let totalScore = 0;
+      let wave = startWave;
+      for (let guard = 0; guard < 40; guard++) {
+        const segments = findQualifyingSegments(vals);
+        if (segments.length === 0) break;
+        const clearedMap = new Map();
+        for (const seg of segments) {
+          for (const cell of seg.cells) clearedMap.set(cellKey(cell.r, cell.c), cell);
+        }
+        const cleared = Array.from(clearedMap.values());
+    if((typeof wave!=='undefined'?wave:1)>(typeof startWave!=='undefined'?startWave:1)&&globalThis.__jphProtected){const __pr=globalThis.__jphProtected;const __v=cleared;if(__v&&typeof __v[Symbol.iterator]==='function'&&!(__v instanceof Map)){const __items=Array.from(__v);for(const __cell of __items){if(__cell&&__cell.r===__pr.r&&__cell.c===__pr.c){if(typeof __v.delete==='function')__v.delete(__cell);else if(typeof __v.splice==='function')__v.splice(__v.indexOf(__cell),1);}}}}
+        const chippedMap = new Map();
+        for (const cell of cleared) {
+          for (const [dr, dc] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+            const nr = cell.r + dr, nc = cell.c + dc;
+            if (!inVals(vals, nr, nc)) continue;
+            if (vals[nr][nc] === -3 || vals[nr][nc] === -4) {
+              chippedMap.set(cellKey(nr, nc), { r: nr, c: nc });
+            }
+          }
+        }
+        const crackedChipped = Array.from(chippedMap.values()).map((cell) => {
+          const before = vals[cell.r][cell.c];
+          const opened = before === -4;
+          return { r: cell.r, c: cell.c, opened, hpAfter: opened ? 0 : 1 };
+        });
+        const score = segments.length * 40 * JPH.chainMultiplier(wave);
+        waves.push({ wave, phase: 'removal', segments, cleared, crackedChipped, score });
+        totalScore += score;
+        for (const cell of cleared) vals[cell.r][cell.c] = -1;
+        for (const chip of crackedChipped) {
+          vals[chip.r][chip.c] = chip.opened ? -1 : -4;
+        }
+        wave++;
+      }
+      return { waves, totalScore, finalVals: vals, nextWave: wave };
+    }
+
+    // Exact simulation of removing (r,c) for NOW value: validation, remainder
+    // splits the removal creates, then every clear wave.
+    function simulateRemoval(inputVals, r, c, nowValue) {
+  try{globalThis.__jphProtected=({r:r,c:c})||null;}catch(e){}
+      const rows = inputVals.length, cols = inputVals[0] ? inputVals[0].length : 0;
+      if (r < 0 || r >= rows || c < 0 || c >= cols) return null;
+      const d0 = decodeVal(inputVals[r][c]);
+      if (!d0 || d0.anchored) return null;
+      const rowSeg = getRowSegments(inputVals).find((s) => s.cells.some((x) => x.r === r && x.c === c));
+      const colSeg = getColSegments(inputVals).find((s) => s.cells.some((x) => x.r === r && x.c === c));
+      const remainderRowPieces = splitPieces(rowSeg.cells.filter((x) => !(x.r === r && x.c === c)));
+      const remainderColPieces = splitPieces(colSeg.cells.filter((x) => !(x.r === r && x.c === c)));
+      const vals = cloneVals(inputVals);
+      vals[r][c] = -1;
+      const res = simulateWaves(vals, 1);
+      return {
+        removedValue: d0.value,
+        remainderRowPieces,
+        remainderColPieces,
+        remainderRowCells: remainderRowPieces.reduce((a, p) => a.concat(p), []),
+        remainderColCells: remainderColPieces.reduce((a, p) => a.concat(p), []),
+        waves: res.waves,
+        totalScore: res.totalScore,
+        waveCount: res.waves.length,
+        finalVals: res.finalVals
+      };
+    }
+
+    // One full turn: removal waves, then exactly ONE spawn of spawnValue at
+    // spawnCell, whose waves continue the numbering with no second spawn.
+    function simulateTurn(inputVals, r, c, nowValue, spawnValue, spawnCell) {
+  try{globalThis.__jphProtected=({r:r,c:c})||null;}catch(e){}
+      const rem = simulateRemoval(inputVals, r, c, nowValue);
+      if (!rem) return null;
+      if (!spawnCell || !inVals(rem.finalVals, spawnCell.r, spawnCell.c)) return null;
+      if (rem.finalVals[spawnCell.r][spawnCell.c] !== -1) return null;
+      if (!(spawnValue >= 1 && spawnValue <= 4)) return null;
+      const vals = cloneVals(rem.finalVals);
+      vals[spawnCell.r][spawnCell.c] = spawnValue;
+      const spawnRes = simulateWaves(vals, rem.waves.length + 1);
+      for (const w of spawnRes.waves) w.phase = 'spawn';
+      return {
+        removedValue: rem.removedValue,
+        remainderRowPieces: rem.remainderRowPieces,
+        remainderColPieces: rem.remainderColPieces,
+        remainderRowCells: rem.remainderRowCells,
+        remainderColCells: rem.remainderColCells,
+        waves: rem.waves.concat(spawnRes.waves),
+        removalWaves: rem.waves,
+        spawnWaves: spawnRes.waves,
+        spawnCell: { r: spawnCell.r, c: spawnCell.c },
+        spawnValue,
+        totalScore: rem.totalScore + spawnRes.totalScore,
+        finalVals: spawnRes.finalVals
+      };
+    }
+
+    // Helpful-front shuffle search: exact removal simulation for every
+    // candidate NOW value; prefers the best-scoring legal trim, then the
+    // value with the most legal ends.
+    function findHelpfulFrontValue(vals) {
+      let best = { value: null, score: -1, legalCount: 0 };
+      for (let v = 1; v <= 4; v++) {
+        const legals = getLegalRemovals(vals, v);
+        if (legals.length === 0) continue;
+        let bestScore = 0;
+        for (const cell of legals) {
+          const sim = simulateRemoval(vals, cell.r, cell.c, v);
+          if (sim) bestScore = Math.max(bestScore, sim.totalScore);
+        }
+        if (bestScore > best.score || (bestScore === best.score && legals.length > best.legalCount)) {
+          best = { value: v, score: bestScore, legalCount: legals.length };
+        }
+      }
+      return best;
+    }
+
+    function countOpenVals(vals) {
+      let n = 0;
+      for (const row of vals) for (const v of row) if (v === -1) n++;
+      return n;
+    }
+    // 1 placement = one committed turn: trim one NOW tile at a segment end,
+    // resolve all clear waves, then spawn the NEXT tile (exactly one spawn).
+    // A maximal exactly-4 segment holding 1,2,3,4 scores 40 x wave. Exact
+    // preview + marked legal ends, choosing among ~3 legal NOW trims (each
+    // can leave/split a length-4 remainder; a random remainder is 1-2-3-4
+    // only ~9.4% of the time, plus occasional spawn completion) give a
+    // scoring turn ~30% of placements for a competent casual player.
+    // x ~1.15 avg wave/chain factor (occasional wave-2 at 2x) x ~1.1 avg
+    // segments per scoring turn: 40*0.30*1.15*1.1 ~= 15.2, so P = 15.
+    // Bonus/charged points ignored: later-level mechanics only, <~0.5/placement.
+    const AVG_POINTS_PER_PLACEMENT = 15;
+    function targetMultiplierForLevelBase(level) {
+      const lv = Math.max(1, Math.floor(level) || 1);
+      if (lv >= 31) {
+        const rng = mulberry32((Math.imul(lv, 2654435761) ^ 0x9e3779b9) >>> 0);
+        return 50 + Math.floor(rng() * 36);
+      }
+      return 15 + 2 * (lv - 1) - 4 * Math.floor((lv - 1) / 5);
+    }
+    function targetMultiplierForLevel(...args) { return JPH.applyTargetFactor(args[0], targetMultiplierForLevelBase(...args)); }
+    function computeTargetScore(level) {
+      const lv = Math.max(1, Math.floor(level) || 1);
+      return Math.ceil(targetMultiplierForLevel(lv) * AVG_POINTS_PER_PLACEMENT / 10) * 10;
+    }
+
+    // Grid progression (rows x cols): L1-2 5x5, L3 5x6, L4-5 6x6,
+    // L6-7 6x7/7x6, L8-10 7x7, L11-14 7x8/8x7, L15-19 8x8,
+    // L20-24 8x9/9x8, L25+ 9x9 (alternating orientation by level parity).
+    function boardDimsForLevel(level) { return JPH.boardDims(level); }
+
+    // Unlocks: L5 shutter/stone blockers, L10 charged cells, L15 anchored
+    // tiles, L20 brittle walls, L25 bonus glyphs. Milestones 5..25 introduce
+    // theirs exactly; later levels reuse a simplified pool, max two active.
+    const MECHANIC_DEFS = [
+      ['stones', 5], ['charged', 10], ['anchored', 15], ['brittle', 20], ['bonus', 25]
+    ];
+    const MECHANIC_LABELS = {
+      stones: 'Stone Blockers', charged: 'Charged Cells', anchored: 'Anchored Tiles',
+      brittle: 'Brittle Walls', bonus: 'Bonus Glyphs'
+    };
+    const SIMPLIFIED_MECHANICS = MECHANIC_DEFS.map((d) => d[0]);
+    function getLevelMechanics(level, rng) {
+      if (level < 5) return [];
+      if (level % 5 === 0) {
+        if (level <= 25) return [MECHANIC_DEFS[level / 5 - 1][0]];
+        return [SIMPLIFIED_MECHANICS[(Math.floor(level / 5) - 1) % SIMPLIFIED_MECHANICS.length]];
+      }
+      const pool = MECHANIC_DEFS.filter((d) => d[1] <= level).map((d) => d[0]);
+      const result = [];
+      if (pool.includes('stones') && rng() < 0.8) result.push('stones');
+      const others = pool.filter((k) => k !== 'stones');
+      for (let i = others.length - 1; i > 0; i--) {
+        const j = nextInt(rng, i + 1);
+        const tmp = others[i]; others[i] = others[j]; others[j] = tmp;
+      }
+      while (others.length > 0 && result.length < 2) {
+        result.push(others.shift());
+        if (rng() < 0.55) break;
+      }
+      if (result.length === 0 && pool.length > 0) result.push(pool[nextInt(rng, pool.length)]);
+      return result.slice(0, 2);
+    }
+
+    // SOFT tutorial board (5x5): trimming the 4 at (0,4) leaves row 0 as
+    // 1,2,3,4 (wave 1, 40 pts), which clears the top of column 2 so its
+    // below remainder 1,2,3,4 clears as wave 2 (80 pts) — the same hero
+    // move/score as the old 6x6 board, compressed by dropping the tile
+    // above the crossing. Full queue [4,2,1]. No live 1-2-3-4 segment
+    // at start (row 0 and column 2/4 are length 5).
+    const TUTORIAL_STEPS = [
+  { r: 0, c: 4 }, { r: 1, c: 4 }, { r: 2, c: 1 }
+];
+    function tutorialVals() {
+      return [
+        [1, 2, 3, 4, 4],
+        [-1, -1, 1, -1, 2],
+        [4, 1, 2, 2, 1],
+        [-1, -1, 3, -1, 3],
+        [-1, -1, 4, -1, 2]
+      ];
+    }
+
+    function shuffledCopy(list, rng) {
+      const out = list.slice();
+      for (let i = out.length - 1; i > 0; i--) {
+        const j = nextInt(rng, i + 1);
+        const tmp = out[i]; out[i] = out[j]; out[j] = tmp;
+      }
+      return out;
+    }
+    function occupiedCells(vals) {
+      const out = [];
+      for (let r = 0; r < vals.length; r++) {
+        for (let c = 0; c < vals[0].length; c++) {
+          if (decodeVal(vals[r][c])) out.push({ r, c });
+        }
+      }
+      return out;
+    }
+    function bestNowValue(vals, rng) {
+      const counts = [0, 0, 0, 0, 0];
+      for (let v = 1; v <= 4; v++) counts[v] = getLegalRemovals(vals, v).length;
+      let best = 1;
+      for (let v = 2; v <= 4; v++) if (counts[v] > counts[best]) best = v;
+      void rng;
+      return { value: best, count: counts[best] };
+    }
+
+    function buildFallbackLevel(level) {
+      const dims = boardDimsForLevel(level);
+      const rows = dims.rows;
+      const cols = dims.cols;
+      const rng = mulberry32((Math.imul(level, 2654435761) ^ 0xfa11) >>> 0);
+      const mechanics = getLevelMechanics(level, mulberry32((Math.imul(level, 40503) ^ 0x71) >>> 0));
+      const vals = Array.from({ length: rows }, () => Array(cols).fill(-1));
+      const tut = tutorialVals();
+      for (let r = 0; r < Math.min(rows, tut.length); r++)
+        for (let c = 0; c < Math.min(cols, tut[r].length); c++) vals[r][c] = tut[r][c];
+      if (rows > 5) {
+        const rowRun = [2, 3, 1, 2, 4];
+        for (let c = 0; c < Math.min(5, cols); c++) vals[5][c] = rowRun[c];
+      }
+      if (cols > 5) {
+        const colRun = [3, 1, 4, 2, 3];
+        for (let r = 0; r < Math.min(5, rows); r++) vals[r][5] = colRun[r];
+      }
+      if (cols > 6) {
+        const colRun2 = [3, 1, 4, 2, 3];
+        for (let r = 0; r < Math.min(5, rows); r++) vals[r][6] = colRun2[r];
+      }
+      if (rows > 6 && cols >= 7) {
+        const rowRun2 = [1, 4, 2, 3, 1];
+        for (let i = 0; i < rowRun2.length; i++) vals[6][2 + i] = rowRun2[i];
+      }
+      if (level >= 5) { vals[0][0] = -2; vals[rows - 1][cols - 1] = -2; }
+      const occ = shuffledCopy(occupiedCells(vals), rng);
+      const charged = mechanics.includes('charged') ? occ.slice(0, 2) : [];
+      const bonus = mechanics.includes('bonus') ? occ.slice(2, 4) : [];
+      const nowPick = bestNowValue(vals, rng);
+      return {
+        level, rows, cols, vals, charged, bonus,
+        queue: [nowPick.value, 1 + nextInt(rng, 4), 1 + nextInt(rng, 4)],
+        targetScore: computeTargetScore(level),
+        mechanics, seed: (Math.imul(level, 2654435761) ^ 0xfa11) >>> 0,
+        isTutorial: level === 1
+      };
+    }
+
+    // Seeded generator: plants maximal segments of 4-7 tiles (crossings
+    // allowed, parallel merges and end extensions reserved out), rejects
+    // seeds with a live 1-2-3-4 segment or fewer than 3 legal NOW trims.
+    function generateLevel(requestedLevel) {
+      const level = Math.max(1, Math.floor(requestedLevel) || 1);
+      if (level === 1) {
+        const dims = boardDimsForLevel(1);
+        return {
+          level: 1, rows: dims.rows, cols: dims.cols, vals: tutorialVals(), charged: [], bonus: [],
+          queue: [4, 2, 1], targetScore: computeTargetScore(1),
+          mechanics: [], seed: 0x0367a11e, isTutorial: true
+        };
+      }
+      for (let attempt = 0; attempt < 80; attempt++) {
+        const seed = (Math.imul(level, 2654435761) ^ Math.imul(attempt + 1, 1597334677) ^ 0x9e3779b9) >>> 0;
+        const rng = mulberry32(seed);
+        const mechanics = getLevelMechanics(level, rng);
+        const dims = boardDimsForLevel(level);
+        const rows = dims.rows;
+        const cols = dims.cols;
+        const area = rows * cols;
+        const vals = Array.from({ length: rows }, () => Array(cols).fill(-1));
+        const blockerAt = (r, c) => vals[r][c] < 0 && vals[r][c] !== -1;
+        const placeBlocker = (v) => {
+          for (let tries = 0; tries < 60; tries++) {
+            const r = nextIntRange(rng, 1, rows - 1);
+            const c = nextIntRange(rng, 1, cols - 1);
+            if (vals[r][c] === -1) { vals[r][c] = v; return; }
+          }
+        };
+        if (mechanics.includes('stones')) {
+          const n = level >= 40 ? 3 : 2;
+          for (let i = 0; i < n; i++) placeBlocker(-2);
+        }
+        if (mechanics.includes('brittle')) {
+          for (let i = 0; i < 2; i++) placeBlocker(-3);
+        }
+
+        const reserved = new Set();
+        const runs = [];
+        const targetRuns = area <= 25 ? 4 : (area <= 30 ? 5 : (area <= 56 ? 6 : (area <= 72 ? 7 : 8)));
+        // Scale minimum planted runs with area (was a fixed 4 on 6x6+ boards)
+        // so 5x5/5x6 can generate; density check below is already area-proportional.
+        const minRuns = Math.max(3, Math.floor((targetRuns * 2) / 3));
+        let guard = 0;
+        while (runs.length < targetRuns && guard < 240) {
+          guard++;
+          const horizontal = rng() < 0.55;
+          const dim = horizontal ? cols : rows;
+          const len = Math.min(4 + nextInt(rng, 4), dim);
+          const start = nextInt(rng, dim - len + 1);
+          const fixed = nextInt(rng, horizontal ? rows : cols);
+          const cells = [];
+          for (let i = 0; i < len; i++) {
+            cells.push(horizontal ? { r: fixed, c: start + i } : { r: start + i, c: fixed });
+          }
+          let ok = true;
+          for (const cell of cells) {
+            if (blockerAt(cell.r, cell.c) || reserved.has(cellKey(cell.r, cell.c))) { ok = false; break; }
+            if (decodeVal(vals[cell.r][cell.c])) {
+              const shared = runs.some((run) =>
+                run.horizontal !== horizontal &&
+                run.keySet.has(cellKey(cell.r, cell.c)));
+              if (!shared) { ok = false; break; }
+            }
+          }
+          if (!ok) continue;
+          const before = horizontal ? { r: cells[0].r, c: cells[0].c - 1 } : { r: cells[0].r - 1, c: cells[0].c };
+          const after = horizontal ? { r: cells[cells.length - 1].r, c: cells[cells.length - 1].c + 1 } : { r: cells[cells.length - 1].r + 1, c: cells[cells.length - 1].c };
+          for (const end of [before, after]) {
+            if (inVals(vals, end.r, end.c) && decodeVal(vals[end.r][end.c])) { ok = false; break; }
+          }
+          if (!ok) continue;
+          for (const cell of cells) {
+            const perps = horizontal ? [[cell.r - 1, cell.c], [cell.r + 1, cell.c]] : [[cell.r, cell.c - 1], [cell.r, cell.c + 1]];
+            for (const [nr, nc] of perps) {
+              if (!inVals(vals, nr, nc) || !decodeVal(vals[nr][nc])) continue;
+              const crossing = runs.some((run) =>
+                run.horizontal !== horizontal &&
+                run.keySet.has(cellKey(cell.r, cell.c)) &&
+                run.keySet.has(cellKey(nr, nc)));
+              if (!crossing) { ok = false; break; }
+            }
+            if (!ok) break;
+          }
+          if (!ok) continue;
+          for (const cell of cells) if (vals[cell.r][cell.c] === -1) vals[cell.r][cell.c] = 1;
+          for (const end of [before, after]) {
+            if (inVals(vals, end.r, end.c) && vals[end.r][end.c] === -1) reserved.add(cellKey(end.r, end.c));
+          }
+          runs.push({ horizontal, cells, keySet: new Set(cells.map((x) => cellKey(x.r, x.c))) });
+        }
+        if (runs.length < minRuns) continue;
+        const occ = occupiedCells(vals);
+        if (occ.length < Math.floor(rows * cols * 0.32)) continue;
+
+        for (const cell of occ) vals[cell.r][cell.c] = 1 + nextInt(rng, 4);
+        let clearedStart = false;
+        for (let iter = 0; iter < 40 && !clearedStart; iter++) {
+          const quals = findQualifyingSegments(vals);
+          if (quals.length === 0) { clearedStart = true; break; }
+          for (const seg of quals) {
+            const idx = nextInt(rng, seg.cells.length);
+            const cell = seg.cells[idx];
+            const others = seg.cells.filter((_, i) => i !== idx);
+            const donor = others[nextInt(rng, others.length)];
+            vals[cell.r][cell.c] = decodeVal(vals[donor.r][donor.c]).value;
+          }
+        }
+        if (findQualifyingSegments(vals).length > 0) continue;
+
+        const occ2 = shuffledCopy(occupiedCells(vals), rng);
+        const charged = mechanics.includes('charged') ? occ2.slice(0, 2) : [];
+        const bonus = mechanics.includes('bonus') ? occ2.slice(2, 4) : [];
+        if (mechanics.includes('anchored')) {
+          const count = Math.max(1, Math.floor(occ2.length * 0.12));
+          for (let i = 0; i < count; i++) {
+            const cell = occ2[i];
+            vals[cell.r][cell.c] = encodeVal(decodeVal(vals[cell.r][cell.c]).value, true);
+          }
+        }
+        if (findQualifyingSegments(vals).length > 0) continue;
+        const nowPick = bestNowValue(vals, rng);
+        // Scale min legal NOW trims from 3 (on 6x6) by area: 2 on 5x5/5x6, capped at 3.
+        const minLegalNow = Math.min(3, Math.max(2, Math.floor((3 * area) / 36)));
+        if (nowPick.count < minLegalNow) continue;
+
+        return {
+          level, rows, cols, vals, charged, bonus,
+          queue: [nowPick.value, 1 + nextInt(rng, 4), 1 + nextInt(rng, 4)],
+          targetScore: computeTargetScore(level),
+          mechanics, seed, isTutorial: false
+        };
+      }
+      return buildFallbackLevel(level);
+    }
+    /*PURE-LOGIC-END*/
+
+    // =========================================================================
+    // SOUND (WebAudio synth + MP3 overlay with synth fallback)
+    // =========================================================================
+    class SoundEngine {
+      constructor() { this.ctx = null; this.muted = false; }
+      ensureContext() {
+        if (this.muted) return null;
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+        return this.ctx;
+      }
+      tone(freq, type, dur, vol, delay) {
+        const ctx = this.ensureContext(); if (!ctx) return;
+        const now = ctx.currentTime + (delay || 0);
+        const osc = ctx.createOscillator(), gain = ctx.createGain();
+        osc.type = type || 'sine';
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(vol || 0.12, now + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + dur);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(now); osc.stop(now + dur + 0.03);
+      }
+      playSelect() { this.tone(520, 'sine', 0.07, 0.07); }
+      playPluck() {
+        const ctx = this.ensureContext(); if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator(), gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(340, now);
+        osc.frequency.exponentialRampToValueAtTime(150, now + 0.09);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.16, now + 0.008);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.11);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(now); osc.stop(now + 0.13);
+      }
+      playPlace() { this.tone(240, 'triangle', 0.09, 0.13); }
+      playClear(step) {
+        const scale = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.25];
+        const freq = scale[Math.min(step || 0, scale.length - 1)];
+        this.tone(freq, 'sine', 0.34, 0.16);
+        this.tone(freq * 2, 'triangle', 0.14, 0.05);
+      }
+      playBlocked() { this.tone(150, 'sine', 0.09, 0.08); }
+      playLevelWin() { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => this.tone(f, 'triangle', 0.45, 0.14, i * 0.06)); }
+      playLoss() { [392.0, 329.63, 261.63, 196.0].forEach((f, i) => this.tone(f, 'triangle', 0.3, 0.11, i * 0.12)); }
+    }
+    const sound = new SoundEngine();
+/* JPH_CANONICAL_WIN_LOSS_SFX_V1 */
+(function(){try{
+  function ctxOf(){try{return sound.ensureContext();}catch(e){return null;}}
+  sound.playLevelWin=function(){
+    var ctx=ctxOf(); if(!ctx) return;
+    var now=ctx.currentTime;
+    var arp=[523.25,659.25,783.99,1046.50,1318.51];
+    arp.forEach(function(freq,idx){
+      var t=now+idx*0.06;
+      var osc=ctx.createOscillator(); var gain=ctx.createGain();
+      osc.type='triangle'; osc.frequency.setValueAtTime(freq,t);
+      gain.gain.setValueAtTime(0.001,t);
+      gain.gain.linearRampToValueAtTime(0.18,t+0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0008,t+0.5);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(t); osc.stop(t+0.52);
+      var shimmer=ctx.createOscillator(); var shimmerGain=ctx.createGain();
+      shimmer.type='sine'; shimmer.frequency.setValueAtTime(freq*2,t);
+      shimmerGain.gain.setValueAtTime(0.001,t);
+      shimmerGain.gain.linearRampToValueAtTime(0.05,t+0.01);
+      shimmerGain.gain.exponentialRampToValueAtTime(0.0005,t+0.3);
+      shimmer.connect(shimmerGain); shimmerGain.connect(ctx.destination);
+      shimmer.start(t); shimmer.stop(t+0.32);
+    });
+    var chordAt=now+arp.length*0.06;
+    [523.25,659.25,783.99,1046.50].forEach(function(freq){
+      var osc=ctx.createOscillator(); var gain=ctx.createGain();
+      osc.type='sine'; osc.frequency.setValueAtTime(freq,chordAt);
+      gain.gain.setValueAtTime(0.001,chordAt);
+      gain.gain.linearRampToValueAtTime(0.12,chordAt+0.03);
+      gain.gain.exponentialRampToValueAtTime(0.0008,chordAt+0.7);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(chordAt); osc.stop(chordAt+0.72);
+    });
+  };
+  sound.playLoss=function(){
+    var ctx=ctxOf(); if(!ctx) return;
+    var now=ctx.currentTime;
+    var notes=[392.00,329.63,261.63,196.00];
+    notes.forEach(function(freq,idx){
+      var t=now+idx*0.14;
+      var osc=ctx.createOscillator(); var gain=ctx.createGain();
+      osc.type='triangle'; osc.frequency.setValueAtTime(freq,t);
+      osc.frequency.exponentialRampToValueAtTime(freq*0.82,t+0.32);
+      gain.gain.setValueAtTime(0.001,t);
+      gain.gain.linearRampToValueAtTime(0.16,t+0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0008,t+0.46);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(t); osc.stop(t+0.48);
+    });
+    var thudAt=now+notes.length*0.14;
+    var thud=ctx.createOscillator(); var thudGain=ctx.createGain();
+    thud.type='sine'; thud.frequency.setValueAtTime(140,thudAt);
+    thud.frequency.exponentialRampToValueAtTime(70,thudAt+0.3);
+    thudGain.gain.setValueAtTime(0.001,thudAt);
+    thudGain.gain.linearRampToValueAtTime(0.2,thudAt+0.02);
+    thudGain.gain.exponentialRampToValueAtTime(0.0008,thudAt+0.5);
+    thud.connect(thudGain); thudGain.connect(ctx.destination);
+    thud.start(thudAt); thud.stop(thudAt+0.52);
+  };
+}catch(e){}})();
+
+
+    // MP3 SFX overlay: pop1 = pluck/place, pop_multi = segment clear (synth fallback).
+    (function initMp3SfxOverlay() {
+      try {
+        if (window.location.protocol === 'file:') return;
+        const buffers = { place: null, clear: null };
+        let lastPlaceMs = 0;
+        function ctxOf() { try { return sound.ensureContext(); } catch (e) { return null; } }
+        function loadMp3(url, key) {
+          try {
+            fetch(url).then((r) => (r.ok ? r.arrayBuffer() : null)).then((ab) => {
+              if (!ab) return;
+              const ctx = ctxOf(); if (!ctx) return;
+              try { ctx.decodeAudioData(ab, (b) => { buffers[key] = b; }, () => {}); } catch (e) {}
+            }).catch(() => {});
+          } catch (e) {}
+        }
+        function playBuf(key, vol) {
+          try {
+            const ctx = ctxOf(), b = buffers[key];
+            if (!ctx || !b) return false;
+            const src = ctx.createBufferSource();
+            src.buffer = b;
+            const g = ctx.createGain(); g.gain.value = vol || 0.8;
+            src.connect(g); g.connect(ctx.destination);
+            try { src.start(0); } catch (e) { try { src.start(); } catch (e2) { return false; } }
+            return true;
+          } catch (e) { return false; }
+        }
+        loadMp3('sfx/pop1.mp3', 'place');
+        loadMp3('sfx/pop_multi.mp3', 'clear');
+        document.addEventListener('pointerdown', () => {
+          try { const c = ctxOf(); if (c && c.state === 'suspended') c.resume().catch(() => {}); } catch (e) {}
+          if (!buffers.place) loadMp3('sfx/pop1.mp3', 'place');
+          if (!buffers.clear) loadMp3('sfx/pop_multi.mp3', 'clear');
+        }, { passive: true });
+        const wrapPlace = (orig) => function () {
+          try {
+            const now = Date.now();
+            if (now - lastPlaceMs < 50) { orig.apply(sound, arguments); return; }
+            lastPlaceMs = now;
+            if (playBuf('place', 0.8)) return;
+          } catch (e) {}
+          orig.apply(sound, arguments);
+        };
+        sound.playPluck = wrapPlace(sound.playPluck.bind(sound));
+        sound.playPlace = wrapPlace(sound.playPlace.bind(sound));
+        const origClear = sound.playClear.bind(sound);
+        sound.playClear = function (step) {
+          try { if (playBuf('clear', 0.8)) return; } catch (e) {}
+          origClear(step);
+        };
+      } catch (e) {}
+    })();
+
+    // =========================================================================
+    // PERSISTENCE & BRIDGE HELPERS
+    // =========================================================================
+    const STORAGE_BEST_KEY = 'trimline_best_scores_v1';
+    const STORAGE_PROGRESS_KEY = 'trimline_progress_v1';
+    const STORAGE_CHAIN_KEY = 'trimline_best_chain_v1';
+    function loadBestScores() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(STORAGE_BEST_KEY));
+        if (!parsed || typeof parsed !== 'object') return {};
+        const out = {};
+        for (const k of Object.keys(parsed)) {
+          const n = Number(parsed[k]);
+          if (Number.isFinite(n) && n > 0) out[k] = n;
+        }
+        return out;
+      } catch { return {}; }
+    }
+    function saveBestScores(map) { try { localStorage.setItem(STORAGE_BEST_KEY, JSON.stringify(map)); } catch {} }
+    function loadProgress() {
+      try {
+        const n = Number(localStorage.getItem(STORAGE_PROGRESS_KEY));
+        return Number.isFinite(n) && n >= 1 ? Math.min(500, Math.floor(n)) : 1;
+      } catch { return 1; }
+    }
+    function saveProgress(level) { try { localStorage.setItem(STORAGE_PROGRESS_KEY, String(level)); } catch {} }
+    function loadBestChain() {
+      try { const n = Number(localStorage.getItem(STORAGE_CHAIN_KEY)); return Number.isFinite(n) && n >= 1 ? Math.floor(n) : 1; } catch { return 1; }
+    }
+    function saveBestChain(chain) { try { localStorage.setItem(STORAGE_CHAIN_KEY, String(chain)); } catch {} }
+    function trackEvent(name, data) { JPH.bridge.track(name, data); }
+
+    const state = {
+      level: 1,
+      levelData: null,
+      grid: [],
+      terrain: [],
+      queue: [],
+      rng: null,
+      score: 0,
+      chargedCount: 0,
+      bestScores: loadBestScores(),
+      bestChain: loadBestChain(),
+      unlockedLevel: loadProgress(),
+      currentChain: 0,
+      isResolving: false,
+      isGameOver: false,
+      levelCompletedBannerShown: false,
+      tutorialActive: false,
+      tutorialStep: 0,
+      tutorialCell: null,
+      previewCell: null,
+      selectedCell: null,
+      hoverCell: null,
+      landingPulse: false,
+      splitRowKeys: new Set(),
+      splitColKeys: new Set(),
+      turnToken: 0,
+      rewardedPending: null,
+      rewardedPendingId: null,
+      rewardedPendingReady: false,
+      rewardedPendingSessionId: null,
+      rewardedPendingLevel: null,
+      rewardRequestSequence: 0,
+      revivePendingId: null,
+      revivePendingSessionId: null,
+      revivePendingLevel: null,
+      reviveRequestSequence: 0,
+      levelSessionId: 0
+    };
+
+    const $ = (id) => document.getElementById(id);
+    const boardGridEl = $('board-grid');
+
+    function inBounds(r, c) { return r >= 0 && r < state.grid.length && c >= 0 && c < state.grid[0].length; }
+    function tileAt(r, c) {
+      if (!inBounds(r, c)) return null;
+      const cell = state.grid[r][c];
+      return cell && typeof cell === 'object' ? cell : null;
+    }
+    function terrainAt(r, c) { return state.terrain[r] ? state.terrain[r][c] : null; }
+    function isBlockerTerrain(t) { return !!t && (t.type === 'stone' || t.type === 'shutter' || t.type === 'cracked'); }
+    function isPlayableCell(r, c) {
+      const t = terrainAt(r, c);
+      return !!t && !isBlockerTerrain(t);
+    }
+    function countOpenCells() {
+      let n = 0;
+      for (let r = 0; r < state.grid.length; r++) {
+        for (let c = 0; c < state.grid[0].length; c++) {
+          if (isPlayableCell(r, c) && !tileAt(r, c)) n++;
+        }
+      }
+      return n;
+    }
+    function collectTiles() {
+      const out = [];
+      for (let r = 0; r < state.grid.length; r++) {
+        for (let c = 0; c < state.grid[0].length; c++) {
+          if (tileAt(r, c)) out.push({ r, c, tile: tileAt(r, c) });
+        }
+      }
+      return out;
+    }
+    function abstractFromState() {
+      return state.grid.map((row, r) =>
+        row.map((cell, c) => {
+          const t = terrainAt(r, c);
+          if (t && (t.type === 'stone' || t.type === 'shutter')) return -2;
+          if (t && t.type === 'cracked') return t.hp >= 2 ? -3 : -4;
+          if (cell && typeof cell === 'object') return encodeVal(cell.value, !!cell.anchored);
+          return -1;
+        }));
+    }
+    function nowValue() { return state.queue.length ? state.queue[0] : 1; }
+    function legalRemovalsNow() {
+      try { return getLegalRemovals(abstractFromState(), nowValue()); } catch (e) { return []; }
+    }
+
+    function buildTerrainFromData(data) {
+      const terrain = Array.from({ length: data.rows }, () => Array(data.cols).fill(null).map(() => ({ type: 'floor' })));
+      for (let r = 0; r < data.rows; r++) {
+        for (let c = 0; c < data.cols; c++) {
+          const v = data.vals[r][c];
+          if (v === -2) terrain[r][c] = { type: data.level === 5 ? 'shutter' : 'stone' };
+          else if (v === -3) terrain[r][c] = { type: 'cracked', hp: 2 };
+          else if (v === -4) terrain[r][c] = { type: 'cracked', hp: 1 };
+        }
+      }
+      for (const cell of data.charged || []) {
+        if (terrain[cell.r] && terrain[cell.r][cell.c] && terrain[cell.r][cell.c].type === 'floor') {
+          terrain[cell.r][cell.c] = { type: 'charged' };
+        }
+      }
+      for (const cell of data.bonus || []) {
+        if (terrain[cell.r] && terrain[cell.r][cell.c] && terrain[cell.r][cell.c].type === 'floor') {
+          terrain[cell.r][cell.c] = { type: 'bonus' };
+        }
+      }
+      return terrain;
+    }
+
+    function startLevel(requestedLevel) {
+      state.levelSessionId += 1;
+      state.turnToken += 1; state.turnBase = state.turnToken;
+      state.rewardedPending = null;
+      state.rewardedPendingId = null;
+      state.rewardedPendingReady = false;
+      state.rewardedPendingSessionId = null;
+      state.rewardedPendingLevel = null;
+      state.revivePendingId = null;
+      state.revivePendingSessionId = null;
+      state.revivePendingLevel = null;
+      clearPowerupFeedback();
+      state.level = Math.max(1, Math.floor(requestedLevel) || 1);
+      const data = generateLevel(state.level);
+      state.levelData = data;
+      state.terrain = buildTerrainFromData(data);
+      state.grid = Array.from({ length: data.rows }, () => Array(data.cols).fill(null));
+      for (let r = 0; r < data.rows; r++) {
+        for (let c = 0; c < data.cols; c++) {
+          const d = decodeVal(data.vals[r][c]);
+          if (d && isPlayableCell(r, c)) {
+            state.grid[r][c] = { value: d.value, anchored: d.anchored, anim: null };
+          }
+        }
+      }
+      state.rng = mulberry32((data.seed ^ 0x51ab1234) >>> 0);
+      state.queue = data.queue.slice();
+      while (state.queue.length < 3) state.queue.push(rollQueueValue());
+      state.score = 0;
+      state.chargedCount = 0;
+      state.currentChain = 0;
+      state.isResolving = false;
+      state.isGameOver = false;
+      state.levelCompletedBannerShown = false;
+      state.landingPulse = false;
+      state.splitRowKeys = new Set();
+      state.splitColKeys = new Set();
+      state.previewCell = null;
+      state.selectedCell = null;
+      state.hoverCell = null;
+      state.tutorialActive = !!data.isTutorial;
+      state.tutorialStep = 0;
+      state.tutorialCell = state.tutorialActive ? resolveTutorialCell(TUTORIAL_STEPS[0]) : null;
+      const popupLayer = $('popup-layer');
+      if (popupLayer) popupLayer.innerHTML = '';
+      hideEndOverlay();
+      updateChainIndicator('Ready');
+      renderAll();
+      trackEvent('level_start', { level: state.level });
+    }
+
+    function rollQueueValue() { return 1 + nextInt(state.rng, 4); }
+
+    function resolveTutorialCell(target) {
+      const legals = legalRemovalsNow();
+      if (target && legals.some((x) => x.r === target.r && x.c === target.c)) {
+        return { r: target.r, c: target.c };
+      }
+      if (legals.length === 0) return null;
+      const pick = legals[nextInt(state.rng, legals.length)];
+      return { r: pick.r, c: pick.c };
+    }
+    function advanceTutorialAfterMove() {
+      if (!state.tutorialActive) return;
+      state.tutorialStep += 1;
+      if (state.tutorialStep >= TUTORIAL_STEPS.length) {
+        state.tutorialActive = false;
+        state.tutorialCell = null;
+      } else {
+        state.tutorialCell = resolveTutorialCell(TUTORIAL_STEPS[state.tutorialStep]);
+      }
+    }
+
+    // =========================================================================
+    // TILE ART: numeral identity (+ value dot marks), never colour-only
+    // =========================================================================
+    const TILE_PALETTES = [
+      null,
+      { fill: '#d57647', stroke: '#fff7f2' }, // 1 coral
+      { fill: '#d0ba2e', stroke: '#fffaf0' }, // 2 amber
+      { fill: '#4049b8', stroke: '#f2f5fc' }, // 3 slate
+      { fill: '#8a4fc0', stroke: '#f7f0ff' }  // 4 plum
+    ];
+    JPH.registerBoard({ densityClass: 'standard', blockerClass: 'standard' });
+  JPH.registerTiles({
+      paletteVars: ['--tile1-fill', '--tile1-stroke', '--tile2-fill', '--tile2-stroke', '--tile3-fill', '--tile3-stroke', '--tile4-fill', '--tile4-stroke'],
+      paint: (tile, ctx) => createTileSVG(tile, ctx)
+    });
+    function createTileSVG(value, options) {
+      const opts = options || {};
+      const v = Math.max(1, Math.min(4, value || 1));
+      const pal = opts.palette ? { fill: opts.palette['--tile' + v + '-fill'] || TILE_PALETTES[v].fill, stroke: opts.palette['--tile' + v + '-stroke'] || TILE_PALETTES[v].stroke } : TILE_PALETTES[v];
+      const ns = 'http://www.w3.org/2000/svg';
+      const svg = document.createElementNS(ns, 'svg');
+      svg.setAttribute('viewBox', '0 0 64 64');
+      svg.setAttribute('class', 'jph-tilepaint ' + (opts.ghost ? 'is-ghost' : 'tile-solid'));
+      svg.setAttribute('aria-hidden', 'true');
+      const rect = document.createElementNS(ns, 'rect');
+      rect.setAttribute('x', '3'); rect.setAttribute('y', '3');
+      rect.setAttribute('width', '58'); rect.setAttribute('height', '58');
+      rect.setAttribute('rx', '14');
+      rect.setAttribute('fill', pal.fill);
+      if (opts.ghost) {
+        rect.setAttribute('stroke', pal.stroke);
+        rect.setAttribute('stroke-width', '2.5');
+        rect.setAttribute('stroke-dasharray', '4 3');
+      }
+      svg.appendChild(rect);
+      if (!opts.ghost) {
+        const rim = document.createElementNS(ns, 'path');
+        rim.setAttribute('d', 'M3,17 Q3,3 17,3 L47,3 Q61,3 61,17 L61,21 Q32,11 3,21 Z');
+        rim.setAttribute('fill', '#ffffff');
+        rim.setAttribute('opacity', '0.22');
+        svg.appendChild(rim);
+      }
+      const num = document.createElementNS(ns, 'text');
+      num.setAttribute('x', '32'); num.setAttribute('y', '40');
+      num.setAttribute('text-anchor', 'middle');
+      num.setAttribute('fill', pal.stroke);
+      num.setAttribute('font-size', '30');
+      num.setAttribute('font-weight', '800');
+      num.setAttribute('font-family', 'inherit');
+      num.textContent = String(v);
+      svg.appendChild(num);
+      // Value dot marks under the numeral (count = value).
+      const startX = 32 - (v - 1) * 4.6;
+      for (let i = 0; i < v; i++) {
+        const dot = document.createElementNS(ns, 'circle');
+        dot.setAttribute('cx', String(startX + i * 9.2));
+        dot.setAttribute('cy', '51');
+        dot.setAttribute('r', '2');
+        dot.setAttribute('fill', pal.stroke);
+        dot.setAttribute('opacity', '0.9');
+        svg.appendChild(dot);
+      }
+      if (opts.anchored && !opts.ghost) {
+        const frame = document.createElementNS(ns, 'rect');
+        frame.setAttribute('x', '9'); frame.setAttribute('y', '9');
+        frame.setAttribute('width', '46'); frame.setAttribute('height', '46');
+        frame.setAttribute('rx', '10');
+        frame.setAttribute('fill', 'none');
+        frame.setAttribute('stroke', '#ffffff');
+        frame.setAttribute('stroke-width', '2.5');
+        frame.setAttribute('stroke-dasharray', '5 4');
+        frame.setAttribute('opacity', '0.95');
+        svg.appendChild(frame);
+        for (const [cx, cy] of [[9, 9], [55, 9], [9, 55], [55, 55]]) {
+          const rivet = document.createElementNS(ns, 'circle');
+          rivet.setAttribute('cx', String(cx)); rivet.setAttribute('cy', String(cy));
+          rivet.setAttribute('r', '2.6');
+          rivet.setAttribute('fill', '#ffffff');
+          svg.appendChild(rivet);
+        }
+      }
+      return svg;
+    }
+    function createBlockSVG(terrain) {
+      const ns = 'http://www.w3.org/2000/svg';
+      const svg = document.createElementNS(ns, 'svg');
+      svg.setAttribute('viewBox', '0 0 64 64');
+      svg.setAttribute('class', 'terrain-deco');
+      svg.setAttribute('aria-hidden', 'true');
+      const type = terrain && terrain.type;
+      const rect = document.createElementNS(ns, 'rect');
+      rect.setAttribute('x', '5'); rect.setAttribute('y', '5');
+      rect.setAttribute('width', '54'); rect.setAttribute('height', '54');
+      rect.setAttribute('rx', '12');
+      rect.setAttribute('fill', type === 'shutter' ? '#8f9a94' : (type === 'cracked' ? '#bfb7a7' : '#aba292'));
+      svg.appendChild(rect);
+      const path = document.createElementNS(ns, 'path');
+      path.setAttribute('fill', 'none');
+      path.setAttribute('stroke-width', '4');
+      path.setAttribute('stroke-linecap', 'round');
+      if (type === 'cracked') {
+        path.setAttribute('d', 'M14 10 L26 26 L20 38 L34 54 M26 26 L44 20 M20 38 L42 44');
+        path.setAttribute('stroke', '#f4f1ea');
+      } else if (type === 'shutter') {
+        path.setAttribute('d', 'M20 8 L20 56 M32 8 L32 56 M44 8 L44 56 M8 32 L56 32');
+        path.setAttribute('stroke', 'rgba(251,249,245,0.85)');
+        path.setAttribute('stroke-width', '3');
+      } else {
+        path.setAttribute('d', 'M18 46 L46 18 M18 18 L46 46');
+        path.setAttribute('stroke', 'rgba(31,36,33,0.35)');
+      }
+      svg.appendChild(path);
+      if (type === 'cracked') {
+        const hp = Math.max(1, Math.min(2, terrain.hp || 2));
+        for (let i = 0; i < hp; i++) {
+          const pip = document.createElementNS(ns, 'circle');
+          pip.setAttribute('cx', String(27 + i * 10));
+          pip.setAttribute('cy', '13');
+          pip.setAttribute('r', '2.4');
+          pip.setAttribute('fill', '#f4f1ea');
+          svg.appendChild(pip);
+        }
+      }
+      return svg;
+    }
+    function createCrossXSVG(colorName) {
+      const ns = 'http://www.w3.org/2000/svg';
+      const svg = document.createElementNS(ns, 'svg');
+      svg.setAttribute('viewBox', '0 0 64 64');
+      svg.setAttribute('class', 'cross-x');
+      svg.setAttribute('aria-hidden', 'true');
+      for (const [x1, y1, x2, y2] of [[8, 8, 56, 56], [56, 8, 8, 56]]) {
+        const line = document.createElementNS(ns, 'line');
+        line.setAttribute('x1', String(x1)); line.setAttribute('y1', String(y1));
+        line.setAttribute('x2', String(x2)); line.setAttribute('y2', String(y2));
+        line.setAttribute('stroke', colorName);
+        line.setAttribute('stroke-width', '3');
+        line.setAttribute('stroke-linecap', 'round');
+        line.setAttribute('opacity', '0.8');
+        svg.appendChild(line);
+      }
+      return svg;
+    }
+    function endKindText(info) {
+      if (!info) return 'no tiles';
+      if (info.singleton) return 'singleton, an end of both row and column segments';
+      if (info.rowEnd && info.colEnd) return 'an end of both its row and column segments';
+      if (info.rowEnd) return 'the end of its row segment';
+      if (info.colEnd) return 'the end of its column segment';
+      return 'interior to both its row and column segments';
+    }
+    function tileAriaLabel(r, c, info, legalSet) {
+      const t = terrainAt(r, c);
+      const where = 'row ' + (r + 1) + ', column ' + (c + 1);
+      if (t && t.type === 'stone') return 'Stone blocker at ' + where + '; it bounds row and column segments';
+      if (t && t.type === 'shutter') return 'Shutter blocker at ' + where + '; it bounds row and column segments';
+      if (t && t.type === 'cracked') {
+        return 'Brittle wall at ' + where + ' with ' + (t.hp || 2) + ' chips left; clearing beside it chips it';
+      }
+      const tile = tileAt(r, c);
+      const marks = [];
+      if (t && t.type === 'charged') marks.push('on a charged cell');
+      if (t && t.type === 'bonus') marks.push('on a bonus glyph cell');
+      const now = nowValue();
+      if (!tile) {
+        return 'Empty cell at ' + where + (marks.length ? ' ' + marks.join(', ') : '') +
+          '; NEXT ' + (state.queue[1] || 1) + ' may spawn in a random empty cell after the waves';
+      }
+      const legal = legalSet && legalSet.has(cellKey(r, c));
+      return 'Value ' + tile.value + ' tile at ' + where + ', ' + endKindText(info) +
+        (tile.anchored ? ', anchored: cannot be plucked, clear it in a 1-2-3-4 segment' : '') +
+        (marks.length ? ', ' + marks.join(', ') : '') +
+        (legal ? '. Legal NOW ' + now + ' trim: shown with an end badge' :
+          (tile.value !== now ? '. NOW is ' + now : '. Not removable from the interior')) +
+        '. Activate to trim it';
+    }
+
+    // =========================================================================
+    // RENDERING
+    // =========================================================================
+const MECHANIC_INTRO_HINTS = {
+  "stones": { level: 5, hint: "Stone Blockers — bounds row/col segments" },
+  "charged": { level: 10, hint: "Charged Cells — 3 charged clears pay +40" },
+  "anchored": { level: 15, hint: "Anchored Tiles — untrimmable; segment clears" },
+  "brittle": { level: 20, hint: "Brittle Walls — 2 neighbour clears open it" },
+  "bonus": { level: 25, hint: "Bonus Glyphs — clearing this cell pays +10" }
+};
+    function renderHUD() {
+      const target = state.levelData ? state.levelData.targetScore : computeTargetScore(1);
+      JPH.updateHUD({ level: state.level, score: state.score, target: target, placements: Math.max(0, state.turnToken - (state.turnBase || 0)) });
+      JPH.updateMechanicBadge(((typeof state!=='undefined'&&state.level!=null)?state.level:(typeof level!=='undefined'?level:0)), (((typeof levelData!=='undefined'&&levelData&&levelData.mechanics)||(typeof level!=='undefined'&&level&&level.mechanics)||(typeof lv!=='undefined'&&lv&&lv.mechanics)||(typeof state!=='undefined'&&state.levelData&&state.levelData.mechanics)||[])), MECHANIC_INTRO_HINTS, ((typeof state!=='undefined'&&state.tutorialActive)||false));
+      const badge = $('mechanic-badge');
+      if (badge) {
+        const mechs = state.levelData && state.levelData.mechanics ? state.levelData.mechanics : [];
+        const parts = mechs.map((m) => {
+          const label = MECHANIC_LABELS[m] || m;
+          return m === 'charged' ? label + ' ' + state.chargedCount + '/3' : label;
+        });
+        badge.textContent = parts.join(' · ');
+        badge.classList.toggle('hidden', parts.length === 0);
+      }
+    }
+    function updateChainIndicator(text) {
+      const el = $('chain-live-indicator');
+      if (!el) return;
+      el.textContent = text;
+      el.classList.toggle('chain-indicator-hot', state.currentChain > 1);
+    }
+    function renderQueue(animateShift) {
+      JPH.renderQueue(document.getElementById('queue-container'), state.queue, {
+        animate: !!animateShift,
+        ariaLabel: 'NOW ' + nowValue() + ' to match at a segment end. NEXT ' + (state.queue[1] || 1) + ' spawns at a random empty cell after the waves. Then ' + (state.queue[2] || 1) + '.'
+      });
+    }
+    function btnAt(r, c) {
+      return boardGridEl.querySelector('.board-cell[data-row="' + r + '"][data-col="' + c + '"]');
+    }
+    let boardPressAt = 0;
+    let boardRebuilding = false;
+    function boardPressActive() { return !!boardPressAt && (Date.now() - boardPressAt < 1000); }
+    function renderBoard() {
+      if (boardRebuilding) return;
+      const rows = state.grid.length, cols = state.grid[0] ? state.grid[0].length : 0;
+      if (!rows || !cols) return;
+      boardRebuilding = true;
+      boardGridEl.style.gridTemplateColumns = 'repeat(' + cols + ', minmax(0, 1fr))';
+      boardGridEl.style.gridTemplateRows = 'repeat(' + rows + ', minmax(0, 1fr))';
+      boardGridEl.style.aspectRatio = cols + ' / ' + rows;
+      boardGridEl.innerHTML = '';
+      const tilesEl = JPH.makeLayer(boardGridEl, 'tiles', rows, cols);
+      const notesEl = JPH.makeLayer(boardGridEl, 'notes', rows, cols);
+      const tutEl = JPH.makeLayer(boardGridEl, 'tutorial', rows, cols);
+      let infoGrid = null;
+      try { infoGrid = segmentEndInfo(abstractFromState()); } catch (e) { infoGrid = null; }
+      const legalSet = new Set(legalRemovalsNow().map((x) => cellKey(x.r, x.c)));
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const terrain = terrainAt(r, c);
+          const tile = tileAt(r, c);
+          const info = infoGrid ? infoGrid[r][c] : null;
+          const btn = document.createElement('div');
+          btn.type = 'button';
+          btn.dataset.row = String(r);
+          btn.dataset.col = String(c);
+          const tc = JPH.layerCell(tilesEl, r, c);
+          const nc = JPH.layerCell(notesEl, r, c);
+          const uc = JPH.layerCell(tutEl, r, c);
+          btn.setAttribute('aria-label', tileAriaLabel(r, c, info, legalSet));
+          if (terrain && isBlockerTerrain(terrain)) {
+            btn.className = 'board-cell cell-blocked';
+            btn.disabled = true;btn.setAttribute('aria-disabled','true');
+            btn.appendChild(createBlockSVG(terrain));
+          } else {
+            btn.className = 'board-cell';
+            if (state.landingPulse && !tile) btn.classList.add('landing-shimmer');
+            if (tile) {
+              if (info) {
+                if (info.rowStart) { const s = document.createElement('span'); s.className = 'end-tick tick-left'; s.setAttribute('aria-hidden', 'true'); nc.appendChild(s); }
+                if (info.rowLast) { const s = document.createElement('span'); s.className = 'end-tick tick-right'; s.setAttribute('aria-hidden', 'true'); nc.appendChild(s); }
+                if (info.colStart) { const s = document.createElement('span'); s.className = 'end-tick tick-top'; s.setAttribute('aria-hidden', 'true'); nc.appendChild(s); }
+                if (info.colLast) { const s = document.createElement('span'); s.className = 'end-tick tick-bottom'; s.setAttribute('aria-hidden', 'true'); nc.appendChild(s); }
+              }
+              const wrapper = document.createElement('div');
+              wrapper.className = 'cell-wrapper';
+              if (tile.anim === 'place') wrapper.classList.add('animate-place');
+              else if (tile.anim === 'clear') wrapper.classList.add('animate-clear');
+              wrapper.appendChild(createTileSVG(tile.value, { anchored: !!tile.anchored }));
+              tc.appendChild(wrapper);
+              if (legalSet.has(cellKey(r, c))) {
+                btn.classList.add('legal-end', 'is-legal');
+                const badge = document.createElement('span');
+                badge.className = 'end-badge';
+                badge.setAttribute('aria-hidden', 'true');
+                badge.textContent = info && info.singleton ? '✦' : (info && info.rowEnd && info.colEnd ? '✚' : (info && info.rowEnd ? '↔' : '↕'));
+                nc.appendChild(badge);
+              }
+              if (state.splitRowKeys.has(cellKey(r, c))) btn.classList.add('split-row');
+              if (state.splitColKeys.has(cellKey(r, c))) btn.classList.add('split-col');
+            }
+            if (terrain && terrain.type === 'charged') {
+              const mark = document.createElement('span');
+              mark.className = 'terrain-mark terrain-mark-charged';
+              mark.textContent = 'ϟ';
+              mark.setAttribute('aria-hidden', 'true');
+              btn.appendChild(mark);
+            }
+            if (terrain && terrain.type === 'bonus') {
+              const mark = document.createElement('span');
+              mark.className = 'terrain-mark terrain-mark-bonus';
+              mark.textContent = '★';
+              mark.setAttribute('aria-hidden', 'true');
+              btn.appendChild(mark);
+            }
+            if (state.tutorialActive && !state.isResolving && state.tutorialCell && tile &&
+                state.tutorialCell.r === r && state.tutorialCell.c === c) {
+              btn.classList.add('tutorial-hint');
+              const hand = document.createElement('span');
+              hand.className = 'tutorial-hand-cue';
+              hand.innerHTML = '<svg viewBox="0 0 32 32" width="28" height="28" fill="none"><path d="M13 4a2.5 2.5 0 0 1 2.5 2.5V15h1.5a2 2 0 0 1 2 2v1h1.5a2 2 0 0 1 2 2v1h1a2 2 0 0 1 2 2v3.5c0 3.5-2.8 5.5-6.5 5.5h-4.5c-2.8 0-4.8-1.4-6.2-3.7l-3-5.1a2.1 2.1 0 0 1 3.5-2.3l2.7 3.2V6.5A2.5 2.5 0 0 1 13 4Z" fill="#fbf9f5" stroke="#1f2421" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+              hand.setAttribute('aria-hidden', 'true');
+              uc.appendChild(hand);
+            }
+          }
+          boardGridEl.appendChild(btn);
+        }
+      }
+      applyPreviewDecorations();
+      boardRebuilding = false;
+    }
+    function setPreviewStatus(text, isDefault) {
+      const el = $('preview-status');
+      if (!el) return;
+      el.textContent = text;
+      el.classList.toggle('is-default', !!isDefault);
+    }
+    function clearPreviewDecorations() {
+      boardGridEl.querySelectorAll('.preview-badge, .cross-x').forEach((el) => el.remove());
+      boardGridEl.querySelectorAll('.preview-selected, .remainder-row, .remainder-col, .preview-wave, .preview-wave-chain, .illegal-preview, .animate-glow')
+        .forEach((el) => el.classList.remove('preview-selected', 'remainder-row', 'remainder-col', 'preview-wave', 'preview-wave-chain', 'illegal-preview', 'animate-glow'));
+    }
+    function previewIllegality(r, c) {
+      const tile = tileAt(r, c);
+      if (!tile) return 'Tap a glowing END tile to trim it';
+      if (tile.anchored) return 'Anchored tile: clear it in a 1-2-3-4 segment';
+      if (tile.value !== nowValue()) return 'NOW is ' + nowValue() + ' — this tile is ' + tile.value;
+      return 'Interior tile: trim a row or column end';
+    }
+    // Exact local preview: remainder splits created, every known clear wave,
+    // and the random spawn region (NEXT value known, cell is random).
+    function applyPreviewDecorations() {
+      clearPreviewDecorations();
+      const cell = state.previewCell || state.selectedCell;
+      const now = nowValue();
+      const next = state.queue[1] || 1;
+      if (!cell || state.isResolving || state.isGameOver || state.levelCompletedBannerShown) {
+        setPreviewStatus('Remove a NOW ' + now + ' at a segment end · NEXT ' + next + ' spawns after waves', true);
+        return;
+      }
+      const tile = tileAt(cell.r, cell.c);
+      if (!tile) {
+        setPreviewStatus('Remove a NOW ' + now + ' at a segment end · NEXT ' + next + ' spawns after waves', true);
+        return;
+      }
+      const legals = legalRemovalsNow();
+      const isLegal = legals.some((x) => x.r === cell.r && x.c === cell.c);
+      const selectedBtn = btnAt(cell.r, cell.c);
+      if (!isLegal) {
+        if (selectedBtn) selectedBtn.classList.add('illegal-preview');
+        setPreviewStatus(previewIllegality(cell.r, cell.c), false);
+        return;
+      }
+      let sim = null;
+      try { sim = simulateRemoval(abstractFromState(), cell.r, cell.c, now); } catch (e) { sim = null; }
+      if (!sim) {
+        setPreviewStatus(previewIllegality(cell.r, cell.c), false);
+        return;
+      }
+      if (selectedBtn) selectedBtn.classList.add('preview-selected');
+      for (const piece of sim.remainderRowPieces) {
+        for (const cc of piece) {
+          const btn = btnAt(cc.r, cc.c);
+          if (btn) btn.classList.add('remainder-row');
+        }
+      }
+      for (const piece of sim.remainderColPieces) {
+        for (const cc of piece) {
+          const btn = btnAt(cc.r, cc.c);
+          if (btn) btn.classList.add('remainder-col');
+        }
+      }
+      let segmentCount = 0;
+      sim.waves.forEach((wave) => {
+        const shareCounts = new Map();
+        for (const seg of wave.segments) {
+          for (const cc of seg.cells) shareCounts.set(cellKey(cc.r, cc.c), (shareCounts.get(cellKey(cc.r, cc.c)) || 0) + 1);
+        }
+        for (const seg of wave.segments) {
+          segmentCount++;
+          for (const cc of seg.cells) {
+            const btn = btnAt(cc.r, cc.c);
+            if (!btn) continue;
+            btn.classList.add(wave.wave > 1 ? 'preview-wave-chain' : 'preview-wave');
+            const nc = boardGridEl.querySelector('#board-notes .board-overlay-cell[data-row="' + cc.r + '"][data-col="' + cc.c + '"]');
+            if (shareCounts.get(cellKey(cc.r, cc.c)) > 1 && nc && !nc.querySelector('.cross-x')) {
+              nc.appendChild(createCrossXSVG(wave.wave > 1 ? '#d57647' : '#316678'));
+            }
+          }
+          const first = seg.cells[0];
+          const firstBtn = first ? btnAt(first.r, first.c) : null;
+          const firstNc = first ? boardGridEl.querySelector('#board-notes .board-overlay-cell[data-row="' + first.r + '"][data-col="' + first.c + '"]') : null;
+          if (firstBtn && firstNc && !firstNc.querySelector('.preview-badge')) {
+            const badge = document.createElement('span');
+            badge.className = 'preview-badge' + (wave.wave > 1 ? ' preview-badge-chain' : '');
+            badge.textContent = '+' + (40 * JPH.chainMultiplier(wave.wave)) + (wave.wave > 1 ? ' ×' + JPH.chainMultiplier(wave.wave) : '');
+            firstNc.appendChild(badge);
+          }
+        }
+      });
+      for (let r = 0; r < state.grid.length; r++) {
+        for (let c = 0; c < state.grid[0].length; c++) {
+          if (isPlayableCell(r, c) && !tileAt(r, c)) {
+            const btn = btnAt(r, c);
+            if (btn) btn.classList.add('animate-glow');
+          }
+        }
+      }
+      const rowPieces = sim.remainderRowPieces.map((p) => p.length).join('+') || '0';
+      const colPieces = sim.remainderColPieces.map((p) => p.length).join('+') || '0';
+      if (sim.totalScore > 0) {
+        const chainText = sim.waves.length > 1 ? ' · wave ' + sim.waves[sim.waves.length - 1].wave : '';
+        setPreviewStatus('+' + sim.totalScore + ' · ' + segmentCount + (segmentCount === 1 ? ' segment' : ' segments') + chainText +
+          ' · splits row ' + rowPieces + ' / col ' + colPieces + ' · NEXT ' + next + ' spawns random-empty', false);
+      } else {
+        setPreviewStatus('Remainders row ' + rowPieces + ' / col ' + colPieces + ' · no clear yet · NEXT ' + next + ' spawns random-empty', false);
+      }
+    }
+    function renderAll() {
+      renderHUD();
+      renderQueue(false);
+      renderBoard();
+      updatePowerupButtons();
+      scheduleBoardFit();
+    }
+    function clearTransientAnimations() {
+      for (const { tile } of collectTiles()) tile.anim = null;
+    }
+    function addScore(points) {
+      state.score += points;
+      const key = 'level-' + state.level;
+      if (points > 0 && state.score > (state.bestScores[key] || 0)) {
+        state.bestScores[key] = state.score;
+        saveBestScores(state.bestScores);
+      }
+    }
+    function saveChainRecord(wave) {
+      if (wave > state.bestChain) {
+        state.bestChain = wave;
+        saveBestChain(wave);
+      }
+    }
+    function spawnScorePopup(cells, points, wave) {
+      JPH.spawnScorePopup({
+        cells: cells, points: points,
+        chips: wave > 1 ? [{ text: wave + '\u00d7 CHAIN' }] : [],
+        rows: state.grid.length, cols: state.grid[0].length
+      });
+    }
+
+        function showPowerupFeedback(message) { JPH.showPowerupFeedback(message); }
+    function clearPowerupFeedback() { JPH.clearPowerupFeedback(); }
+
+    // =========================================================================
+    // TERRAIN BONUSES (charged cells, bonus glyphs) — core rules untouched
+    // =========================================================================
+    function processChargedCells(cells) {
+      const bursts = [];
+      for (const cell of cells) {
+        const t = terrainAt(cell.r, cell.c);
+        if (!t || t.type !== 'charged') continue;
+        state.chargedCount += 1;
+        if (state.chargedCount >= 3) {
+          state.chargedCount -= 3;
+          bursts.push({ r: cell.r, c: cell.c, points: 40 });
+        }
+      }
+      for (const burst of bursts) {
+        addScore(burst.points);
+        spawnScorePopup([burst], burst.points, 1);
+      }
+      if (bursts.length > 0) showPowerupFeedback('Charged cells burst +' + (40 * bursts.length) + '.');
+      return bursts;
+    }
+    function bonusPointsForCells(cells) {
+      let pts = 0;
+      for (const cell of cells) {
+        const t = terrainAt(cell.r, cell.c);
+        if (t && t.type === 'bonus') pts += 10;
+      }
+      return pts;
+    }
+
+    // =========================================================================
+    // TURN RESOLUTION
+    // =========================================================================
+    async function animateWave(waveSim, token) {
+      for (const cell of waveSim.cleared) {
+        const tile = tileAt(cell.r, cell.c);
+        if (tile) tile.anim = 'clear';
+      }
+      sound.playClear(waveSim.wave - 1);
+      const bonus = bonusPointsForCells(waveSim.cleared);
+      const points = waveSim.score + bonus;
+      processChargedCells(waveSim.cleared);
+      addScore(points);
+      saveChainRecord(waveSim.wave);
+      state.currentChain = waveSim.wave;
+      updateChainIndicator(waveSim.wave > 1 ? 'Wave ' + waveSim.wave + ' +' + points : '+' + points);
+      spawnScorePopup(waveSim.cleared, points, waveSim.wave);
+      renderHUD();
+      renderBoard();
+      await JPH.sleepFor('clearHold');
+      if (token !== state.turnToken) return false;
+      for (const cell of waveSim.cleared) state.grid[cell.r][cell.c] = null;
+      let openedAny = false;
+      for (const chip of waveSim.crackedChipped || []) {
+        const t = terrainAt(chip.r, chip.c);
+        if (!t || t.type !== 'cracked') continue;
+        if (chip.opened) {
+          state.terrain[chip.r][chip.c] = { type: 'floor' };
+          openedAny = true;
+        } else {
+          t.hp = 1;
+        }
+      }
+      if (openedAny) showPowerupFeedback('A brittle wall opened.');
+      renderBoard();
+      await JPH.sleepFor(openedAny ? 'upgradeHold' : 'noopHold');
+      if (token !== state.turnToken) return false;
+      clearTransientAnimations();
+      return true;
+    }
+
+    async function doSpawnStep(token, spawnValue, spawnCell) {
+      state.landingPulse = true;
+      updateChainIndicator('Spawning NEXT ' + spawnValue);
+      renderBoard();
+      await JPH.sleepFor('flight');
+      if (token !== state.turnToken) return false;
+      state.landingPulse = false;
+      const queueFlight = JPH.prepareFlight(JPH.queueSlotEl(document.getElementById('queue-container'), 1), JPH.cellEl(spawnCell.r, spawnCell.c));
+      state.grid[spawnCell.r][spawnCell.c] = { value: spawnValue, anchored: false, anim: 'place' };
+      sound.playPlace();
+      JPH.shiftAndSpawn(state.queue, 1, () => rollQueueValue());
+      renderQueue(true);
+      renderBoard();
+      await queueFlight();
+      if (token !== state.turnToken) return false;
+      clearTransientAnimations();
+      return true;
+    }
+
+    async function commitRemoval(r, c) {
+      if (state.isResolving || state.isGameOver || state.levelCompletedBannerShown) return;
+      const tile = tileAt(r, c);
+      if (!tile || tile.anchored) return;
+
+      const token = ++state.turnToken;
+      state.isResolving = true;
+      state.previewCell = null;
+      state.selectedCell = null;
+      state.hoverCell = null;
+      state.currentChain = 0;
+      updateChainIndicator('Trimming');
+      updatePowerupButtons();
+
+      let removalSim = null;
+      try { removalSim = simulateRemoval(abstractFromState(), r, c, nowValue()); } catch (e) { removalSim = null; }
+      if (!removalSim) { state.isResolving = false; return; }
+      const empties = [];
+      for (let er = 0; er < removalSim.finalVals.length; er++) {
+        for (let ec = 0; ec < removalSim.finalVals[0].length; ec++) {
+          if (removalSim.finalVals[er][ec] === -1) empties.push({ r: er, c: ec });
+        }
+      }
+      if (empties.length === 0) { state.isResolving = false; return; }
+      const spawnCell = empties[nextInt(state.rng, empties.length)];
+      const spawnValue = state.queue[1];
+      let turnSim = null;
+      try { turnSim = simulateTurn(abstractFromState(), r, c, tile.value, spawnValue, spawnCell); } catch (e) { turnSim = null; }
+      if (!turnSim) { state.isResolving = false; return; }
+
+      // 1) Remove the trimmed end tile; show the remainder split it creates.
+      tile.anim = 'clear';
+      sound.playPluck();
+      renderBoard();
+      await JPH.sleepFor('clearHold');
+      if (token !== state.turnToken) return;
+      state.grid[r][c] = null;
+      processChargedCells([{ r, c }]);
+      state.splitRowKeys = new Set(turnSim.remainderRowCells.map((x) => cellKey(x.r, x.c)));
+      state.splitColKeys = new Set(turnSim.remainderColCells.map((x) => cellKey(x.r, x.c)));
+      renderBoard();
+      renderHUD();
+      await JPH.sleepFor('flip');
+      if (token !== state.turnToken) return;
+      state.splitRowKeys = new Set();
+      state.splitColKeys = new Set();
+      clearTransientAnimations();
+
+      // 2) Removal waves (wave 1 first, split remainders as later waves).
+      for (const waveSim of turnSim.removalWaves) {
+        const continued = await animateWave(waveSim, token);
+        if (!continued) return;
+      }
+
+      // 3) Exactly one spawn (NEXT), queue advances, then spawn waves.
+      const spawned = await doSpawnStep(token, spawnValue, spawnCell);
+      if (!spawned) return;
+      for (const waveSim of turnSim.spawnWaves) {
+        const continued = await animateWave(waveSim, token);
+        if (!continued) return;
+      }
+
+      state.isResolving = false;
+      state.landingPulse = false;
+      state.currentChain = 0;
+      if (state.tutorialActive) advanceTutorialAfterMove();
+      if (state.score < state.levelData.targetScore) {
+        applyReadyRewardedPowerup();
+      }
+      updateChainIndicator('Ready');
+      renderAll();
+      if (token !== state.turnToken) return;
+      checkEndConditions();
+    }
+
+    function checkEndConditions() {
+      const target = state.levelData.targetScore;
+      if (state.score >= target && !state.levelCompletedBannerShown) {
+        state.levelCompletedBannerShown = true;
+        if (state.level + 1 > state.unlockedLevel) {
+          state.unlockedLevel = state.level + 1;
+          saveProgress(state.unlockedLevel);
+        }
+        sound.playLevelWin();
+        renderLevelTabs();
+        showLevelCompleteOverlay();
+        return;
+      }
+      if (!state.levelCompletedBannerShown && countOpenCells() === 0) {
+        triggerGameOver();
+      }
+    }
+    function triggerGameOver() {
+      if (state.levelCompletedBannerShown || state.isGameOver) return;
+      state.isGameOver = true;
+      sound.playLoss();
+      showGameOverOverlay();
+    }
+
+    // =========================================================================
+    // SPREAD CLEAR / SHUFFLE / REVIVE
+    // =========================================================================
+    function pickSpreadClearCellsTrimline(count) {
+      const rows = state.grid.length, cols = state.grid[0].length;
+      let infoGrid = null;
+      try { infoGrid = segmentEndInfo(abstractFromState()); } catch (e) { infoGrid = null; }
+      const legals = legalRemovalsNow();
+      const protectedKeys = new Set(legals.slice(0, 2).map((x) => cellKey(x.r, x.c)));
+      const buckets = Array.from({ length: 9 }, () => []);
+      for (const { r, c, tile } of collectTiles()) {
+        if (protectedKeys.has(cellKey(r, c))) continue;
+        const bucketRow = Math.min(2, Math.floor((r * 3) / rows));
+        const bucketCol = Math.min(2, Math.floor((c * 3) / cols));
+        const inf = infoGrid ? infoGrid[r][c] : null;
+        buckets[bucketRow * 3 + bucketCol].push({
+          r, c,
+          isEnd: inf && inf.isEnd ? 1 : 0,
+          anchoredRank: tile.anchored ? 0 : 1
+        });
+      }
+      const compare = (a, b) =>
+        a.isEnd - b.isEnd ||
+        a.anchoredRank - b.anchoredRank ||
+        a.r - b.r || a.c - b.c;
+      const selected = [];
+      let cursor = ((state.level - 1) % 9 + 9) % 9;
+      while (selected.length < count) {
+        let found = false;
+        for (let offset = 0; offset < 9; offset++) {
+          const bucket = buckets[(cursor + offset) % 9];
+          if (!bucket.length) continue;
+          bucket.sort(compare);
+          selected.push(bucket.shift());
+          cursor = (cursor + offset + 1) % 9;
+          found = true;
+          break;
+        }
+        if (!found) break;
+      }
+      return selected;
+    }
+    function applySpreadClear(minOpen) {
+      const tiles = collectTiles();
+      if (tiles.length === 0) return 0;
+      const openNow = countOpenCells();
+      const keepAtLeast = Math.max(8, Math.floor((state.grid.length * state.grid[0].length) * 0.3));
+      const maxClear = Math.max(0, tiles.length - keepAtLeast);
+      let desired = Math.max(4, (minOpen || 4) - openNow);
+      desired = Math.min(desired, tiles.length);
+      if (maxClear > 0) desired = Math.min(Math.max(desired, 1), Math.max(maxClear, Math.min(4, tiles.length)));
+      else desired = Math.min(4, tiles.length);
+      const cells = pickSpreadClearCellsTrimline(desired);
+      for (const cell of cells) state.grid[cell.r][cell.c] = null;
+      return cells.length;
+    }
+    // Guarantee a playable trim after a spread clear: keep NOW if it has a
+    // legal end; otherwise adopt the value with the most legal ends, or free
+    // anchored segment ends as a last resort.
+    function ensurePlayableAfterClear() {
+      if (legalRemovalsNow().length > 0) return '';
+      let vals = null;
+      try { vals = abstractFromState(); } catch (e) { return ''; }
+      let bestValue = null, bestCount = 0;
+      for (let v = 1; v <= 4; v++) {
+        const n = getLegalRemovals(vals, v).length;
+        if (n > bestCount) { bestCount = n; bestValue = v; }
+      }
+      if (bestValue !== null) {
+        state.queue[0] = bestValue;
+        return 'NOW adjusted to ' + bestValue + '.';
+      }
+      let infoGrid = null;
+      try { infoGrid = segmentEndInfo(vals); } catch (e) { infoGrid = null; }
+      let freed = false;
+      for (const { r, c, tile } of collectTiles()) {
+        if (tile.anchored && infoGrid && infoGrid[r][c] && infoGrid[r][c].isEnd) {
+          tile.anchored = false;
+          freed = true;
+        }
+      }
+      if (freed && legalRemovalsNow().length > 0) return 'Anchored ends freed.';
+      return '';
+    }
+    function reviveBoard() {
+      const cleared = applySpreadClear(5);
+      const note = ensurePlayableAfterClear();
+      state.isGameOver = false;
+      state.currentChain = 0;
+      state.previewCell = null;
+      state.selectedCell = null;
+      state.splitRowKeys = new Set();
+      state.splitColKeys = new Set();
+      hideEndOverlay();
+      updateChainIndicator('Ready');
+      renderAll();
+      if (cleared > 0) {
+        sound.playClear(0);
+        showPowerupFeedback('Board reopened: ' + cleared + ' tiles cleared.' + (note ? ' ' + note : ''));
+      }
+    }
+    function shuffleQueueHelpful() {
+      let best = null;
+      try { best = findHelpfulFrontValue(abstractFromState()); } catch (e) { best = null; }
+      let message;
+      if (!best || best.value === null) {
+        state.queue = JPH.usefulFrontQueue({ candidates: [], makeFront: (c) => c, drawNext: () => rollQueueValue(), length: 3 });
+        updateChainIndicator('Queue rerolled');
+        message = 'No trim available; queue rerolled.';
+      } else {
+        state.queue = JPH.usefulFrontQueue({ candidates: [best.value], makeFront: (c) => c, drawNext: () => rollQueueValue(), length: 3 });
+        updateChainIndicator(best.score > 0 ? 'Helpful trim ready' : 'Queue rerolled');
+        message = best.score > 0 ? 'NOW set to ' + best.value + ' for a scoring trim.' : 'NOW set to ' + best.value + '.';
+      }
+      renderQueue(true);
+      renderBoard();
+      return message;
+    }
+
+    function isPowerupActionAvailable(action) {
+      if (action === 'shuffle') return collectTiles().length > 0;
+      if (action === 'clear') return collectTiles().length > 0;
+      return false;
+    }
+    function getPowerupUnavailableMessage(action) {
+      return 'There are no tiles to work with yet.';
+    }
+    function clearPendingRewardedPowerup() {
+      state.rewardedPending = null;
+      state.rewardedPendingId = null;
+      state.rewardedPendingReady = false;
+      state.rewardedPendingSessionId = null;
+      state.rewardedPendingLevel = null;
+    }
+    function applyReadyRewardedPowerup() {
+      if (state.isResolving || state.rewardedPending === null || !state.rewardedPendingReady) return;
+      const action = state.rewardedPending;
+      const sessionId = state.rewardedPendingSessionId;
+      const requestedLevel = state.rewardedPendingLevel;
+      clearPendingRewardedPowerup();
+      if (sessionId !== state.levelSessionId || requestedLevel !== state.level) { updatePowerupButtons(); return; }
+      if (state.levelCompletedBannerShown) {
+        showPowerupFeedback('Level complete. The power-up was not applied.');
+        updatePowerupButtons(); return;
+      }
+      if (state.isGameOver && action !== 'clear') {
+        showPowerupFeedback('No legal trim. Clear or Revive can reopen the board.');
+        updatePowerupButtons(); return;
+      }
+      if (!isPowerupActionAvailable(action)) {
+        showPowerupFeedback(getPowerupUnavailableMessage(action));
+        updatePowerupButtons(); return;
+      }
+      if (action === 'shuffle') {
+        const message = shuffleQueueHelpful();
+        showPowerupFeedback(message);
+      } else {
+        if (state.isGameOver) {
+          reviveBoard();
+        } else {
+          const cleared = applySpreadClear(4);
+          const note = ensurePlayableAfterClear();
+          sound.playClear(0);
+          renderAll();
+          showPowerupFeedback((cleared > 0 ? 'Cleared ' + cleared + ' tiles.' : 'Nothing to clear.') + (note ? ' ' + note : ''));
+        }
+      }
+      trackEvent(action + '_granted', { level: state.level });
+      updatePowerupButtons();
+    }
+    function updatePowerupButtons() {
+      const bar = $('powerup-bar');
+      const shuffleButton = $('btn-shuffle');
+      const clearButton = $('btn-clear');
+      if (!bar || !shuffleButton || !clearButton) return;
+      const visible = state.level >= 2;
+      bar.classList.toggle('powerup-bar-hidden', !visible);
+      if (visible) bar.removeAttribute('aria-hidden');
+      else bar.setAttribute('aria-hidden', 'true');
+      // Rewarded buttons are never disabled by board state.
+      shuffleButton.disabled = false;
+      clearButton.disabled = false;
+    }
+    function requestRewardedPowerup(action) {
+      if (action !== 'shuffle' && action !== 'clear') return;
+      const actionLabel = action === 'shuffle' ? 'Shuffle' : 'Clear';
+      if (state.level < 2 || state.tutorialActive) {
+        showPowerupFeedback('Power-ups unlock at Level 2.');
+        return;
+      }
+      if (state.rewardedPending !== null) {
+        showPowerupFeedback('A power-up request is already in progress.');
+        return;
+      }
+      if (state.levelCompletedBannerShown) {
+        showPowerupFeedback('This level is already complete.');
+        return;
+      }
+      if (!state.isResolving) {
+        if (state.isGameOver && action !== 'clear') {
+          showPowerupFeedback('No legal trim. Clear can reopen the board.');
+          return;
+        }
+        if (!isPowerupActionAvailable(action)) {
+          showPowerupFeedback(getPowerupUnavailableMessage(action));
+          return;
+        }
+      }
+      state.rewardRequestSequence += 1;
+      const requestId = state.rewardRequestSequence;
+      const sessionId = state.levelSessionId;
+      const requestedLevel = state.level;
+      const callbackName = '__jaykaTrimlinePowerupCallback' + requestId;
+      state.rewardedPending = action;
+      state.rewardedPendingId = requestId;
+      state.rewardedPendingReady = false;
+      state.rewardedPendingSessionId = sessionId;
+      state.rewardedPendingLevel = requestedLevel;
+      showPowerupFeedback(state.isResolving ? actionLabel + ' will apply after this move.' : actionLabel + ' requested.');
+      let settled = false;
+      const complete = () => {
+        if (settled) return;
+        settled = true;
+        delete window[callbackName];
+        if (state.rewardedPendingId !== requestId) return;
+        // Shuffle/clear apply after ANY ad callback, including false.
+        state.rewardedPendingReady = true;
+        if (state.isResolving) {
+          showPowerupFeedback(actionLabel + ' is ready; waiting for the move.');
+          return;
+        }
+        applyReadyRewardedPowerup();
+      };
+      window[callbackName] = complete;
+      const bridgeState = JPH.bridge.rewarded('trimline_' + action, callbackName);
+      if (bridgeState === 'missing') complete(true); else if (bridgeState === 'error') complete(false);
+    }
+    function requestRevive() {
+      if (state.isResolving || state.levelCompletedBannerShown || !state.isGameOver) return;
+      if (state.revivePendingId !== null) {
+        showPowerupFeedback('A revive request is already in progress.');
+        return;
+      }
+      state.reviveRequestSequence += 1;
+      const requestId = state.reviveRequestSequence;
+      const sessionId = state.levelSessionId;
+      const requestedLevel = state.level;
+      const callbackName = '__jaykaTrimlineReviveCallback' + requestId;
+      state.revivePendingId = requestId;
+      state.revivePendingSessionId = sessionId;
+      state.revivePendingLevel = requestedLevel;
+      let settled = false;
+      const complete = (granted) => {
+        if (settled) return;
+        settled = true;
+        delete window[callbackName];
+        if (state.revivePendingId !== requestId) return;
+        state.revivePendingId = null;
+        state.revivePendingSessionId = null;
+        state.revivePendingLevel = null;
+        if (sessionId !== state.levelSessionId || requestedLevel !== state.level) return;
+        // Revive applies ONLY on a true callback (or immediately with no bridge).
+        if (granted === true) {
+          trackEvent('revive_granted', { level: state.level });
+          reviveBoard();
+        } else {
+          showPowerupFeedback('Revive was not granted.');
+        }
+      };
+      window[callbackName] = complete;
+      const bridgeState = JPH.bridge.rewarded('trimline_revive', callbackName);
+      if (bridgeState === 'missing') complete(true); else if (bridgeState === 'error') complete(false);
+    }
+
+    // =========================================================================
+    // OVERLAYS, PICKER & VIEWPORT FIT
+    // =========================================================================
+    function syncOverlayCompact() { JPH.syncOverlayCompact(); }
+    function showLevelCompleteOverlay() {
+      const overlay = $('end-overlay');
+      $('overlay-eyebrow').textContent = 'Level Cleared';
+      $('overlay-eyebrow').className = 'overlay-eyebrow';
+      $('overlay-title').textContent = 'Level ' + state.level + ' Complete';
+      $('overlay-desc').textContent = 'Score: ' + state.score.toLocaleString() + ' pts. Level ' + (state.level + 1) + ' is now unlocked.';
+      $('overlay-continue-btn').classList.add('hidden');
+      $('overlay-next-btn').classList.remove('hidden');
+      $('overlay-restart-btn').classList.remove('hidden');
+      $('overlay-restart-btn').textContent = 'Replay';
+      $('overlay-revive-btn').classList.add('hidden');
+      overlay.classList.remove('hidden');
+      updatePowerupButtons();
+      syncOverlayCompact();
+      // Interstitial only AFTER the complete overlay is shown.
+      try {
+        JPH.bridge.interstitial('trimline_level_complete');
+      } catch {}
+      trackEvent('level_complete', { level: state.level, score: state.score });
+    }
+    function showGameOverOverlay() {
+      const overlay = $('end-overlay');
+      $('overlay-eyebrow').textContent = 'No Legal Trim';
+      $('overlay-eyebrow').className = 'overlay-eyebrow overlay-eyebrow--bad';
+      $('overlay-title').textContent = 'Trimline Stalled';
+      $('overlay-desc').textContent = 'Final Score: ' + state.score.toLocaleString() + ' / ' +
+        state.levelData.targetScore.toLocaleString() + ' pts. No segment-end tile shows NOW ' + nowValue() + '.';
+      $('overlay-continue-btn').classList.add('hidden');
+      $('overlay-next-btn').classList.add('hidden');
+      $('overlay-restart-btn').classList.remove('hidden');
+      $('overlay-restart-btn').textContent = 'Retry';
+      $('overlay-revive-btn').classList.remove('hidden');
+      overlay.classList.remove('hidden');
+      updatePowerupButtons();
+      syncOverlayCompact();
+      trackEvent('game_over', { level: state.level, score: state.score });
+    }
+    function hideEndOverlay() {
+      $('end-overlay').classList.add('hidden');
+      updatePowerupButtons();
+    }
+    function fitBoardToViewport() {
+      if (!state.grid.length || !state.grid[0].length) return;
+      JPH.fitBoard(state.grid.length, state.grid[0].length);
+    }
+    let boardFitRaf = null;
+    function scheduleBoardFit() {
+      if (boardFitRaf !== null) return;
+      boardFitRaf = window.requestAnimationFrame(() => { boardFitRaf = null; fitBoardToViewport(); });
+    }
+
+    // Level picker (Tideward pattern)
+    let lastPickerFocus = null;
+    function renderLevelTabs() {
+      const container = document.getElementById('level-modal-grid');
+      if (!container) return;
+      container.innerHTML = '';
+      for (let lv = 1; lv <= state.unlockedLevel; lv++) {
+        const active = lv === state.level;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = String(lv);
+        btn.className = 'level-cell' + (active ? ' is-active' : '');
+        btn.setAttribute('aria-label', 'Play level ' + lv);
+        if (active) btn.setAttribute('aria-current', 'true');
+        btn.addEventListener('click', () => {
+          if (state.isResolving) return;
+          startLevel(lv);
+          closeLevelModal();
+        });
+        container.appendChild(btn);
+      }
+    }
+    function openLevelModal() {
+      const modal = $('level-modal');
+      if (!modal) return;
+      lastPickerFocus = document.activeElement;
+      renderLevelTabs();
+      modal.classList.remove('hidden');
+      const closeBtn = $('level-modal-close');
+      if (closeBtn) closeBtn.focus();
+    }
+    function closeLevelModal() {
+      const modal = $('level-modal');
+      if (!modal || modal.classList.contains('hidden')) return;
+      modal.classList.add('hidden');
+      if (lastPickerFocus && typeof lastPickerFocus.focus === 'function' && document.contains(lastPickerFocus)) {
+        lastPickerFocus.focus();
+      }
+      lastPickerFocus = null;
+    }
+
+    // =========================================================================
+    // INPUT: hover/focus preview; a single tap/click/Enter on a legal END tile trims it.
+    // =========================================================================
+
+    function sameCell(a, b) { return !!a && !!b && a.r === b.r && a.c === b.c; }
+    function handleCellClick(r, c, event) {
+      boardPressAt = 0;
+      try { sound.ensureContext(); } catch (e) {}
+      if (state.isResolving || state.isGameOver || state.levelCompletedBannerShown) return;
+      const terrain = terrainAt(r, c);
+      if (!terrain || isBlockerTerrain(terrain)) return;
+      if (!tileAt(r, c)) {
+        state.selectedCell = null;
+        state.previewCell = null;
+        applyPreviewDecorations();
+        sound.playBlocked();
+        showPowerupFeedback('Tap a glowing END tile to trim it.');
+        return;
+      }
+      if (tileAt(r, c).anchored) {
+        sound.playBlocked();
+        state.selectedCell = { r, c };
+        state.previewCell = { r, c };
+        applyPreviewDecorations();
+        showPowerupFeedback(previewIllegality(r, c) + '.');
+        return;
+      }
+      state.selectedCell = { r, c };
+      state.previewCell = { r, c };
+      commitRemoval(r, c);
+    }
+    JPH.input.bindBoard(boardGridEl, {
+      drag: false,
+      canInteract: () => !state.isResolving && !state.isGameOver && !state.levelCompletedBannerShown,
+      onTap: (info) => handleCellClick(info.endCell.r, info.endCell.c)
+    });
+
+    // Header & modal controls
+    $('level-pill-btn').addEventListener('click', () => {
+      try { sound.ensureContext(); sound.playSelect(); } catch (e) {}
+      openLevelModal();
+    });
+    $('level-modal-close').addEventListener('click', closeLevelModal);
+    $('level-modal').addEventListener('click', (event) => {
+      if (event.target.id === 'level-modal') closeLevelModal();
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') {
+        const modal = $('level-modal');
+        if (modal && !modal.classList.contains('hidden')) closeLevelModal();
+        else if (state.selectedCell) {
+          state.selectedCell = null;
+          state.previewCell = null;
+          applyPreviewDecorations();
+        }
+      }
+    });
+
+    $('overlay-continue-btn').addEventListener('click', () => hideEndOverlay());
+    $('overlay-next-btn').addEventListener('click', () => startLevel(state.level + 1));
+    $('overlay-restart-btn').addEventListener('click', () => startLevel(state.level));
+    $('overlay-revive-btn').addEventListener('click', () => requestRevive());
+    $('btn-shuffle').addEventListener('click', () => requestRewardedPowerup('shuffle'));
+    $('btn-clear').addEventListener('click', () => requestRewardedPowerup('clear'));
+document.getElementById('game-back-btn').addEventListener('click', () => {
+  if (!JPH.bridge.exitGame()) openLevelModal();
+});
+    JPH.input.watchBoardFit(scheduleBoardFit);
+    JPH.tutorial.init({ rule: 'Trim tiles so a segment reads 1-2-3-4 and clears' });
+
+    // Boot into the highest unlocked level.
+    startLevel(state.unlockedLevel);
+    scheduleBoardFit();
+  </script>
+<script>/* JPH_GAME_ICON_DL_V1 */
+(function(){if(window.__jphIconDl)return;window.__jphIconDl=1;document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-jph-icon-download]');if(!b)return;var s=b.querySelector('svg');if(!s)return;var str=new XMLSerializer().serializeToString(s);if(str.indexOf('xmlns=')<0)str=str.replace('<svg','<svg xmlns="http://www.w3.org/2000/svg"');var blob=new Blob([str],{type:'image/svg+xml;charset=utf-8'});var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=b.getAttribute('data-jph-icon-download')||'game.svg';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},4000);});})();
+</script>
+</body>
+</html>

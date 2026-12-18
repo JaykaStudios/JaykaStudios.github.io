@@ -1,0 +1,1475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Diagpair — Balanced Diagonal Puzzle</title>
+<link rel="stylesheet" href="jph-common.css" />
+  <style>
+  :root {
+    --accent: #317878;
+    --accent-light: #3da5a5;
+    --power-shuffle: #5a3178;
+    --power-shuffle-hover: #4d2966;
+    --power-clear: #d54753;
+    --power-clear-hover: #be404b;
+    --gold: #d9c14a;
+    --teal: #317878;
+    --coral: #cb3c48;
+    --tile1-fill: #cb3c48;
+    --tile2-fill: #d0b52e;
+    --tile3-fill: #4049b8;
+    --tile4-fill: #2f9e44;
+  }
+  .board-cell.preview-block1{box-shadow:inset 0 0 0 3px var(--teal),inset 0 1px 3px rgba(31,36,33,.12) !important;border-color:var(--teal) !important}
+  .badge-setup{bottom:2px;left:50%;transform:translateX(-50%);padding:1px 6px;border-radius:9999px;background:var(--teal);color:#fbf9f5;font-size:10px}
+  .badge-hold{top:-5px;right:-5px;width:18px;height:18px;border-radius:50%;background:var(--ink);color:#fbf9f5;font-size:11px;border:2px solid var(--surface)}
+  .badge-charged{top:-5px;right:-5px;padding:1px 5px;border-radius:9999px;background:var(--surface);border:1.5px solid var(--teal);color:var(--teal);font-size:9px}
+  </style>
+</head>
+<body>
+<div id="app" class="jph-app">
+  <header class="jph-header">
+    <div class="jph-header-side">
+      <button id="game-back-btn" type="button" class="icon-btn" title="Levels / Back" aria-label="Levels / Back">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+      </button>
+    </div>
+    <span class="jph-game-title-wrap"><button type="button" class="jph-game-icon-btn" data-jph-icon-download="diagpair.svg" title="Download Diagpair icon (SVG)" aria-label="Download Diagpair icon as SVG"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>Diagpair — entering 4 balances the diagonal: 1+4=2+3</title><rect x="0" y="0" width="64" height="64" rx="12" fill="#e6e1d6"/><path d="M15 15L51 51" fill="none" stroke="#317878" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="5 4"/><rect x="5" y="5" width="20" height="20" rx="5" fill="#cb3c48"/><path d="M5,10 Q5,5 10,5 L20,5 Q25,5 25,10 L25,11 Q15,8.5 5,11 Z" fill="#ffffff" opacity="0.2"/><path d="M17.52,18.75L15.32,18.75L15.32,10.48Q14.12,11.6 12.48,12.14L12.48,10.15Q13.34,9.87 14.35,9.08Q15.36,8.3 15.73,7.25L17.52,7.25Z" fill="#fbf9f5"/><circle cx="15" cy="21.5" r="1.5" fill="#fbf9f5" fill-opacity="0.92"/><rect x="28" y="5" width="20" height="20" rx="5" fill="#d0b52e"/><path d="M28,10 Q28,5 33,5 L43,5 Q48,5 48,10 L48,11 Q38,8.5 28,11 Z" fill="#ffffff" opacity="0.2"/><path d="M41.85,16.71L41.85,18.75L34.15,18.75Q34.28,17.59 34.9,16.56Q35.53,15.52 37.37,13.81Q38.86,12.43 39.19,11.94Q39.64,11.26 39.64,10.59Q39.64,9.86 39.25,9.46Q38.86,9.07 38.16,9.07Q37.47,9.07 37.07,9.48Q36.66,9.9 36.6,10.86L34.41,10.64Q34.61,8.83 35.64,8.04Q36.67,7.25 38.21,7.25Q39.91,7.25 40.88,8.16Q41.85,9.08 41.85,10.44Q41.85,11.21 41.57,11.91Q41.29,12.61 40.69,13.38Q40.29,13.88 39.25,14.84Q38.21,15.79 37.94,16.1Q37.66,16.41 37.49,16.71Z" fill="#fbf9f5"/><circle cx="35.9" cy="21.5" r="1.5" fill="#fbf9f5" fill-opacity="0.92"/><circle cx="40.1" cy="21.5" r="1.5" fill="#fbf9f5" fill-opacity="0.92"/><rect x="5" y="28" width="20" height="20" rx="5" fill="#4049b8"/><path d="M5,33 Q5,28 10,28 L20,28 Q25,28 25,33 L25,34 Q15,31.5 5,34 Z" fill="#ffffff" opacity="0.2"/><path d="M11.2,38.61L13.32,38.36Q13.42,39.17 13.87,39.6Q14.31,40.03 14.95,40.03Q15.63,40.03 16.09,39.51Q16.55,39 16.55,38.12Q16.55,37.29 16.11,36.81Q15.66,36.32 15.02,36.32Q14.6,36.32 14.02,36.49L14.26,34.7Q15.15,34.72 15.62,34.31Q16.09,33.9 16.09,33.22Q16.09,32.64 15.74,32.3Q15.4,31.96 14.83,31.96Q14.27,31.96 13.87,32.35Q13.47,32.74 13.38,33.49L11.36,33.14Q11.57,32.11 12,31.48Q12.42,30.86 13.18,30.51Q13.95,30.15 14.89,30.15Q16.51,30.15 17.48,31.18Q18.29,32.03 18.29,33.09Q18.29,34.6 16.64,35.5Q17.63,35.71 18.21,36.44Q18.8,37.18 18.8,38.21Q18.8,39.72 17.7,40.79Q16.6,41.85 14.96,41.85Q13.41,41.85 12.38,40.95Q11.36,40.06 11.2,38.61Z" fill="#fbf9f5"/><circle cx="10.8" cy="44.5" r="1.5" fill="#fbf9f5" fill-opacity="0.92"/><circle cx="15" cy="44.5" r="1.5" fill="#fbf9f5" fill-opacity="0.92"/><circle cx="19.2" cy="44.5" r="1.5" fill="#fbf9f5" fill-opacity="0.92"/><rect x="28" y="28" width="20" height="20" rx="5" fill="#317878" fill-opacity="0.12" stroke="#317878" stroke-width="3.5" stroke-dasharray="4 3"/><path d="M53 31L59 37" fill="none" stroke="#317878" stroke-width="3.5" stroke-linecap="round"/><path d="M31 53L37 59" fill="none" stroke="#317878" stroke-width="3.5" stroke-linecap="round"/><path d="M46 40L40 40L40 46" fill="none" stroke="#317878" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="41" y="41" width="20" height="20" rx="5" fill="#2f9e44"/><path d="M41,46 Q41,41 46,41 L56,41 Q61,41 61,46 L61,47 Q51,44.5 41,47 Z" fill="#ffffff" opacity="0.2"/><path d="M51.57,54.75L51.57,52.45L46.88,52.45L46.88,50.52L51.85,43.25L53.7,43.25L53.7,50.52L55.12,50.52L55.12,52.45L53.7,52.45L53.7,54.75ZM51.57,50.52L51.57,46.6L48.94,50.52Z" fill="#fbf9f5"/><circle cx="44.7" cy="57.5" r="1.5" fill="#fbf9f5" fill-opacity="0.92"/><circle cx="48.9" cy="57.5" r="1.5" fill="#fbf9f5" fill-opacity="0.92"/><circle cx="53.1" cy="57.5" r="1.5" fill="#fbf9f5" fill-opacity="0.92"/><circle cx="57.3" cy="57.5" r="1.5" fill="#fbf9f5" fill-opacity="0.92"/></svg></button><h1 class="jph-title">Diagpair</h1></span>
+    <div class="jph-header-side jph-header-side--right">
+      
+      <button id="level-pill-btn" type="button" class="level-pill" title="Select Level" aria-label="Select Level">
+        <span class="lab">Level</span><span id="hud-level" class="val">1</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="jph-main">
+    <section class="card jph-hud" aria-label="Score, chains and target">
+      <div class="hud-row">
+        <div class="hud-metric"><span class="k">Score</span><span id="hud-score" class="v">0</span></div>
+        <div class="jph-hud-c"><span class="jph-hud-i"><span class="k">Places</span><span class="v" id="hud-placements">0</span></span></div>
+        <div class="hud-metric target"><span class="k">Target</span><span id="hud-target" class="v">100</span></div>
+      </div>
+      <div class="progress-track"><div id="hud-progress-bar"></div></div>
+    </section>
+
+    <div id="level-modal" class="level-modal hidden" role="dialog" aria-modal="true" aria-labelledby="level-modal-title">
+      <div class="level-modal-card">
+        <div class="level-modal-head">
+          <h2 id="level-modal-title">Select Level</h2>
+          <button id="level-modal-close" type="button" class="icon-btn" title="Close" aria-label="Close level selector">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+        <div id="level-modal-grid" class="level-grid" role="group" aria-label="Unlocked levels"></div>
+      </div>
+    </div>
+
+    <section class="card jph-queue-section" aria-label="Next tiles">
+      <span class="jph-queue-label">Next</span>
+      <div id="queue-container" aria-label="Place queue: NOW, NEXT, NEXT"></div>
+      <span id="mechanic-badge" class="mechanic-badge jph-queue-mechanic-badge hidden"></span>
+    </section>
+    <div class="jph-queue-status-hidden hidden" aria-hidden="true"><span id="chain-live-indicator" class="chain-live">Ready</span></div>
+
+    <div id="powerup-feedback" class="powerup-feedback hidden" role="status" aria-live="polite"></div>
+
+    <section id="board-section" class="jph-board-section">
+      <div id="board-frame" class="jph-board-frame board-well">
+        <div id="board-grid" role="group" aria-label="Diagpair board"></div>
+        <svg id="preview-layer" aria-hidden="true"></svg>
+        <div id="popup-layer" aria-hidden="true"></div>
+        <div id="end-overlay" class="hidden" role="dialog" aria-modal="false" aria-labelledby="overlay-title">
+            <div class="overlay-card">
+            <div id="overlay-eyebrow" class="overlay-eyebrow">Level Cleared</div>
+            <h2 id="overlay-title">Target Reached!</h2>
+            <p id="overlay-desc" class="overlay-desc">You hit the level score goal.</p>
+            <div class="overlay-btns">
+              <button id="overlay-continue-btn" type="button" class="obtn obtn--cont hidden">Continue</button>
+              <button id="overlay-next-btn" type="button" class="obtn obtn--next">Next Level</button>
+              <button id="overlay-restart-btn" type="button" class="obtn obtn--main">Replay</button>
+              <button id="overlay-revive-btn" type="button" class="obtn obtn--revive hidden">Revive</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="powerup-bar" class="card powerup-bar powerup-bar-hidden" role="group" aria-label="Rewarded power-ups" aria-hidden="true">
+        <button id="btn-shuffle" type="button" class="queue-powerup-button queue-powerup-shuffle" aria-label="Shuffle the queue with a rewarded ad">
+          <svg class="queue-powerup-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h2.5c5.5 0 7.5 12 13 12H22"/><path d="m18 14 4 4-4 4"/><path d="M3 18h2.5c5.5 0 7.5-12 13-12H22"/><path d="m18 2 4 4-4 4"/></svg>
+          <span class="queue-powerup-video-badge" aria-hidden="true"><svg viewBox="0 0 20 16" fill="none"><rect x="1" y="1" width="18" height="14" rx="3" stroke="currentColor" stroke-width="2"/><path d="m8 4.5 5 3.5-5 3.5z" fill="currentColor"/></svg></span>
+        </button>
+        <button id="btn-clear" type="button" class="queue-powerup-button queue-powerup-clear" aria-label="Spread-clear tiles with a rewarded ad">
+          <svg class="queue-powerup-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 4.5 5 5-9.5 9.5H5l-3-3 9.5-9.5a2.1 2.1 0 0 1 3 0Z"/><path d="m7 12 5.5 5.5"/><path d="M13 20h8"/></svg>
+          <span class="queue-powerup-video-badge" aria-hidden="true"><svg viewBox="0 0 20 16" fill="none"><rect x="1" y="1" width="18" height="14" rx="3" stroke="currentColor" stroke-width="2"/><path d="m8 4.5 5 3.5-5 3.5z" fill="currentColor"/></svg></span>
+        </button>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script src="jph-shell.js"></script>
+<script>
+/**
+ * DIAGPAIR — place the front number (1-4) into any empty playable cell.
+ * Any FULLY occupied 2x2 block whose two diagonal pairs sum equally
+ * (any total) clears simultaneously: 40 pts per block x wave, a shared
+ * tile scores per block but is removed once. Every surviving tile
+ * orthogonally neighbouring a cleared tile rises +1 (cap 4, once per
+ * wave). The surviving tile immediately beyond EACH corner along that
+ * corner's diagonal slides one diagonal step into the vacated corner
+ * cell — holds when the outside tile itself clears that wave, when two
+ * corners claim the same outside tile, or when two outside tiles claim
+ * the same corner (held tiles still rise if orthogonally adjacent).
+ * Rescan chains; nothing spawns mid-chain; the queue advances only
+ * after the waves end. Win at the score target; lose only when no
+ * empty playable cell remains and no qualifying block is pending.
+ */
+/* ================= Pure logic (no DOM) ================= */
+const mulberry32=JPH.mulberry32;
+const nextInt=JPH.nextInt;
+const DIRS=[{dr:-1,dc:0,key:'N'},{dr:0,dc:1,key:'E'},{dr:1,dc:0,key:'S'},{dr:0,dc:-1,key:'W'}];
+const NUM_FILL={1:'#cb3c48',2:'#d0b52e',3:'#4049b8',4:'#2f9e44'};
+const keyOf=(r,c)=>r+','+c;
+function parseKey(k){const p=String(k).split(',');return {r:Number(p[0]),c:Number(p[1])};}
+function inGrid(r,c,g){return !!g&&r>=0&&r<g.length&&c>=0&&c<g[0].length;}
+function isTile(cell){return cell!==null&&cell!==undefined&&cell!=='block'&&typeof cell==='object'&&typeof cell.n==='number';}
+function isBlockCell(cell){return cell==='block';}
+function cloneGrid(grid){return grid.map(row=>row.map(cell=>isTile(cell)?{n:cell.n,anchored:!!cell.anchored}:cell));}
+function cloneBlockMeta(meta){const o={};if(meta)for(const k in meta)o[k]={cracked:!!meta[k].cracked};return o;}
+function keySetFromList(list){
+  const s=new Set();
+  if(!list)return s;
+  for(const it of list){
+    if(typeof it==='string')s.add(it);
+    else if(it&&typeof it==='object'){if(typeof it.r==='number'&&typeof it.c==='number')s.add(keyOf(it.r,it.c));}
+  }
+  return s;
+}
+function findBlocks(grid){
+  const out=[];if(!grid||!grid.length||!grid[0].length)return out;
+  const rows=grid.length,cols=grid[0].length;
+  for(let r=0;r+1<rows;r++)for(let c=0;c+1<cols;c++){
+    const tl=grid[r][c],tr=grid[r][c+1],bl=grid[r+1][c],br=grid[r+1][c+1];
+    if(isTile(tl)&&isTile(tr)&&isTile(bl)&&isTile(br)&&tl.n+br.n===tr.n+bl.n){
+      out.push({r:r,c:c,cells:[{r:r,c:c},{r:r,c:c+1},{r:r+1,c:c},{r:r+1,c:c+1}],
+        values:[tl.n,tr.n,bl.n,br.n],diagA:tl.n+br.n,diagB:tr.n+bl.n});
+    }
+  }
+  return out;
+}
+function neededForMissing(vals,missingIdx){
+  // vals: [TL,TR,BL,BR] with null at missingIdx. Diagonals: A=[0,3], B=[1,2].
+  if(missingIdx===0||missingIdx===3){
+    const opp=missingIdx===0?3:0;
+    return (vals[1]+vals[2])-vals[opp];
+  }
+  const opp=missingIdx===1?2:1;
+  return (vals[0]+vals[3])-vals[opp];
+}
+function findThreeTileSetups(grid){
+  const out=[];if(!grid||!grid.length||!grid[0].length)return out;
+  const rows=grid.length,cols=grid[0].length;
+  const pos=[{dr:0,dc:0},{dr:0,dc:1},{dr:1,dc:0},{dr:1,dc:1}];
+  for(let r=0;r+1<rows;r++)for(let c=0;c+1<cols;c++){
+    const cells=pos.map(p=>({r:r+p.dr,c:c+p.dc}));
+    const raw=cells.map(p=>grid[p.r][p.c]);
+    if(raw.some(x=>x==='block'))continue;
+    const vals=raw.map(x=>isTile(x)?x.n:null);
+    const missingIdxs=[];
+    vals.forEach((v,i)=>{if(v===null)missingIdxs.push(i);});
+    if(missingIdxs.length!==1)continue;
+    const mi=missingIdxs[0];
+    const needed=neededForMissing(vals,mi);
+    if(needed<1||needed>4)continue;
+    const d1items=[vals[0],vals[3]].filter(v=>v!==null),d2items=[vals[1],vals[2]].filter(v=>v!==null);
+    out.push({r:r,c:c,missing:cells[mi],missingIndex:mi,needed:needed,
+      diagPresent:(mi===0||mi===3)?d1items.reduce((a,b)=>a+b,0):d2items.reduce((a,b)=>a+b,0),
+      diagOther:(mi===0||mi===3)?d2items.reduce((a,b)=>a+b,0):d1items.reduce((a,b)=>a+b,0),
+      cells:cells.filter((p,i)=>i!==mi),allCells:cells});
+  }
+  return out;
+}
+function isLegalPlacementCell(grid,r,c,closedSet){
+  if(!inGrid(r,c,grid))return false;
+  if(grid[r][c]!==null)return false;
+  if(closedSet&&closedSet.has(keyOf(r,c)))return false;
+  return true;
+}
+function listLegalPlacements(grid,closedList){
+  const out=[];if(!grid||!grid.length)return out;
+  const closed=closedList instanceof Set?closedList:keySetFromList(closedList||[]);
+  for(let r=0;r<grid.length;r++)for(let c=0;c<grid[0].length;c++)
+    if(isLegalPlacementCell(grid,r,c,closed))out.push({r:r,c:c});
+  return out;
+}
+function resolveWaves(grid,blockMeta,startWave,opts){
+  const o=opts||{};
+  const chargedCells=keySetFromList(o.chargedCells||[]);
+  const bonusCells=keySetFromList(o.bonusCells||[]);
+  let chargedCounts={};if(o.chargedCounts)for(const k in o.chargedCounts)chargedCounts[k]=o.chargedCounts[k];
+  let cur=cloneGrid(grid),meta=cloneBlockMeta(blockMeta||{});
+  const waves=[];let totalScore=0,wave=startWave||1,guard=0;
+  while(guard<32){
+    guard++;
+    const blocks=findBlocks(cur);
+    if(blocks.length===0)break;
+    const clearedMap=new Map();
+    for(const b of blocks)for(const p of b.cells){const k=keyOf(p.r,p.c);if(!clearedMap.has(k))clearedMap.set(k,{r:p.r,c:p.c});}
+    const clearedCoords=Array.from(clearedMap.values());
+    if((typeof wave!=='undefined'?wave:1)>(typeof startWave!=='undefined'?startWave:1)&&globalThis.__jphProtected){const __pr=globalThis.__jphProtected;for(let __i=clearedCoords.length-1;__i>=0;__i--){const __cell=clearedCoords[__i];if(__cell&&__cell.r===__pr.r&&__cell.c===__pr.c){clearedCoords.splice(__i,1);try{if(typeof clearedMap!=='undefined'&&clearedMap&&clearedMap.delete)clearedMap.delete(keyOf(__pr.r,__pr.c));}catch(e){}}}}
+    // Rises: surviving orthogonal neighbours of any cleared tile, +1 cap 4, once per wave.
+    const riseMap=new Map();
+    for(const p of clearedCoords){
+      for(const d of DIRS){
+        const nr=p.r+d.dr,nc=p.c+d.dc,k=keyOf(nr,nc);
+        if(!inGrid(nr,nc,cur))continue;
+        const cell=cur[nr][nc];
+        if(isTile(cell)&&!clearedMap.has(k)&&!riseMap.has(k))
+          riseMap.set(k,{r:nr,c:nc,from:cell.n,to:Math.min(4,cell.n+1)});
+      }
+    }
+    // Corner-draw claims.
+    const rawClaims=[],holds=[];
+    for(const b of blocks){
+      const corners=[
+        {to:{r:b.r,c:b.c},from:{r:b.r-1,c:b.c-1},cornerName:'north-west'},
+        {to:{r:b.r,c:b.c+1},from:{r:b.r-1,c:b.c+2},cornerName:'north-east'},
+        {to:{r:b.r+1,c:b.c},from:{r:b.r+2,c:b.c-1},cornerName:'south-west'},
+        {to:{r:b.r+1,c:b.c+1},from:{r:b.r+2,c:b.c+2},cornerName:'south-east'}
+      ];
+      for(const cn of corners){
+        if(!inGrid(cn.from.r,cn.from.c,cur))continue;
+        const ocell=cur[cn.from.r][cn.from.c];
+        if(!isTile(ocell))continue;
+        const fromKey=keyOf(cn.from.r,cn.from.c);
+        if(clearedMap.has(fromKey)){
+          holds.push({type:'cleared-member',from:{r:cn.from.r,c:cn.from.c},to:{r:cn.to.r,c:cn.to.c},cornerName:cn.cornerName,blockOrigin:{r:b.r,c:b.c}});
+          continue;
+        }
+        if(ocell.anchored){
+          holds.push({type:'anchored',from:{r:cn.from.r,c:cn.from.c},to:{r:cn.to.r,c:cn.to.c},cornerName:cn.cornerName,blockOrigin:{r:b.r,c:b.c}});
+          continue;
+        }
+        rawClaims.push({from:{r:cn.from.r,c:cn.from.c},to:{r:cn.to.r,c:cn.to.c},cornerName:cn.cornerName,blockOrigin:{r:b.r,c:b.c}});
+      }
+    }
+    // De-duplicate identical (outside -> corner) claims, then contest rules.
+    const seenClaim=new Set(),claims=[];
+    for(const cl of rawClaims){const k=keyOf(cl.from.r,cl.from.c)+'->'+keyOf(cl.to.r,cl.to.c);if(!seenClaim.has(k)){seenClaim.add(k);claims.push(cl);}}
+    const byFrom=new Map(),byTo=new Map();
+    for(const cl of claims){
+      const fk=keyOf(cl.from.r,cl.from.c),tk=keyOf(cl.to.r,cl.to.c);
+      byFrom.set(fk,(byFrom.get(fk)||0)+1);byTo.set(tk,(byTo.get(tk)||0)+1);
+    }
+    const draws=[];
+    for(const cl of claims){
+      const fk=keyOf(cl.from.r,cl.from.c),tk=keyOf(cl.to.r,cl.to.c);
+      if(byFrom.get(fk)>1){holds.push({type:'contested-tile',from:cl.from,to:cl.to,cornerName:cl.cornerName,blockOrigin:cl.blockOrigin});continue;}
+      if(byTo.get(tk)>1){holds.push({type:'contested-corner',from:cl.from,to:cl.to,cornerName:cl.cornerName,blockOrigin:cl.blockOrigin});continue;}
+      const rise=riseMap.get(fk);
+      draws.push({from:cl.from,to:cl.to,cornerName:cl.cornerName,blockOrigin:cl.blockOrigin,value:rise?rise.to:cur[cl.from.r][cl.from.c].n});
+    }
+    // Bonus glyphs: +20 per bonus-cell tile cleared this wave.
+    let bonusScore=0;
+    if(bonusCells.size)for(const p of clearedCoords)if(bonusCells.has(keyOf(p.r,p.c)))bonusScore+=20;
+    // Charged cells: affected this wave (clears, rises, draws) charge once; 3 charges = +30.
+    const affected=new Set();
+    for(const p of clearedCoords)affected.add(keyOf(p.r,p.c));
+    for(const k of riseMap.keys())affected.add(k);
+    for(const d of draws){affected.add(keyOf(d.from.r,d.from.c));affected.add(keyOf(d.to.r,d.to.c));}
+    const chargedBursts=[];let chargedScore=0;
+    if(chargedCells.size){
+      for(const k of affected){
+        if(!chargedCells.has(k))continue;
+        chargedCounts[k]=(chargedCounts[k]||0)+1;
+        if(chargedCounts[k]>=3){chargedCounts[k]=0;chargedBursts.push({key:k,pos:parseKey(k),score:30});chargedScore+=30;}
+      }
+    }
+    const score=blocks.length*40* JPH.chainMultiplier(wave)+bonusScore+chargedScore;
+    // Brittle walls chip once per wave when orthogonally adjacent to a cleared tile.
+    const wallOrder=[];
+    for(const p of clearedCoords){
+      for(const d of DIRS){
+        const nr=p.r+d.dr,nc=p.c+d.dc;
+        if(!inGrid(nr,nc,cur))continue;
+        if(isBlockCell(cur[nr][nc])&&!wallOrder.some(w=>w.r===nr&&w.c===nc))wallOrder.push({r:nr,c:nc});
+      }
+    }
+    const next=cloneGrid(cur);
+    for(const p of clearedCoords)next[p.r][p.c]=null;
+    const rises=Array.from(riseMap.values());
+    for(const s of rises){const t=next[s.r][s.c];if(isTile(t))t.n=s.to;}
+    const moved=draws.map(d=>({d:d,tile:next[d.from.r][d.from.c]}));
+    for(const m of moved)next[m.d.from.r][m.d.from.c]=null;
+    for(const m of moved)if(isTile(m.tile))next[m.d.to.r][m.d.to.c]=m.tile;
+    const crackedWalls=[],removedWalls=[];
+    for(const st of wallOrder){
+      const k=keyOf(st.r,st.c);
+      if(meta[k]&&meta[k].cracked){next[st.r][st.c]=null;delete meta[k];removedWalls.push({r:st.r,c:st.c});}
+      else{meta[k]={cracked:true};crackedWalls.push({r:st.r,c:st.c});}
+    }
+    waves.push({wave:wave,blocks:blocks,clearedCoords:clearedCoords,rises:rises,draws:draws,holds:holds,
+      bonusScore:bonusScore,chargedBursts:chargedBursts,chargedScore:chargedScore,
+      crackedWalls:crackedWalls,removedWalls:removedWalls,score:score,
+      gridAfter:cloneGrid(next),blockMetaAfter:cloneBlockMeta(meta),chargedAfter:Object.assign({},chargedCounts)});
+    cur=next;totalScore+=score;wave++;
+  }
+  return {waves:waves,finalGrid:cur,finalBlockMeta:meta,totalScore:totalScore,chargedAfter:chargedCounts};
+}
+function simulatePlacement(grid,blockMeta,cell,value,opts){
+  try{globalThis.__jphProtected=(cell)||null;}catch(e){}
+  const o=opts||{};
+  const closed=o.closedCells instanceof Set?o.closedCells:keySetFromList(o.closedCells||[]);
+  if(!cell||typeof cell.r!=='number'||typeof cell.c!=='number')return null;
+  if(!isLegalPlacementCell(grid,cell.r,cell.c,closed))return null;
+  if(typeof value!=='number'||value<1||value>4)return null;
+  const chargedCells=keySetFromList(o.chargedCells||[]);
+  let chargedCounts={};if(o.chargedCounts)for(const k in o.chargedCounts)chargedCounts[k]=o.chargedCounts[k];
+  const cur=cloneGrid(grid);
+  cur[cell.r][cell.c]={n:value,anchored:false};
+  let placementBurst=0;const placementChargedBursts=[];
+  const ck=keyOf(cell.r,cell.c);
+  if(chargedCells.has(ck)){
+    chargedCounts[ck]=(chargedCounts[ck]||0)+1;
+    if(chargedCounts[ck]>=3){chargedCounts[ck]=0;placementBurst=30;placementChargedBursts.push({key:ck,pos:{r:cell.r,c:cell.c},score:30});}
+  }
+  const res=resolveWaves(cur,blockMeta,1,{chargedCells:o.chargedCells||[],bonusCells:o.bonusCells||[],chargedCounts:chargedCounts});
+  return {cell:{r:cell.r,c:cell.c},value:value,waves:res.waves,finalGrid:res.finalGrid,finalBlockMeta:res.finalBlockMeta,
+    totalScore:res.totalScore+placementBurst,blockScore:res.totalScore,placementBurst:placementBurst,
+    placementChargedBursts:placementChargedBursts,chargedAfter:res.chargedAfter,
+    maxWave:res.waves.length?res.waves[res.waves.length-1].wave:0};
+}
+/* ================= Level generation ================= */
+/* 1 placement = one committed turn placing the NOW tile into an empty cell; the queue advances (and a new tile is drawn) only after all waves resolve.
+   A scoring pattern is a fully occupied 2x2 whose diagonal sums are equal: 40 pts per block x wave (shared tiles score per block).
+   Competent casual estimate: live preview/"=needed" badges, a 3-deep queue and planted one-away setups make ~40% of placements score,
+   with ~1.15 avg wave factor and ~1.1 blocks per scoring turn (rare overlaps/chains); rare late bonus/charged points excluded: 40*0.40*1.15*1.1 ~= 20.2 -> P=20. */
+const AVG_POINTS_PER_PLACEMENT = 20;
+function targetMultiplierForLevelBase(level){
+  const lv=Math.max(1,Math.floor(level)||1);
+  if(lv<=30)return 15+2*(lv-1)-4*Math.floor((lv-1)/5);
+  const rng=mulberry32((Math.imul(lv,2654435761)^0x9e3779b9)>>>0);
+  return 50+Math.floor(rng()*36);
+}
+    function targetMultiplierForLevel(...args) { return JPH.applyTargetFactor(args[0], targetMultiplierForLevelBase(...args)); }
+function computeTarget(level){
+  const lv=Math.max(1,Math.floor(level)||1);
+  return Math.ceil(targetMultiplierForLevel(lv)*AVG_POINTS_PER_PLACEMENT/10)*10;
+}
+function boardDimsForLevel(level) { return JPH.boardDims(level); }
+function level1Data(){
+  const rows=5,cols=5;
+  // 5x5 tutorial: kept in-bounds first/second setups; OOB top-right block relocated to (0,3)-(1,4)
+  // ([1,5,1]->[1,3,1], a 3 relocated to [1,4,3], [0,4,3] kept as TR, [0,3,1] dropped so (0,3) is the missing
+  // corner, OOB [0,5,2] and [5,5,1] dropped). After the first clear BL (1,3) rises 1->2, so (0,3) then needs 2.
+  const raw=[[0,1,2],[0,4,3],[1,1,1],[1,2,2],[1,3,1],[1,4,3],
+    [2,1,3],[3,1,4],[3,3,2],[3,4,3],[4,3,1]];
+  // Planted one-away blocks: (1,1)-(2,2) needs 4 at (2,2): 1+4=2+3.
+  // (3,3)-(4,4) needs 2 at (4,4): 2+2=3+1. (0,3)-(1,4): TR3/BL1/BR3, missing TL (0,3) needs 1 at start, then 2 after BL rises 1->2 on the first clear: 2+3=3+2.
+  return {level:1,rows:rows,cols:cols,
+    blocked:Array.from({length:rows},()=>Array(cols).fill(false)),blockMeta:{},
+    initialTiles:raw.map(([r,c,n])=>({r:r,c:c,n:n,anchored:false})),
+    initialQueue:[4,2,2],targetScore:computeTarget(1),mechanics:[],archetype:'Open',isTutorial:true,
+    shutters:[],chargedCells:[],bonusCells:[]};
+}
+function shuffledCopy(arr,rng){
+  const a=arr.slice();
+  for(let i=a.length-1;i>0;i--){const j=nextInt(rng,i+1);const t=a[i];a[i]=a[j];a[j]=t;}
+  return a;
+}
+function tryPlantValues(rng,missingIdx){
+  for(let t=0;t<60;t++){
+    const vals=[0,0,0,0];
+    for(let i=0;i<4;i++)if(i!==missingIdx)vals[i]=1+nextInt(rng,4);
+    const need=neededForMissing(vals,missingIdx);
+    if(need>=1&&need<=4){vals[missingIdx]=need;return vals;}
+  }
+  return null;
+}
+function plantSetups(rng,grid,rows,cols,blocked,want){
+  const positions=[];
+  for(let r=0;r+1<rows;r++)for(let c=0;c+1<cols;c++){
+    if(!blocked[r][c]&&!blocked[r][c+1]&&!blocked[r+1][c]&&!blocked[r+1][c+1])positions.push({r:r,c:c});
+  }
+  const reserved=new Set();let planted=0;const firstNeeded={value:null,cell:null};
+  const idxPos=[{dr:0,dc:0},{dr:0,dc:1},{dr:1,dc:0},{dr:1,dc:1}];
+  for(const pos of shuffledCopy(positions,rng)){
+    if(planted>=want)break;
+    const cells=idxPos.map(p=>({r:pos.r+p.dr,c:pos.c+p.dc}));
+    let conflict=false;
+    for(const p of cells)if(reserved.has(keyOf(p.r,p.c))){conflict=true;break;}
+    if(conflict)continue;
+    const missingIdx=nextInt(rng,4);
+    const vals=tryPlantValues(rng,missingIdx);
+    if(!vals)continue;
+    cells.forEach((p,i)=>{
+      if(i!==missingIdx)grid[p.r][p.c]={n:vals[i],anchored:false};
+      reserved.add(keyOf(p.r,p.c));
+    });
+    if(firstNeeded.value===null){firstNeeded.value=vals[missingIdx];firstNeeded.cell=cells[missingIdx];}
+    planted++;
+  }
+  return {planted:planted,reserved:reserved,firstNeeded:firstNeeded};
+}
+function generateLevel(requestedLevel){
+  const level=Math.max(1,Math.floor(requestedLevel));
+  if(level===1)return level1Data();
+  const dims=boardDimsForLevel(level);
+  const rows=dims.rows,cols=dims.cols;
+  // Validation counts scale with board area (~8% of cells per planted setup, as before: 3 on 6x6, 4 on 7x7, 5 on 8x8) so 5x5/5x6 generate with a generous empty fraction.
+  const want=Math.max(2,Math.round(rows*cols*0.08));
+  const minSetups=Math.max(2,Math.ceil(want*2/3));
+  for(let attempt=0;attempt<80;attempt++){
+    const seed=(Math.imul(level,2654435761)^Math.imul(attempt+1,1597334677)^0x53ab)>>>0;
+    const rng=mulberry32(seed);
+    const blocked=Array.from({length:rows},()=>Array(cols).fill(false));
+    const blockMeta={};const mechanics=[];
+    if(level>=20){
+      mechanics.push('Brittle walls');
+      const all=[];for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)all.push({r:r,c:c});
+      for(const p of shuffledCopy(all,rng).slice(0,2)){blocked[p.r][p.c]=true;blockMeta[keyOf(p.r,p.c)]={cracked:false};}
+    }
+    const grid=Array.from({length:rows},(_,r)=>Array.from({length:cols},(_,c)=>blocked[r][c]?'block':null));
+    const plantedInfo=plantSetups(rng,grid,rows,cols,blocked,want);
+    if(plantedInfo.planted<minSetups)continue;
+    let playable=0;for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)if(!blocked[r][c])playable++;
+    const density = JPH.densityFraction('standard', level, rng);
+    const desired=Math.round(playable*density);
+    const countTiles=()=>{let n=0;for(const row of grid)for(const cell of row)if(isTile(cell))n++;return n;};
+    const fillCells=[];
+    for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)if(!blocked[r][c])fillCells.push({r:r,c:c});
+    for(const p of shuffledCopy(fillCells,rng)){
+      if(countTiles()>=desired)break;
+      if(grid[p.r][p.c]!==null||plantedInfo.reserved.has(keyOf(p.r,p.c)))continue;
+      if(rng()>0.9)continue;
+      grid[p.r][p.c]={n:1+nextInt(rng,4),anchored:false};
+      if(findBlocks(grid).length>0)grid[p.r][p.c]=null;
+    }
+    if(level>=15){
+      mechanics.push('Anchors');
+      const eligible=[];
+      for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)if(isTile(grid[r][c]))eligible.push({r:r,c:c});
+      const nAnch=Math.min(3,2+(level>=40?1:0));
+      for(const p of shuffledCopy(eligible,rng).slice(0,nAnch))grid[p.r][p.c].anchored=true;
+    }
+    const bonusCells=[];
+    if(level>=25){
+      mechanics.push('Bonus glyphs');
+      const eligible=[];
+      for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)if(isTile(grid[r][c]))eligible.push({r:r,c:c});
+      for(const p of shuffledCopy(eligible,rng).slice(0,2))bonusCells.push({r:p.r,c:p.c});
+    }
+    const chargedCells=[];
+    if(level>=10){
+      mechanics.push('Charged cells');
+      const eligible=[];
+      for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)if(!blocked[r][c])eligible.push({r:r,c:c});
+      for(const p of shuffledCopy(eligible,rng).slice(0,3))chargedCells.push({r:p.r,c:p.c});
+    }
+    const shutters=[];
+    if(level>=5){
+      mechanics.push('Timed shutters');
+      const eligible=[];
+      for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)
+        if(grid[r][c]===null&&!plantedInfo.reserved.has(keyOf(r,c)))eligible.push({r:r,c:c});
+      shuffledCopy(eligible,rng).slice(0,2).forEach((p,i)=>shutters.push({r:p.r,c:p.c,turns:i===0?3:2,closed:true}));
+    }
+    if(findBlocks(grid).length>0)continue;
+    const setups=findThreeTileSetups(grid);
+    if(setups.length<minSetups)continue;
+    const closedKeys=shutters.filter(s=>s.closed).map(s=>keyOf(s.r,s.c));
+    const legal=listLegalPlacements(grid,closedKeys);
+    if(legal.length<Math.ceil(playable*0.3))continue;
+    const initialQueue=[1+nextInt(rng,4),1+nextInt(rng,4),1+nextInt(rng,4)];
+    let scoring=0;
+    for(const cell of legal){
+      const sim=simulatePlacement(grid,blockMeta,cell,initialQueue[0],{closedCells:closedKeys,chargedCells:[],chargedCounts:{},bonusCells:[]});
+      if(sim&&sim.totalScore>0){scoring++;if(scoring>=2)break;}
+    }
+    if(scoring<1)continue;
+    const initialTiles=[];
+    for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)if(isTile(grid[r][c]))initialTiles.push({r:r,c:c,n:grid[r][c].n,anchored:!!grid[r][c].anchored});
+    return {level:level,rows:rows,cols:cols,blocked:blocked,blockMeta:cloneBlockMeta(blockMeta),initialTiles:initialTiles,
+      initialQueue:initialQueue,targetScore:computeTarget(level),mechanics:mechanics,archetype:'Open',isTutorial:false,
+      shutters:shutters,chargedCells:chargedCells,bonusCells:bonusCells,attempt:attempt};
+  }
+  // Deterministic fallback: planted setups only, queue front completes the first setup.
+  const rng=mulberry32((Math.imul(level,2654435761)^0xfa11)>>>0);
+  const blocked=Array.from({length:rows},()=>Array(cols).fill(false));
+  const grid=Array.from({length:rows},()=>Array(cols).fill(null));
+  const info=plantSetups(rng,grid,rows,cols,blocked,minSetups);
+  const tiles=[];
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)if(isTile(grid[r][c]))tiles.push({r:r,c:c,n:grid[r][c].n,anchored:false});
+  const q0=info.firstNeeded.value!==null?info.firstNeeded.value:1;
+  return {level:level,rows:rows,cols:cols,blocked:blocked,blockMeta:{},initialTiles:tiles,
+    initialQueue:[q0,1+nextInt(rng,4),1+nextInt(rng,4)],targetScore:computeTarget(level),mechanics:[],archetype:'Open',isTutorial:false,
+    shutters:[],chargedCells:[],bonusCells:[],attempt:999};
+}
+/* ================= Sound ================= */
+class SoundEngine{
+  constructor(){this.ctx=null;this.muted=false;}
+  ensureContext(){
+    if(this.muted)return null;
+    if(!this.ctx){const AC=window.AudioContext||window.webkitAudioContext;if(AC)this.ctx=new AC();}
+    if(this.ctx&&this.ctx.state==='suspended')this.ctx.resume().catch(()=>{});
+    return this.ctx;
+  }
+  tone(freq0,freq1,dur,type,vol){
+    const ctx=this.ensureContext();if(!ctx)return;
+    const now=ctx.currentTime,osc=ctx.createOscillator(),g=ctx.createGain();
+    osc.type=type||'sine';osc.frequency.setValueAtTime(freq0,now);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(30,freq1),now+dur);
+    g.gain.setValueAtTime(0.001,now);g.gain.linearRampToValueAtTime(vol||0.14,now+0.01);
+    g.gain.exponentialRampToValueAtTime(0.0008,now+dur+0.06);
+    osc.connect(g);g.connect(ctx.destination);osc.start(now);osc.stop(now+dur+0.08);
+  }
+  playSelect(){this.tone(520,640,0.05,'sine',0.07);}
+  playPlace(){this.tone(185,120,0.08,'triangle',0.14);}
+  playDraw(){this.tone(340,520,0.1,'sine',0.08);}
+  playRise(){this.tone(300,420,0.1,'sine',0.09);}
+  playBlocked(){this.tone(150,100,0.09,'sine',0.1);}
+  playClearWave(step){
+    const scale=[261.63,293.66,329.63,392,440,523.25,587.33,659.25];
+    const f=scale[Math.min(step||0,scale.length-1)];
+    this.tone(f,f,0.34,'sine',0.17);this.tone(f*2,f*2,0.13,'triangle',0.05);
+  }
+  playWin(){[523.25,659.25,783.99,1046.5].forEach((f,i)=>{const ctx=this.ensureContext();if(!ctx)return;const t=ctx.currentTime+i*0.07;const o=ctx.createOscillator(),g=ctx.createGain();o.type='triangle';o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(0.001,t);g.gain.linearRampToValueAtTime(0.16,t+0.012);g.gain.exponentialRampToValueAtTime(0.0008,t+0.45);o.connect(g);g.connect(ctx.destination);o.start(t);o.stop(t+0.5);});}
+  playLoss(){[392,329.63,261.63,196].forEach((f,i)=>{setTimeout(()=>this.tone(f,f*0.84,0.28,'triangle',0.13),i*120);});}
+}
+const sound=new SoundEngine();
+/* JPH_CANONICAL_WIN_LOSS_SFX_V1 */
+(function(){try{
+  function ctxOf(){try{return sound.ensureContext();}catch(e){return null;}}
+  sound.playLevelWin=function(){
+    var ctx=ctxOf(); if(!ctx) return;
+    var now=ctx.currentTime;
+    var arp=[523.25,659.25,783.99,1046.50,1318.51];
+    arp.forEach(function(freq,idx){
+      var t=now+idx*0.06;
+      var osc=ctx.createOscillator(); var gain=ctx.createGain();
+      osc.type='triangle'; osc.frequency.setValueAtTime(freq,t);
+      gain.gain.setValueAtTime(0.001,t);
+      gain.gain.linearRampToValueAtTime(0.18,t+0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0008,t+0.5);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(t); osc.stop(t+0.52);
+      var shimmer=ctx.createOscillator(); var shimmerGain=ctx.createGain();
+      shimmer.type='sine'; shimmer.frequency.setValueAtTime(freq*2,t);
+      shimmerGain.gain.setValueAtTime(0.001,t);
+      shimmerGain.gain.linearRampToValueAtTime(0.05,t+0.01);
+      shimmerGain.gain.exponentialRampToValueAtTime(0.0005,t+0.3);
+      shimmer.connect(shimmerGain); shimmerGain.connect(ctx.destination);
+      shimmer.start(t); shimmer.stop(t+0.32);
+    });
+    var chordAt=now+arp.length*0.06;
+    [523.25,659.25,783.99,1046.50].forEach(function(freq){
+      var osc=ctx.createOscillator(); var gain=ctx.createGain();
+      osc.type='sine'; osc.frequency.setValueAtTime(freq,chordAt);
+      gain.gain.setValueAtTime(0.001,chordAt);
+      gain.gain.linearRampToValueAtTime(0.12,chordAt+0.03);
+      gain.gain.exponentialRampToValueAtTime(0.0008,chordAt+0.7);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(chordAt); osc.stop(chordAt+0.72);
+    });
+  };
+  sound.playLoss=function(){
+    var ctx=ctxOf(); if(!ctx) return;
+    var now=ctx.currentTime;
+    var notes=[392.00,329.63,261.63,196.00];
+    notes.forEach(function(freq,idx){
+      var t=now+idx*0.14;
+      var osc=ctx.createOscillator(); var gain=ctx.createGain();
+      osc.type='triangle'; osc.frequency.setValueAtTime(freq,t);
+      osc.frequency.exponentialRampToValueAtTime(freq*0.82,t+0.32);
+      gain.gain.setValueAtTime(0.001,t);
+      gain.gain.linearRampToValueAtTime(0.16,t+0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0008,t+0.46);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(t); osc.stop(t+0.48);
+    });
+    var thudAt=now+notes.length*0.14;
+    var thud=ctx.createOscillator(); var thudGain=ctx.createGain();
+    thud.type='sine'; thud.frequency.setValueAtTime(140,thudAt);
+    thud.frequency.exponentialRampToValueAtTime(70,thudAt+0.3);
+    thudGain.gain.setValueAtTime(0.001,thudAt);
+    thudGain.gain.linearRampToValueAtTime(0.2,thudAt+0.02);
+    thudGain.gain.exponentialRampToValueAtTime(0.0008,thudAt+0.5);
+    thud.connect(thudGain); thudGain.connect(ctx.destination);
+    thud.start(thudAt); thud.stop(thudAt+0.52);
+  };
+}catch(e){}})();
+
+(function initMp3SfxOverlay(){
+  try{
+    if(window.location.protocol==='file:')return;
+    const buffers={place:null,clear:null};let lastPlaceMs=0;
+    const ctxOf=()=>{try{return sound.ensureContext();}catch(e){return null;}};
+    const loadMp3=(url,key)=>{try{fetch(url).then(r=>{if(!r.ok)return null;return r.arrayBuffer();}).then(ab=>{if(!ab)return;const ctx=ctxOf();if(!ctx)return;try{ctx.decodeAudioData(ab,b=>{buffers[key]=b;},()=>{});}catch(e){}}).catch(()=>{});}catch(e){}};
+    const playBuf=(key,vol)=>{try{const ctx=ctxOf(),b=buffers[key];if(!ctx||!b)return false;const src=ctx.createBufferSource();src.buffer=b;const g=ctx.createGain();g.gain.value=vol||0.8;src.connect(g);g.connect(ctx.destination);try{src.start(0);}catch(e){try{src.start();}catch(e2){return false;}}return true;}catch(e){return false;}};
+    loadMp3('sfx/pop1.mp3','place');loadMp3('sfx/pop_multi.mp3','clear');
+    document.addEventListener('pointerdown',()=>{try{const c=ctxOf();if(c&&c.state==='suspended')c.resume().catch(()=>{});}catch(e){}if(!buffers.place)loadMp3('sfx/pop1.mp3','place');if(!buffers.clear)loadMp3('sfx/pop_multi.mp3','clear');},{passive:true});
+    const origPlace=sound.playPlace.bind(sound);
+    sound.playPlace=()=>{try{const now=Date.now();if(now-lastPlaceMs<50){origPlace();return;}lastPlaceMs=now;if(playBuf('place',0.8))return;}catch(e){}origPlace();};
+    const origClear=sound.playClearWave.bind(sound);
+    sound.playClearWave=(s)=>{try{if(playBuf('clear',0.8))return;}catch(e){}origClear(s);};
+  }catch(e){}
+})();
+/* ================= Persistence ================= */
+const BEST_KEY='diagpair_best_scores_v1',PROGRESS_KEY='diagpair_progress_v1',CHAIN_KEY='diagpair_best_chain_v1';
+function loadBestScores(){try{const m=JSON.parse(localStorage.getItem(BEST_KEY));return (m&&typeof m==='object')?m:{};}catch(e){return{};}}
+function saveBestScores(m){try{localStorage.setItem(BEST_KEY,JSON.stringify(m));}catch(e){}}
+function loadProgress(){try{const n=Number(localStorage.getItem(PROGRESS_KEY));return Number.isFinite(n)&&n>=1?Math.floor(n):1;}catch(e){return 1;}}
+function saveProgress(lv){try{localStorage.setItem(PROGRESS_KEY,String(lv));}catch(e){}}
+function loadBestChain(){try{const n=Number(localStorage.getItem(CHAIN_KEY));return Number.isFinite(n)&&n>=1?Math.floor(n):1;}catch(e){return 1;}}
+function saveBestChain(n){try{localStorage.setItem(CHAIN_KEY,String(n));}catch(e){}}
+function trackEvent(name,obj){JPH.bridge.track(name,obj);}
+/* ================= State ================= */
+const state={
+  level:1,levelData:null,grid:[],blockMeta:{},queue:[],rng:null,
+  score:0,places:0,bestScores:loadBestScores(),unlockedLevel:loadProgress(),bestChain:loadBestChain(),
+  levelMaxChain:0,currentChain:0,isResolving:false,isGameOver:false,levelCompletedBannerShown:false,
+  previewCell:null,previewSim:null,
+  shutters:{},chargedCells:new Set(),chargedCounts:{},bonusCells:new Set(),waveHolds:new Set(),
+  tutorialActive:false,tutorialStep:0,tutorialFallback:null,
+  rewardedPending:null,rewardedPendingId:null,rewardedPendingReady:false,rewardedPendingSessionId:null,rewardedPendingLevel:null,rewardRequestSequence:0,
+  revivePendingId:null,revivePendingSessionId:null,revivePendingLevel:null,reviveRequestSequence:0,
+  levelSessionId:0
+};
+let resolveSequence=0;
+const reducedMotion=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)');
+const sleep=JPH.sleep;
+function drawNumber(){return 1+nextInt(state.rng,4);}
+function hasAnyTile(){return state.grid.some(row=>row.some(isTile));}
+function closedShutterKeys(){return Object.keys(state.shutters).filter(k=>state.shutters[k].closed);}
+function closedShutterSet(){return new Set(closedShutterKeys());}
+function legalPlacementsNow(grid,closedList){return listLegalPlacements(grid||state.grid,closedList||closedShutterKeys());}
+function isLegalNow(r,c){return isLegalPlacementCell(state.grid,r,c,closedShutterSet());}
+function optsFromState(){
+  return {chargedCells:Array.from(state.chargedCells),chargedCounts:Object.assign({},state.chargedCounts),
+    bonusCells:Array.from(state.bonusCells),closedCells:closedShutterKeys()};
+}
+/* ================= Tutorial (SOFT) ================= */
+const TUTORIAL_STEPS=[
+  {r:2,c:2}, {r:4,c:4}, {r:0,c:3}
+];
+function getTutorialCueTarget(){
+  if(!state.tutorialActive)return null;
+  const legal=legalPlacementsNow();
+  if(legal.length===0)return null;
+  const scripted=TUTORIAL_STEPS[state.tutorialStep];
+  if(scripted&&legal.some(p=>p.r===scripted.r&&p.c===scripted.c)){state.tutorialFallback=null;return{r:scripted.r,c:scripted.c};}
+  if(state.tutorialFallback&&state.tutorialFallback.step===state.tutorialStep&&legal.some(p=>p.r===state.tutorialFallback.r&&p.c===state.tutorialFallback.c))
+    return {r:state.tutorialFallback.r,c:state.tutorialFallback.c};
+  const pick=legal[Math.floor(Math.random()*legal.length)];
+  state.tutorialFallback={step:state.tutorialStep,r:pick.r,c:pick.c};
+  return {r:pick.r,c:pick.c};
+}
+function advanceTutorial(){
+  if(!state.tutorialActive)return;
+  state.tutorialStep+=1;state.tutorialFallback=null;
+  if(state.tutorialStep>=TUTORIAL_STEPS.length)state.tutorialActive=false;
+}
+function createTutorialHandElement(){
+  const wrap=document.createElement('div');wrap.className='tutorial-hand-cue';wrap.setAttribute('aria-hidden','true');
+  wrap.innerHTML='<svg viewBox="0 0 32 32" width="28" height="28" fill="none"><path d="M13 4a2.5 2.5 0 0 1 2.5 2.5V15h1.5a2 2 0 0 1 2 2v1h1.5a2 2 0 0 1 2 2v1h1a2 2 0 0 1 2 2v3.5c0 3.5-2.8 5.5-6.5 5.5h-4.5c-2.8 0-4.8-1.4-6.2-3.7l-3-5.1a2.1 2.1 0 0 1 3.5-2.3l2.7 3.2V6.5A2.5 2.5 0 0 1 13 4Z" fill="#fbf9f5" stroke="#1f2421" stroke-width="2" stroke-linejoin="round"/></svg>';
+  return wrap;
+}
+/* ================= SVG tiles ================= */
+function createNumberTileSVG(n,options){
+  const opts=options||{};const ghost=!!opts.ghost,anchored=!!opts.anchored;
+  const ns='http://www.w3.org/2000/svg';const svg=document.createElementNS(ns,'svg');
+  svg.setAttribute('viewBox','0 0 64 64');svg.setAttribute('class','tile-solid');svg.setAttribute('aria-hidden','true');
+  const fill=(opts.palette&&opts.palette['--tile'+n+'-fill'])||NUM_FILL[n]||'#888';
+  const rect=document.createElementNS(ns,'rect');
+  rect.setAttribute('x','3');rect.setAttribute('y','3');rect.setAttribute('width','58');rect.setAttribute('height','58');rect.setAttribute('rx','14');
+  rect.setAttribute('fill',ghost?'rgba(47,122,120,0.12)':fill);
+  if(ghost){rect.setAttribute('stroke','#317878');rect.setAttribute('stroke-width','2.5');rect.setAttribute('stroke-dasharray','5 3');}
+  else if(anchored){rect.setAttribute('stroke','#1f2421');rect.setAttribute('stroke-width','3');}
+  svg.appendChild(rect);
+  if(!ghost){
+    const rim=document.createElementNS(ns,'path');
+    rim.setAttribute('d','M3,17 Q3,3 17,3 L47,3 Q61,3 61,17 L61,21 Q32,11 3,21 Z');
+    rim.setAttribute('fill','#ffffff');rim.setAttribute('opacity','0.2');svg.appendChild(rim);
+  }
+  const txt=document.createElementNS(ns,'text');
+  txt.setAttribute('x','32');txt.setAttribute('y','30');txt.setAttribute('text-anchor','middle');txt.setAttribute('dominant-baseline','central');
+  txt.setAttribute('fill',ghost?'#216d6d':'#fbf9f5');txt.setAttribute('font-size','30');txt.setAttribute('font-weight','800');
+  txt.textContent=String(n);svg.appendChild(txt);
+  // Value pips under the numeral: the count of pips is the value (not colour-only).
+  for(let i=0;i<n;i++){
+    const dot=document.createElementNS(ns,'circle');
+    dot.setAttribute('cx',String(32+(i-(n-1)/2)*9));dot.setAttribute('cy','50');dot.setAttribute('r','2.3');
+    dot.setAttribute('fill',ghost?'#317878':'rgba(251,249,245,0.92)');svg.appendChild(dot);
+  }
+  if(anchored&&!ghost){
+    [[11,11],[53,11],[11,53],[53,53]].forEach(([cx,cy])=>{
+      const riv=document.createElementNS(ns,'circle');
+      riv.setAttribute('cx',String(cx));riv.setAttribute('cy',String(cy));riv.setAttribute('r','2.6');
+      riv.setAttribute('fill','#fbf9f5');riv.setAttribute('stroke','#1f2421');riv.setAttribute('stroke-width','1.2');
+      svg.appendChild(riv);
+    });
+  }
+  return svg;
+}
+JPH.registerBoard({ densityClass: 'standard', blockerClass: 'standard' });
+  JPH.registerTiles({
+  paletteVars: ['--tile1-fill', '--tile2-fill', '--tile3-fill', '--tile4-fill'],
+  paint: (n, ctx) => createNumberTileSVG(n, ctx)
+});
+function createStoneSVG(cracked){
+  const ns='http://www.w3.org/2000/svg';const svg=document.createElementNS(ns,'svg');
+  svg.setAttribute('viewBox','0 0 64 64');svg.setAttribute('class','w-full h-full');svg.setAttribute('style','width:100%;height:100%');svg.setAttribute('aria-hidden','true');
+  const poly=document.createElementNS(ns,'polygon');
+  poly.setAttribute('points','16,12 48,14 54,44 38,54 12,48');poly.setAttribute('fill','#b7afa0');poly.setAttribute('stroke','#9e9585');poly.setAttribute('stroke-width','2');
+  svg.appendChild(poly);
+  const facet=document.createElementNS(ns,'path');
+  facet.setAttribute('d','M16,12 31,29 54,44 M31,29 12,48');facet.setAttribute('fill','none');
+  facet.setAttribute('stroke','rgba(251,249,245,0.4)');facet.setAttribute('stroke-width','2');svg.appendChild(facet);
+  if(cracked){
+    const crack=document.createElementNS(ns,'polyline');
+    crack.setAttribute('points','23,13 30,25 24,34 37,44 34,53');crack.setAttribute('fill','none');
+    crack.setAttribute('stroke','#5b554a');crack.setAttribute('stroke-width','2.5');crack.setAttribute('stroke-linecap','round');crack.setAttribute('stroke-linejoin','round');
+    svg.appendChild(crack);
+  }
+  return svg;
+}
+/* ================= Rendering ================= */
+function buildPreviewMaps(sim){
+  const maps={block1:new Set(),chainWave:new Map(),rises:new Map(),draws:[],holds:[],drawDest:new Map(),drawFrom:new Map(),
+    bonusCleared:new Set(),crackedWalls:new Set(),removedWalls:new Set(),totalScore:sim?sim.totalScore:0,waveCount:sim?sim.waves.length:0};
+  if(!sim)return maps;
+  sim.waves.forEach((w,idx)=>{
+    for(const b of w.blocks)for(const p of b.cells){
+      const k=keyOf(p.r,p.c);
+      if(idx===0)maps.block1.add(k);
+      else if(!maps.block1.has(k)&&!maps.chainWave.has(k))maps.chainWave.set(k,w.wave);
+    }
+    for(const s of w.rises){const k=keyOf(s.r,s.c);if(!maps.rises.has(k))maps.rises.set(k,{from:s.from,to:s.to,wave:w.wave});}
+    for(const d of w.draws){maps.draws.push({from:d.from,to:d.to,wave:w.wave});maps.drawDest.set(keyOf(d.to.r,d.to.c),d);maps.drawFrom.set(keyOf(d.from.r,d.from.c),d);}
+    for(const h of w.holds)maps.holds.push({from:h.from,to:h.to,type:h.type,wave:w.wave});
+    for(const p of w.clearedCoords)if(state.bonusCells.has(keyOf(p.r,p.c)))maps.bonusCleared.add(keyOf(p.r,p.c));
+    for(const p of w.crackedWalls)maps.crackedWalls.add(keyOf(p.r,p.c));
+    for(const p of w.removedWalls)maps.removedWalls.add(keyOf(p.r,p.c));
+  });
+  return maps;
+}
+function holdTextFor(maps,k){
+  let s='';
+  const holds=maps?maps.holds:[];
+  for(const h of holds){
+    if(keyOf(h.from.r,h.from.c)===k){
+      if(h.type==='cleared-member')s+=' Its corner draw is held this wave because this tile clears in another block.';
+      else if(h.type==='contested-tile')s+=' Its corner draw is held: two corners claim this same tile.';
+      else if(h.type==='contested-corner')s+=' Its corner draw is held: two outside tiles claim the same corner cell.';
+      else if(h.type==='anchored')s+=' Its corner draw is held because this tile is anchored.';
+    }
+    if(keyOf(h.to.r,h.to.c)===k&&h.type!=='cleared-member'){
+      s+=' No corner draw lands here this wave (contested or held).';
+    }
+  }
+  return s;
+}
+function describeCell(r,c,cell,maps,ctx){
+  const pos='row '+(r+1)+', column '+(c+1);
+  const k=keyOf(r,c),meta=state.blockMeta[k];
+  if(cell==='block'){
+    let s='Brittle wall at '+pos+(meta&&meta.cracked?', cracked':'')+'. It is not an empty cell.';
+    if(maps){
+      if(maps.removedWalls.has(k))s+=' A clear next to it will break this cracked wall away.';
+      else if(maps.crackedWalls.has(k))s+=' A clear next to it will crack this wall.';
+    }
+    return s;
+  }
+  const sh=state.shutters[k];
+  if(cell===null){
+    if(sh&&sh.closed)return 'Shutter-closed cell at '+pos+', closed for '+sh.turns+' more turn'+(sh.turns===1?'':'s')+'. No tile can be placed here until it reopens.';
+    let s='Empty cell at '+pos+'.';
+    if(ctx&&ctx.setupsByMissing&&ctx.setupsByMissing.has(k)){
+      const su=ctx.setupsByMissing.get(k);
+      s+=' Missing corner of a balanced 2-by-2: placing '+su.needed+' here makes both diagonal sums '+su.diagOther+'.';
+    }
+    if(ctx&&ctx.isPreviewDest){
+      s+=' Tap to place NOW '+state.queue[0]+' here.';
+      if(maps&&maps.totalScore>0)s+=' It scores '+maps.totalScore+' over '+maps.waveCount+' wave'+(maps.waveCount===1?'':'s')+'.';
+      else s+=' No block clears yet.';
+    }else{
+      s+=' Tap to place NOW '+state.queue[0]+' here.';
+    }
+    return s;
+  }
+  let s=(cell.anchored?'Anchored ':'')+'Number '+cell.n+' tile at '+pos+'.';
+  if(cell.anchored)s+=' Anchored: it resists corner draws but still rises and clears.';
+  if(ctx&&ctx.setupsByTile&&ctx.setupsByTile.has(k)){
+    const list=ctx.setupsByTile.get(k).slice(0,2);
+    for(const su of list)
+      s+=' In a 2-by-2 needing '+su.needed+' at row '+(su.missing.r+1)+', column '+(su.missing.c+1)+' (diagonal sums '+su.diagPresent+' and '+su.diagOther+').';
+  }
+  if(state.bonusCells.has(k))s+=' Bonus cell: clearing it adds 20 points.';
+  if(state.chargedCells.has(k))s+=' Charged cell with '+(state.chargedCounts[k]||0)+' of 3 charges.';
+  if(maps){
+    if(maps.bonusCleared.has(k))s+=' This bonus tile will clear.';
+    if(maps.block1.has(k))s+=' Part of a balanced 2-by-2 clearing in wave 1: its diagonals sum equally.';
+    if(maps.chainWave.has(k))s+=' Part of a balanced 2-by-2 clearing in wave '+maps.chainWave.get(k)+'.';
+    if(maps.rises.has(k)&&!maps.block1.has(k)){const rv=maps.rises.get(k);if(rv.to!==rv.from)s+=' Will rise from '+rv.from+' to '+rv.to+'.';}
+    if(maps.drawFrom.has(k)){const d=maps.drawFrom.get(k);s+=' Will slide diagonally into the vacated corner at row '+(d.to.r+1)+', column '+(d.to.c+1)+' (corner draw).';}
+    if(maps.drawDest.has(k)){const d=maps.drawDest.get(k);s+=' A corner draw will slide a tile here from row '+(d.from.r+1)+', column '+(d.from.c+1)+'.';}
+    s+=holdTextFor(maps,k);
+  }
+  return s;
+}
+function renderBoard(){
+  const gridEl=document.getElementById('board-grid');
+  const rows=state.grid.length,cols=state.grid[0]?state.grid[0].length:0;
+  if(!rows||!cols)return;
+  const prevFocused=(document.activeElement&&gridEl.contains(document.activeElement))
+    ?{r:document.activeElement.dataset.row,c:document.activeElement.dataset.col}:null;
+  gridEl.style.gridTemplateColumns='repeat('+cols+',minmax(0,1fr))';
+  gridEl.style.gridTemplateRows='repeat('+rows+',minmax(0,1fr))';
+  gridEl.style.aspectRatio=cols+' / '+rows;
+  gridEl.innerHTML='';
+  const tilesEl=JPH.makeLayer(gridEl,'tiles',rows,cols);
+  const notesEl=JPH.makeLayer(gridEl,'notes',rows,cols);
+  const tutEl=JPH.makeLayer(gridEl,'tutorial',rows,cols);
+  const tutorialTarget=state.tutorialActive&&!state.isResolving?getTutorialCueTarget():null;
+  const maps=(!state.isResolving&&state.previewSim)?buildPreviewMaps(state.previewSim):null;
+  const setups=findThreeTileSetups(state.grid);
+  const setupsByMissing=new Map(),setupsByTile=new Map();
+  for(const su of setups){
+    setupsByMissing.set(keyOf(su.missing.r,su.missing.c),su);
+    for(const p of su.cells){const kk=keyOf(p.r,p.c);if(!setupsByTile.has(kk))setupsByTile.set(kk,[]);setupsByTile.get(kk).push(su);}
+  }
+  const pv=state.previewCell;
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+    const cell=state.grid[r][c];
+    const btn=document.createElement('div');
+    btn.type='button';btn.dataset.row=String(r);btn.dataset.col=String(c);
+    const k=keyOf(r,c);
+    const tc=JPH.layerCell(tilesEl,r,c);
+    const nc=JPH.layerCell(notesEl,r,c);
+    const uc=JPH.layerCell(tutEl,r,c);
+    if(cell==='block'){
+      const meta=state.blockMeta[k];
+      btn.className='board-cell blocked';
+      btn.disabled=true;btn.setAttribute('aria-disabled','true');
+      btn.setAttribute('aria-label',describeCell(r,c,cell,maps,null));
+      const wrap=document.createElement('div');wrap.className='tile-wrap';wrap.appendChild(createStoneSVG(!!(meta&&meta.cracked)));btn.appendChild(wrap);
+      if(maps&&(maps.crackedWalls.has(k)||maps.removedWalls.has(k))){
+        const b=document.createElement('span');b.className='cell-badge badge-stone';b.setAttribute('aria-hidden','true');
+        b.textContent=maps.removedWalls.has(k)?'\u25CB':'\u2715';nc.appendChild(b);
+      }
+      gridEl.appendChild(btn);continue;
+    }
+    btn.className='board-cell';
+    const isPreviewDest=!!pv&&pv.r===r&&pv.c===c&&cell===null;
+    const sh=state.shutters[k];
+    const shutterClosed=cell===null&&sh&&sh.closed;
+    if(shutterClosed)btn.classList.add('shutter-closed');
+    if(isPreviewDest)btn.classList.add('dest-preview');
+    if(maps){
+      if(maps.block1.has(k))btn.classList.add('preview-block1');
+      if(maps.chainWave.has(k))btn.classList.add('preview-chain');
+    }
+    if(tutorialTarget&&tutorialTarget.r===r&&tutorialTarget.c===c){
+      btn.classList.add('tutorial-hint');
+      uc.appendChild(createTutorialHandElement());
+    }
+    const ctx={setupsByMissing:setupsByMissing,setupsByTile:setupsByTile,isPreviewDest:isPreviewDest};
+    btn.setAttribute('aria-label',describeCell(r,c,cell,maps,ctx));
+    if(isTile(cell)){
+      const wrap=document.createElement('div');wrap.className='tile-wrap';
+      if(cell.anim==='place')wrap.classList.add('animate-place');
+      else if(cell.anim==='slide'&&cell.slideFrom){wrap.style.setProperty('--slide-from-x',(cell.slideFrom.dc*100)+'%');wrap.style.setProperty('--slide-from-y',(cell.slideFrom.dr*100)+'%');wrap.classList.add('animate-slide');}
+      else if(cell.anim==='shift')wrap.classList.add('animate-advance');
+      else if(cell.anim==='clear')wrap.classList.add('animate-clear');
+      wrap.appendChild(createNumberTileSVG(cell.n,{anchored:!!cell.anchored}));
+      tc.appendChild(wrap);
+    }else if(isPreviewDest&&state.queue[0]!==undefined){
+      const wrap=document.createElement('div');wrap.className='tile-wrap';
+      tc.appendChild(wrap);
+    }
+    // Badges (text/symbol, never colour-only).
+    if(state.bonusCells.has(k)&&isTile(cell)){
+      const b=document.createElement('span');b.className='cell-badge badge-bonus';b.setAttribute('aria-hidden','true');b.textContent='\u2605';nc.appendChild(b);
+    }
+    if(state.chargedCells.has(k)){
+      const b=document.createElement('span');b.className='cell-badge badge-charged';b.setAttribute('aria-hidden','true');
+      b.textContent='\u26A1'+(state.chargedCounts[k]||0);nc.appendChild(b);
+    }
+    if(shutterClosed){
+      const b=document.createElement('span');b.className='cell-badge badge-setup';b.setAttribute('aria-hidden','true');b.textContent=String(sh.turns);nc.appendChild(b);
+    }else if(cell===null&&setupsByMissing.has(k)&&!isPreviewDest){
+      const b=document.createElement('span');b.className='cell-badge badge-setup';b.setAttribute('aria-hidden','true');b.textContent='='+setupsByMissing.get(k).needed;nc.appendChild(b);
+    }
+    if(maps){
+      if(maps.chainWave.has(k)&&isTile(cell)){
+        const b=document.createElement('span');b.className='cell-badge badge-wave';b.textContent=maps.chainWave.get(k)+'\u00D7';b.setAttribute('aria-hidden','true');nc.appendChild(b);
+      }
+      if(maps.rises.has(k)&&isTile(cell)&&!maps.block1.has(k)&&!maps.chainWave.has(k)){
+        const rv=maps.rises.get(k);
+        if(rv.to!==rv.from){const b=document.createElement('span');b.className='cell-badge badge-shift';b.textContent='\u2192'+rv.to;b.setAttribute('aria-hidden','true');nc.appendChild(b);}
+      }
+      const isHoldTile=isTile(cell)&&(maps.holds.some(h=>keyOf(h.from.r,h.from.c)===k||keyOf(h.to.r,h.to.c)===k));
+      if(isHoldTile){
+        const b=document.createElement('span');b.className='cell-badge badge-hold';b.setAttribute('aria-hidden','true');b.textContent='\u29B8';nc.appendChild(b);
+      }
+    }
+    if(state.waveHolds&&state.waveHolds.has(k)&&isTile(cell)){
+      const b=document.createElement('span');b.className='cell-badge badge-hold';b.setAttribute('aria-hidden','true');b.textContent='\u29B8';nc.appendChild(b);
+    }
+    gridEl.appendChild(btn);
+  }
+  if(prevFocused&&!state.isGameOver&&!state.levelCompletedBannerShown){
+    const restore=gridEl.querySelector('.board-cell[data-row="'+prevFocused.r+'"][data-col="'+prevFocused.c+'"]');
+    if(restore&&!restore.disabled)restore.focus();
+  }
+  if(pv&&!state.isResolving&&state.previewSim);
+  else clearPreviewLayer();
+}
+function drawPreviewArrows() { return; }
+function clearPreviewLayer(){const svg=document.getElementById('preview-layer');if(svg)svg.innerHTML='';}
+function renderQueue(animateShift){
+  JPH.renderQueue(document.getElementById('queue-container'), state.queue, {
+    animate: !!animateShift,
+    consumed: 1,
+    label: (v, idx) => (idx === 0 ? 'NOW' : 'NEXT'),
+    tag: (v, idx) => (idx === 0 ? 'NOW' : 'NEXT'),
+    ariaLabel: 'Place queue: NOW '+(state.queue[0]!==undefined?state.queue[0]:'')+', NEXT '+(state.queue[1]!==undefined?state.queue[1]:'')+', NEXT '+(state.queue[2]!==undefined?state.queue[2]:'')
+  });
+}
+const MECHANIC_INTRO_HINTS = {
+  "Timed shutters": { level: 5, hint: "Timed shutters — start closed 2-3 turns" },
+  "Charged cells": { level: 10, hint: "Charged cells — wave hits charge, 3x=+30" },
+  "Anchors": { level: 15, hint: "Anchors — resists draws, still rises/clears" },
+  "Brittle walls": { level: 20, hint: "Brittle walls — adjacent clears chip hp2" },
+  "Bonus glyphs": { level: 25, hint: "Bonus glyphs — cleared tile pays +20" }
+};
+function renderHUD(){
+  const lv=state.levelData||{targetScore:computeTarget(1)};
+  JPH.updateHUD({level: state.level, score: state.score, target: lv.targetScore, placements: state.places});
+  JPH.updateMechanicBadge(state.level, ((lv.mechanics) || []), MECHANIC_INTRO_HINTS, state.tutorialActive);
+}
+function updateChainIndicator(text,forceHot){
+  const el=document.getElementById('chain-live-indicator');if(!el)return;
+  el.textContent=text;
+  el.classList.toggle('is-hot',!!forceHot||state.currentChain>1);
+}
+
+function clearTransientAnimations(){
+  for(const row of state.grid)for(const cell of row)if(isTile(cell)){delete cell.anim;delete cell.slideFrom;}
+}
+function renderAll(){
+  renderHUD();renderQueue(false);renderBoard();updatePowerupButtons();scheduleBoardFit();
+}
+function spawnScorePopup(coords,points,wave){
+  JPH.spawnScorePopup({
+    cells: coords, points,
+    chipText: wave > 1 ? wave + '\u00d7 CHAIN' : null,
+    rows: state.grid.length, cols: state.grid[0] ? state.grid[0].length : 0
+  });
+}
+let powerupFeedbackTimeout=null;
+function showPowerupFeedback(message){JPH.showPowerupFeedback(message);}
+function clearPowerupFeedback(){JPH.clearPowerupFeedback();}
+/* ================= Fit ================= */
+function fitBoardToViewport(){
+  if(!state.grid.length||!state.grid[0].length)return;
+  JPH.fitBoard(state.grid.length, state.grid[0].length);
+}
+function syncOverlayCompact(){JPH.syncOverlayCompact();}
+let boardFitRaf=null;
+function scheduleBoardFit(){if(boardFitRaf!==null)return;boardFitRaf=window.requestAnimationFrame(()=>{boardFitRaf=null;fitBoardToViewport();});}
+/* ================= Level start ================= */
+function clearPendingRewardedPowerup(){
+  state.rewardedPending=null;state.rewardedPendingId=null;state.rewardedPendingReady=false;
+  state.rewardedPendingSessionId=null;state.rewardedPendingLevel=null;
+}
+function clearPendingRevive(){state.revivePendingId=null;state.revivePendingSessionId=null;state.revivePendingLevel=null;}
+function gridFromSpec(data){
+  const g=Array.from({length:data.rows},(_,r)=>Array.from({length:data.cols},(_,c)=>data.blocked[r][c]?'block':null));
+  for(const t of data.initialTiles){if(g[t.r]&&g[t.r][t.c]===null)g[t.r][t.c]={n:t.n,anchored:!!t.anchored};}
+  return g;
+}
+function startLevel(requestedLevel){
+  state.levelSessionId+=1;resolveSequence+=1;
+  clearPendingRewardedPowerup();clearPendingRevive();clearPowerupFeedback();
+  state.level=Math.max(1,Math.floor(requestedLevel));
+  const data=generateLevel(state.level);
+  state.levelData=data;
+  state.grid=gridFromSpec(data);
+  state.blockMeta=cloneBlockMeta(data.blockMeta||{});
+  state.rng=mulberry32((Math.imul(state.level,2654435761)^0x9e3779b9)>>>0);
+  state.tutorialActive=!!data.isTutorial;state.tutorialStep=0;state.tutorialFallback=null;
+  state.queue=(data.initialQueue&&data.initialQueue.length===3)?data.initialQueue.slice():[drawNumber(),drawNumber(),drawNumber()];
+  state.shutters={};
+  for(const s of (data.shutters||[]))state.shutters[keyOf(s.r,s.c)]={turns:s.turns,closed:s.closed!==false};
+  state.chargedCells=new Set((data.chargedCells||[]).map(p=>keyOf(p.r,p.c)));
+  state.chargedCounts={};
+  state.bonusCells=new Set((data.bonusCells||[]).map(p=>keyOf(p.r,p.c)));
+  state.waveHolds=new Set();
+  state.score=0;state.places=0;state.currentChain=0;state.levelMaxChain=0;
+  state.isResolving=false;state.isGameOver=false;state.levelCompletedBannerShown=false;
+  state.previewCell=null;state.previewSim=null;
+  hideEndOverlay();
+  updateChainIndicator(state.bestChain>1?('Best '+state.bestChain+'\u00D7'):'Ready');
+  renderAll();
+  trackEvent('level_start',{level:state.level});
+}
+/* ================= Preview & placement execution ================= */
+function setPreviewCell(r,c,silent){
+  if(state.isResolving||state.isGameOver||state.levelCompletedBannerShown)return;
+  if(!isLegalNow(r,c))return;
+  if(state.previewCell&&state.previewCell.r===r&&state.previewCell.c===c&&state.previewSim)return;
+  state.previewCell={r:r,c:c};
+  state.previewSim=simulatePlacement(state.grid,state.blockMeta,{r:r,c:c},state.queue[0],optsFromState());
+  if(!silent)sound.playSelect();
+  const sim=state.previewSim;
+  if(sim&&sim.totalScore>0)updateChainIndicator('Ready');
+  else updateChainIndicator('Placing '+state.queue[0]);
+  renderBoard();
+  ;
+}
+function cancelPreview(){
+  if(!state.previewCell)return;
+  state.previewCell=null;state.previewSim=null;clearPreviewLayer();
+  updateChainIndicator(state.currentChain>1?('Last: '+state.currentChain+'\u00D7'):(state.bestChain>1?('Best '+state.bestChain+'\u00D7'):'Ready'));
+  renderBoard();
+}
+function handleCellTap(r,c){
+  if(state.isResolving||state.isGameOver||state.levelCompletedBannerShown)return;
+  const cell=state.grid[r]&&state.grid[r][c];
+  if(cell==='block'){sound.playBlocked();return;}
+  if(isTile(cell)){cancelPreview();return;}
+  if(cell===null)executePlacement({r:r,c:c});
+  return;
+}
+function addScore(n){
+  state.score+=n;
+  if(n>0){
+    const k=String(state.level);
+    if(!state.bestScores[k]||state.score>state.bestScores[k]){state.bestScores[k]=state.score;saveBestScores(state.bestScores);}
+  }
+}
+function recordChainBest(wave){
+  if(wave>state.levelMaxChain)state.levelMaxChain=wave;
+  if(wave>state.bestChain){state.bestChain=wave;saveBestChain(wave);}
+}
+function tickShutters(){
+  for(const k in state.shutters){
+    const sh=state.shutters[k];sh.turns-=1;
+    if(sh.turns>0)continue;
+    if(sh.closed){sh.closed=false;sh.turns=2;}
+    else{
+      const p=parseKey(k);
+      if(inGrid(p.r,p.c,state.grid)&&state.grid[p.r][p.c]===null){sh.closed=true;sh.turns=3;}
+      else sh.turns=1;
+    }
+  }
+}
+async function playWaveList(waves,seq){
+  for(const w of waves){
+    if(seq!==resolveSequence)return false;
+    recordChainBest(w.wave);
+    state.currentChain=w.wave;
+    addScore(w.score);
+    sound.playClearWave(w.wave-1);
+    updateChainIndicator(w.wave>1?(JPH.chainMultiplier(w.wave)+'\u00D7 CHAIN +'+w.score):('Cleared +'+w.score),true);
+    for(const pt of w.clearedCoords){const t=state.grid[pt.r]&&state.grid[pt.r][pt.c];if(isTile(t))t.anim='clear';}
+    state.waveHolds=new Set();
+    for(const h of w.holds){state.waveHolds.add(keyOf(h.from.r,h.from.c));state.waveHolds.add(keyOf(h.to.r,h.to.c));}
+    renderHUD();renderBoard();
+    spawnScorePopup(w.clearedCoords,w.score,w.wave);
+    await JPH.sleepFor('clearHold');if(seq!==resolveSequence)return false;
+    state.grid=cloneGrid(w.gridAfter);
+    state.blockMeta=cloneBlockMeta(w.blockMetaAfter);
+    if(w.chargedAfter)state.chargedCounts=Object.assign({},w.chargedAfter);
+    const drawnFrom=new Set(w.draws.map(d=>keyOf(d.from.r,d.from.c)));
+    let anyRise=false,anyDraw=false;
+    for(const s of w.rises){
+      if(s.to===s.from)continue;
+      if(drawnFrom.has(keyOf(s.r,s.c)))continue;
+      const t=state.grid[s.r]&&state.grid[s.r][s.c];if(isTile(t)){t.anim='shift';anyRise=true;}
+    }
+    for(const d of w.draws){
+      const t=state.grid[d.to.r]&&state.grid[d.to.r][d.to.c];
+      if(isTile(t)){t.anim='slide';t.slideFrom={dr:d.from.r-d.to.r,dc:d.from.c-d.to.c};anyDraw=true;}
+    }
+    if(anyRise)sound.playRise();
+    if(anyDraw)sound.playDraw();
+    renderBoard();
+    await JPH.sleepFor('slideHold');
+    if(seq!==resolveSequence)return false;
+    clearTransientAnimations();state.waveHolds=new Set();
+  }
+  return true;
+}
+async function executePlacement(cellArg){
+  const target=cellArg||state.previewCell;
+  if(state.isResolving||state.isGameOver||state.levelCompletedBannerShown||!target)return;
+  const cell={r:target.r,c:target.c};
+  const simOpts=optsFromState();simOpts.closedCells=[];
+  const sim=simulatePlacement(state.grid,state.blockMeta,cell,state.queue[0],simOpts);
+  if(!sim){cancelPreview();return;}
+  const seq=++resolveSequence;
+  state.isResolving=true;state.previewCell=null;state.previewSim=null;clearPreviewLayer();
+  state.places+=1;state.currentChain=0;
+  updatePowerupButtons();
+  clearTransientAnimations();
+  try{
+    const queueFlight=JPH.prepareFlight(JPH.queueFrontEl(document.getElementById('queue-container')),JPH.cellEl(cell.r,cell.c));
+    state.grid[cell.r][cell.c]={n:sim.value,anchored:false,anim:'place'};
+    sound.playPlace();
+    updateChainIndicator('Placing '+sim.value);
+    renderHUD();renderBoard();
+    await queueFlight();
+    await JPH.sleepFor('place');if(seq!==resolveSequence)return;
+    clearTransientAnimations();
+    if(sim.placementBurst>0){
+      addScore(sim.placementBurst);
+      spawnScorePopup([cell],sim.placementBurst,1);
+      sound.playRise();
+      renderHUD();
+      await JPH.sleepFor('upgradeHold');if(seq!==resolveSequence)return;
+    }
+    if(sim.waves.length){
+      const ok=await playWaveList(sim.waves,seq);
+      if(!ok||seq!==resolveSequence)return;
+    }
+    state.chargedCounts=Object.assign({},sim.chargedAfter);
+    // Queue advances only after placement and all chains have resolved.
+    JPH.shiftAndSpawn(state.queue,1,()=>drawNumber());
+    renderQueue(true);
+    tickShutters();
+    state.currentChain=sim.maxWave;
+    updateChainIndicator(state.currentChain>0?('Last: '+state.currentChain+'\u00D7'):(state.bestChain>1?('Best '+state.bestChain+'\u00D7'):'Ready'));
+    if(state.tutorialActive)advanceTutorial();
+  }finally{
+    if(seq===resolveSequence){
+      state.isResolving=false;
+      applyReadyRewardedPowerup();
+      renderAll();
+      checkEndConditions();
+    }
+  }
+}
+async function resolvePendingBlocks(){
+  if(state.isResolving||state.isGameOver||state.levelCompletedBannerShown)return;
+  const res=resolveWaves(state.grid,state.blockMeta,1,optsFromState());
+  if(!res.waves.length)return;
+  const seq=++resolveSequence;
+  state.isResolving=true;updatePowerupButtons();
+  try{
+    const ok=await playWaveList(res.waves,seq);
+    if(!ok||seq!==resolveSequence)return;
+    state.chargedCounts=Object.assign({},res.chargedAfter);
+  }finally{
+    if(seq===resolveSequence){
+      state.isResolving=false;
+      renderAll();
+      checkEndConditions();
+    }
+  }
+}
+function checkEndConditions(){
+  if(state.levelCompletedBannerShown||state.isResolving)return;
+  const target=state.levelData?state.levelData.targetScore:computeTarget(1);
+  if(state.score>=target){completeLevel();return;}
+  if(state.isGameOver)return;
+  if(findBlocks(state.grid).length>0){resolvePendingBlocks();return;}
+  if(!state.grid.some(row=>row.some(cell=>cell===null))){
+    state.isGameOver=true;
+    state.previewCell=null;state.previewSim=null;
+    showGameOverOverlay();
+    renderBoard();
+  }
+}
+function completeLevel(){
+  state.levelCompletedBannerShown=true;
+  if(state.level+1>state.unlockedLevel){state.unlockedLevel=state.level+1;saveProgress(state.unlockedLevel);}
+  const overlay=document.getElementById('end-overlay');
+  document.getElementById('overlay-eyebrow').textContent='Level Cleared';
+  document.getElementById('overlay-eyebrow').style.color='';
+  document.getElementById('overlay-title').textContent='Level '+state.level+' Complete';
+  document.getElementById('overlay-desc').textContent='Score: '+state.score.toLocaleString()+' pts in '+state.places+' placements. Level '+(state.level+1)+' is now unlocked.';
+  document.getElementById('overlay-continue-btn').classList.add('hidden');
+  document.getElementById('overlay-next-btn').classList.remove('hidden');
+  document.getElementById('overlay-restart-btn').classList.remove('hidden');
+  document.getElementById('overlay-restart-btn').textContent='Replay';
+  document.getElementById('overlay-revive-btn').classList.add('hidden');
+  overlay.classList.remove('hidden');
+  syncOverlayCompact();
+  sound.playWin();
+  JPH.bridge.interstitial('diagpair_level_complete');
+  trackEvent('level_complete',{level:state.level,score:state.score});
+}
+function showGameOverOverlay(){
+  const overlay=document.getElementById('end-overlay');
+  document.getElementById('overlay-eyebrow').textContent='Board Full';
+  document.getElementById('overlay-eyebrow').style.color='var(--coral)';
+  document.getElementById('overlay-title').textContent='No Empty Cell Left';
+  document.getElementById('overlay-desc').textContent='Final Score: '+state.score.toLocaleString()+' / '+(state.levelData?state.levelData.targetScore:computeTarget(1)).toLocaleString()+' pts. No empty playable cell remains and no balanced block is pending.';
+  document.getElementById('overlay-continue-btn').classList.add('hidden');
+  document.getElementById('overlay-next-btn').classList.add('hidden');
+  document.getElementById('overlay-restart-btn').classList.remove('hidden');
+  document.getElementById('overlay-restart-btn').textContent='Retry';
+  document.getElementById('overlay-revive-btn').classList.remove('hidden');
+  overlay.classList.remove('hidden');
+  syncOverlayCompact();
+  sound.playLoss();
+  trackEvent('game_over',{level:state.level,score:state.score});
+}
+function hideEndOverlay(){
+  const o=document.getElementById('end-overlay');if(o)o.classList.add('hidden');
+  updatePowerupButtons();
+}
+/* ================= Power-ups: shuffle / spread-clear / revive ================= */
+function protectedSetupCells(){
+  const prot=new Set();
+  for(const su of findThreeTileSetups(state.grid))for(const p of su.cells)prot.add(keyOf(p.r,p.c));
+  for(const b of findBlocks(state.grid))for(const p of b.cells)prot.add(keyOf(p.r,p.c));
+  return prot;
+}
+function pickSpreadClearCells(count,attempt){
+  const rows=state.grid.length,cols=state.grid[0].length;
+  const prot=protectedSetupCells();
+  const buckets=Array.from({length:9},()=>[]);
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+    const tile=state.grid[r][c];if(!isTile(tile))continue;
+    let adj=0;
+    for(const d of DIRS){const nr=r+d.dr,nc=c+d.dc;if(inGrid(nr,nc,state.grid)&&isTile(state.grid[nr][nc]))adj++;}
+    const bk=Math.min(2,Math.floor(r*3/rows))*3+Math.min(2,Math.floor(c*3/cols));
+    buckets[bk].push({r:r,c:c,prot:prot.has(keyOf(r,c))?1:0,anchored:tile.anchored?1:0,adj:adj});
+  }
+  const cmp=(a,b)=>a.prot-b.prot||a.anchored-b.anchored||a.adj-b.adj||a.r-b.r||a.c-b.c;
+  const selected=[];let cursor=(((state.level-1)+(attempt||0)*3)%9+9)%9,guard=0;
+  while(selected.length<count&&guard<200){
+    guard++;let found=false;
+    for(let off=0;off<9;off++){
+      const bIdx=(cursor+off)%9,b=buckets[bIdx];if(!b.length)continue;
+      b.sort(cmp);const pick=b.shift();selected.push([pick.r,pick.c]);cursor=(bIdx+1)%9;found=true;break;
+    }
+    if(!found)break;
+  }
+  return selected;
+}
+function spreadClearBoard(count){
+  const beforeSetups=findThreeTileSetups(state.grid).length;
+  let chosenGrid=null;
+  for(let attempt=0;attempt<24&&!chosenGrid;attempt++){
+    const cells=pickSpreadClearCells(count,attempt);
+    if(!cells.length)break;
+    const trial=cloneGrid(state.grid);
+    for(const [r,c] of cells)trial[r][c]=null;
+    if(findBlocks(trial).length===0&&listLegalPlacements(trial,closedShutterKeys()).length>0){
+      if(beforeSetups===0||findThreeTileSetups(trial).length>=1)chosenGrid=trial;
+    }
+  }
+  if(!chosenGrid){
+    const prot=protectedSetupCells();
+    chosenGrid=cloneGrid(state.grid);
+    let removed=0;
+    for(let r=0;r<rowsOf(chosenGrid)&&removed<count;r++){
+      for(let c=0;c<chosenGrid[0].length;c++){
+        if(isTile(chosenGrid[r][c])&&!prot.has(keyOf(r,c))){chosenGrid[r][c]=null;removed++;}
+      }
+    }
+    if(removed===0){
+      for(let r=0;r<chosenGrid.length&&removed<count;r++)for(let c=0;c<chosenGrid[0].length;c++){
+        if(isTile(chosenGrid[r][c])){chosenGrid[r][c]=null;removed++;}
+      }
+    }
+  }
+  state.grid=chosenGrid;
+  state.isGameOver=false;state.currentChain=0;
+  state.previewCell=null;state.previewSim=null;clearPreviewLayer();state.waveHolds=new Set();
+  hideEndOverlay();
+  updateChainIndicator('Ready');
+  renderAll();
+}
+function rowsOf(g){return g?g.length:0;}
+function findHelpfulFrontValue(){
+  const legal=legalPlacementsNow();
+  if(legal.length===0||!hasAnyTile())return null;
+  let bestVal=null,bestScore=0;
+  for(let v=1;v<=4;v++){
+    let shapeBest=0;
+    for(const cell of legal){
+      const sim=simulatePlacement(state.grid,state.blockMeta,cell,v,optsFromState());
+      if(sim&&sim.totalScore>shapeBest)shapeBest=sim.totalScore;
+      if(shapeBest>=computeTarget(state.level))break;
+    }
+    if(shapeBest>bestScore){bestScore=shapeBest;bestVal=v;}
+  }
+  return bestScore>0?bestVal:null;
+}
+function shuffleQueue(){
+  const helpful=findHelpfulFrontValue();
+  state.queue=JPH.usefulFrontQueue({candidates:helpful!==null?[helpful]:[],makeFront:(v)=>v,drawNext:()=>drawNumber()});
+  updateChainIndicator(helpful!==null?'Helpful NOW ready':'Queue shuffled',helpful!==null);
+  state.previewCell=null;state.previewSim=null;clearPreviewLayer();
+  renderQueue(true);updatePowerupButtons();renderBoard();
+}
+function isPowerupActionAvailable(action){
+  if(action==='shuffle')return hasAnyTile();
+  if(action==='clear')return hasAnyTile();
+  return false;
+}
+function getPowerupUnavailableMessage(action){
+  return action==='shuffle'?'No tiles are on the board to set up.':'There are no tiles to clear.';
+}
+function applyReadyRewardedPowerup(){
+  if(state.isResolving||state.rewardedPending===null||!state.rewardedPendingReady)return;
+  const action=state.rewardedPending,sessionId=state.rewardedPendingSessionId,requestedLevel=state.rewardedPendingLevel;
+  clearPendingRewardedPowerup();
+  if(sessionId!==state.levelSessionId||requestedLevel!==state.level){updatePowerupButtons();return;}
+  if(state.levelCompletedBannerShown){showPowerupFeedback('Level complete. The power-up was not applied.');updatePowerupButtons();return;}
+  if(state.isGameOver&&action!=='clear'){showPowerupFeedback('The board is full. Clear can reopen it.');updatePowerupButtons();return;}
+  if(action==='shuffle'&&!state.grid.some(row=>row.some(cell=>cell===null))){showPowerupFeedback('No empty cell. Clear can reopen the board.');updatePowerupButtons();return;}
+  if(!isPowerupActionAvailable(action)){showPowerupFeedback(getPowerupUnavailableMessage(action));updatePowerupButtons();return;}
+  if(action==='shuffle')shuffleQueue();else spreadClearBoard(6);
+  showPowerupFeedback(action==='shuffle'?'Queue shuffled. NOW is set up for a balanced pair.':'Board spread-cleared \u2014 a one-away setup is preserved.');
+  trackEvent(action+'_granted',{level:state.level});
+  updatePowerupButtons();
+}
+function updatePowerupButtons(){
+  const bar=document.getElementById('powerup-bar');
+  if(!bar)return;
+  const visible=state.level>=2;
+  bar.classList.toggle('powerup-bar-hidden',!visible);
+  if(visible)bar.removeAttribute('aria-hidden');else bar.setAttribute('aria-hidden','true');
+  const s=document.getElementById('btn-shuffle'),cl=document.getElementById('btn-clear');
+  if(s)s.disabled=false;if(cl)cl.disabled=false;
+}
+function requestRewardedPowerup(action){
+  const label=action==='shuffle'?'Shuffle':'Clear';
+  if(action!=='shuffle'&&action!=='clear')return;
+  if(state.level<2){showPowerupFeedback('Power-ups unlock at Level 2.');return;}
+  if(state.rewardedPending!==null){showPowerupFeedback('A power-up request is already in progress.');return;}
+  if(state.levelCompletedBannerShown){showPowerupFeedback('This level is already complete.');return;}
+  if(!state.isResolving){
+    if(state.isGameOver&&action!=='clear'){showPowerupFeedback('The board is full. Clear can reopen it.');return;}
+    if(!isPowerupActionAvailable(action)){showPowerupFeedback(getPowerupUnavailableMessage(action));return;}
+  }
+  state.rewardRequestSequence+=1;
+  const requestId=state.rewardRequestSequence,sessionId=state.levelSessionId,requestedLevel=state.level;
+  const callbackName='__jaykaPowerupCallback'+requestId;
+  state.rewardedPending=action;state.rewardedPendingId=requestId;state.rewardedPendingReady=false;
+  state.rewardedPendingSessionId=sessionId;state.rewardedPendingLevel=requestedLevel;
+  showPowerupFeedback(state.isResolving?(label+' will apply after this move.'):(label+' requested.'));
+  let settled=false;
+  const complete=(_granted)=>{
+    if(settled)return;settled=true;delete window[callbackName];
+    if(state.rewardedPendingId!==requestId)return;
+    state.rewardedPendingReady=true;
+    if(state.isResolving){showPowerupFeedback(label+' is ready; waiting for the move.');return;}
+    applyReadyRewardedPowerup();
+  };
+  window[callbackName]=complete;
+  const bridgeState=JPH.bridge.rewarded(action==='shuffle'?'diagpair_shuffle':'diagpair_clear',callbackName);
+  if(bridgeState==='missing')complete(true);else if(bridgeState==='error')complete(false);
+}
+function requestRevive(){
+  if(state.isResolving||!state.isGameOver||state.levelCompletedBannerShown)return;
+  if(state.revivePendingId!==null){showPowerupFeedback('A revive request is already in progress.');return;}
+  state.reviveRequestSequence+=1;
+  const requestId=state.reviveRequestSequence,sessionId=state.levelSessionId,requestedLevel=state.level;
+  const callbackName='__jaykaReviveCallback'+requestId;
+  state.revivePendingId=requestId;state.revivePendingSessionId=sessionId;state.revivePendingLevel=requestedLevel;
+  let settled=false;
+  const complete=(granted)=>{
+    if(settled)return;settled=true;delete window[callbackName];
+    if(state.revivePendingId!==requestId)return;
+    clearPendingRevive();
+    if(sessionId!==state.levelSessionId||requestedLevel!==state.level||!state.isGameOver||state.levelCompletedBannerShown||state.isResolving)return;
+    if(granted===true){trackEvent('revive_granted',{level:state.level});spreadClearBoard(6);}
+  };
+  window[callbackName]=complete;
+  const bridgeState=JPH.bridge.rewarded('diagpair_revive',callbackName);
+  if(bridgeState==='missing')complete(true);else if(bridgeState==='error')complete(false);
+}
+/* ================= Level picker modal ================= */
+let modalReturnFocusEl=null;
+function renderLevelTabs(){
+  const container=document.getElementById('level-modal-grid');if(!container)return;
+  container.innerHTML='';
+  for(let lv=1;lv<=state.unlockedLevel;lv++){
+    const active=lv===state.level;
+    const btn=document.createElement('button');btn.type='button';btn.textContent=String(lv);
+    btn.className='level-cell'+(active?' is-active':'');
+    btn.setAttribute('aria-label','Play level '+lv);
+    if(active)btn.setAttribute('aria-current','true');
+    btn.addEventListener('click',()=>{if(state.isResolving)return;startLevel(lv);closeLevelModal();});
+    container.appendChild(btn);
+  }
+}
+function openLevelModal(){
+  const modal=document.getElementById('level-modal');if(!modal)return;
+  modalReturnFocusEl=document.activeElement;
+  renderLevelTabs();modal.classList.remove('hidden');
+  const closeBtn=document.getElementById('level-modal-close');if(closeBtn)closeBtn.focus();
+}
+function closeLevelModal(){
+  const modal=document.getElementById('level-modal');
+  if(!modal||modal.classList.contains('hidden'))return;
+  modal.classList.add('hidden');
+  if(modalReturnFocusEl&&typeof modalReturnFocusEl.focus==='function'&&document.contains(modalReturnFocusEl))modalReturnFocusEl.focus();
+  modalReturnFocusEl=null;
+}
+/* ================= Input ================= */
+const boardGridEl=document.getElementById('board-grid');
+function extractCoords(target){
+  if(!target||typeof target.closest!=='function')return null;
+  const btn=target.closest('.board-cell[data-row][data-col]');
+  if(!btn||!boardGridEl.contains(btn))return null;
+  const r=Number(btn.dataset.row),c=Number(btn.dataset.col);
+  return (Number.isInteger(r)&&Number.isInteger(c))?{r:r,c:c}:null;
+}
+JPH.input.bindBoard(boardGridEl, {
+  drag: false,
+  canInteract: () => !state.isResolving && !state.isGameOver && !state.levelCompletedBannerShown,
+  onTap: (info) => handleCellTap(info.endCell.r, info.endCell.c)
+});
+JPH.input.bindHover(boardGridEl, {
+  onHover: (cell) => {
+    if (!cell) return;
+    if (state.isResolving || state.isGameOver || state.levelCompletedBannerShown) return;
+    if (state.grid[cell.r] && state.grid[cell.r][cell.c] === null && isLegalNow(cell.r, cell.c)) setPreviewCell(cell.r, cell.c, true);
+  },
+  onLeave: () => {}
+});
+
+
+
+
+document.getElementById('level-modal-close').addEventListener('click',closeLevelModal);
+document.getElementById('level-modal').addEventListener('click',event=>{if(event.target.id==='level-modal')closeLevelModal();});
+document.addEventListener('keydown',event=>{
+  if(event.key==='Escape'){
+    closeLevelModal();
+    if(state.previewCell)cancelPreview();
+  }
+});
+document.getElementById('overlay-continue-btn').addEventListener('click',()=>hideEndOverlay());
+document.getElementById('overlay-next-btn').addEventListener('click',()=>startLevel(state.level+1));
+document.getElementById('overlay-restart-btn').addEventListener('click',()=>startLevel(state.level));
+document.getElementById('overlay-revive-btn').addEventListener('click',()=>requestRevive());
+document.getElementById('game-back-btn').addEventListener('click',()=>{
+  if(!JPH.bridge.exitGame())openLevelModal();
+});
+JPH.input.watchBoardFit(scheduleBoardFit);
+
+JPH.tutorial.init({ rule: "Fill a 2 by 2 block so both diagonal pairs add up equally to clear it." });
+/* Boot into highest unlocked level */
+startLevel(state.unlockedLevel);
+scheduleBoardFit();
+</script>
+
+
+<script>/* JPH_GAME_ICON_DL_V1 */
+(function(){if(window.__jphIconDl)return;window.__jphIconDl=1;document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-jph-icon-download]');if(!b)return;var s=b.querySelector('svg');if(!s)return;var str=new XMLSerializer().serializeToString(s);if(str.indexOf('xmlns=')<0)str=str.replace('<svg','<svg xmlns="http://www.w3.org/2000/svg"');var blob=new Blob([str],{type:'image/svg+xml;charset=utf-8'});var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=b.getAttribute('data-jph-icon-download')||'game.svg';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},4000);});})();
+</script>
+
+
+</body>
+</html>
