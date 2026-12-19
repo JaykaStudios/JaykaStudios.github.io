@@ -227,10 +227,6 @@ body::selection { background-color: rgba(253, 230, 138, 0.6); }
 .jph-queue-section--spread { justify-content: space-between; }
 .jph-queue-labelwrap { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .jph-queue-labelrow { display: flex; align-items: center; gap: 0.5rem; }
-.mechanic-badge { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; padding: 2px 8px; border-radius: 9999px; background: var(--bg-board); color: var(--ink); white-space: nowrap; }
-/* Queue-bar mechanic hint: pinned right, hidden (no reserved space) except on
-   a mechanic's introduction level. <=~45 chars; wraps to at most 2 lines. */
-.jph-queue-mechanic-badge { margin-left: auto; flex: 0 1 auto; min-width: 0; max-width: 46%; text-align: right; line-height: 1.25; white-space: normal; overflow-wrap: break-word; }
 .keystone-badge { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--keystone, #bca328); }
 .queue-subhint { font-size: 11px; color: #8a8f89; }
 .queue-count { font-size: 11px; font-variant-numeric: tabular-nums; color: #8a8f89; }
@@ -277,6 +273,23 @@ body::selection { background-color: rgba(253, 230, 138, 0.6); }
   font-size: 0.875rem; line-height: 1.25; text-align: center;
   transform: translateX(-50%); pointer-events: none;
 }
+/* Tapped-cell hint toast: bottom-pill chrome like .powerup-feedback, but
+   sized to its text up to near-full viewport width before wrapping to two
+   lines; positioned below the board by JPH.showHintToast; auto-fades via
+   .is-fading (see jph-shell.js). */
+.jph-hint-toast {
+  position: fixed; left: 50%;
+  bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+  z-index: 61; width: max-content; max-width: calc(100vw - 1rem);
+  padding: 0.65rem 1rem; border-radius: 9999px;
+  background: var(--ink); color: var(--bg-surface);
+  box-shadow: 0 4px 12px rgba(31, 36, 33, 0.22);
+  font-size: 0.875rem; line-height: 1.25; text-align: center;
+  transform: translateX(-50%); pointer-events: none;
+  transition: opacity 260ms ease;
+}
+.jph-hint-toast.is-fading { opacity: 0; }
+.jph-hint-toast:not(.hidden) { animation: toastPop 240ms cubic-bezier(0.22, 1.4, 0.36, 1) both; }
 
 /* ---------- Board ---------- */
 .jph-board-section, #board-section { position: relative; width: 100%; max-width: 36rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.75rem; }
@@ -970,7 +983,6 @@ body::selection { background-color: rgba(253, 230, 138, 0.6); }
 
 
 /* ---------- Promoted shared rules (from per-game duplicates, canonical) ---------- */
-#mechanic-badge{font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;padding:2px 7px;border-radius:9999px;background:var(--board);color:var(--ink)}
 .board-cell.preview-clear{box-shadow:inset 0 0 0 3px var(--teal),inset 0 1px 3px rgba(31,36,33,.12) !important;border-color:var(--teal) !important}
 .cell-tile-wrap { width: 100%; height: 100%; display: grid; place-items: center; position: relative; pointer-events: none; }
 .board-cell.preview-target{border-color:var(--teal) !important;box-shadow:0 0 0 3px rgba(47,122,120,.45),0 2px 6px rgba(31,36,33,.2);z-index:5}

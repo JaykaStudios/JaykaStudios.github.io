@@ -65,7 +65,6 @@
     <section class="card jph-queue-section" aria-label="Next tiles">
       <span class="jph-queue-label">Next</span>
       <div id="queue-container" aria-label="Spread queue: NOW, NEXT, NEXT"></div>
-      <span id="mechanic-badge" class="mechanic-badge jph-queue-mechanic-badge hidden"></span>
     </section>
 
     <div id="powerup-feedback" class="powerup-feedback hidden" role="status" aria-live="polite"></div>
@@ -786,15 +785,9 @@ function renderQueue(animateShift){
     ariaLabel: 'Spread queue: NOW '+(state.queue[0]!==undefined?COLOR_NAMES[state.queue[0]]:'')+', NEXT '+(state.queue[1]!==undefined?COLOR_NAMES[state.queue[1]]:'')+', NEXT '+(state.queue[2]!==undefined?COLOR_NAMES[state.queue[2]]:'')
   });
 }
-const MECHANIC_INTRO_HINTS = {
-  "Stones": { level: 5, hint: "Stones — block cells, patches can't cross" },
-  "Brittle": { level: 20, hint: "Brittle — adjacent blooms chip stones away" },
-  "Bonus": { level: 25, hint: "Bonus — +30 if glyph cell blooms" }
-};
 function renderHUD(){
   const lv=state.levelData||{targetScore:computeTarget(1)};
   JPH.updateHUD({level: state.level, score: state.score, target: lv.targetScore, placements: state.spreads});
-  JPH.updateMechanicBadge(state.level, ((lv.mechanics) || []), MECHANIC_INTRO_HINTS, state.tutorialActive);
 }
 function updateChainIndicator(text,forceHot){
   const el=document.getElementById('chain-live-indicator');if(!el)return;
@@ -1248,6 +1241,42 @@ function showHoverGhost(r,c){
   wrap.appendChild(createColorTileSVG(frontColor(),{ghost:true}));
   btn.appendChild(wrap);
 }
+const CELL_HINTS = {
+  "void": "Void \u2014 outside the board",
+  "stone": "Stones — block cells, patches can't cross",
+  "brittle": "Brittle — adjacent blooms chip stones away",
+  "bonus": "Bonus — +30 if glyph cell blooms"
+};
+const IDLE_HINT_TEXT = "Grow a colour patch of six or more to bloom.";
+function cellHintAt(r, c, el) {
+  if (state.isResolving || state.isGameOver || state.levelCompletedBannerShown) return null;
+  const cell = (state.grid && state.grid[r]) ? state.grid[r][c] : undefined;
+    if (cell === 'block') {
+      const ariaB = el ? String(el.getAttribute('aria-label') || '') : '';
+      if (/brittle/i.test(ariaB) && CELL_HINTS.brittle) return CELL_HINTS.brittle;
+      if (/cracked/i.test(ariaB) && CELL_HINTS.cracked) return CELL_HINTS.cracked;
+      return CELL_HINTS.stone || 'Stones — blocked cells hold no tiles';
+    }
+    // DOM fallback: classes / aria-labels / badges rendered on the cell.
+    if (el) {
+      const hay = (String(el.className || '') + ' ' + String(el.getAttribute('aria-label') || '')).toLowerCase();
+      const has = (t) => !!CELL_HINTS[t];
+      if (/brittle/.test(hay) && has('brittle')) return CELL_HINTS.brittle;
+      if (/cell-void|is-void|terrain-void|cell-missing|missing-cell/.test(hay) && has('void')) return CELL_HINTS.void;
+      if (/is-blocked|is-block|cell-blocked|block-cell|stone-cell|cell-stone|seam-stone|terrain-stone|cell-void|is-void|terrain-void|cell-missing|missing-cell/.test(hay) || /stone blocker|blocked cell/.test(hay)) return has('stone') ? CELL_HINTS.stone : 'Blocked — this cell is out of play';
+      if (/bonus/.test(hay) && has('bonus')) return { text: CELL_HINTS.bonus, allow: true };
+    }
+  return null;
+}
+JPH.bindHintTaps(boardGridEl, cellHintAt);
+(function () {
+  var __origStartLevel = startLevel;
+  startLevel = function (level) {
+    var __result = __origStartLevel.apply(this, arguments);
+    JPH.startIdleHints({ level: (typeof level === 'number' ? level : state.level), text: IDLE_HINT_TEXT, canShow: function () { return !state.isResolving && !state.isGameOver && !state.levelCompletedBannerShown; } });
+    return __result;
+  };
+})();
 JPH.input.bindBoard(boardGridEl, {
   drag: false,
   canInteract: () => !state.isResolving && !state.isGameOver && !state.levelCompletedBannerShown,

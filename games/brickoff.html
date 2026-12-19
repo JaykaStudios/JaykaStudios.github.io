@@ -82,7 +82,6 @@
     <section class="card jph-queue-section" aria-label="Next tiles">
       <span class="jph-queue-label">Next</span>
       <div id="queue-container" aria-label="Placement queue: NOW, NEXT, NEXT"></div>
-      <span id="mechanic-badge" class="mechanic-badge jph-queue-mechanic-badge hidden"></span>
     </section>
 
     <div id="powerup-feedback" class="powerup-feedback hidden" role="status" aria-live="polite"></div>
@@ -1407,11 +1406,8 @@ function renderQueue(animateShift){
   const _qc=document.getElementById('queue-container');
   Array.from(_qc.children).forEach((slot)=>{ if(slot.title){ slot.setAttribute('aria-label', slot.title); slot.removeAttribute('title'); } });
 }
-const MECHANIC_INTRO_HINTS = {
-  "Stones": { level: 5, hint: "Stones — block cells and bound slides" },
-  "Anchors": { level: 15, hint: "Anchors — tiles hold still, bound slides" },
-  "Brittle": { level: 25, hint: "Brittle — adjacent clears chip 2hp stones" }
-};
+// Tap-a-cell hints live in brickoffHintAt (by the board input below):
+// stones/brittle/anchors toast only; playable terrain toasts and still places.
 function renderHUD(){
   const lv=state.levelData||{targetScore:computeTargetScore(1,25)};
   JPH.updateHUD({level: state.level, score: state.score, target: lv.targetScore, placements: state.placements});
@@ -1423,7 +1419,6 @@ function renderHUD(){
     bar.classList.add('score-pulse');
   }
   lastProgressPulseScore=state.score;
-  JPH.updateMechanicBadge(state.level, ((lv.mechanics) || []), MECHANIC_INTRO_HINTS, state.tutorialActive);
 }
 function clearTransientAnimations(){
   for(const row of state.grid)for(const cell of row)if(isTile(cell)){delete cell.anim;delete cell.slideFrom;delete cell.animDelay;}
@@ -1919,6 +1914,34 @@ JPH.input.bindBoard(boardGridEl, {
   canInteract: () => !state.isResolving && !state.isGameOver && !state.levelCompletedBannerShown,
   onTap: (info) => handleCellTap(info.endCell.r, info.endCell.c)
 });
+function brickoffHintAt(r,c){
+  if(state.isResolving||state.isGameOver||state.levelCompletedBannerShown)return null;
+  const cell=state.grid[r]&&state.grid[r][c];
+  const k=keyOf(r,c);
+  if(cell==='block'){
+    const hp=state.brittle.get(k);
+    if(hp)return 'Brittle stone — '+hp+' adjacent clear'+(hp===1?'':'s')+' break it open';
+    return 'Stones — block cells and bound slides';
+  }
+  if(isTile(cell)&&cell.anchored)return 'Anchors — tiles hold still, bound slides';
+  if(isTile(cell)&&isFrozenNow(r,c))return 'Frozen lane — tiles here can’t slide';
+  if(state.gates.get(k))return {text:'Gate — slides pass only in its arrow direction',allow:true};
+  if(state.hollows.has(k))return {text:'Hollow — charged '+(state.hollowCharges.get(k)||0)+' of 3',allow:true};
+  if(state.iceRows.has(r)||state.iceCols.has(c))return {text:'Ice lane — tiles pack front-to-back here',allow:true};
+  if(isFrozenNow(r,c))return {text:'Frozen lane — tiles here can’t slide',allow:true};
+  if(state.seams.get('E '+k)||state.seams.get('S '+k))return {text:'Seam — blocks slides across this edge',allow:true};
+  return null;
+}
+JPH.bindHintTaps(boardGridEl,brickoffHintAt);
+const IDLE_HINT_TEXT="Form offset bricks of two matching pairs.";
+(function(){
+  var __origStartLevel=startLevel;
+  startLevel=function(level){
+    var __result=__origStartLevel.apply(this,arguments);
+    JPH.startIdleHints({level:(typeof level==='number'?level:state.level),text:IDLE_HINT_TEXT,canShow:function(){return !state.isResolving&&!state.isGameOver&&!state.levelCompletedBannerShown;}});
+    return __result;
+  };
+})();
 document.getElementById('btn-shuffle').addEventListener('click',()=>requestRewardedPowerup('shuffle'));
 document.getElementById('btn-clear').addEventListener('click',()=>requestRewardedPowerup('clear'));
 document.getElementById('level-pill-btn').addEventListener('click',()=>{sound.playSelect();openLevelModal();});

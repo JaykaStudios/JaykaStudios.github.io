@@ -86,7 +86,6 @@
     <section class="card jph-queue-section" aria-label="Next tiles">
       <span class="jph-queue-label">Next</span>
       <div id="queue-container" aria-label="Tile queue"></div>
-      <span id="mechanic-badge" class="mechanic-badge jph-queue-mechanic-badge hidden"></span>
     </section>
     <div class="jph-queue-status-hidden hidden" aria-hidden="true"><span id="chain-live-indicator" class="chain-live">Ready</span><span id="queue-subhint" class="queue-subhint">Tap a tile, then a touching tile · spawn spot is random</span><span id="swaps-count" class="queue-count">Swaps 0</span></div>
     <div class="jph-queue-actions">
@@ -1163,20 +1162,12 @@ function updateChainIndicator(text, forceHot) {
 let powerupFeedbackTimeout = null;
 function showPowerupFeedback(message) { JPH.showPowerupFeedback(message); }
 function clearPowerupFeedback() { JPH.clearPowerupFeedback(); }
-const MECHANIC_INTRO_HINTS = {
-  "stones": { level: 5, hint: "Stones — unplayable; ripples stop there" },
-  "gates": { level: 10, hint: "Ripple gates — ripples travel arrow way" },
-  "anchored": { level: 15, hint: "Anchored tiles — can't swap; still toggles" },
-  "seals": { level: 20, hint: "Score seals — clearing sealed tile pays +30" },
-  "stable": { level: 30, hint: "Stable tiles — ripples never toggle them" }
-};
 function renderHUD() {
   const level = getCurrentLevel();
   if (!level) return;
   JPH.updateHUD({ level: state.level, score: state.score, target: level.targetScore, placements: state.turnsPlayed });
   const swapsEl = document.getElementById('swaps-count');
   if (swapsEl) swapsEl.textContent = 'Swaps ' + state.turnsPlayed;
-  JPH.updateMechanicBadge(state.level, ((level.mechanics) || []), MECHANIC_INTRO_HINTS, state.tutorialActive);
 }
 function renderQueue() {
   const container = document.getElementById('queue-container');
@@ -2088,6 +2079,49 @@ function hideEndOverlay() {
 // INPUT WIRING & BOOT
 // =========================================================================
 const boardGridEl = document.getElementById('board-grid');
+const CELL_HINTS = {
+  "void": "Void \u2014 outside the board",
+  "stone": "Stones — unplayable; ripples stop there",
+  "gate": "Ripple gates — ripples travel arrow way",
+  "anchored": "Anchored tiles — can't swap; still toggles",
+  "seal": "Score seals — clearing sealed tile pays +30",
+  "stable": "Stable tiles — ripples never toggle them"
+};
+const IDLE_HINT_TEXT = "Swap touching tiles to complete a full 3x3 checkerboard.";
+function cellHintAt(r, c, el) {
+  if (state.isResolving || state.isGameOver || state.levelCompletedBannerShown) return null;
+  const cell = (state.grid && state.grid[r]) ? state.grid[r][c] : undefined;
+    if (cell && typeof cell === 'object' && cell.anchored) return CELL_HINTS.anchored;
+    const terr = state.terrain && state.terrain[r] ? state.terrain[r][c] : null;
+    if (terr) {
+      const tt = terr.type || terr.kind;
+      if (tt === 'missing' || tt === 'void') return CELL_HINTS.void;
+      if (tt === 'stone' || tt === 'block') return CELL_HINTS.stone;
+      if (tt === 'gate') return { text: CELL_HINTS.gate, allow: true };
+    }
+    if (cell && typeof cell === 'object' && cell.stable) return { text: CELL_HINTS.stable, allow: true };
+    if (cell && typeof cell === 'object' && cell.seal) return { text: CELL_HINTS.seal, allow: true };
+    // DOM fallback: classes / aria-labels / badges rendered on the cell.
+    if (el) {
+      const hay = (String(el.className || '') + ' ' + String(el.getAttribute('aria-label') || '')).toLowerCase();
+      const has = (t) => !!CELL_HINTS[t];
+      if (/cell-void|is-void|terrain-void|cell-missing|missing-cell/.test(hay) && has('void')) return CELL_HINTS.void;
+      if (/is-blocked|is-block|cell-blocked|block-cell|stone-cell|cell-stone|seam-stone|terrain-stone|cell-void|is-void|terrain-void|cell-missing|missing-cell/.test(hay) || /stone blocker|blocked cell/.test(hay)) return has('stone') ? CELL_HINTS.stone : 'Blocked — this cell is out of play';
+      if (/anchored/.test(hay) && has('anchored')) return CELL_HINTS.anchored;
+      if (/seal/.test(hay) && has('seal')) return { text: CELL_HINTS.seal, allow: true };
+      if (/gate/.test(hay) && has('gate')) return { text: CELL_HINTS.gate, allow: true };
+    }
+  return null;
+}
+JPH.bindHintTaps(boardGridEl, cellHintAt);
+(function () {
+  var __origStartLevel = startLevel;
+  startLevel = function (level) {
+    var __result = __origStartLevel.apply(this, arguments);
+    JPH.startIdleHints({ level: (typeof level === 'number' ? level : state.level), text: IDLE_HINT_TEXT, canShow: function () { return !state.isResolving && !state.isGameOver && !state.levelCompletedBannerShown; } });
+    return __result;
+  };
+})();
 JPH.input.bindBoard(boardGridEl, {
   drag: false,
   onTap: (info) => { handleCellTap(info.from.r, info.from.c); }

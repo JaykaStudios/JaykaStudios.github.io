@@ -71,7 +71,6 @@
     <section class="card jph-queue-section" aria-label="Next tiles">
       <span class="jph-queue-label">Next</span>
       <div id="queue-container" aria-label="Spawn queue: NOW, NEXT, NEXT"></div>
-      <span id="mechanic-badge" class="mechanic-badge jph-queue-mechanic-badge hidden"></span>
     </section>
     <span id="hud-keystone-badge" class="keystone-badge hidden">Keystone pending</span>
     <div class="jph-queue-status-hidden hidden" aria-hidden="true"><div id="shutward-indicator" class="shutward-pill" role="img" aria-label="Shutward diagonal north-west to south-east. Cleared lines in this direction pull the far segment shut.">
@@ -2315,34 +2314,10 @@ function closeLevelModal() {
   const pill = document.getElementById('level-pill-btn');
   if (pill) { try { pill.focus({ preventScroll: true }); } catch {} }
 }
-const MECHANIC_INTRO_HINTS = {
-  "stones": { level: 5, hint: "Stone blockers — block diagonal slides" },
-  "shutters": { level: 10, hint: "Timed shutters — empty cells close 2 turns" },
-  "charged": { level: 20, hint: "Charged cells — slide over 3x for +40" },
-  "anchored": { level: 30, hint: "Anchored tiles — cannot slide or be pulled" },
-  "brittle": { level: 40, hint: "Brittle walls — 2 adjacent clears break it" },
-  "bonus": { level: 50, hint: "Bonus glyphs — cleared here pays +40" },
-  "pulse": { level: 60, hint: "Pulse lane — 3 charged cells on a diagonal" },
-  "relays": { level: 70, hint: "Paired relays — either pad charges both" },
-  "echo": { level: 80, hint: "Echo glyphs — cleared here pays +40" },
-  "chargeobj": { level: 90, hint: "Charge objective — slide over cells, 3x=+40" },
-  "rewind": { level: 100, hint: "Rewind charge — grants 1 wild NOW use" },
-  "sealed": { level: 110, hint: "Sealed tiles — survive first clear, crack" },
-  "rotgate": { level: 120, hint: "Rotating gates — flip direction each turn" },
-  "veiled": { level: 130, hint: "Veiled cells — nearby clear reveals them" },
-  "drift": { level: 140, hint: "Drift current — shutward shift every 4" },
-  "fragile": { level: 150, hint: "Fragile floor — 2 slides over, then stone" },
-  "wild": { level: 160, hint: "Wild NOW — set spawn colour to a tile's" },
-  "queuefork": { level: 170, hint: "Queue fork — grants 1 wild NOW use" },
-  "closing": { level: 180, hint: "Closing pulse — shutters close 2 turns" },
-  "split": { level: 190, hint: "Split chambers — sealed seams block slides" },
-  "keystone": { level: 200, hint: "Keystone objective — clear gold tile too" }
-};
 function renderHUD() {
   const level = getCurrentLevel();
   if (!level) return;
   JPH.updateHUD({level: state.level, score: state.score, target: level.targetScore, placements: state.moves});
-  JPH.updateMechanicBadge(state.level, ((level.mechanics) || []), MECHANIC_INTRO_HINTS, state.tutorialActive);
   const keyBadge = document.getElementById('hud-keystone-badge');
   if (keyBadge) {
     if (state.keystoneRequired) {
@@ -2797,6 +2772,77 @@ function swipeLandingFor(source, landings, dx, dy, endCoords) {
   }
   return best || fallback;
 }
+const CELL_HINTS = {
+  "chargeobj": "Charge objective — slide over cells, 3x=+40",
+  "stone": "Stone blockers — block diagonal slides",
+  "shutter": "Timed shutters — empty cells close 2 turns",
+  "charged": "Charged cells — slide over 3x for +40",
+  "anchored": "Anchored tiles — cannot slide or be pulled",
+  "brittle": "Brittle walls — 2 adjacent clears break it",
+  "bonus": "Bonus glyphs — cleared here pays +40",
+  "pulse": "Pulse lane — 3 charged cells on a diagonal",
+  "relay": "Paired relays — either pad charges both",
+  "echo": "Echo glyphs — cleared here pays +40",
+  "sealed": "Sealed tiles — survive first clear, crack",
+  "gate": "Rotating gates — flip direction each turn",
+  "veiled": "Veiled cells — nearby clear reveals them",
+  "fragile": "Fragile floor — 2 slides over, then stone",
+  "seam": "Split chambers — sealed seams block slides",
+  "keystone": "Keystone objective — clear gold tile too",
+  "glyph": "Glyphs — clearing here pays bonus points"
+};
+const IDLE_HINT_TEXT = "Slide on diagonals to line up three of one colour.";
+function cellHintAt(r, c, el) {
+  if (state.isResolving || state.isGameOver || state.levelCompletedBannerShown) return null;
+  const cell = (state.grid && state.grid[r]) ? state.grid[r][c] : undefined;
+    if (cell && typeof cell === 'object' && cell.anchored) return CELL_HINTS.anchored;
+    const terr = state.terrain && state.terrain[r] ? state.terrain[r][c] : null;
+    if (terr) {
+      const tt = terr.type || terr.kind;
+      if (tt === 'stone' || tt === 'block') return CELL_HINTS.stone;
+      if (tt === 'brittle') return typeof terr.hp === 'number' ? ('Brittle Stone — ' + Math.max(0, terr.hp) + ' adjacent clears break it open') : CELL_HINTS.brittle;
+      if (terr.bonus) return { text: CELL_HINTS.bonus, allow: true };
+      if (tt === 'bonus') return { text: CELL_HINTS.bonus, allow: true };
+      if (tt === 'glyph') return { text: CELL_HINTS.glyph, allow: true };
+      if (tt === 'charged') return { text: CELL_HINTS.charged, allow: true };
+      if (tt === 'echo') return { text: CELL_HINTS.echo, allow: true };
+      if (tt === 'fragile') return { text: CELL_HINTS.fragile, allow: true };
+      if (tt === 'pulse') return { text: CELL_HINTS.pulse, allow: true };
+    }
+    if (cell && typeof cell === 'object' && cell.keystone) return { text: CELL_HINTS.keystone, allow: true };
+    if (cell && typeof cell === 'object' && cell.veiled) return { text: CELL_HINTS.veiled, allow: true };
+    if (cell && typeof cell === 'object' && cell.sealed) return { text: CELL_HINTS.sealed, allow: true };
+    if (state.seams && state.seams.some && state.seams.some((s) => s && !s.open && ((s.r1 === r && s.c1 === c) || (s.r2 === r && s.c2 === c)))) return { text: CELL_HINTS.seam, allow: true };
+    // DOM fallback: classes / aria-labels / badges rendered on the cell.
+    if (el) {
+      const hay = (String(el.className || '') + ' ' + String(el.getAttribute('aria-label') || '')).toLowerCase();
+      const has = (t) => !!CELL_HINTS[t];
+      if (/brittle/.test(hay) && has('brittle')) return CELL_HINTS.brittle;
+      if (/shutter/.test(hay) && has('shutter')) return /closed/.test(hay) ? CELL_HINTS.shutter : { text: CELL_HINTS.shutter, allow: true };
+      if (/veiled/.test(hay) && has('veiled')) return CELL_HINTS.veiled;
+      if (/is-blocked|is-block|cell-blocked|block-cell|stone-cell|cell-stone|seam-stone|terrain-stone|cell-void|is-void|terrain-void|cell-missing|missing-cell/.test(hay) || /stone blocker|blocked cell/.test(hay)) return has('stone') ? CELL_HINTS.stone : 'Blocked — this cell is out of play';
+      if (/anchored/.test(hay) && has('anchored')) return CELL_HINTS.anchored;
+      if (/keystone/.test(hay) && has('keystone')) return { text: CELL_HINTS.keystone, allow: true };
+      if (/charge objective/.test(hay) && has('chargeobj')) return { text: CELL_HINTS.chargeobj, allow: true };
+      if (/seam|split chamber|split runway/.test(hay) && has('seam')) return { text: CELL_HINTS.seam, allow: true };
+      if (/gate/.test(hay) && has('gate')) return { text: CELL_HINTS.gate, allow: true };
+      if (/bonus/.test(hay) && has('bonus')) return { text: CELL_HINTS.bonus, allow: true };
+      if (/glyph/.test(hay) && has('glyph')) return { text: CELL_HINTS.glyph, allow: true };
+      if (/charged/.test(hay) && has('charged')) return { text: CELL_HINTS.charged, allow: true };
+      if (/echo/.test(hay) && has('echo')) return { text: CELL_HINTS.echo, allow: true };
+      if (/relay/.test(hay) && has('relay')) return { text: CELL_HINTS.relay, allow: true };
+    }
+  return null;
+}
+JPH.bindHintTaps(boardGridEl, cellHintAt);
+(function () {
+  var __origStartLevel = startLevel;
+  startLevel = function (level) {
+    var __result = __origStartLevel.apply(this, arguments);
+    JPH.startIdleHints({ level: (typeof level === 'number' ? level : state.level), text: IDLE_HINT_TEXT, canShow: function () { return !state.isResolving && !state.isGameOver && !state.levelCompletedBannerShown; } });
+    return __result;
+  };
+})();
 JPH.input.bindBoard(boardGridEl, {
   drag: true,
   ghostThreshold: 24,

@@ -77,7 +77,6 @@
     <section class="card jph-queue-section" aria-label="Next tiles">
       <span class="jph-queue-label">Next</span>
       <div id="queue-container" aria-label="Align queue: NOW, NEXT, NEXT"></div>
-      <span id="mechanic-badge" class="mechanic-badge jph-queue-mechanic-badge hidden"></span>
     </section>
     <div class="jph-queue-status-hidden hidden" aria-hidden="true"><span id="chain-live-indicator" class="chain-live">Ready</span></div>
 
@@ -955,17 +954,9 @@ function renderQueue(animateShift){
   const _qc=document.getElementById('queue-container');
   Array.from(_qc.children).forEach((slot)=>{ if(slot.title){ slot.setAttribute('aria-label', slot.title); slot.removeAttribute('title'); } });
 }
-const MECHANIC_INTRO_HINTS = {
-  "Open": { level: 2, hint: "Open — no stones, voids or brittle walls" },
-  "Stones": { level: 5, hint: "Stones — break sum lines" },
-  "Anchored": { level: 15, hint: "Anchored — resist sum-end rise; clears" },
-  "Stepped": { level: 16, hint: "Stepped — void cells cut into the board" },
-  "Brittle": { level: 20, hint: "Brittle — adjacent clears chip; 2 hits open" }
-};
 function renderHUD(){
   const lv=state.levelData||{targetScore:computeTarget(1)};
   JPH.updateHUD({level: state.level, score: state.score, target: lv.targetScore, placements: (state.placements||0)});
-  JPH.updateMechanicBadge(state.level, ((lv.mechanics) || []), MECHANIC_INTRO_HINTS, state.tutorialActive);
 }
 function updateChainIndicator(text,forceHot){
   const el=document.getElementById('chain-live-indicator');if(!el)return;
@@ -1395,6 +1386,43 @@ function extractCoords(target){
   const r=Number(btn.dataset.row),c=Number(btn.dataset.col);
   return (Number.isInteger(r)&&Number.isInteger(c))?{r,c}:null;
 }
+const CELL_HINTS = {
+  "stone": "Stones — break sum lines",
+  "anchored": "Anchored — resist sum-end rise; clears",
+  "brittle": "Brittle — adjacent clears chip; 2 hits open",
+  "void": "Void — outside the board"
+};
+const IDLE_HINT_TEXT = "A line of three where the third equals the first plus the second clears.";
+function cellHintAt(r, c, el) {
+  if (state.isResolving || state.isGameOver || state.levelCompletedBannerShown) return null;
+  const cell = (state.grid && state.grid[r]) ? state.grid[r][c] : undefined;
+    if (cell === 'block') {
+      const ariaB = el ? String(el.getAttribute('aria-label') || '') : '';
+      if (/brittle/i.test(ariaB) && CELL_HINTS.brittle) return CELL_HINTS.brittle;
+      if (/cracked/i.test(ariaB) && CELL_HINTS.cracked) return CELL_HINTS.cracked;
+      return CELL_HINTS.stone || 'Stones — blocked cells hold no tiles';
+    }
+    if (cell && typeof cell === 'object' && cell.anchored) return CELL_HINTS.anchored;
+    // DOM fallback: classes / aria-labels / badges rendered on the cell.
+    if (el) {
+      const hay = (String(el.className || '') + ' ' + String(el.getAttribute('aria-label') || '')).toLowerCase();
+      const has = (t) => !!CELL_HINTS[t];
+      if (/brittle/.test(hay) && has('brittle')) return CELL_HINTS.brittle;
+      if (/cell-void|is-void|terrain-void|cell-missing|missing-cell/.test(hay) && has('void')) return CELL_HINTS.void;
+      if (/is-blocked|is-block|cell-blocked|block-cell|stone-cell|cell-stone|seam-stone|terrain-stone|cell-void|is-void|terrain-void|cell-missing|missing-cell/.test(hay) || /stone blocker|blocked cell/.test(hay)) return has('stone') ? CELL_HINTS.stone : 'Blocked — this cell is out of play';
+      if (/anchored/.test(hay) && has('anchored')) return CELL_HINTS.anchored;
+    }
+  return null;
+}
+JPH.bindHintTaps(boardGridEl, cellHintAt);
+(function () {
+  var __origStartLevel = startLevel;
+  startLevel = function (level) {
+    var __result = __origStartLevel.apply(this, arguments);
+    JPH.startIdleHints({ level: (typeof level === 'number' ? level : state.level), text: IDLE_HINT_TEXT, canShow: function () { return !state.isResolving && !state.isGameOver && !state.levelCompletedBannerShown; } });
+    return __result;
+  };
+})();
 JPH.input.bindBoard(boardGridEl, {
   drag: false,
   canInteract: () => !state.isResolving && !state.isGameOver && !state.levelCompletedBannerShown,

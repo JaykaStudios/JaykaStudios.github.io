@@ -89,7 +89,6 @@
     <section class="card jph-queue-section" aria-label="Next tiles">
       <span class="jph-queue-label">Next</span>
       <div id="queue-container" aria-label="Tile queue"></div>
-      <span id="mechanic-badge" class="mechanic-badge jph-queue-mechanic-badge hidden"></span>
     </section>
     <div class="jph-queue-status-hidden hidden" aria-hidden="true"><span id="chain-live-indicator" class="chain-live">Ready</span><span id="queue-subhint" class="queue-subhint">Tap a tile, then a touching tile · spawn spot is random</span><span id="swaps-count" class="queue-count">Swaps 0</span></div>
     <div class="jph-queue-actions">
@@ -1186,18 +1185,12 @@ function updateChainIndicator(text, forceHot) {
 let powerupFeedbackTimeout = null;
 function showPowerupFeedback(message) { JPH.showPowerupFeedback(message); }
 function clearPowerupFeedback() { JPH.clearPowerupFeedback(); }
-const MECHANIC_INTRO_HINTS = {
-  "stones": { level: 5, hint: "Obstacles — hold no tile; shield line ends" },
-  "bonus": { level: 25, hint: "Bonus stars — clearing one adds +20" },
-  "keystone": { level: 100, hint: "Keystone — clearing it adds +80" }
-};
 function renderHUD() {
   const level = getCurrentLevel();
   if (!level) return;
   JPH.updateHUD({ level: state.level, score: state.score, target: level.targetScore, placements: state.turnsPlayed });
   const swapsEl = document.getElementById('swaps-count');
   if (swapsEl) swapsEl.textContent = 'Swaps ' + state.turnsPlayed;
-  JPH.updateMechanicBadge(state.level, ((level.mechanics) || []), MECHANIC_INTRO_HINTS, state.tutorialActive);
 }
 function renderQueue() {
   const container = document.getElementById('queue-container');
@@ -2058,6 +2051,48 @@ function hideEndOverlay() {
 // INPUT WIRING & BOOT
 // =========================================================================
 const boardGridEl = document.getElementById('board-grid');
+const CELL_HINTS = {
+  "void": "Void \u2014 outside the board",
+  "stone": "Obstacles — hold no tile; shield line ends",
+  "bonus": "Bonus stars — clearing one adds +20",
+  "keystone": "Keystone — clearing it adds +80",
+  "anchored": "Anchored — cannot move, be shoved or slide"
+};
+const IDLE_HINT_TEXT = "Swap touching tiles to make an AABB pair line of four.";
+function cellHintAt(r, c, el) {
+  if (state.isResolving || state.isGameOver || state.levelCompletedBannerShown) return null;
+  const cell = (state.grid && state.grid[r]) ? state.grid[r][c] : undefined;
+    if (cell && typeof cell === 'object' && cell.anchored) return CELL_HINTS.anchored;
+    const terr = state.terrain && state.terrain[r] ? state.terrain[r][c] : null;
+    if (terr) {
+      const tt = terr.type || terr.kind;
+      if (tt === 'missing' || tt === 'void') return CELL_HINTS.void;
+      if (tt === 'stone' || tt === 'block') return CELL_HINTS.stone;
+      if (terr.bonus) return { text: CELL_HINTS.bonus, allow: true };
+      if (tt === 'bonus') return { text: CELL_HINTS.bonus, allow: true };
+    }
+    if (cell && typeof cell === 'object' && cell.keystone) return { text: CELL_HINTS.keystone, allow: true };
+    // DOM fallback: classes / aria-labels / badges rendered on the cell.
+    if (el) {
+      const hay = (String(el.className || '') + ' ' + String(el.getAttribute('aria-label') || '')).toLowerCase();
+      const has = (t) => !!CELL_HINTS[t];
+      if (/cell-void|is-void|terrain-void|cell-missing|missing-cell/.test(hay) && has('void')) return CELL_HINTS.void;
+      if (/is-blocked|is-block|cell-blocked|block-cell|stone-cell|cell-stone|seam-stone|terrain-stone|cell-void|is-void|terrain-void|cell-missing|missing-cell/.test(hay) || /stone blocker|blocked cell/.test(hay)) return has('stone') ? CELL_HINTS.stone : 'Blocked — this cell is out of play';
+      if (/anchored/.test(hay) && has('anchored')) return CELL_HINTS.anchored;
+      if (/keystone/.test(hay) && has('keystone')) return { text: CELL_HINTS.keystone, allow: true };
+      if (/bonus/.test(hay) && has('bonus')) return { text: CELL_HINTS.bonus, allow: true };
+    }
+  return null;
+}
+JPH.bindHintTaps(boardGridEl, cellHintAt);
+(function () {
+  var __origStartLevel = startLevel;
+  startLevel = function (level) {
+    var __result = __origStartLevel.apply(this, arguments);
+    JPH.startIdleHints({ level: (typeof level === 'number' ? level : state.level), text: IDLE_HINT_TEXT, canShow: function () { return !state.isResolving && !state.isGameOver && !state.levelCompletedBannerShown; } });
+    return __result;
+  };
+})();
 JPH.input.bindBoard(boardGridEl, {
   drag: false,
   onTap: (info) => { handleCellTap(info.from.r, info.from.c); }

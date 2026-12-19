@@ -70,7 +70,6 @@
     <section class="card jph-queue-section" aria-label="Next tiles">
       <span class="jph-queue-label">Next</span>
       <div id="queue-container" aria-label="Insert queue: NOW, NEXT, NEXT"></div>
-      <span id="mechanic-badge" class="mechanic-badge jph-queue-mechanic-badge hidden"></span>
     </section>
     <div class="jph-queue-status-hidden hidden" aria-hidden="true"><span id="hud-inserts-count" class="queue-count">0 inserts</span></div>
     <section class="card insert-bar-section" aria-label="Insert guidance">
@@ -2056,6 +2055,40 @@ function cellButton(r,c){return document.querySelector('.board-cell[data-row="'+
     if (typeof document !== 'undefined' && document.getElementById) {
       const boardGridEl = document.getElementById('board-grid');
 
+const CELL_HINTS = {
+  "void": "Void \u2014 outside the board",
+  "stone": "Stones — blocked cells hold no tiles",
+  "shutter": "Shutter — closed cells block movement and placement"
+};
+const IDLE_HINT_TEXT = "Insert the front tile to complete an L shape of five tiles in one colour.";
+function cellHintAt(r, c, el) {
+  if (state.isResolving || state.isGameOver || state.levelCompletedBannerShown) return null;
+  const cell = (state.grid && state.grid[r]) ? state.grid[r][c] : undefined;
+    if (cell === 'stone') return 'Stone — segment boundary, can’t be entered';
+    if (cell === 'missing') return 'Missing cells — outside the board';
+    if (cell === 'shutter') { const sh = shutterAt(r, c); return 'Timed Shutter — closed, opens in ' + (sh ? sh.left : 3) + ' moves'; }
+    const openShutter = shutterAt(r, c);
+    if (openShutter && openShutter.open) return { text: 'Timed Shutter — open now, closes in ' + openShutter.left + ' moves if left empty', allow: true };
+    if (state.charged && state.charged.r === r && state.charged.c === c) return { text: 'Charged Cell — ' + state.charged.charges + ' of 3 charges', allow: true };
+    // DOM fallback: classes / aria-labels / badges rendered on the cell.
+    if (el) {
+      const hay = (String(el.className || '') + ' ' + String(el.getAttribute('aria-label') || '')).toLowerCase();
+      const has = (t) => !!CELL_HINTS[t];
+      if (/shutter/.test(hay) && has('shutter')) return /closed/.test(hay) ? CELL_HINTS.shutter : { text: CELL_HINTS.shutter, allow: true };
+      if (/cell-void|is-void|terrain-void|cell-missing|missing-cell/.test(hay) && has('void')) return CELL_HINTS.void;
+      if (/is-blocked|is-block|cell-blocked|block-cell|stone-cell|cell-stone|seam-stone|terrain-stone|cell-void|is-void|terrain-void|cell-missing|missing-cell/.test(hay) || /stone blocker|blocked cell/.test(hay)) return has('stone') ? CELL_HINTS.stone : 'Blocked — this cell is out of play';
+    }
+  return null;
+}
+JPH.bindHintTaps(boardGridEl, cellHintAt);
+(function () {
+  var __origStartLevel = startLevel;
+  startLevel = function (level) {
+    var __result = __origStartLevel.apply(this, arguments);
+    JPH.startIdleHints({ level: (typeof level === 'number' ? level : state.level), text: IDLE_HINT_TEXT, canShow: function () { return !state.isResolving && !state.isGameOver && !state.levelCompletedBannerShown; } });
+    return __result;
+  };
+})();
       JPH.input.bindBoard(boardGridEl, {
         ghostThreshold: 24,
         tapThreshold: 24,

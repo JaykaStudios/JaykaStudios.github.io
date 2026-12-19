@@ -94,7 +94,6 @@
       <section class="card jph-queue-section" aria-label="Next tiles">
         <span class="jph-queue-label">Next</span>
         <div id="queue-container" aria-label="NOW then NEXT tiles"></div>
-        <span id="mechanic-badge" class="mechanic-badge jph-queue-mechanic-badge hidden"></span>
       </section>
       <div class="jph-queue-status-hidden hidden" aria-hidden="true"><span id="preview-text" class="queue-subhint" aria-live="polite">Tap a tile, then a diagonally touching tile that sums to 8 or less.</span></div>
 
@@ -1213,14 +1212,10 @@
     function idleChainText() {
       return state.bestChain > 1 ? 'Best ' + state.bestChain + '×' : 'Ready';
     }
-const MECHANIC_INTRO_HINTS = {
-  "stones": { level: 5, hint: "Stones — block merges and L corners" }
-};
     function renderHUD() {
   const level = state.levelData;
   if (!level) return;
   JPH.updateHUD({ level: state.level, score: state.score, target: level.targetScore, placements: (state.placements || 0) });
-  JPH.updateMechanicBadge(state.level, ((level.mechanics) || []), MECHANIC_INTRO_HINTS, state.tutorialActive);
 }
     function renderLevelTabs() {
       const container = document.getElementById('level-modal-grid');
@@ -1892,6 +1887,38 @@ const MECHANIC_INTRO_HINTS = {
     // INPUT: tap first tile -> tap diagonal partner -> tap either cell
     // =========================================================================
     const boardGridEl = document.getElementById('board-grid');
+const CELL_HINTS = {
+  "void": "Void \u2014 outside the board",
+  "stone": "Stones — block merges and L corners"
+};
+const IDLE_HINT_TEXT = "Merge diagonal tiles up to eight, then clear three 8s in an L shape.";
+function cellHintAt(r, c, el) {
+  if (state.isResolving || state.isGameOver || state.levelCompletedBannerShown) return null;
+  const cell = (state.grid && state.grid[r]) ? state.grid[r][c] : undefined;
+    const terr = state.terrain && state.terrain[r] ? state.terrain[r][c] : null;
+    if (terr) {
+      const tt = terr.type || terr.kind;
+      if (tt === 'missing' || tt === 'void') return CELL_HINTS.void;
+      if (tt === 'stone' || tt === 'block') return CELL_HINTS.stone;
+    }
+    // DOM fallback: classes / aria-labels / badges rendered on the cell.
+    if (el) {
+      const hay = (String(el.className || '') + ' ' + String(el.getAttribute('aria-label') || '')).toLowerCase();
+      const has = (t) => !!CELL_HINTS[t];
+      if (/cell-void|is-void|terrain-void|cell-missing|missing-cell/.test(hay) && has('void')) return CELL_HINTS.void;
+      if (/is-blocked|is-block|cell-blocked|block-cell|stone-cell|cell-stone|seam-stone|terrain-stone|cell-void|is-void|terrain-void|cell-missing|missing-cell/.test(hay) || /stone blocker|blocked cell/.test(hay)) return has('stone') ? CELL_HINTS.stone : 'Blocked — this cell is out of play';
+    }
+  return null;
+}
+JPH.bindHintTaps(boardGridEl, cellHintAt);
+(function () {
+  var __origStartLevel = startLevel;
+  startLevel = function (level) {
+    var __result = __origStartLevel.apply(this, arguments);
+    JPH.startIdleHints({ level: (typeof level === 'number' ? level : state.level), text: IDLE_HINT_TEXT, canShow: function () { return !state.isResolving && !state.isGameOver && !state.levelCompletedBannerShown; } });
+    return __result;
+  };
+})();
     JPH.input.bindBoard(boardGridEl, {
       canInteract: () => !state.isResolving && !state.isGameOver,
       onTap: (info) => handleCellTap(info.endCell.r, info.endCell.c),

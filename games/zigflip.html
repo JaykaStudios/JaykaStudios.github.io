@@ -67,7 +67,6 @@
     <section class="card jph-queue-section" aria-label="Next tiles">
       <span class="jph-queue-label">Next</span>
       <div id="queue-container" aria-label="Tile queue"></div>
-      <span id="mechanic-badge" class="mechanic-badge jph-queue-mechanic-badge hidden"></span>
     </section>
     <div class="jph-queue-status-hidden hidden" aria-hidden="true"><span id="chain-live-indicator" class="chain-live">Ready</span><span id="queue-subhint" class="queue-subhint">Tap a card to flip it · spawn spot is random</span><span id="flips-count" class="queue-count">Flips 0</span></div>
 
@@ -1075,13 +1074,6 @@ function updateChainIndicator(text, forceHot) {
 let powerupFeedbackTimeout = null;
 function showPowerupFeedback(message) { JPH.showPowerupFeedback(message); }
 function clearPowerupFeedback() { JPH.clearPowerupFeedback(); }
-const MECHANIC_INTRO_HINTS = {
-  "stones": { level: 5, hint: "Stones — blocked; no card can sit here" },
-  "anchors": { level: 10, hint: "Anchors — flank toggles never flip it" },
-  "cracked": { level: 15, hint: "Cracked stones — 2 adjacent clears break it" },
-  "mirror": { level: 20, hint: "Mirror pads — spawn landing here flips once" },
-  "prism": { level: 35, hint: "Prisms — clearing one pays +20" }
-};
 function renderHUD() {
   const level = getCurrentLevel();
   if (!level) return;
@@ -1095,7 +1087,6 @@ function renderHUD() {
   if (flipsEl) flipsEl.textContent = 'Flips ' + state.turnsPlayed;
   const pct = Math.min(100, Math.round((state.score / level.targetScore) * 100));
   document.getElementById('hud-progress-bar').style.width = pct + '%';
-  JPH.updateMechanicBadge(state.level, ((level.mechanics) || []), MECHANIC_INTRO_HINTS, state.tutorialActive);
 }
 function renderQueue() {
   const labels = ['NOW', '+1', '+2', '+3'];
@@ -1821,6 +1812,50 @@ function hideEndOverlay() {
 // INPUT WIRING & BOOT
 // =========================================================================
 const boardGridEl = document.getElementById('board-grid');
+const CELL_HINTS = {
+  "void": "Void \u2014 outside the board",
+  "stone": "Stones — blocked; no card can sit here",
+  "anchored": "Anchors — flank toggles never flip it",
+  "cracked": "Cracked stones — 2 adjacent clears break it",
+  "prism": "Prisms — clearing one pays +20",
+  "mirror": "Mirror Pads — landing here flips the tile once"
+};
+const IDLE_HINT_TEXT = "Flip a card to complete a zigzag skew of four matching faces";
+function cellHintAt(r, c, el) {
+  if (state.isResolving || state.isGameOver || state.levelCompletedBannerShown) return null;
+  const cell = (state.grid && state.grid[r]) ? state.grid[r][c] : undefined;
+    if (cell && typeof cell === 'object' && cell.anchored) return CELL_HINTS.anchored;
+    const terr = state.terrain && state.terrain[r] ? state.terrain[r][c] : null;
+    if (terr) {
+      const tt = terr.type || terr.kind;
+      if (tt === 'missing' || tt === 'void') return CELL_HINTS.void;
+      if (tt === 'stone' || tt === 'block') return CELL_HINTS.stone;
+      if (tt === 'cracked') return typeof terr.hp === 'number' ? ('Cracked Stone — ' + Math.max(0, terr.hp) + ' adjacent clears break it') : CELL_HINTS.cracked;
+      if (tt === 'prism') return { text: CELL_HINTS.prism, allow: true };
+      if (tt === 'mirror') return { text: CELL_HINTS.mirror, allow: true };
+    }
+    // DOM fallback: classes / aria-labels / badges rendered on the cell.
+    if (el) {
+      const hay = (String(el.className || '') + ' ' + String(el.getAttribute('aria-label') || '')).toLowerCase();
+      const has = (t) => !!CELL_HINTS[t];
+      if (/cracked/.test(hay) && has('cracked')) return CELL_HINTS.cracked;
+      if (/cell-void|is-void|terrain-void|cell-missing|missing-cell/.test(hay) && has('void')) return CELL_HINTS.void;
+      if (/is-blocked|is-block|cell-blocked|block-cell|stone-cell|cell-stone|seam-stone|terrain-stone|cell-void|is-void|terrain-void|cell-missing|missing-cell/.test(hay) || /stone blocker|blocked cell/.test(hay)) return has('stone') ? CELL_HINTS.stone : 'Blocked — this cell is out of play';
+      if (/anchored/.test(hay) && has('anchored')) return CELL_HINTS.anchored;
+      if (/mirror/.test(hay) && has('mirror')) return { text: CELL_HINTS.mirror, allow: true };
+      if (/prism/.test(hay) && has('prism')) return { text: CELL_HINTS.prism, allow: true };
+    }
+  return null;
+}
+JPH.bindHintTaps(boardGridEl, cellHintAt);
+(function () {
+  var __origStartLevel = startLevel;
+  startLevel = function (level) {
+    var __result = __origStartLevel.apply(this, arguments);
+    JPH.startIdleHints({ level: (typeof level === 'number' ? level : state.level), text: IDLE_HINT_TEXT, canShow: function () { return !state.isResolving && !state.isGameOver && !state.levelCompletedBannerShown; } });
+    return __result;
+  };
+})();
 JPH.input.bindBoard(boardGridEl, {
   drag: true,
   canInteract: () => !state.isResolving && !state.isGameOver,

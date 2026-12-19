@@ -77,7 +77,6 @@
     <section class="card jph-queue-section" aria-label="Next tiles">
       <span class="jph-queue-label">Next</span>
       <div id="queue-container" aria-label="Shape queue: NOW, NEXT, NEXT"></div>
-      <span id="mechanic-badge" class="mechanic-badge jph-queue-mechanic-badge hidden"></span>
     </section>
     <div class="jph-queue-status-hidden hidden" aria-hidden="true"><span id="chain-live-indicator" class="chain-live">Ready</span></div>
 
@@ -1148,21 +1147,9 @@ function renderQueue(animateShift){
     ariaLabel: 'Shape queue: NOW '+(state.queue[0]!==undefined?SHAPE_NAMES[state.queue[0]]:'')+', NEXT '+(state.queue[1]!==undefined?SHAPE_NAMES[state.queue[1]]:'')+', NEXT '+(state.queue[2]!==undefined?SHAPE_NAMES[state.queue[2]]:'')+seatText
   });
 }
-const MECHANIC_INTRO_HINTS = {
-  "Timed shutter": { level: 5, hint: "Timed shutter — empty cell shuts 2 moves" },
-  "Charged cells": { level: 10, hint: "Charged cells — 3 move/clear hits pay +30" },
-  "Anchored pieces": { level: 15, hint: "Anchored pieces — can't move; still advances" },
-  "Brittle walls": { level: 20, hint: "Brittle walls — 2 adjacent X clears break it" },
-  "Bonus glyph": { level: 25, hint: "Bonus glyph — X clear including it pays +20" },
-  "Pulse lane": { level: 30, hint: "Pulse lane — row empties close 1 move every 5" },
-  "Paired relays": { level: 35, hint: "Paired relays — X including a relay pays +20" },
-  "Echo wave": { level: 40, hint: "Echo wave — wave-1 X including it pays +35" },
-  "Keystone objective": { level: 100, hint: "Keystone objective — clear its X to finish" }
-};
 function renderHUD(){
   const lv=state.levelData||{targetScore:computeTarget(1)};
   JPH.updateHUD({level: state.level, score: state.score, target: lv.targetScore, placements: state.moves});
-  JPH.updateMechanicBadge(state.level, ((lv.mechanics) || []), MECHANIC_INTRO_HINTS, state.tutorialActive);
 }
 function updateChainIndicator(text,forceHot){
   const el=document.getElementById('chain-live-indicator');if(!el)return;
@@ -1674,6 +1661,58 @@ function closeLevelModal(){
 }
 /* ================= Input ================= */
 const boardGridEl=document.getElementById('board-grid');
+const CELL_HINTS = {
+  "void": "Void \u2014 outside the board",
+  "shutter": "Timed shutter — empty cell shuts 2 moves",
+  "charged": "Charged cells — 3 move/clear hits pay +30",
+  "anchored": "Anchored pieces — can't move; still advances",
+  "brittle": "Brittle walls — 2 adjacent X clears break it",
+  "glyph": "Bonus glyph — X clear including it pays +20",
+  "pulse": "Pulse lane — row empties close 1 move every 5",
+  "relay": "Paired relays — X including a relay pays +20",
+  "echo": "Echo wave — wave-1 X including it pays +35",
+  "stone": "Stones — blocked cells hold no tiles",
+  "keystone": "Keystone objective — clear its X to finish"
+};
+const IDLE_HINT_TEXT = "Make an X: five matching shapes at a centre and its four corners";
+function cellHintAt(r, c, el) {
+  if (state.isResolving || state.isGameOver || state.levelCompletedBannerShown) return null;
+  const cell = (state.grid && state.grid[r]) ? state.grid[r][c] : undefined;
+    if (cell === 'block') {
+      const ariaB = el ? String(el.getAttribute('aria-label') || '') : '';
+      if (/brittle/i.test(ariaB) && CELL_HINTS.brittle) return CELL_HINTS.brittle;
+      if (/cracked/i.test(ariaB) && CELL_HINTS.cracked) return CELL_HINTS.cracked;
+      return CELL_HINTS.stone || 'Stones — blocked cells hold no tiles';
+    }
+    if (cell && typeof cell === 'object' && cell.anchored) return CELL_HINTS.anchored;
+    if (cell && typeof cell === 'object' && cell.keystone) return { text: CELL_HINTS.keystone, allow: true };
+    // DOM fallback: classes / aria-labels / badges rendered on the cell.
+    if (el) {
+      const hay = (String(el.className || '') + ' ' + String(el.getAttribute('aria-label') || '')).toLowerCase();
+      const has = (t) => !!CELL_HINTS[t];
+      if (/brittle/.test(hay) && has('brittle')) return CELL_HINTS.brittle;
+      if (/shutter/.test(hay) && has('shutter')) return /closed/.test(hay) ? CELL_HINTS.shutter : { text: CELL_HINTS.shutter, allow: true };
+      if (/cell-void|is-void|terrain-void|cell-missing|missing-cell/.test(hay) && has('void')) return CELL_HINTS.void;
+      if (/is-blocked|is-block|cell-blocked|block-cell|stone-cell|cell-stone|seam-stone|terrain-stone|cell-void|is-void|terrain-void|cell-missing|missing-cell/.test(hay) || /stone blocker|blocked cell/.test(hay)) return has('stone') ? CELL_HINTS.stone : 'Blocked — this cell is out of play';
+      if (/anchored/.test(hay) && has('anchored')) return CELL_HINTS.anchored;
+      if (/keystone/.test(hay) && has('keystone')) return { text: CELL_HINTS.keystone, allow: true };
+      if (/pulse/.test(hay) && has('pulse')) return { text: CELL_HINTS.pulse, allow: true };
+      if (/glyph/.test(hay) && has('glyph')) return { text: CELL_HINTS.glyph, allow: true };
+      if (/charged/.test(hay) && has('charged')) return { text: CELL_HINTS.charged, allow: true };
+      if (/echo/.test(hay) && has('echo')) return { text: CELL_HINTS.echo, allow: true };
+      if (/relay/.test(hay) && has('relay')) return { text: CELL_HINTS.relay, allow: true };
+    }
+  return null;
+}
+JPH.bindHintTaps(boardGridEl, cellHintAt);
+(function () {
+  var __origStartLevel = startLevel;
+  startLevel = function (level) {
+    var __result = __origStartLevel.apply(this, arguments);
+    JPH.startIdleHints({ level: (typeof level === 'number' ? level : state.level), text: IDLE_HINT_TEXT, canShow: function () { return !state.isResolving && !state.isGameOver && !state.levelCompletedBannerShown; } });
+    return __result;
+  };
+})();
 JPH.input.bindBoard(boardGridEl,{
   drag: true,
   ghostThreshold: 8,

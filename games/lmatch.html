@@ -70,7 +70,6 @@
       <section class="card jph-queue-section" aria-label="Next tiles">
         <span class="jph-queue-label">Next</span>
         <div id="queue-container" aria-label="Number queue"></div>
-        <span id="mechanic-badge" class="mechanic-badge jph-queue-mechanic-badge hidden"></span>
       </section>
       <div class="jph-queue-status-hidden hidden" aria-hidden="true"><span id="preview-status" class="queue-subhint" role="status" aria-live="polite">Form an L shape to make a run or a triple and clear.</span></div>
 
@@ -1998,6 +1997,51 @@
       if (key !== state.dragHighlightKey) { state.dragHighlightKey = key; renderBoard(); }
     }
     let queueDragActive = false;
+const CELL_HINTS = {
+  "void": "Void \u2014 outside the board",
+  "stone": "Stone Pillars — blocked cells break bends",
+  "cracked": "Cracked Pillars — clears beside break it open",
+  "frosted": "Frosted Tiles — frozen in place; an adjacent clear thaws them",
+  "portal": "Linked Portals — place NOW to arrive at the paired portal",
+  "slide": "Slide Channels — placing here slides the tile one step along the arrow",
+  "echo": "Echo Pads — placing here increments the tile by +1",
+  "wild": "Wild Pads — adapts NOW to complete an adjacent bend",
+  "keystone": "Keystone Anchors — must survive as an elbow and transform"
+};
+const IDLE_HINT_TEXT = "Form an L shape to make a run or a triple and clear.";
+function cellHintAt(r, c, el) {
+  if (state.isResolving || state.isGameOver || state.levelCompletedBannerShown) return null;
+  const cell = (state.grid && state.grid[r]) ? state.grid[r][c] : undefined;
+    const gv = cell;
+    if (gv === -1) { const hp = state.stoneHp && state.stoneHp[r] ? state.stoneHp[r][c] : 0; return hp ? ('Cracked Pillars — ' + hp + ' clears beside break it open') : 'Stone Pillars — blocked cells break bends'; }
+    if (state.frost && state.frost[r] && state.frost[r][c] === 1) return { text: 'Frosted Tiles — frozen in place; an adjacent clear thaws them', allow: true };
+    if (state.armorHp && state.armorHp[r] && state.armorHp[r][c] > 0) return { text: 'Armored Tiles — 2 durability; they stay after their first bend clear', allow: true };
+    if (state.keystone && state.keystone[r] && state.keystone[r][c]) return { text: 'Keystone Anchors — must survive as an elbow and transform', allow: true };
+    const pad = state.pads && state.pads[r] ? state.pads[r][c] : null;
+    if (pad) { const pt = pad.type === 'portal' ? 'Linked Portals — placing NOW arrives at the paired portal' : pad.type === 'slide' ? 'Slide Channels — placing here slides the tile one step along the arrow' : pad.type === 'echo' ? 'Echo Pads — placing here increments the tile by +1' : pad.type === 'wild' ? 'Wild Pads — adapts NOW to complete an adjacent bend' : 'Pad — special cell'; return { text: pt, allow: true }; }
+    // DOM fallback: classes / aria-labels / badges rendered on the cell.
+    if (el) {
+      const hay = (String(el.className || '') + ' ' + String(el.getAttribute('aria-label') || '')).toLowerCase();
+      const has = (t) => !!CELL_HINTS[t];
+      if (/cracked/.test(hay) && has('cracked')) return CELL_HINTS.cracked;
+      if (/cell-void|is-void|terrain-void|cell-missing|missing-cell/.test(hay) && has('void')) return CELL_HINTS.void;
+      if (/is-blocked|is-block|cell-blocked|block-cell|stone-cell|cell-stone|seam-stone|terrain-stone|cell-void|is-void|terrain-void|cell-missing|missing-cell/.test(hay) || /stone blocker|blocked cell/.test(hay)) return has('stone') ? CELL_HINTS.stone : 'Blocked — this cell is out of play';
+      if (/frosted|frost/.test(hay) && has('frosted')) return { text: CELL_HINTS.frosted, allow: true };
+      if (/keystone/.test(hay) && has('keystone')) return { text: CELL_HINTS.keystone, allow: true };
+      if (/portal/.test(hay) && has('portal')) return { text: CELL_HINTS.portal, allow: true };
+      if (/echo/.test(hay) && has('echo')) return { text: CELL_HINTS.echo, allow: true };
+    }
+  return null;
+}
+JPH.bindHintTaps(boardGridEl, cellHintAt);
+(function () {
+  var __origStartLevel = startLevel;
+  startLevel = function (level) {
+    var __result = __origStartLevel.apply(this, arguments);
+    JPH.startIdleHints({ level: (typeof level === 'number' ? level : state.level), text: IDLE_HINT_TEXT, canShow: function () { return !state.isResolving && !state.isGameOver && !state.levelCompletedBannerShown; } });
+    return __result;
+  };
+})();
     JPH.input.bindBoard(boardGridEl, {
       drag: false,
       ghostThreshold: 26,

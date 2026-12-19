@@ -462,25 +462,6 @@
     }
     if (vals.placements != null) set('hud-placements', String(vals.placements));
   }
-  /* ---------- Queue-bar mechanic hint badge ----------
-     hints: per-game map of mechanic string -> { level: introLevel, hint: text }.
-     Shows the first hint (definition order) whose intro level equals the
-     current level AND whose mechanic is present in the current level's
-     mechanics; hidden otherwise (including while suppressed, e.g. tutorial).
-     The badge element (#mechanic-badge) lives at the right of the queue bar. */
-  function updateMechanicBadge(level, mechanics, hints, suppressed) {
-    var el = document.getElementById('mechanic-badge');
-    if (!el) return;
-    var text = '';
-    if (!suppressed && hints && mechanics && mechanics.length) {
-      for (var key in hints) {
-        var entry = hints[key];
-        if (entry && entry.level === level && mechanics.indexOf(key) !== -1) { text = entry.hint || ''; break; }
-      }
-    }
-    el.textContent = text;
-    el.classList.toggle('hidden', !text);
-  }
   var feedbackTimer = null;
   function showPowerupFeedback(message) {
     var el = document.getElementById('powerup-feedback');
@@ -505,6 +486,190 @@
     if (!el) return;
     el.classList.add('hidden');
     el.textContent = '';
+  }
+
+  /* ---------- Tapped-cell hint toast ----------
+     Shown when a blocker/hazard/special cell is tapped. Bottom-centre
+     pill anchored below the board section (never over the board),
+     auto-fades after 3s.
+     bindHintTaps installs one capture-phase pointerdown listener on the
+     board grid; the per-game resolver maps a cell to:
+       null                  -> normal tile / plain empty cell: no toast
+       "text"                -> toast only, tap swallowed (no move)
+       { text, allow: true } -> toast, tap still reaches the game
+     Cell lookup is geometric (live .board-cell rects) so disabled
+     blocked-cell buttons and tile overlays cannot hide the tap. */
+  var hintToastTimer = null;
+  var hintToastFadeTimer = null;
+  function hintToastEl() {
+    var el = document.getElementById('jph-hint-toast');
+    if (el) return el;
+    el = document.createElement('div');
+    el.id = 'jph-hint-toast';
+    el.className = 'jph-hint-toast hidden';
+    el.setAttribute('role', 'status');
+    el.setAttribute('aria-live', 'polite');
+    (document.body || document.documentElement).appendChild(el);
+    return el;
+  }
+  function clearHintToast() {
+    if (hintToastTimer !== null) { window.clearTimeout(hintToastTimer); hintToastTimer = null; }
+    if (hintToastFadeTimer !== null) { window.clearTimeout(hintToastFadeTimer); hintToastFadeTimer = null; }
+    var el = document.getElementById('jph-hint-toast');
+    if (el) { el.classList.add('hidden'); el.classList.remove('is-fading'); el.textContent = ''; }
+  }
+  function showHintToast(message) {
+    if (!message) return;
+    var el = hintToastEl();
+    if (hintToastTimer !== null) { window.clearTimeout(hintToastTimer); hintToastTimer = null; }
+    if (hintToastFadeTimer !== null) { window.clearTimeout(hintToastFadeTimer); hintToastFadeTimer = null; }
+    el.textContent = message;
+    el.classList.remove('is-fading');
+    el.classList.remove('hidden');
+    // Anchor below the board section (never over the board; the old
+    // powerup-bar/viewport anchoring could land on the board's last rows
+    // when the powerup bar was hidden). Measure first: height depends on
+    // whether the wide pill wrapped to two lines.
+    void el.offsetHeight;
+    var anchor = document.getElementById('board-section') || document.getElementById('board-frame') || document.getElementById('board-grid');
+    if (anchor) {
+      var aRect = anchor.getBoundingClientRect();
+      var bottom = window.innerHeight - (aRect.bottom + 10) - (el.offsetHeight || 0);
+      el.style.bottom = Math.max(24, bottom) + 'px';
+    } else {
+      el.style.bottom = '';
+    }
+    hintToastTimer = window.setTimeout(function () {
+      hintToastTimer = null;
+      el.classList.add('is-fading');
+      hintToastFadeTimer = window.setTimeout(function () {
+        hintToastFadeTimer = null;
+        el.classList.add('hidden');
+        el.classList.remove('is-fading');
+        el.textContent = '';
+      }, 280);
+    }, 3000);
+  }
+  function geometricCellAt(x, y, gridEl) {
+    if (!gridEl || typeof gridEl.querySelectorAll !== 'function') return null;
+    var cells = gridEl.querySelectorAll('.board-cell[data-row][data-col]');
+    var hit = null;
+    for (var i = 0; i < cells.length; i++) {
+      var rect = cells[i].getBoundingClientRect();
+      if (x >= rect.left && x < rect.right && y >= rect.top && y < rect.bottom) {
+        // Keep the LAST match: overlapping layouts (hex boards) paint
+        // later rows on top, so the last containing cell is the hit one.
+        hit = { r: Number(cells[i].dataset.row), c: Number(cells[i].dataset.col), el: cells[i] };
+      }
+    }
+    if (hit) return hit;
+    // Fallback for boards whose blocked cells omit data-row/data-col
+    // (e.g. Tilecade): cells are rendered in row-major order, so the
+    // containing cell's index (and the first row's width) gives r/c.
+    var all = gridEl.querySelectorAll('.board-cell');
+    if (all.length) {
+      var cols = 0;
+      var firstTop = all[0].getBoundingClientRect().top;
+      for (var j = 0; j < all.length; j++) {
+        if (all[j].getBoundingClientRect().top === firstTop) cols++; else break;
+      }
+      if (cols > 0) {
+        var hit2 = null;
+        for (var k = 0; k < all.length; k++) {
+          var r2 = all[k].getBoundingClientRect();
+          if (x >= r2.left && x < r2.right && y >= r2.top && y < r2.bottom) {
+            hit2 = { r: Math.floor(k / cols), c: k % cols, el: all[k] };
+          }
+        }
+        if (hit2) return hit2;
+      }
+    }
+    return null;
+  }
+  function bindHintTaps(gridEl, resolver) {
+    if (!gridEl || typeof resolver !== 'function') return { destroy: function () {} };
+    function onDown(event) {
+      if (event.isPrimary === false) return;
+      if (event.pointerType === 'mouse' && event.button !== undefined && event.button !== 0) return;
+      var cell = geometricCellAt(event.clientX, event.clientY, gridEl) || cellFromTarget(event.target, gridEl);
+      if (!cell) return;
+      var res;
+      try { res = resolver(cell.r, cell.c, cell.el); } catch (e) { return; }
+      if (!res) return;
+      var text = (typeof res === 'string') ? res : res.text;
+      if (!text) return;
+      showHintToast(text);
+      if (res && typeof res === 'object' && res.allow) return;
+      event.stopPropagation();
+      event.preventDefault();
+      suppressClickUntil = Date.now() + 300;
+    }
+    gridEl.addEventListener('pointerdown', onDown, true);
+    return {
+      destroy: function () { gridEl.removeEventListener('pointerdown', onDown, true); }
+    };
+  }
+
+  /* ---------- Idle hints (Levels 1-3) ----------
+     JPH.startIdleHints({ gridEl, level, text, canShow }) is called once
+     per level attempt. If the player makes no board tap for 5s, the
+     core-action text is shown as a hint toast (same pill as tapped-cell
+     hints, 3s + fade). The idle wait doubles after every idle show in
+     the level (5s -> 10s -> 20s), at most 3 shows per call; a board tap
+     restarts the countdown at the current doubled duration (duration
+     resets to 5s only on a new level attempt). Firing is deferred (not
+     counted) while canShow() is false or the document is hidden.
+     Blocker-tap toasts do not count toward the cap or the doubling. */
+  var idleCfg = null;
+  var idleTimer = null;
+  var idleShown = 0;
+  function idleClearTimer() {
+    if (idleTimer !== null) { window.clearTimeout(idleTimer); idleTimer = null; }
+  }
+  function idleArm(delay) {
+    idleClearTimer();
+    if (!idleCfg) return;
+    var max = (typeof idleCfg.max === 'number') ? idleCfg.max : 3;
+    if (idleShown >= max) return;
+    var lvl = idleCfg.level;
+    if (typeof lvl !== 'number' || lvl < 1 || lvl > 3) return;
+    idleTimer = window.setTimeout(idleFire, (typeof delay === 'number') ? delay : 5000 * Math.pow(2, idleShown));
+  }
+  function idleFire() {
+    idleTimer = null;
+    if (!idleCfg) return;
+    var can = true;
+    try { can = (typeof idleCfg.canShow !== 'function') || !!idleCfg.canShow(); } catch (e) { can = false; }
+    if (!can || (document.visibilityState && document.visibilityState !== 'visible')) { idleArm(1000); return; }
+    var text = (typeof idleCfg.text === 'function') ? idleCfg.text() : idleCfg.text;
+    if (!text) return;
+    idleShown++;
+    showHintToast(text);
+    // Next repeat only after this toast has faded (3s + 280ms) plus a
+    // full fresh idle wait at the doubled duration; any board tap in
+    // between cancels via idleActivity() clearing idleTimer (and re-arms
+    // at the same doubled duration).
+    idleTimer = window.setTimeout(function () { idleTimer = null; idleArm(); }, 3280);
+  }
+  function idleActivity() {
+    idleClearTimer();
+    if (idleCfg && idleShown < ((typeof idleCfg.max === 'number') ? idleCfg.max : 3)) idleArm();
+  }
+  function startIdleHints(cfg) {
+    idleCfg = cfg || {};
+    if (!idleCfg.keepCount) idleShown = 0;
+    var gridEl = idleCfg.gridEl || document.getElementById('board-grid');
+    if (gridEl && !gridEl.__jphIdleBound) {
+      gridEl.__jphIdleBound = true;
+      gridEl.addEventListener('pointerdown', function () { idleActivity(); }, true);
+    }
+    idleArm();
+    return { stop: stopIdleHints };
+  }
+  function stopIdleHints() {
+    idleClearTimer();
+    idleCfg = null;
+    idleShown = 0;
   }
 
   /* ---------- Bridge transport (JaykaBridge) ----------
@@ -1481,7 +1646,10 @@
     syncOverlayCompact: syncOverlayCompact,
     spawnScorePopup: spawnScorePopup,
     updateHUD: updateHUD,
-    updateMechanicBadge: updateMechanicBadge,
+    showHintToast: showHintToast,
+    bindHintTaps: bindHintTaps,
+    startIdleHints: startIdleHints,
+    stopIdleHints: stopIdleHints,
     showPowerupFeedback: showPowerupFeedback,
     clearPowerupFeedback: clearPowerupFeedback,
     bridge: bridge,

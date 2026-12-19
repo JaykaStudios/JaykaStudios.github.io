@@ -104,7 +104,6 @@
       <section class="card jph-queue-section" aria-label="Next tiles">
         <span class="jph-queue-label">Next</span>
         <div id="queue-container" aria-label="NOW then NEXT tiles"></div>
-        <span id="mechanic-badge" class="mechanic-badge jph-queue-mechanic-badge hidden"></span>
       </section>
       <span id="hud-keystone-badge" class="keystone-badge hidden">Keystone Pending</span>
       <div class="jph-queue-status-hidden hidden" aria-hidden="true"><span id="preview-text" class="queue-subhint" aria-live="polite">Tap two touching tiles summing to 6 or less, then tap the destination.</span></div>
@@ -1232,19 +1231,10 @@
     function idleChainText() {
       return state.bestChain > 1 ? 'Best ' + state.bestChain + '×' : 'Ready';
     }
-const MECHANIC_INTRO_HINTS = {
-  "stones": { level: 5, hint: "Stones — block summit lines; hold no tiles" },
-  "cracked": { level: 10, hint: "Cracked Stone — nearby 6-clears chip open" },
-  "anchored": { level: 15, hint: "Anchored — merged sum land on anchored cell" },
-  "locks": { level: 20, hint: "Number Locks — can't merge until risen free" },
-  "frosted": { level: 25, hint: "Frost — thaw by neighbouring 6-6-6 clear" },
-  "keystone": { level: 100, hint: "Keystone — clear keystone cell to finish" }
-};
     function renderHUD() {
   const level = state.levelData;
   if (!level) return;
   JPH.updateHUD({ level: state.level, score: state.score, target: level.targetScore, placements: (state.placements || 0) });
-  JPH.updateMechanicBadge(state.level, ((level.mechanics) || []), MECHANIC_INTRO_HINTS, state.tutorialActive);
   const ks = document.getElementById('hud-keystone-badge');
   if (ks) {
     if (level.keystone) {
@@ -2030,6 +2020,52 @@ const MECHANIC_INTRO_HINTS = {
     // INPUT: tap pair -> tap destination (drag optional), keyboard, header
     // =========================================================================
     const boardGridEl = document.getElementById('board-grid');
+const CELL_HINTS = {
+  "void": "Void \u2014 outside the board",
+  "stone": "Stones — block summit lines; hold no tiles",
+  "cracked": "Cracked Stone — nearby 6-clears chip open",
+  "anchored": "Anchored — merged sum land on anchored cell",
+  "locked": "Number Locks — can't merge until risen free",
+  "frosted": "Frost — thaw by neighbouring 6-6-6 clear",
+  "keystone": "Keystone — clear keystone cell to finish"
+};
+const IDLE_HINT_TEXT = "Merge two tiles summing to six or less. Three sixes clear.";
+function cellHintAt(r, c, el) {
+  if (state.isResolving || state.isGameOver || state.levelCompletedBannerShown) return null;
+  const cell = (state.grid && state.grid[r]) ? state.grid[r][c] : undefined;
+    if (cell && typeof cell === 'object' && cell.locked) return CELL_HINTS.locked;
+    const terr = state.terrain && state.terrain[r] ? state.terrain[r][c] : null;
+    if (terr) {
+      const tt = terr.type || terr.kind;
+      if (tt === 'missing' || tt === 'void') return CELL_HINTS.void;
+      if (tt === 'stone' || tt === 'block') return CELL_HINTS.stone;
+      if (tt === 'cracked') return CELL_HINTS.cracked;
+    }
+    if (cell && typeof cell === 'object' && cell.frosted) return { text: CELL_HINTS.frosted, allow: true };
+    if (cell && typeof cell === 'object' && cell.keystone) return { text: CELL_HINTS.keystone, allow: true };
+    // DOM fallback: classes / aria-labels / badges rendered on the cell.
+    if (el) {
+      const hay = (String(el.className || '') + ' ' + String(el.getAttribute('aria-label') || '')).toLowerCase();
+      const has = (t) => !!CELL_HINTS[t];
+      if (/cracked/.test(hay) && has('cracked')) return CELL_HINTS.cracked;
+      if (/cell-void|is-void|terrain-void|cell-missing|missing-cell/.test(hay) && has('void')) return CELL_HINTS.void;
+      if (/is-blocked|is-block|cell-blocked|block-cell|stone-cell|cell-stone|seam-stone|terrain-stone|cell-void|is-void|terrain-void|cell-missing|missing-cell/.test(hay) || /stone blocker|blocked cell/.test(hay)) return has('stone') ? CELL_HINTS.stone : 'Blocked — this cell is out of play';
+      if (/anchored/.test(hay) && has('anchored')) return CELL_HINTS.anchored;
+      if (/locked/.test(hay) && has('locked')) return CELL_HINTS.locked;
+      if (/frosted|frost/.test(hay) && has('frosted')) return { text: CELL_HINTS.frosted, allow: true };
+      if (/keystone/.test(hay) && has('keystone')) return { text: CELL_HINTS.keystone, allow: true };
+    }
+  return null;
+}
+JPH.bindHintTaps(boardGridEl, cellHintAt);
+(function () {
+  var __origStartLevel = startLevel;
+  startLevel = function (level) {
+    var __result = __origStartLevel.apply(this, arguments);
+    JPH.startIdleHints({ level: (typeof level === 'number' ? level : state.level), text: IDLE_HINT_TEXT, canShow: function () { return !state.isResolving && !state.isGameOver && !state.levelCompletedBannerShown; } });
+    return __result;
+  };
+})();
     JPH.input.bindBoard(boardGridEl, {
       canInteract: () => !state.isResolving && !state.isGameOver,
       onTap: (info) => handleCellTap(info.endCell.r, info.endCell.c),

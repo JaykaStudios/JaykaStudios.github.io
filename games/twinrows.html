@@ -71,7 +71,6 @@
     <section class="card jph-queue-section" aria-label="Next tiles">
       <span class="jph-queue-label">Next</span>
       <div id="queue-container" aria-label="Shape queue. Now is the large tile on the left; the two smaller tiles are previews."></div>
-      <span id="mechanic-badge" class="mechanic-badge jph-queue-mechanic-badge hidden"></span>
     </section>
 
     <div id="powerup-feedback" class="powerup-feedback hidden" role="status" aria-live="polite"></div>
@@ -1772,15 +1771,10 @@
       }
     }
 
-const MECHANIC_INTRO_HINTS = {
-  "stones": { level: 5, hint: "Stones — split falls; never hold a tile" },
-  "anchors": { level: 10, hint: "Anchors — never fall; splits columns" }
-};
     function renderHUD() {
       const level = getCurrentLevel();
       if (!level) return;
       JPH.updateHUD({ level: state.level, score: state.score, target: level.targetScore, placements: state.insertionsCount });
-      JPH.updateMechanicBadge(state.level, ((level.mechanics) || []), MECHANIC_INTRO_HINTS, state.tutorialActive);
     }
 
     function updateChainIndicator(text, forceHot) {
@@ -1998,6 +1992,48 @@ function pulseInvalidCell(r, c, message) {
 
 
 
+const CELL_HINTS = {
+  "stone": "Stones — split falls; never hold a tile",
+  "anchored": "Anchors — never fall; splits columns",
+  "void": "Void — outside the board"
+};
+const IDLE_HINT_TEXT = "Match two identical rows of three shapes side by side to clear";
+function cellHintAt(r, c, el) {
+  if (state.isResolving || state.isGameOver || state.levelCompletedBannerShown) return null;
+  const cell = (state.grid && state.grid[r]) ? state.grid[r][c] : undefined;
+    if (cell === 'block') {
+      const terrB = state.terrain && state.terrain[r] ? state.terrain[r][c] : null;
+      if (terrB && terrB.type === 'cracked') return typeof terrB.hp === 'number' ? ('Cracked Stone — ' + Math.max(0, terrB.hp) + ' adjacent clears break it') : (CELL_HINTS.cracked || CELL_HINTS.stone);
+      if (terrB && terrB.type === 'brittle') return typeof terrB.hp === 'number' ? ('Brittle Stone — ' + Math.max(0, terrB.hp) + ' adjacent clears break it open') : (CELL_HINTS.brittle || CELL_HINTS.stone);
+      if (terrB && terrB.type === 'shutter' && (terrB.closed === true || terrB.open === false)) return CELL_HINTS.shutter || CELL_HINTS.stone;
+      return CELL_HINTS.stone || 'Stones — blocked cells hold no tiles';
+    }
+    if (cell && typeof cell === 'object' && cell.anchored) return CELL_HINTS.anchored;
+    const terr = state.terrain && state.terrain[r] ? state.terrain[r][c] : null;
+    if (terr) {
+      const tt = terr.type || terr.kind;
+      if (tt === 'stone' || tt === 'block') return CELL_HINTS.stone;
+      if (tt === 'void' || tt === 'missing') return CELL_HINTS.void;
+    }
+    // DOM fallback: classes / aria-labels / badges rendered on the cell.
+    if (el) {
+      const hay = (String(el.className || '') + ' ' + String(el.getAttribute('aria-label') || '')).toLowerCase();
+      const has = (t) => !!CELL_HINTS[t];
+      if (/cell-void|is-void|terrain-void|cell-missing|missing-cell/.test(hay) && has('void')) return CELL_HINTS.void;
+      if (/is-blocked|is-block|cell-blocked|block-cell|stone-cell|cell-stone|seam-stone|terrain-stone|cell-void|is-void|terrain-void|cell-missing|missing-cell/.test(hay) || /stone blocker|blocked cell/.test(hay)) return has('stone') ? CELL_HINTS.stone : 'Blocked — this cell is out of play';
+      if (/anchored/.test(hay) && has('anchored')) return CELL_HINTS.anchored;
+    }
+  return null;
+}
+JPH.bindHintTaps(boardGridEl, cellHintAt);
+(function () {
+  var __origStartLevel = startLevel;
+  startLevel = function (level) {
+    var __result = __origStartLevel.apply(this, arguments);
+    JPH.startIdleHints({ level: (typeof level === 'number' ? level : state.level), text: IDLE_HINT_TEXT, canShow: function () { return !state.isResolving && !state.isGameOver && !state.levelCompletedBannerShown; } });
+    return __result;
+  };
+})();
     JPH.input.bindBoard(boardGridEl, {
       suppressMs: 60,
       ghostThreshold: 12,

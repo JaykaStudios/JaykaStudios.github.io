@@ -81,7 +81,6 @@
     <section class="card jph-queue-section" aria-label="Next tiles">
       <span class="jph-queue-label">Next</span>
       <div id="queue-container" aria-label="Queue: NOW, next, next"></div>
-      <span id="mechanic-badge" class="mechanic-badge jph-queue-mechanic-badge hidden"></span>
     </section>
     <div class="jph-queue-status-hidden hidden" aria-hidden="true"><span id="chain-live-indicator" class="chain-live">Ready</span></div>
 
@@ -933,15 +932,10 @@ function renderQueue(animateShift){
     ariaLabel: 'Queue: NOW '+colourName(state.queue[0])+', next '+colourName(state.queue[1])+', next '+colourName(state.queue[2])
   });
 }
-const MECHANIC_INTRO_HINTS = {
-  "Stones": { level: 5, hint: "Stones — never coverable; they break runs" },
-  "Charged": { level: 10, hint: "Charged — 3rd cover pays +100, once only" }
-};
 function renderHUD(){
   const lv=state.levelData||{targetScore:computeTarget(1,25)};
   JPH.updateHUD({level: state.level, score: state.score, target: lv.targetScore, placements: state.covers});
   const countEl=document.getElementById('hud-covers');if(countEl)countEl.textContent=String(state.covers);
-  JPH.updateMechanicBadge(state.level, ((lv.mechanics) || []), MECHANIC_INTRO_HINTS, state.tutorialActive);
 }
 function updateChainIndicator(text,forceHot){
   const el=document.getElementById('chain-live-indicator');if(!el)return;
@@ -1393,6 +1387,32 @@ function extractCoords(target){
   const r=Number(btn.dataset.row),c=Number(btn.dataset.col);
   return (Number.isInteger(r)&&Number.isInteger(c))?{r:r,c:c}:null;
 }
+const CELL_HINTS = {
+  "void": "Void \u2014 outside the board",
+  "stone": "Stones — never coverable; they break runs"
+};
+const IDLE_HINT_TEXT = "Cover squares to complete a run of five matching tops";
+function cellHintAt(r, c, el) {
+  if (state.isResolving || state.isGameOver || state.levelCompletedBannerShown) return null;
+  const cell = (state.grid && state.grid[r]) ? state.grid[r][c] : undefined;
+    // DOM fallback: classes / aria-labels / badges rendered on the cell.
+    if (el) {
+      const hay = (String(el.className || '') + ' ' + String(el.getAttribute('aria-label') || '')).toLowerCase();
+      const has = (t) => !!CELL_HINTS[t];
+      if (/cell-void|is-void|terrain-void|cell-missing|missing-cell/.test(hay) && has('void')) return CELL_HINTS.void;
+      if (/is-blocked|is-block|cell-blocked|block-cell|stone-cell|cell-stone|seam-stone|terrain-stone|cell-void|is-void|terrain-void|cell-missing|missing-cell/.test(hay) || /stone blocker|blocked cell/.test(hay)) return has('stone') ? CELL_HINTS.stone : 'Blocked — this cell is out of play';
+    }
+  return null;
+}
+JPH.bindHintTaps(boardGridEl, cellHintAt);
+(function () {
+  var __origStartLevel = startLevel;
+  startLevel = function (level) {
+    var __result = __origStartLevel.apply(this, arguments);
+    JPH.startIdleHints({ level: (typeof level === 'number' ? level : state.level), text: IDLE_HINT_TEXT, canShow: function () { return !state.isResolving && !state.isGameOver && !state.levelCompletedBannerShown; } });
+    return __result;
+  };
+})();
 JPH.input.bindBoard(boardGridEl,{
   drag: false,
   canInteract: () => !state.isResolving && !state.isGameOver && !state.levelCompletedBannerShown,

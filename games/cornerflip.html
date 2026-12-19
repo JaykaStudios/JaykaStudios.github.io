@@ -69,7 +69,6 @@
     <section class="card jph-queue-section" aria-label="Next tiles">
       <span class="jph-queue-label">Next</span>
       <div id="queue-container" aria-label="Spawn queue: NOW, NEXT, NEXT"></div>
-      <span id="mechanic-badge" class="mechanic-badge jph-queue-mechanic-badge hidden"></span>
     </section>
     <div class="jph-queue-status-hidden hidden" aria-hidden="true"><span id="chain-live-indicator" class="chain-live">Ready</span></div>
 
@@ -967,18 +966,10 @@ function renderQueue(animateShift){
     ariaLabel: 'Spawn queue: NOW '+(state.queue[0]!==undefined?faceLabel(state.queue[0]):'')+', NEXT '+(state.queue[1]!==undefined?faceLabel(state.queue[1]):'')+', NEXT '+(state.queue[2]!==undefined?faceLabel(state.queue[2]):'')
   });
 }
-const MECHANIC_INTRO_HINTS = {
-  "Stones": { level: 5, hint: "Stones — no flip can land on them" },
-  "Shutters": { level: 5, hint: "Shutters — empty cell closes 3 moves" },
-  "Charged": { level: 10, hint: "Charged — flip/clear/tumble hits, 3x=+40" },
-  "Anchored": { level: 15, hint: "Anchored — can't flip, gap flips in place" },
-  "Brittle": { level: 20, hint: "Brittle — adjacent clears chip hp2 walls" },
-  "Bonus": { level: 25, hint: "Bonus — cleared card here pays +15" }
-};
+// Tap-a-cell hints: see CELL_HINTS / cellHintAt by the board input below.
 function renderHUD(){
   const lv=state.levelData||{targetScore:computeTarget(1,25)};
   JPH.updateHUD({level: state.level, score: state.score, target: lv.targetScore, placements: state.flips});
-  JPH.updateMechanicBadge(state.level, ((lv.mechanics) || []), MECHANIC_INTRO_HINTS, state.tutorialActive);
 }
 function updateChainIndicator(text,forceHot){
   const el=document.getElementById('chain-live-indicator');if(!el)return;
@@ -1488,6 +1479,49 @@ function extractCoords(target){
   return (Number.isInteger(r)&&Number.isInteger(c))?{r:r,c:c}:null;
 }
 let suppressNextClick=false;
+const CELL_HINTS = {
+  "void": "Void \u2014 outside the board",
+  "stone": "Stones — no flip can land on them",
+  "shutter": "Shutters — empty cell closes 3 moves",
+  "charged": "Charged — flip/clear/tumble hits, 3x=+40",
+  "anchored": "Anchored — can't flip, gap flips in place",
+  "brittle": "Brittle — adjacent clears chip hp2 walls",
+  "bonus": "Bonus — cleared card here pays +15"
+};
+const IDLE_HINT_TEXT = "Flip a card into an empty cell to form a four-and-one five in a row, column or diagonal.";
+function cellHintAt(r, c, el) {
+  if (state.isResolving || state.isGameOver || state.levelCompletedBannerShown) return null;
+  const cell = (state.grid && state.grid[r]) ? state.grid[r][c] : undefined;
+    if (cell === 'block') {
+      const ariaB = el ? String(el.getAttribute('aria-label') || '') : '';
+      if (/brittle/i.test(ariaB) && CELL_HINTS.brittle) return CELL_HINTS.brittle;
+      if (/cracked/i.test(ariaB) && CELL_HINTS.cracked) return CELL_HINTS.cracked;
+      return CELL_HINTS.stone || 'Stones — blocked cells hold no tiles';
+    }
+    if (cell && typeof cell === 'object' && cell.anchored) return CELL_HINTS.anchored;
+    // DOM fallback: classes / aria-labels / badges rendered on the cell.
+    if (el) {
+      const hay = (String(el.className || '') + ' ' + String(el.getAttribute('aria-label') || '')).toLowerCase();
+      const has = (t) => !!CELL_HINTS[t];
+      if (/brittle/.test(hay) && has('brittle')) return CELL_HINTS.brittle;
+      if (/shutter/.test(hay) && has('shutter')) return /closed/.test(hay) ? CELL_HINTS.shutter : { text: CELL_HINTS.shutter, allow: true };
+      if (/cell-void|is-void|terrain-void|cell-missing|missing-cell/.test(hay) && has('void')) return CELL_HINTS.void;
+      if (/is-blocked|is-block|cell-blocked|block-cell|stone-cell|cell-stone|seam-stone|terrain-stone|cell-void|is-void|terrain-void|cell-missing|missing-cell/.test(hay) || /stone blocker|blocked cell/.test(hay)) return has('stone') ? CELL_HINTS.stone : 'Blocked — this cell is out of play';
+      if (/anchored/.test(hay) && has('anchored')) return CELL_HINTS.anchored;
+      if (/bonus/.test(hay) && has('bonus')) return { text: CELL_HINTS.bonus, allow: true };
+      if (/charged/.test(hay) && has('charged')) return { text: CELL_HINTS.charged, allow: true };
+    }
+  return null;
+}
+JPH.bindHintTaps(boardGridEl, cellHintAt);
+(function () {
+  var __origStartLevel = startLevel;
+  startLevel = function (level) {
+    var __result = __origStartLevel.apply(this, arguments);
+    JPH.startIdleHints({ level: (typeof level === 'number' ? level : state.level), text: IDLE_HINT_TEXT, canShow: function () { return !state.isResolving && !state.isGameOver && !state.levelCompletedBannerShown; } });
+    return __result;
+  };
+})();
 JPH.input.bindBoard(boardGridEl,{
   drag: true,
   ghostThreshold: 8,

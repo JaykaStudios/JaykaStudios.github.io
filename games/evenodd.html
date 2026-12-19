@@ -80,7 +80,6 @@
     <section class="card jph-queue-section" aria-label="Next tiles">
       <span class="jph-queue-label">Next</span>
       <div id="queue-container" aria-label="Spawn queue: NOW, NEXT, NEXT"></div>
-      <span id="mechanic-badge" class="mechanic-badge jph-queue-mechanic-badge hidden"></span>
     </section>
     <div class="jph-queue-status-hidden hidden" aria-hidden="true"><span id="chain-live-indicator" class="chain-live">Ready</span></div>
 
@@ -1090,18 +1089,9 @@ function renderQueue(animateShift){
     ariaLabel:'Spawn queue: NOW '+state.queue[0]+' ('+parityOf(state.queue[0])+'), NEXT '+state.queue[1]+' ('+parityOf(state.queue[1])+'), NEXT '+state.queue[2]+' ('+parityOf(state.queue[2])+')'
   });
 }
-const MECHANIC_INTRO_HINTS = {
-  "Open": { level: 1, hint: "Open — plain board, no blockers yet" },
-  "Stones": { level: 5, hint: "Stones — blocked cells split parity fours" },
-  "Shutters": { level: 5, hint: "Shutters — close an empty cell 3 turns" },
-  "Charged": { level: 10, hint: "Charged — 3 touches burst +20" },
-  "Anchored": { level: 15, hint: "Anchored — can't move; resists halo rises" },
-  "Brittle": { level: 20, hint: "Brittle — adjacent clears chip it open" }
-};
 function renderHUD(){
   const lv=state.levelData||{targetScore:computeTarget(1)};
   JPH.updateHUD({level:state.level,score:state.score,target:lv.targetScore,placements:(state.placements||0)});
-  JPH.updateMechanicBadge(state.level, ((lv.mechanics) || []), MECHANIC_INTRO_HINTS, state.tutorialActive);
 }
 function updateChainIndicator(text,forceHot){
   const el=document.getElementById('chain-live-indicator');if(!el)return;
@@ -1675,6 +1665,47 @@ function extractCoords(target){
   const r=Number(btn.dataset.row),c=Number(btn.dataset.col);
   return (Number.isInteger(r)&&Number.isInteger(c))?{r:r,c:c}:null;
 }
+const CELL_HINTS = {
+  "void": "Void \u2014 outside the board",
+  "stone": "Stones — blocked cells split parity fours",
+  "shutter": "Shutters — close an empty cell 3 turns",
+  "charged": "Charged — 3 touches burst +20",
+  "anchored": "Anchored — can't move; resists halo rises",
+  "brittle": "Brittle — adjacent clears chip it open"
+};
+const IDLE_HINT_TEXT = "Four numbers of one parity in a line clear.";
+function cellHintAt(r, c, el) {
+  if (state.isResolving || state.isGameOver || state.levelCompletedBannerShown) return null;
+  const cell = (state.grid && state.grid[r]) ? state.grid[r][c] : undefined;
+    if (cell === 'block') {
+      const ariaB = el ? String(el.getAttribute('aria-label') || '') : '';
+      if (/brittle/i.test(ariaB) && CELL_HINTS.brittle) return CELL_HINTS.brittle;
+      if (/cracked/i.test(ariaB) && CELL_HINTS.cracked) return CELL_HINTS.cracked;
+      return CELL_HINTS.stone || 'Stones — blocked cells hold no tiles';
+    }
+    if (cell && typeof cell === 'object' && cell.anchored) return CELL_HINTS.anchored;
+    // DOM fallback: classes / aria-labels / badges rendered on the cell.
+    if (el) {
+      const hay = (String(el.className || '') + ' ' + String(el.getAttribute('aria-label') || '')).toLowerCase();
+      const has = (t) => !!CELL_HINTS[t];
+      if (/brittle/.test(hay) && has('brittle')) return CELL_HINTS.brittle;
+      if (/shutter/.test(hay) && has('shutter')) return /closed/.test(hay) ? CELL_HINTS.shutter : { text: CELL_HINTS.shutter, allow: true };
+      if (/cell-void|is-void|terrain-void|cell-missing|missing-cell/.test(hay) && has('void')) return CELL_HINTS.void;
+      if (/is-blocked|is-block|cell-blocked|block-cell|stone-cell|cell-stone|seam-stone|terrain-stone|cell-void|is-void|terrain-void|cell-missing|missing-cell/.test(hay) || /stone blocker|blocked cell/.test(hay)) return has('stone') ? CELL_HINTS.stone : 'Blocked — this cell is out of play';
+      if (/anchored/.test(hay) && has('anchored')) return CELL_HINTS.anchored;
+      if (/charged/.test(hay) && has('charged')) return { text: CELL_HINTS.charged, allow: true };
+    }
+  return null;
+}
+JPH.bindHintTaps(boardGridEl, cellHintAt);
+(function () {
+  var __origStartLevel = startLevel;
+  startLevel = function (level) {
+    var __result = __origStartLevel.apply(this, arguments);
+    JPH.startIdleHints({ level: (typeof level === 'number' ? level : state.level), text: IDLE_HINT_TEXT, canShow: function () { return !state.isResolving && !state.isGameOver && !state.levelCompletedBannerShown; } });
+    return __result;
+  };
+})();
 JPH.input.bindBoard(boardGridEl,{
   tapThreshold:24,
   suppressMs:450,

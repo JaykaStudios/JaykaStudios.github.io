@@ -83,7 +83,6 @@
       <section class="card jph-queue-section" aria-label="Next tiles">
         <span class="jph-queue-label">Next</span>
         <div id="queue-container" aria-label="Spawn queue"></div>
-        <span id="mechanic-badge" class="mechanic-badge jph-queue-mechanic-badge hidden"></span>
       </section>
 
       <div id="powerup-feedback" class="powerup-feedback hidden" role="status" aria-live="polite"></div>
@@ -955,33 +954,10 @@
       const hot=state.currentChain>1||(state.preview&&state.preview.totalScore>0);
       el.classList.toggle('hot',!!hot);
     }
-const MECHANIC_INTRO_HINTS = {
-  "stones": { level: 5, hint: "Stone Blockers — can't hold tiles or spawns" },
-  "gates": { level: 10, hint: "Slide Gates — adds stone blockers" },
-  "frosted": { level: 15, hint: "Frosted Cells — badge only, slides unchanged" },
-  "portals": { level: 20, hint: "Paired Portals — adds stone blockers" },
-  "sealed": { level: 25, hint: "Sealed Sockets — adds stone blockers" },
-  "shutters": { level: 30, hint: "Pulse Shutters — adds stone blockers" },
-  "prism": { level: 35, hint: "Colour Prism Lane — badge only here" },
-  "anchor": { level: 40, hint: "Anchor Tiles — badge only here" },
-  "bridges": { level: 45, hint: "Fragile Bridges — badge only here" },
-  "beacon": { level: 50, hint: "Spawn Beacon — NOW spawn prefers this cell" },
-  "currents": { level: 55, hint: "One-Way Currents — badge only here" },
-  "frostBlock": { level: 60, hint: "Frosted Blockers — adds stone blockers" },
-  "resonant": { level: 70, hint: "Resonant Centres — badge only here" },
-  "rotating": { level: 75, hint: "Rotating Gates — adds stone blockers" },
-  "echo": { level: 80, hint: "Echo Tile — badge only here" },
-  "tide": { level: 85, hint: "Spawn Tide — badge only here" },
-  "locking": { level: 90, hint: "Locking Ring Cells — adds stone blockers" },
-  "twin": { level: 95, hint: "Twin Queue — refill colours come in pairs" },
-  "keystone": { level: 100, hint: "Keystone Ring — badge plus stone blockers" }
-};
+// Tap-a-cell hints: see CELL_HINTS / cellHintAt by the board input below.
     function renderHUD(){
   if(!state.levelData) return;
   JPH.updateHUD({level: state.level, score: state.score, target: state.levelData.targetScore, placements: state.placements||0});
-  JPH.updateMechanicBadge(((typeof state!=='undefined'&&state.level!=null)?state.level:(typeof level!=='undefined'?level:0)), (((typeof levelData!=='undefined'&&levelData&&levelData.mechanics)||(typeof level!=='undefined'&&level&&level.mechanics)||(typeof lv!=='undefined'&&lv&&lv.mechanics)||(typeof state!=='undefined'&&state.levelData&&state.levelData.mechanics)||[])), MECHANIC_INTRO_HINTS, ((typeof state!=='undefined'&&state.tutorialActive)||false));
-  const badge=$('mechanic-badge');
-  if(state.levelData.mechanicLabel){ badge.textContent=state.levelData.mechanicLabel; badge.classList.remove('hidden'); } else badge.classList.add('hidden');
 }
     function renderQueue(animateShift){
   const names=state.queue.map((color,idx)=>(idx===0?'now ':'next ')+tileName(color));
@@ -1472,6 +1448,53 @@ const MECHANIC_INTRO_HINTS = {
         return;
       }
     }
+const CELL_HINTS = {
+  "stone": "Stone Blockers — can't hold tiles or spawns",
+  "void": "Void — outside the board",
+  "frosted": "Frosted — pull delayed until a neighbouring clear thaws it",
+  "keystone": "Keystone Ring — clear its marked cell to finish",
+  "sealed": "Sealed Sockets — opens after a neighbouring ring clear",
+  "echo": "Echo Tile — repeats your previous slide once",
+  "prism": "Prism Lane — crossing advances tile colour +1 step"
+};
+const IDLE_HINT_TEXT = "Slide tiles so all eight cells around a centre at distance two match in colour.";
+function cellHintAt(r, c, el) {
+  if (state.isResolving || state.isGameOver || state.levelCompletedBannerShown) return null;
+  const cell = (state.grid && state.grid[r]) ? state.grid[r][c] : undefined;
+    if (cell === 'block') {
+      const ariaB = el ? String(el.getAttribute('aria-label') || '') : '';
+      if (/brittle/i.test(ariaB) && CELL_HINTS.brittle) return CELL_HINTS.brittle;
+      if (/cracked/i.test(ariaB) && CELL_HINTS.cracked) return CELL_HINTS.cracked;
+      return CELL_HINTS.stone || 'Stones — blocked cells hold no tiles';
+    }
+    const kt = (cell && typeof cell === 'object') ? (cell.kind || cell.type) : null;
+    if (kt) {
+      if (kt === 'void') return CELL_HINTS.void;
+      if (kt === 'frosted') return { text: CELL_HINTS.frosted, allow: true };
+    }
+    // DOM fallback: classes / aria-labels / badges rendered on the cell.
+    if (el) {
+      const hay = (String(el.className || '') + ' ' + String(el.getAttribute('aria-label') || '')).toLowerCase();
+      const has = (t) => !!CELL_HINTS[t];
+      if (/cell-void|is-void|terrain-void|cell-missing|missing-cell/.test(hay) && has('void')) return CELL_HINTS.void;
+      if (/is-blocked|is-block|cell-blocked|block-cell|stone-cell|cell-stone|seam-stone|terrain-stone|cell-void|is-void|terrain-void|cell-missing|missing-cell/.test(hay) || /stone blocker|blocked cell/.test(hay)) return has('stone') ? CELL_HINTS.stone : 'Blocked — this cell is out of play';
+      if (/frosted|frost/.test(hay) && has('frosted')) return { text: CELL_HINTS.frosted, allow: true };
+      if (/keystone/.test(hay) && has('keystone')) return { text: CELL_HINTS.keystone, allow: true };
+      if (/sealed/.test(hay) && has('sealed')) return { text: CELL_HINTS.sealed, allow: true };
+      if (/echo/.test(hay) && has('echo')) return { text: CELL_HINTS.echo, allow: true };
+      if (/prism/.test(hay) && has('prism')) return { text: CELL_HINTS.prism, allow: true };
+    }
+  return null;
+}
+JPH.bindHintTaps(boardGridEl, cellHintAt);
+(function () {
+  var __origStartLevel = startLevel;
+  startLevel = function (level) {
+    var __result = __origStartLevel.apply(this, arguments);
+    JPH.startIdleHints({ level: (typeof level === 'number' ? level : state.level), text: IDLE_HINT_TEXT, canShow: function () { return !state.isResolving && !state.isGameOver && !state.levelCompletedBannerShown; } });
+    return __result;
+  };
+})();
     JPH.input.bindBoard(boardGridEl, {
       drag: false,
       onTap: (info) => handleCellTap(info.endCell.r, info.endCell.c)

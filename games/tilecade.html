@@ -68,7 +68,6 @@
       <section class="card jph-queue-section" aria-label="Next tiles">
         <span class="jph-queue-label">Next</span>
         <div id="queue-container" aria-label="Next tiles"></div>
-        <span id="mechanic-badge" class="mechanic-badge jph-queue-mechanic-badge hidden"></span>
       </section>
 
       <div id="powerup-feedback" class="powerup-feedback hidden" role="status" aria-live="polite"></div>
@@ -1638,6 +1637,7 @@
 
           if (isBlocked) {
             cellEl.className = 'board-cell is-blocked';
+            cellEl.dataset.row = String(r); cellEl.dataset.col = String(c);
             cellEl.disabled = true;cellEl.setAttribute('aria-disabled','true');
             cellEl.setAttribute('aria-label', `Blocked cell row ${r + 1} column ${c + 1}`);
 
@@ -1952,6 +1952,25 @@
       canInteract: () => !state.isResolving && !state.isGameOver,
       onTap: (info) => handleCellClick(info.endCell.r, info.endCell.c)
     });
+
+    // Tapping a blocked cell explains it (toast only; no placement, no turn used).
+    JPH.bindHintTaps(boardGridEl, (r, c) => {
+      if (state.isResolving || state.isGameOver) return null;
+      const cell = state.grid[r] && state.grid[r][c];
+      if (cell === 'block') return 'Blocked cells — no tile can be placed here';
+      return null;
+    });
+
+    // Idle hint (Levels 1-10): core-action toast after 5s without a board tap.
+    const IDLE_HINT_TEXT = "Match 3+ same rings to clear — neighbours upgrade.";
+    (function () {
+      var __origStartLevel = startLevel;
+      startLevel = function (level) {
+        var __result = __origStartLevel.apply(this, arguments);
+        JPH.startIdleHints({ level: (typeof level === 'number' ? level : state.level), text: IDLE_HINT_TEXT, canShow: function () { return !state.isResolving && !state.isGameOver && !state.levelCompletedBannerShown; } });
+        return __result;
+      };
+    })();
 
     function clearHoverHighlights() {
       boardGridEl.querySelectorAll('.hover-neighbor').forEach((el) => {

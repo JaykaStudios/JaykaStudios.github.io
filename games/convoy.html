@@ -102,7 +102,6 @@
     <section class="card jph-queue-section" aria-label="Next tiles">
       <span class="jph-queue-label">Next</span>
       <div id="queue-container" aria-label="Color queue: NOW, NEXT, NEXT"></div>
-      <span id="mechanic-badge" class="mechanic-badge jph-queue-mechanic-badge hidden"></span>
     </section>
 
     <div id="powerup-feedback" class="powerup-feedback hidden" role="status" aria-live="polite"></div>
@@ -2271,6 +2270,58 @@ function createTileSVG(tile, options) {
       el.classList.toggle('drag-arrow-illegal', !legal);
     }
     function hideDragArrow() { if (dragArrowEl) dragArrowEl.style.display = 'none'; }
+const CELL_HINTS = {
+  "void": "Void \u2014 outside the board",
+  "stone": "Stones — block movement and spawns",
+  "cracked": "Clear Key — a line clear beside it removes it",
+  "bgate": "Breakable Gate — clears beside it open it permanently",
+  "gate": "Gate Tile — opens for a turn after a clear beside it",
+  "bridge": "Bridge Gate — cross only with a fitting group",
+  "lane": "One-way Lane — groups move only in its direction",
+  "relay": "Relay Pads — a fitting group transfers between the pair",
+  "buffer": "Buffer Cell — a spawned tile here does not connect this turn",
+  "anchored": "Anchored — this tile cannot move",
+};
+const IDLE_HINT_TEXT = "Line up four matching tiles to clear.";
+function cellHintAt(r, c, el) {
+  if (state.isResolving || state.isGameOver || state.levelCompletedBannerShown) return null;
+  const cell = (state.grid && state.grid[r]) ? state.grid[r][c] : undefined;
+    const terr = state.terrain && state.terrain[r] ? state.terrain[r][c] : null;
+    if (terr) {
+      if (terr.type === 'stone') return 'Stones — block movement and spawns';
+      if (terr.type === 'cracked') return 'Clear Key — a line clear beside it removes it';
+      if (terr.type === 'bgate') return 'Breakable Gate — ' + Math.max(0, terr.hp || 0) + ' clears beside it open it permanently';
+      if (terr.type === 'gate') return terr.open ? { text: 'Gate Tile — open this turn', allow: true } : 'Gate Tile — closed; a line clear beside it opens it for a turn';
+      if (terr.type === 'lane') return { text: 'One-way Lane — groups move only in its arrow direction', allow: true };
+      if (terr.type === 'relay') return { text: 'Relay Pads — a fitting group transfers between the pair', allow: true };
+      if (terr.type === 'bridge') return { text: 'Bridge Gate — cross only with a fitting group', allow: true };
+      if (terr.type === 'buffer') return { text: 'Buffer Cell — a spawned tile here does not connect this turn', allow: true };
+    }
+    if (cell && typeof cell === 'object' && cell.anchored) return 'Anchored — this tile cannot move';
+    if (cell && typeof cell === 'object' && cell.buffered) return { text: 'Buffered — does not connect this turn', allow: true };
+    if (cell && typeof cell === 'object' && cell.sealed) return { text: 'Sealed — survives the first clear', allow: true };
+    // DOM fallback: classes / aria-labels / badges rendered on the cell.
+    if (el) {
+      const hay = (String(el.className || '') + ' ' + String(el.getAttribute('aria-label') || '')).toLowerCase();
+      const has = (t) => !!CELL_HINTS[t];
+      if (/cracked/.test(hay) && has('cracked')) return CELL_HINTS.cracked;
+      if (/cell-void|is-void|terrain-void|cell-missing|missing-cell/.test(hay) && has('void')) return CELL_HINTS.void;
+      if (/is-blocked|is-block|cell-blocked|block-cell|stone-cell|cell-stone|seam-stone|terrain-stone|cell-void|is-void|terrain-void|cell-missing|missing-cell/.test(hay) || /stone blocker|blocked cell/.test(hay)) return has('stone') ? CELL_HINTS.stone : 'Blocked — this cell is out of play';
+      if (/anchored/.test(hay) && has('anchored')) return CELL_HINTS.anchored;
+      if (/gate/.test(hay) && has('gate')) return { text: CELL_HINTS.gate, allow: true };
+      if (/relay/.test(hay) && has('relay')) return { text: CELL_HINTS.relay, allow: true };
+    }
+  return null;
+}
+JPH.bindHintTaps(boardGridEl, cellHintAt);
+(function () {
+  var __origStartLevel = startLevel;
+  startLevel = function (level) {
+    var __result = __origStartLevel.apply(this, arguments);
+    JPH.startIdleHints({ level: (typeof level === 'number' ? level : state.level), text: IDLE_HINT_TEXT, canShow: function () { return !state.isResolving && !state.isGameOver && !state.levelCompletedBannerShown; } });
+    return __result;
+  };
+})();
     JPH.input.bindBoard(boardGridEl, {
       ghostThreshold: 22,
       tapThreshold: 22,

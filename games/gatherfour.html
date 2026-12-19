@@ -84,7 +84,6 @@
     <section class="card jph-queue-section" aria-label="Next tiles">
       <span class="jph-queue-label">Next</span>
       <div id="queue-container" aria-label="Next spawn queue"></div>
-      <span id="mechanic-badge" class="mechanic-badge jph-queue-mechanic-badge hidden"></span>
     </section>
     <button id="btn-cancel-preview" type="button" class="preview-btn btn-cancel hidden" aria-label="Cancel anchor preview">Cancel</button>
     <div class="jph-queue-status-hidden hidden" aria-hidden="true"><span id="chain-live-indicator" class="chain-live">Ready</span><span id="queue-subhint" class="queue-subhint">Tap a tile to gather toward it</span></div>
@@ -1121,15 +1120,10 @@ function affectedChargedKeys(plan) {
   for (const m of plan.moves) { add(m.from.r, m.from.c); add(m.to.r, m.to.c); }
   return keys;
 }
-const MECHANIC_INTRO_HINTS = {
-  "shutters": { level: 5, hint: "Shutters — cycle open/closed every 3 gathers" },
-  "charged": { level: 10, hint: "Charged cells — gather charges; 3 = +30" }
-};
 function renderHUD() {
   const level = getCurrentLevel();
   if (!level) return;
   JPH.updateHUD({ level: state.level, score: state.score, target: level.targetScore, placements: state.turnsPlayed });
-  JPH.updateMechanicBadge(state.level, ((level.mechanics) || []), MECHANIC_INTRO_HINTS, state.tutorialActive);
 }
 JPH.registerBoard({ densityClass: 'dense', blockerClass: 'standard' });
   JPH.registerTiles({
@@ -2058,6 +2052,50 @@ function hideEndOverlay() {
 // INPUT WIRING & BOOT
 // =========================================================================
 const boardGridEl = document.getElementById('board-grid');
+const CELL_HINTS = {
+  "void": "Void \u2014 outside the board",
+  "shutter": "Shutters — cycle open/closed every 3 gathers",
+  "charged": "Charged cells — gather charges; 3 = +30"
+};
+const IDLE_HINT_TEXT = "Gather the shape of a tile toward it to complete four-corner rectangles.";
+function cellHintAt(r, c, el) {
+  if (state.isResolving || state.isGameOver || state.levelCompletedBannerShown) return null;
+  const cell = (state.grid && state.grid[r]) ? state.grid[r][c] : undefined;
+    if (cell === 'block') {
+      const terrB = state.terrain && state.terrain[r] ? state.terrain[r][c] : null;
+      if (terrB && terrB.type === 'cracked') return typeof terrB.hp === 'number' ? ('Cracked Stone — ' + Math.max(0, terrB.hp) + ' adjacent clears break it') : (CELL_HINTS.cracked || CELL_HINTS.stone);
+      if (terrB && terrB.type === 'brittle') return typeof terrB.hp === 'number' ? ('Brittle Stone — ' + Math.max(0, terrB.hp) + ' adjacent clears break it open') : (CELL_HINTS.brittle || CELL_HINTS.stone);
+      if (terrB && terrB.type === 'shutter' && (terrB.closed === true || terrB.open === false)) return CELL_HINTS.shutter || CELL_HINTS.stone;
+      return CELL_HINTS.stone || 'Stones — blocked cells hold no tiles';
+    }
+    const terr = state.terrain && state.terrain[r] ? state.terrain[r][c] : null;
+    if (terr) {
+      const tt = terr.type || terr.kind;
+      if (tt === 'missing' || tt === 'void') return CELL_HINTS.void;
+      if (tt === 'shutter' && (terr.closed === true || terr.open === false)) return CELL_HINTS.shutter;
+      if (tt === 'shutter') return { text: CELL_HINTS.shutter, allow: true };
+      if (tt === 'charged') return { text: CELL_HINTS.charged, allow: true };
+    }
+    // DOM fallback: classes / aria-labels / badges rendered on the cell.
+    if (el) {
+      const hay = (String(el.className || '') + ' ' + String(el.getAttribute('aria-label') || '')).toLowerCase();
+      const has = (t) => !!CELL_HINTS[t];
+      if (/shutter/.test(hay) && has('shutter')) return /closed/.test(hay) ? CELL_HINTS.shutter : { text: CELL_HINTS.shutter, allow: true };
+      if (/cell-void|is-void|terrain-void|cell-missing|missing-cell/.test(hay) && has('void')) return CELL_HINTS.void;
+      if (/is-blocked|is-block|cell-blocked|block-cell|stone-cell|cell-stone|seam-stone|terrain-stone|cell-void|is-void|terrain-void|cell-missing|missing-cell/.test(hay) || /stone blocker|blocked cell/.test(hay)) return has('stone') ? CELL_HINTS.stone : 'Blocked — this cell is out of play';
+      if (/charged/.test(hay) && has('charged')) return { text: CELL_HINTS.charged, allow: true };
+    }
+  return null;
+}
+JPH.bindHintTaps(boardGridEl, cellHintAt);
+(function () {
+  var __origStartLevel = startLevel;
+  startLevel = function (level) {
+    var __result = __origStartLevel.apply(this, arguments);
+    JPH.startIdleHints({ level: (typeof level === 'number' ? level : state.level), text: IDLE_HINT_TEXT, canShow: function () { return !state.isResolving && !state.isGameOver && !state.levelCompletedBannerShown; } });
+    return __result;
+  };
+})();
 JPH.input.bindBoard(boardGridEl, {
   drag: false,
   canInteract: () => !state.isResolving && !state.isGameOver && !state.levelCompletedBannerShown,

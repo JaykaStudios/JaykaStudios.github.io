@@ -73,7 +73,6 @@
       <section class="card jph-queue-section" aria-label="Next tiles">
         <span class="jph-queue-label">Next</span>
         <div id="queue-container" aria-label="Landing tiles"></div>
-        <span id="mechanic-badge" class="mechanic-badge jph-queue-mechanic-badge hidden"></span>
       </section>
       <div class="jph-queue-status-hidden hidden" aria-hidden="true"><span id="chain-live-indicator" class="chain-live">Ready</span><span id="preview-status" class="is-default" aria-live="polite">Pluck a tile: straight neighbours cycle +1</span></div>
 
@@ -969,14 +968,6 @@
       state.tutorialActive = !!data.isTutorial;
       state.tutorialStep = 0;
       state.tutorialCell = state.tutorialActive ? resolveTutorialCell(TUTORIAL_STEPS[0]) : null;
-      const badge = $('mechanic-badge');
-      if (data.mechanics && data.mechanics.length > 0) {
-        badge.textContent = data.mechanics.map((m) => MECHANIC_LABELS[m] || m).join(' · ');
-        badge.classList.remove('hidden');
-      } else {
-        badge.textContent = '';
-        badge.classList.add('hidden');
-      }
       const popupLayer = $('popup-layer');
       if (popupLayer) popupLayer.innerHTML = '';
       hideEndOverlay();
@@ -1158,13 +1149,6 @@
     // =========================================================================
     // RENDERING
     // =========================================================================
-const MECHANIC_INTRO_HINTS = {
-  "stones": { level: 5, hint: "Stones — hold no tile; break crosses" },
-  "well": { level: 10, hint: "Resonance Wells — landings cycle +1 colour" },
-  "insulated": { level: 15, hint: "Insulated — ignores neighbour colour cycles" },
-  "cracked": { level: 20, hint: "Cracked Stones — adjacent cross opens it" },
-  "gates": { level: 25, hint: "Landing Gates — first landing forced here" }
-};
     function renderHUD() {
       const target = state.levelData ? state.levelData.targetScore : computeTargetScore(1);
       JPH.updateHUD({
@@ -1173,7 +1157,6 @@ const MECHANIC_INTRO_HINTS = {
         target,
         placements: Math.max(0, state.turnToken - (state.turnBase || 0))
       });
-      JPH.updateMechanicBadge(((typeof state!=='undefined'&&state.level!=null)?state.level:(typeof level!=='undefined'?level:0)), (((typeof levelData!=='undefined'&&levelData&&levelData.mechanics)||(typeof level!=='undefined'&&level&&level.mechanics)||(typeof lv!=='undefined'&&lv&&lv.mechanics)||(typeof state!=='undefined'&&state.levelData&&state.levelData.mechanics)||[])), MECHANIC_INTRO_HINTS, ((typeof state!=='undefined'&&state.tutorialActive)||false));
     }
     function updateChainIndicator(text) {
       const el = $('chain-live-indicator');
@@ -1969,6 +1952,49 @@ const MECHANIC_INTRO_HINTS = {
       commitPluck(r, c);
     }
     let pointerGesture = false;
+const CELL_HINTS = {
+  "void": "Void \u2014 outside the board",
+  "stone": "Stones — hold no tile; break crosses",
+  "well": "Resonance Wells — landings cycle +1 colour",
+  "insulated": "Insulated — ignores neighbour colour cycles",
+  "cracked": "Cracked Stones — adjacent cross opens it",
+  "gate": "Landing Gates — first landing forced here"
+};
+const IDLE_HINT_TEXT = "Pluck a tile so a centre and its four diagonals match";
+function cellHintAt(r, c, el) {
+  if (state.isResolving || state.isGameOver || state.levelCompletedBannerShown) return null;
+  const cell = (state.grid && state.grid[r]) ? state.grid[r][c] : undefined;
+    const terr = state.terrain && state.terrain[r] ? state.terrain[r][c] : null;
+    if (terr) {
+      const tt = terr.type || terr.kind;
+      if (tt === 'missing' || tt === 'void') return CELL_HINTS.void;
+      if (tt === 'stone' || tt === 'block') return CELL_HINTS.stone;
+      if (tt === 'cracked') return typeof terr.hp === 'number' ? ('Cracked Stone — ' + Math.max(0, terr.hp) + ' adjacent clears break it') : CELL_HINTS.cracked;
+      if (tt === 'gate') return { text: CELL_HINTS.gate, allow: true };
+      if (tt === 'well') return { text: CELL_HINTS.well, allow: true };
+    }
+    if (cell && typeof cell === 'object' && cell.insulated) return { text: CELL_HINTS.insulated, allow: true };
+    // DOM fallback: classes / aria-labels / badges rendered on the cell.
+    if (el) {
+      const hay = (String(el.className || '') + ' ' + String(el.getAttribute('aria-label') || '')).toLowerCase();
+      const has = (t) => !!CELL_HINTS[t];
+      if (/cracked/.test(hay) && has('cracked')) return CELL_HINTS.cracked;
+      if (/cell-void|is-void|terrain-void|cell-missing|missing-cell/.test(hay) && has('void')) return CELL_HINTS.void;
+      if (/is-blocked|is-block|cell-blocked|block-cell|stone-cell|cell-stone|seam-stone|terrain-stone|cell-void|is-void|terrain-void|cell-missing|missing-cell/.test(hay) || /stone blocker|blocked cell/.test(hay)) return has('stone') ? CELL_HINTS.stone : 'Blocked — this cell is out of play';
+      if (/gate/.test(hay) && has('gate')) return { text: CELL_HINTS.gate, allow: true };
+      if (/well/.test(hay) && has('well')) return { text: CELL_HINTS.well, allow: true };
+    }
+  return null;
+}
+JPH.bindHintTaps(boardGridEl, cellHintAt);
+(function () {
+  var __origStartLevel = startLevel;
+  startLevel = function (level) {
+    var __result = __origStartLevel.apply(this, arguments);
+    JPH.startIdleHints({ level: (typeof level === 'number' ? level : state.level), text: IDLE_HINT_TEXT, canShow: function () { return !state.isResolving && !state.isGameOver && !state.levelCompletedBannerShown; } });
+    return __result;
+  };
+})();
     JPH.input.bindBoard(boardGridEl, {
       drag: false,
       canInteract: () => !state.isResolving && !state.isGameOver && !state.levelCompletedBannerShown,

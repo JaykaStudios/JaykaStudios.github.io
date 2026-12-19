@@ -84,7 +84,6 @@
     <section class="card jph-queue-section" aria-label="Next tiles">
       <span class="jph-queue-label">Next</span>
       <div id="queue-container" aria-label="Queue: NOW tile to match, NEXT tile spawns after waves"></div>
-      <span id="mechanic-badge" class="mechanic-badge jph-queue-mechanic-badge hidden"></span>
     </section>
     <div class="jph-queue-status-hidden hidden" aria-hidden="true"><span id="chain-live-indicator" class="chain-indicator">Ready</span><span id="preview-status" class="is-default" aria-live="polite">Remove a NOW tile at a segment end</span></div>
 
@@ -1242,27 +1241,9 @@
     // =========================================================================
     // RENDERING
     // =========================================================================
-const MECHANIC_INTRO_HINTS = {
-  "stones": { level: 5, hint: "Stone Blockers — bounds row/col segments" },
-  "charged": { level: 10, hint: "Charged Cells — 3 charged clears pay +40" },
-  "anchored": { level: 15, hint: "Anchored Tiles — untrimmable; segment clears" },
-  "brittle": { level: 20, hint: "Brittle Walls — 2 neighbour clears open it" },
-  "bonus": { level: 25, hint: "Bonus Glyphs — clearing this cell pays +10" }
-};
     function renderHUD() {
       const target = state.levelData ? state.levelData.targetScore : computeTargetScore(1);
       JPH.updateHUD({ level: state.level, score: state.score, target: target, placements: Math.max(0, state.turnToken - (state.turnBase || 0)) });
-      JPH.updateMechanicBadge(((typeof state!=='undefined'&&state.level!=null)?state.level:(typeof level!=='undefined'?level:0)), (((typeof levelData!=='undefined'&&levelData&&levelData.mechanics)||(typeof level!=='undefined'&&level&&level.mechanics)||(typeof lv!=='undefined'&&lv&&lv.mechanics)||(typeof state!=='undefined'&&state.levelData&&state.levelData.mechanics)||[])), MECHANIC_INTRO_HINTS, ((typeof state!=='undefined'&&state.tutorialActive)||false));
-      const badge = $('mechanic-badge');
-      if (badge) {
-        const mechs = state.levelData && state.levelData.mechanics ? state.levelData.mechanics : [];
-        const parts = mechs.map((m) => {
-          const label = MECHANIC_LABELS[m] || m;
-          return m === 'charged' ? label + ' ' + state.chargedCount + '/3' : label;
-        });
-        badge.textContent = parts.join(' · ');
-        badge.classList.toggle('hidden', parts.length === 0);
-      }
     }
     function updateChainIndicator(text) {
       const el = $('chain-live-indicator');
@@ -2103,6 +2084,58 @@ const MECHANIC_INTRO_HINTS = {
       state.previewCell = { r, c };
       commitRemoval(r, c);
     }
+const CELL_HINTS = {
+  "void": "Void \u2014 outside the board",
+  "stone": "Stone Blockers — bounds row/col segments",
+  "charged": "Charged Cells — 3 charged clears pay +40",
+  "anchored": "Anchored Tiles — untrimmable; segment clears",
+  "brittle": "Brittle Walls — 2 neighbour clears open it",
+  "bonus": "Bonus Glyphs — clearing this cell pays +10",
+  "cracked": "Cracked Stone — adjacent clears break it",
+  "shutter": "Shutter — closed cells block movement and placement"
+};
+const IDLE_HINT_TEXT = "Trim tiles so a segment reads 1-2-3-4 and clears";
+function cellHintAt(r, c, el) {
+  if (state.isResolving || state.isGameOver || state.levelCompletedBannerShown) return null;
+  const cell = (state.grid && state.grid[r]) ? state.grid[r][c] : undefined;
+    if (cell && typeof cell === 'object' && cell.anchored) return CELL_HINTS.anchored;
+    const terr = state.terrain && state.terrain[r] ? state.terrain[r][c] : null;
+    if (terr) {
+      const tt = terr.type || terr.kind;
+      if (tt === 'missing' || tt === 'void') return CELL_HINTS.void;
+      if (tt === 'stone' || tt === 'block') return CELL_HINTS.stone;
+      if (tt === 'cracked') return typeof terr.hp === 'number' ? ('Cracked Stone — ' + Math.max(0, terr.hp) + ' adjacent clears break it') : CELL_HINTS.cracked;
+      if (tt === 'brittle') return typeof terr.hp === 'number' ? ('Brittle Stone — ' + Math.max(0, terr.hp) + ' adjacent clears break it open') : CELL_HINTS.brittle;
+      if (tt === 'shutter' && (terr.closed === true || terr.open === false)) return CELL_HINTS.shutter;
+      if (terr.bonus) return { text: CELL_HINTS.bonus, allow: true };
+      if (tt === 'shutter') return { text: CELL_HINTS.shutter, allow: true };
+      if (tt === 'bonus') return { text: CELL_HINTS.bonus, allow: true };
+      if (tt === 'charged') return { text: CELL_HINTS.charged, allow: true };
+    }
+    // DOM fallback: classes / aria-labels / badges rendered on the cell.
+    if (el) {
+      const hay = (String(el.className || '') + ' ' + String(el.getAttribute('aria-label') || '')).toLowerCase();
+      const has = (t) => !!CELL_HINTS[t];
+      if (/brittle/.test(hay) && has('brittle')) return CELL_HINTS.brittle;
+      if (/cracked/.test(hay) && has('cracked')) return CELL_HINTS.cracked;
+      if (/shutter/.test(hay) && has('shutter')) return /closed/.test(hay) ? CELL_HINTS.shutter : { text: CELL_HINTS.shutter, allow: true };
+      if (/cell-void|is-void|terrain-void|cell-missing|missing-cell/.test(hay) && has('void')) return CELL_HINTS.void;
+      if (/is-blocked|is-block|cell-blocked|block-cell|stone-cell|cell-stone|seam-stone|terrain-stone|cell-void|is-void|terrain-void|cell-missing|missing-cell/.test(hay) || /stone blocker|blocked cell/.test(hay)) return has('stone') ? CELL_HINTS.stone : 'Blocked — this cell is out of play';
+      if (/anchored/.test(hay) && has('anchored')) return CELL_HINTS.anchored;
+      if (/bonus/.test(hay) && has('bonus')) return { text: CELL_HINTS.bonus, allow: true };
+      if (/charged/.test(hay) && has('charged')) return { text: CELL_HINTS.charged, allow: true };
+    }
+  return null;
+}
+JPH.bindHintTaps(boardGridEl, cellHintAt);
+(function () {
+  var __origStartLevel = startLevel;
+  startLevel = function (level) {
+    var __result = __origStartLevel.apply(this, arguments);
+    JPH.startIdleHints({ level: (typeof level === 'number' ? level : state.level), text: IDLE_HINT_TEXT, canShow: function () { return !state.isResolving && !state.isGameOver && !state.levelCompletedBannerShown; } });
+    return __result;
+  };
+})();
     JPH.input.bindBoard(boardGridEl, {
       drag: false,
       canInteract: () => !state.isResolving && !state.isGameOver && !state.levelCompletedBannerShown,

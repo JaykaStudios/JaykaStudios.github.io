@@ -65,7 +65,6 @@
     <section class="card jph-queue-section" aria-label="Next tiles">
       <span class="jph-queue-label">Next</span>
       <div id="queue-container" aria-label="Backfill queue: NOW, NEXT, NEXT"></div>
-      <span id="mechanic-badge" class="mechanic-badge jph-queue-mechanic-badge hidden"></span>
     </section>
     <span id="hud-keystone-badge" class="keystone-badge hidden">Keystone pending</span>
 
@@ -1838,33 +1837,11 @@ function closeLevelModal() {
   const pill = document.getElementById('level-pill-btn');
   if (pill) { try { pill.focus({ preventScroll: true }); } catch {} }
 }
-const MECHANIC_INTRO_HINTS = {
-  "stones": { level: 5, hint: "Stone blockers — blocked cells slice rings" },
-  "gates": { level: 10, hint: "One-way gates — pass only arrow's way" },
-  "well": { level: 15, hint: "Colour well — landed tile advances colour" },
-  "cracked": { level: 20, hint: "Cracked stone — 2 nearby clears open it" },
-  "twin": { level: 25, hint: "Twin orbits — overlapping rings, one colour" },
-  "halo": { level: 30, hint: "Halo lens — advances two colours after clear" },
-  "seam": { level: 35, hint: "Split runway — seam opens when an end clears" },
-  "lock": { level: 40, hint: "Orbit lock — opens after nearby orbit clears" },
-  "current": { level: 45, hint: "Current lane — row tiles shift every 4 slides" },
-  "repaint": { level: 50, hint: "Repaint well — landed tile advances colour" },
-  "anchored": { level: 55, hint: "Anchored tiles — cannot slide" },
-  "portals": { level: 60, hint: "One-way gates — slide only arrow's way" },
-  "frosted": { level: 65, hint: "Frosted tiles — can't slide until clear hits" },
-  "echo": { level: 70, hint: "Echo halo — advances two colours after clear" },
-  "fragile": { level: 75, hint: "Fragile cells — 2 passes, then stones" },
-  "wild": { level: 80, hint: "Wild NOW — once, tap tile to set NOW colour" },
-  "rotgates": { level: 85, hint: "Rotating gates — flips every 3 slides" },
-  "shutters": { level: 90, hint: "Pulse shutters — empty cell stones at zero" },
-  "bridge": { level: 95, hint: "Bridge orbit — overlapping rings share colour" },
-  "keystone": { level: 100, hint: "Keystone point — clear its cell to finish" }
-};
+// Tap-a-cell hints: see CELL_HINTS / cellHintAt by the board input below.
 function renderHUD() {
   const level = getCurrentLevel();
   if (!level) return;
   JPH.updateHUD({ level: state.level, score: state.score, target: level.targetScore, placements: state.moves });
-  JPH.updateMechanicBadge(state.level, ((level.mechanics) || []), MECHANIC_INTRO_HINTS, state.tutorialActive);
   const keyBadge = document.getElementById('hud-keystone-badge');
   if (keyBadge) {
     if (state.keystoneRequired) {
@@ -2261,6 +2238,71 @@ function handleCellTap(r, c) {
   sound.playBlocked();
   nudgeCellButton(r, c);
 }
+const CELL_HINTS = {
+  "rotgate": "Rotating gates — flips every 3 slides",
+  "stone": "Stone blockers — blocked cells slice rings",
+  "gate": "One-way gates — pass only arrow's way",
+  "well": "Colour well — landed tile advances colour",
+  "cracked": "Cracked stone — 2 nearby clears open it",
+  "seam": "Split runway — seam opens when an end clears",
+  "locked": "Orbit lock — opens after nearby orbit clears",
+  "current": "Current lane — row tiles shift every 4 slides",
+  "anchored": "Anchored tiles — cannot slide",
+  "portal": "One-way gates — slide only arrow's way",
+  "frosted": "Frosted tiles — can't slide until clear hits",
+  "echo": "Echo halo — advances two colours after clear",
+  "fragile": "Fragile cells — 2 passes, then stones",
+  "shutter": "Pulse shutters — empty cell stones at zero",
+  "keystone": "Keystone point — clear its cell to finish"
+};
+const IDLE_HINT_TEXT = "Slide a tile so an outer ring of tiles all share one colour.";
+function cellHintAt(r, c, el) {
+  if (state.isResolving || state.isGameOver || state.levelCompletedBannerShown) return null;
+  const cell = (state.grid && state.grid[r]) ? state.grid[r][c] : undefined;
+    if (cell && typeof cell === 'object' && cell.anchored) return CELL_HINTS.anchored;
+    if (cell && typeof cell === 'object' && cell.locked) return CELL_HINTS.locked;
+    const terr = state.terrain && state.terrain[r] ? state.terrain[r][c] : null;
+    if (terr) {
+      const tt = terr.type || terr.kind;
+      if (tt === 'stone' || tt === 'block') return CELL_HINTS.stone;
+      if (tt === 'cracked') return typeof terr.hp === 'number' ? ('Cracked Stone — ' + Math.max(0, terr.hp) + ' adjacent clears break it') : CELL_HINTS.cracked;
+      if (tt === 'echo') return { text: CELL_HINTS.echo, allow: true };
+      if (tt === 'fragile') return { text: CELL_HINTS.fragile, allow: true };
+      if (tt === 'well') return { text: CELL_HINTS.well, allow: true };
+    }
+    if (cell && typeof cell === 'object' && cell.frosted) return { text: CELL_HINTS.frosted, allow: true };
+    if (cell && typeof cell === 'object' && cell.keystone) return { text: CELL_HINTS.keystone, allow: true };
+    if (state.currentLane && state.currentLane.row === r) return { text: CELL_HINTS.current, allow: true };
+    if (state.seams && state.seams.some && state.seams.some((s) => s && !s.open && ((s.r1 === r && s.c1 === c) || (s.r2 === r && s.c2 === c)))) return { text: CELL_HINTS.seam, allow: true };
+    // DOM fallback: classes / aria-labels / badges rendered on the cell.
+    if (el) {
+      const hay = (String(el.className || '') + ' ' + String(el.getAttribute('aria-label') || '')).toLowerCase();
+      const has = (t) => !!CELL_HINTS[t];
+      if (/cracked/.test(hay) && has('cracked')) return CELL_HINTS.cracked;
+      if (/shutter/.test(hay) && has('shutter')) return /closed/.test(hay) ? CELL_HINTS.shutter : { text: CELL_HINTS.shutter, allow: true };
+      if (/is-blocked|is-block|cell-blocked|block-cell|stone-cell|cell-stone|seam-stone|terrain-stone|cell-void|is-void|terrain-void|cell-missing|missing-cell/.test(hay) || /stone blocker|blocked cell/.test(hay)) return has('stone') ? CELL_HINTS.stone : 'Blocked — this cell is out of play';
+      if (/anchored/.test(hay) && has('anchored')) return CELL_HINTS.anchored;
+      if (/locked/.test(hay) && has('locked')) return CELL_HINTS.locked;
+      if (/frosted|frost/.test(hay) && has('frosted')) return { text: CELL_HINTS.frosted, allow: true };
+      if (/keystone/.test(hay) && has('keystone')) return { text: CELL_HINTS.keystone, allow: true };
+      if (/rotat/.test(hay) && has('rotgate')) return { text: CELL_HINTS.rotgate, allow: true };
+      if (/drift|current|tidal|belt|surge/.test(hay) && has('current')) return { text: CELL_HINTS.current, allow: true };
+      if (/gate/.test(hay) && has('gate')) return { text: CELL_HINTS.gate, allow: true };
+      if (/portal/.test(hay) && has('portal')) return { text: CELL_HINTS.portal, allow: true };
+      if (/echo/.test(hay) && has('echo')) return { text: CELL_HINTS.echo, allow: true };
+      if (/well/.test(hay) && has('well')) return { text: CELL_HINTS.well, allow: true };
+    }
+  return null;
+}
+JPH.bindHintTaps(boardGridEl, cellHintAt);
+(function () {
+  var __origStartLevel = startLevel;
+  startLevel = function (level) {
+    var __result = __origStartLevel.apply(this, arguments);
+    JPH.startIdleHints({ level: (typeof level === 'number' ? level : state.level), text: IDLE_HINT_TEXT, canShow: function () { return !state.isResolving && !state.isGameOver && !state.levelCompletedBannerShown; } });
+    return __result;
+  };
+})();
 JPH.input.bindBoard(boardGridEl, {
   ghostThreshold: 24,
   tapThreshold: 24,

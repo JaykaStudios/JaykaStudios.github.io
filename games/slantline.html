@@ -68,7 +68,6 @@
     <section class="card jph-queue-section" aria-label="Next tiles">
       <span class="jph-queue-label">Next</span>
       <div id="queue-container" aria-label="Spawn queue: NOW, NEXT, NEXT"></div>
-      <span id="mechanic-badge" class="mechanic-badge jph-queue-mechanic-badge hidden"></span>
     </section>
     <span id="hud-keystone-badge" class="keystone-badge hidden">Keystone pending</span>
 
@@ -2214,34 +2213,11 @@ function closeLevelModal() {
   const pill = document.getElementById('level-pill-btn');
   if (pill) { try { pill.focus({ preventScroll: true }); } catch {} }
 }
-const MECHANIC_INTRO_HINTS = {
-  "stones": { level: 5, hint: "Stone blockers — break runs, block slides" },
-  "shutters": { level: 5, hint: "Timed shutters — close 3 moves, then reopen" },
-  "charged": { level: 10, hint: "Charged cells — slide over 3× to burst +40" },
-  "anchored": { level: 15, hint: "Anchored cards — can't slide or be pushed" },
-  "brittle": { level: 20, hint: "Brittle walls — adjacent clears chip; 2 opens" },
-  "bonus": { level: 25, hint: "Bonus glyphs — cleared glyph card pays +40" },
-  "pulse": { level: 30, hint: "Pulse lane — diagonal charged cells pay at 3" },
-  "relays": { level: 35, hint: "Paired relays — sliding one charges its pair" },
-  "echo": { level: 40, hint: "Echo glyphs — glyph cells pay +40 on clear" },
-  "chargeobj": { level: 45, hint: "Charge objective — charge cells 3× for +40" },
-  "rewind": { level: 50, hint: "Rewind charge — once: tap card, set NOW" },
-  "sealed": { level: 55, hint: "Sealed cards — survive first clear, crack" },
-  "rotgate": { level: 60, hint: "Rotating gates — allowed diagonal flips/move" },
-  "veiled": { level: 65, hint: "Veiled cells — blocked until nearby clear" },
-  "drift": { level: 70, hint: "Drift current — cards shift diagonal/4 moves" },
-  "fragile": { level: 75, hint: "Fragile floor — 2 uses, then turns to stone" },
-  "wild": { level: 80, hint: "Wildcard NOW — once: tap card, set its colour" },
-  "queuefork": { level: 85, hint: "Queue fork — once: tap card, set NOW colour" },
-  "closing": { level: 90, hint: "Closing pulse — shutters close 3 moves" },
-  "split": { level: 95, hint: "Split chambers — seams open at cleared ends" },
-  "keystone": { level: 100, hint: "Keystone objective — clear keystone card" }
-};
+// Tap-a-cell hints: see CELL_HINTS / cellHintAt by the board input below.
 function renderHUD() {
   const level = getCurrentLevel();
   if (!level) return;
   JPH.updateHUD({ level: state.level, score: state.score, target: level.targetScore, placements: state.moves });
-  JPH.updateMechanicBadge(state.level, ((level.mechanics) || []), MECHANIC_INTRO_HINTS, state.tutorialActive);
   const keyBadge = document.getElementById('hud-keystone-badge');
   if (keyBadge) {
     if (state.keystoneRequired) {
@@ -2820,6 +2796,75 @@ function swipeLandingFor(source, landings, dx, dy, endCoords) {
   }
   return best || fallback;
 }
+const CELL_HINTS = {
+  "chargeobj": "Charge objective — charge cells 3× for +40",
+  "stone": "Stone blockers — break runs, block slides",
+  "shutter": "Timed shutters — close 3 moves, then reopen",
+  "charged": "Charged cells — slide over 3× to burst +40",
+  "anchored": "Anchored cards — can't slide or be pushed",
+  "brittle": "Brittle walls — adjacent clears chip; 2 opens",
+  "bonus": "Bonus glyphs — cleared glyph card pays +40",
+  "pulse": "Pulse lane — diagonal charged cells pay at 3",
+  "relay": "Paired relays — sliding one charges its pair",
+  "echo": "Echo glyphs — glyph cells pay +40 on clear",
+  "sealed": "Sealed cards — survive first clear, crack",
+  "gate": "Rotating gates — allowed diagonal flips/move",
+  "veiled": "Veiled cells — blocked until nearby clear",
+  "fragile": "Fragile floor — 2 uses, then turns to stone",
+  "seam": "Split chambers — seams open at cleared ends",
+  "keystone": "Keystone objective — clear keystone card"
+};
+const IDLE_HINT_TEXT = "Slide a card to any empty cell. A diagonal run of four matching cards clears.";
+function cellHintAt(r, c, el) {
+  if (state.isResolving || state.isGameOver || state.levelCompletedBannerShown) return null;
+  const cell = (state.grid && state.grid[r]) ? state.grid[r][c] : undefined;
+    if (cell && typeof cell === 'object' && cell.anchored) return CELL_HINTS.anchored;
+    const terr = state.terrain && state.terrain[r] ? state.terrain[r][c] : null;
+    if (terr) {
+      const tt = terr.type || terr.kind;
+      if (tt === 'stone' || tt === 'block') return CELL_HINTS.stone;
+      if (tt === 'brittle') return typeof terr.hp === 'number' ? ('Brittle Stone — ' + Math.max(0, terr.hp) + ' adjacent clears break it open') : CELL_HINTS.brittle;
+      if (terr.bonus) return { text: CELL_HINTS.bonus, allow: true };
+      if (tt === 'gate') return { text: CELL_HINTS.gate, allow: true };
+      if (tt === 'bonus') return { text: CELL_HINTS.bonus, allow: true };
+      if (tt === 'charged') return { text: CELL_HINTS.charged, allow: true };
+      if (tt === 'echo') return { text: CELL_HINTS.echo, allow: true };
+      if (tt === 'fragile') return { text: CELL_HINTS.fragile, allow: true };
+      if (tt === 'pulse') return { text: CELL_HINTS.pulse, allow: true };
+    }
+    if (cell && typeof cell === 'object' && cell.keystone) return { text: CELL_HINTS.keystone, allow: true };
+    if (cell && typeof cell === 'object' && cell.veiled) return { text: CELL_HINTS.veiled, allow: true };
+    if (cell && typeof cell === 'object' && cell.sealed) return { text: CELL_HINTS.sealed, allow: true };
+    if (state.seams && state.seams.some && state.seams.some((s) => s && !s.open && ((s.r1 === r && s.c1 === c) || (s.r2 === r && s.c2 === c)))) return { text: CELL_HINTS.seam, allow: true };
+    // DOM fallback: classes / aria-labels / badges rendered on the cell.
+    if (el) {
+      const hay = (String(el.className || '') + ' ' + String(el.getAttribute('aria-label') || '')).toLowerCase();
+      const has = (t) => !!CELL_HINTS[t];
+      if (/brittle/.test(hay) && has('brittle')) return CELL_HINTS.brittle;
+      if (/shutter/.test(hay) && has('shutter')) return /closed/.test(hay) ? CELL_HINTS.shutter : { text: CELL_HINTS.shutter, allow: true };
+      if (/veiled/.test(hay) && has('veiled')) return CELL_HINTS.veiled;
+      if (/is-blocked|is-block|cell-blocked|block-cell|stone-cell|cell-stone|seam-stone|terrain-stone|cell-void|is-void|terrain-void|cell-missing|missing-cell/.test(hay) || /stone blocker|blocked cell/.test(hay)) return has('stone') ? CELL_HINTS.stone : 'Blocked — this cell is out of play';
+      if (/anchored/.test(hay) && has('anchored')) return CELL_HINTS.anchored;
+      if (/keystone/.test(hay) && has('keystone')) return { text: CELL_HINTS.keystone, allow: true };
+      if (/charge objective/.test(hay) && has('chargeobj')) return { text: CELL_HINTS.chargeobj, allow: true };
+      if (/seam|split chamber|split runway/.test(hay) && has('seam')) return { text: CELL_HINTS.seam, allow: true };
+      if (/gate/.test(hay) && has('gate')) return { text: CELL_HINTS.gate, allow: true };
+      if (/bonus/.test(hay) && has('bonus')) return { text: CELL_HINTS.bonus, allow: true };
+      if (/charged/.test(hay) && has('charged')) return { text: CELL_HINTS.charged, allow: true };
+      if (/echo/.test(hay) && has('echo')) return { text: CELL_HINTS.echo, allow: true };
+      if (/relay/.test(hay) && has('relay')) return { text: CELL_HINTS.relay, allow: true };
+    }
+  return null;
+}
+JPH.bindHintTaps(boardGridEl, cellHintAt);
+(function () {
+  var __origStartLevel = startLevel;
+  startLevel = function (level) {
+    var __result = __origStartLevel.apply(this, arguments);
+    JPH.startIdleHints({ level: (typeof level === 'number' ? level : state.level), text: IDLE_HINT_TEXT, canShow: function () { return !state.isResolving && !state.isGameOver && !state.levelCompletedBannerShown; } });
+    return __result;
+  };
+})();
 JPH.input.bindBoard(boardGridEl, {
   ghostThreshold: 24,
   tapThreshold: 24,

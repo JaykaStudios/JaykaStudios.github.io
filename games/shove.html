@@ -71,7 +71,6 @@
       <section class="card jph-queue-section" aria-label="Next tiles">
         <span class="jph-queue-label">Next</span>
         <div id="queue-container" aria-label="Spawn queue: NOW then NEXT"></div>
-        <span id="mechanic-badge" class="mechanic-badge jph-queue-mechanic-badge hidden"></span>
       </section>
       <span id="hud-keystone-badge" class="keystone-badge hidden">Keystone pending</span>
 
@@ -1226,19 +1225,10 @@
       const pill = document.getElementById('level-pill-btn');
       if (pill) pill.focus({ preventScroll: true });
     }
-const MECHANIC_INTRO_HINTS = {
-  "stones": { level: 5, hint: "Stones — block moves, spawns and runs" },
-  "cracked": { level: 10, hint: "Cracked Stone — 2 adjacent clears break it" },
-  "arrows": { level: 15, hint: "Arrow Cells — carries moved tile 1 step" },
-  "anchored": { level: 20, hint: "Anchored — can't move, be shoved or slide" },
-  "ice": { level: 25, hint: "Ice Cells — entry slides tile 1 extra cell" },
-  "portals": { level: 30, hint: "Portals — stepping tile exits at pair" },
-  "locks": { level: 35, hint: "Number Locks — immobile until clear beside" },
-  "score": { level: 45, hint: "Score Cells — tile cleared here pays +20" },
-  "frosted": { level: 60, hint: "Frosted — no four-count until thawed beside" },
-  "twin": { level: 65, hint: "Twin Queue — refill may copy the front value" },
-  "keystone": { level: 95, hint: "Keystone — clear marked tile to finish" }
-};
+// Tap-a-cell hints live in the bindHintTaps resolver (by the board input
+// below): blockers/immobile tiles toast only; movable special tiles and
+// playable special terrain toast and the tap still selects/moves as usual.
+// ("twin" was a queue mechanic with no tapped cell, so it has no hint.)
     function renderHUD() {
       const level = getCurrentLevel();
       if (!level) return;
@@ -1248,7 +1238,6 @@ const MECHANIC_INTRO_HINTS = {
         target: level.targetScore,
         placements: state.placements || 0
       });
-      JPH.updateMechanicBadge(state.level, ((level.mechanics) || []), MECHANIC_INTRO_HINTS, state.tutorialActive);
       const kb = document.getElementById('hud-keystone-badge');
       if (level.keystone && !state.keystoneCleared) kb.classList.remove('hidden');
       else kb.classList.add('hidden');
@@ -2055,6 +2044,39 @@ const MECHANIC_INTRO_HINTS = {
         return true;
       }
     });
+
+    // Tapping a blocker/hazard/special cell explains it (bottom toast).
+    // Blockers and immobile tiles toast only (selection kept); movable
+    // special tiles/terrain toast and the tap still selects/moves.
+    JPH.bindHintTaps(boardGridEl, (r, c) => {
+      if (state.isResolving || state.isGameOver || state.levelCompletedBannerShown) return null;
+      const terrainCell = state.terrain[r] && state.terrain[r][c];
+      if (!terrainCell) return null;
+      if (terrainCell.type === 'stone') return 'Stones — block moves, spawns and runs';
+      if (terrainCell.type === 'cracked') return 'Cracked Stone — ' + Math.max(0, terrainCell.hp || 0) + ' adjacent clears break it';
+      if (terrainCell.type === 'void') return 'Void — outside the board';
+      const tile = state.grid[r] && state.grid[r][c];
+      if (tile && tile.anchored) return "Anchored — can't move, be shoved or slide";
+      if (tile && tile.locked) return 'Number Locks — immobile until clear beside';
+      if (tile && tile.frosted) return { text: 'Frosted — no four-count until thawed beside', allow: true };
+      if (tile && tile.keystone) return { text: 'Keystone — clear marked tile to finish', allow: true };
+      if (terrainCell.type === 'arrow') return { text: 'Arrow Cells — carries moved tile 1 step', allow: true };
+      if (terrainCell.type === 'ice') return { text: 'Ice Cells — entry slides tile 1 extra cell', allow: true };
+      if (terrainCell.type === 'portal') return { text: 'Portals — stepping tile exits at pair', allow: true };
+      if (terrainCell.type === 'score') return { text: 'Score Cells — tile cleared here pays +20', allow: true };
+      return null;
+    });
+
+    // Idle hint (Levels 1-10): core-action toast after 5s without a board tap.
+    const IDLE_HINT_TEXT = 'Step or shove a tile to make a run of four or more';
+    (function () {
+      var __origStartLevel = startLevel;
+      startLevel = function (level) {
+        var __result = __origStartLevel.apply(this, arguments);
+        JPH.startIdleHints({ level: (typeof level === 'number' ? level : state.level), text: IDLE_HINT_TEXT, canShow: function () { return !state.isResolving && !state.isGameOver && !state.levelCompletedBannerShown; } });
+        return __result;
+      };
+    })();
 
     document.addEventListener('keydown', (event) => {
       if (event.key === 'Escape') {

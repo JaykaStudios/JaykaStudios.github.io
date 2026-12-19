@@ -94,7 +94,6 @@
       <section class="card jph-queue-section" aria-label="Next tiles">
         <span class="jph-queue-label">Next</span>
         <div id="queue-container" aria-label="Number queue"></div>
-        <span id="mechanic-badge" class="mechanic-badge jph-queue-mechanic-badge hidden"></span>
       </section>
       <span id="hud-keystone-badge" class="keystone-badge hidden"></span>
             <div class="jph-queue-status-hidden hidden" aria-hidden="true"><span id="chain-live-indicator" class="chain-live">Ready</span></div>
@@ -1849,31 +1848,10 @@
       modalReturnFocusEl = null;
     }
 
-const MECHANIC_INTRO_HINTS = {
-  "stones": { level: 5, hint: "Stones — unplayable blockers; runs stop here" },
-  "counter": { level: 10, hint: "Counter-insert — once: left-shove instead" },
-  "anchor": { level: 15, hint: "Anchor — once: tile skips next rise" },
-  "gates": { level: 20, hint: "Toggle Gates — clears flip gates shut/open" },
-  "resonance": { level: 25, hint: "Resonance — landing here rises tile +1" },
-  "belt": { level: 30, hint: "Belt Row — row shifts right every 6 moves" },
-  "polish": { level: 35, hint: "Polish — 2-wave chain earns a removal" },
-  "surge": { level: 40, hint: "Surge Pulse — once: next rises are +2" },
-  "switchGates": { level: 45, hint: "Switch Stones — clears by switches flip gates" },
-  "wild": { level: 50, hint: "Wild Tile — NOW is wild; choose 1–4" },
-  "softStone": { level: 55, hint: "Soft Stone — adjacent clears chip it open" },
-  "echo": { level: 60, hint: "Echo Cell — rise repeats in mirrored column" },
-  "longShove": { level: 65, hint: "Long Shove — once: shove right by two" },
-  "mute": { level: 80, hint: "Mute Shield — once: 3×3 skips rises" },
-  "queueChoice": { level: 85, hint: "Queue Choice — once: swap NOW and NEXT" },
-  "belt2": { level: 90, hint: "Surge Belt — second belt shifts every 9" },
-  "vault": { level: 95, hint: "Vault Tile — once: store NOW, place unshoved" },
-  "master": { level: 100, hint: "Master Socket — four on socket pays +40" }
-};
     function renderHUD() {
       const level = getCurrentLevel();
       if (!level) return;
       JPH.updateHUD({ level: state.level, score: state.score, target: level.targetScore, placements: state.insertionsCount });
-      JPH.updateMechanicBadge(state.level, ((level.mechanics) || []), MECHANIC_INTRO_HINTS, state.tutorialActive);
       const beltBadge = document.getElementById('hud-keystone-badge');
       if (beltBadge) {
         if (state.beltRows && state.beltRows.length > 0) {
@@ -2553,6 +2531,61 @@ const MECHANIC_INTRO_HINTS = {
       return false;
     }
     const inputCanInteract = () => !state.isResolving && !state.isGameOver && !state.levelCompletedBannerShown;
+const CELL_HINTS = {
+  "belt2": "Surge Belt — second belt shifts every 9",
+  "stone": "Stones — unplayable blockers; runs stop here",
+  "gate": "Toggle Gates — clears flip gates shut/open",
+  "resonance": "Resonance — landing here rises tile +1",
+  "current": "Belt Row — row shifts right every 6 moves",
+  "softstone": "Soft Stone — adjacent clears chip it open",
+  "echo": "Echo Cell — rise repeats in mirrored column",
+  "vault": "Vault Tile — once: store NOW, place unshoved",
+  "master": "Master Socket — four on socket pays +40",
+  "void": "Void — outside the board",
+  "switch": "Switch Stones — clears by switches flip gates",
+  "anchored": "Anchor — once: tile skips next rise"
+};
+const IDLE_HINT_TEXT = "Insert and shove right. Four in a column clears.";
+function cellHintAt(r, c, el) {
+  if (state.isResolving || state.isGameOver || state.levelCompletedBannerShown) return null;
+  const cell = (state.grid && state.grid[r]) ? state.grid[r][c] : undefined;
+    if (cell && typeof cell === 'object' && cell.anchored) return { text: CELL_HINTS.anchored, allow: true };
+    const terr = state.terrain && state.terrain[r] ? state.terrain[r][c] : null;
+    if (terr) {
+      const tt = terr.type || terr.kind;
+      if (tt === 'stone' || tt === 'block') return CELL_HINTS.stone;
+      if (tt === 'void' || tt === 'missing') return CELL_HINTS.void;
+      if (tt === 'soft' || tt === 'softstone') return typeof terr.hp === 'number' ? ('Soft Stone — ' + Math.max(0, terr.hp) + ' adjacent clears chip it open') : CELL_HINTS.softstone;
+      if (tt === 'gate') return { text: CELL_HINTS.gate, allow: true };
+      if (tt === 'echo') return { text: CELL_HINTS.echo, allow: true };
+      if (tt === 'master') return { text: CELL_HINTS.master, allow: true };
+      if (tt === 'switch') return { text: CELL_HINTS.switch, allow: true };
+      if (tt === 'resonance') return { text: CELL_HINTS.resonance, allow: true };
+    }
+    if (cell && typeof cell === 'object' && cell.vault) return { text: CELL_HINTS.vault, allow: true };
+    // DOM fallback: classes / aria-labels / badges rendered on the cell.
+    if (el) {
+      const hay = (String(el.className || '') + ' ' + String(el.getAttribute('aria-label') || '')).toLowerCase();
+      const has = (t) => !!CELL_HINTS[t];
+      if (/cell-void|is-void|terrain-void|cell-missing|missing-cell/.test(hay) && has('void')) return CELL_HINTS.void;
+      if (/is-blocked|is-block|cell-blocked|block-cell|stone-cell|cell-stone|seam-stone|terrain-stone|cell-void|is-void|terrain-void|cell-missing|missing-cell/.test(hay) || /stone blocker|blocked cell/.test(hay)) return has('stone') ? CELL_HINTS.stone : 'Blocked — this cell is out of play';
+      if (/anchored/.test(hay) && has('anchored')) return { text: CELL_HINTS.anchored, allow: true };
+      if (/second belt|surge belt/.test(hay) && has('belt2')) return { text: CELL_HINTS.belt2, allow: true };
+      if (/drift|current|tidal|belt|surge/.test(hay) && has('current')) return { text: CELL_HINTS.current, allow: true };
+      if (/gate/.test(hay) && has('gate')) return { text: CELL_HINTS.gate, allow: true };
+      if (/echo/.test(hay) && has('echo')) return { text: CELL_HINTS.echo, allow: true };
+    }
+  return null;
+}
+JPH.bindHintTaps(boardGridEl, cellHintAt);
+(function () {
+  var __origStartLevel = startLevel;
+  startLevel = function (level) {
+    var __result = __origStartLevel.apply(this, arguments);
+    JPH.startIdleHints({ level: (typeof level === 'number' ? level : state.level), text: IDLE_HINT_TEXT, canShow: function () { return !state.isResolving && !state.isGameOver && !state.levelCompletedBannerShown; } });
+    return __result;
+  };
+})();
     JPH.input.bindBoard(boardGridEl, {
       canInteract: inputCanInteract,
       onPress: (info) => {
