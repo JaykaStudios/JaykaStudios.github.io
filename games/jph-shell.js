@@ -519,6 +519,21 @@
   function bridgeNative() {
     try { return window.JaykaBridge || null; } catch (e) { return null; }
   }
+  /* Web analytics (browser play only): lazily inject the site's Firebase
+     loader (/js/analytics.js) when no native bridge is present. It queues
+     events until its SDK is ready. Additive only; never alters returns. */
+  function ensureWebAnalytics() {
+    try {
+      if (bridgeNative()) return;
+      if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
+      if (document.querySelector('script[data-jayka-analytics]')) return;
+      var s = document.createElement('script');
+      s.src = '/js/analytics.js';
+      s.async = true;
+      s.setAttribute('data-jayka-analytics', '');
+      document.head.appendChild(s);
+    } catch (e) { /* web analytics is best-effort only */ }
+  }
   /* Hub progress sync (website/standalone only; called solely from the
      no-bridge branch of track()). Mirrors the app rule: level_start ->
      level, level_complete -> level+1, keep the max, under
@@ -560,6 +575,11 @@
         try { b.trackEvent(name, JSON.stringify(data || {})); return true; } catch (e) { return false; }
       }
       trackLocalProgress(name, data);
+      try {
+        ensureWebAnalytics();
+        if (typeof window.__jaykaWebAnalytics === 'function') window.__jaykaWebAnalytics(name, data);
+        else (window.__jaykaPendingAnalytics = window.__jaykaPendingAnalytics || []).push([name, data]);
+      } catch (e) { /* web analytics is best-effort only */ }
       return false;
     },
     interstitial: function (placement) {

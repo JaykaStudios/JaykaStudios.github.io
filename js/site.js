@@ -3,6 +3,17 @@
   var yearEl = document.querySelector('[data-year]');
   if (yearEl) yearEl.textContent = String(new Date().getFullYear());
 
+  // Firebase Web Analytics (lazy async loader; see js/analytics.js).
+  try {
+    if (!document.querySelector('script[data-jayka-analytics]')) {
+      var a = document.createElement('script');
+      a.src = '/js/analytics.js';
+      a.async = true;
+      a.setAttribute('data-jayka-analytics', '');
+      document.head.appendChild(a);
+    }
+  } catch (e) { /* analytics is best-effort only */ }
+
   var btn = document.querySelector('.menu-btn');
   var panel = document.querySelector('.menu-panel');
   if (!btn || !panel) return;
