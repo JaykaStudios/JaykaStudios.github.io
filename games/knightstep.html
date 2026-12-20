@@ -39,7 +39,7 @@
     </div>
     <span class="jph-game-title-wrap"><button class="jph-game-icon-btn" data-jph-icon-download="knightstep.svg" title="Download Knightstep icon (SVG)" aria-label="Download Knightstep icon as SVG"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>Knightstep — coral circle trio linked by a dashed knight L-path, amber square entering</title><rect x="0" y="0" width="64" height="64" rx="12" fill="#e6e1d6"/><path d="M14 14 H35 V48 H48" fill="none" stroke="#317872" stroke-width="2.2" stroke-dasharray="3.5 2.5" stroke-linecap="round"/><path d="M14 48 H28 V36" fill="none" stroke="#317872" stroke-width="2.2" stroke-dasharray="3.5 2.5" stroke-linecap="round"/><rect x="4" y="4" width="20" height="20" rx="5" fill="#cb583c"/><path d="M4 8.8 Q4 4 8.8 4 L19.2 4 Q24 4 24 8.8 L24 10.2 Q14 6.8 4 10.2 Z" fill="#ffffff" opacity="0.2"/><circle cx="14" cy="14" r="6.2" fill="#fbf9f5" stroke="rgba(31,36,33,0.28)" stroke-width="0.6"/><circle cx="14" cy="14" r="1.7" fill="#cb583c"/><rect x="25" y="15" width="20" height="20" rx="5" fill="#cb583c"/><path d="M25 19.8 Q25 15 29.8 15 L40.2 15 Q45 15 45 19.8 L45 21.2 Q35 17.8 25 21.2 Z" fill="#ffffff" opacity="0.2"/><circle cx="35" cy="25" r="6.2" fill="#fbf9f5" stroke="rgba(31,36,33,0.28)" stroke-width="0.6"/><circle cx="35" cy="25" r="1.7" fill="#cb583c"/><rect x="38" y="38" width="20" height="20" rx="5" fill="#cb583c"/><path d="M38 42.8 Q38 38 42.8 38 L53.2 38 Q58 38 58 42.8 L58 44.2 Q48 40.8 38 44.2 Z" fill="#ffffff" opacity="0.2"/><circle cx="48" cy="48" r="6.2" fill="#fbf9f5" stroke="rgba(31,36,33,0.28)" stroke-width="0.6"/><circle cx="48" cy="48" r="1.7" fill="#cb583c"/><rect x="4" y="38" width="20" height="20" rx="5" fill="#d09a2e"/><path d="M4 42.8 Q4 38 8.8 38 L19.2 38 Q24 38 24 42.8 L24 44.2 Q14 40.8 4 44.2 Z" fill="#ffffff" opacity="0.2"/><rect x="8.1" y="42.1" width="11.7" height="11.7" rx="1.7" fill="#fbf9f5" stroke="rgba(31,36,33,0.28)" stroke-width="0.6"/><rect x="12.3" y="46.3" width="3.4" height="3.4" rx="0.7" fill="#d09a2e"/><polygon points="36,44.5 42,48 36,51.5" fill="#317872"/><polygon points="24.5,39 28,34.5 31.5,39" fill="#317872"/></svg></button><h1 class="jph-title">Knightstep</h1></span>
     <div class="jph-header-side jph-header-side--right">
-      
+
       <button id="level-pill-btn" type="button" class="level-pill" title="Select Level" aria-label="Select Level">
         <span class="lab">Level</span><span id="hud-level" class="val">1</span>
       </button>
@@ -71,8 +71,8 @@
     <section class="card jph-queue-section" aria-label="Next tiles">
       <span class="jph-queue-label">Next</span>
       <div id="queue-container" aria-label="Spawn queue: NOW, NEXT"></div>
+      <div class="cycle-hint" role="img" aria-label="Shape cycle: circle, square, triangle, back to circle"><span class="cycle-hint-swatch" style="background:var(--tile1-fill)" aria-hidden="true"><span class="cycle-hint-glyph" style="color:#fbf9f5">●</span></span><span class="cycle-hint-arrow" aria-hidden="true">→</span><span class="cycle-hint-swatch" style="background:var(--tile2-fill)" aria-hidden="true"><span class="cycle-hint-glyph" style="color:#fbf9f5">■</span></span><span class="cycle-hint-arrow" aria-hidden="true">→</span><span class="cycle-hint-swatch" style="background:var(--tile3-fill)" aria-hidden="true"><span class="cycle-hint-glyph" style="color:#fbf9f5">▲</span></span><span class="cycle-hint-arrow cycle-hint-loop" aria-hidden="true">↺</span></div>
     </section>
-    <div class="jph-queue-status-hidden hidden" aria-hidden="true"><span id="chain-live-indicator" class="chain-live">Ready</span></div>
 
     <div id="powerup-feedback" class="powerup-feedback hidden" role="status" aria-live="polite"></div>
 
@@ -1078,11 +1078,6 @@ function renderHUD(){
   const lv=state.levelData||{targetScore:computeTarget(1)};
   JPH.updateHUD({level: state.level, score: state.score, target: lv.targetScore, placements: state.leaps});
 }
-function updateChainIndicator(text,forceHot){
-  const el=document.getElementById('chain-live-indicator');if(!el)return;
-  el.textContent=text;
-  el.classList.toggle('hot',!!forceHot||state.currentChain>1);
-}
 function chargeBurstPreview(move){
   if(!move)return 0;
   const hits=[];
@@ -1108,7 +1103,7 @@ function spawnScorePopup(coords,points,wave,label){
   JPH.spawnScorePopup({
     cells: coords, points,
     mainText: label || undefined,
-    chipText: wave > 1 ? wave + '\u00d7 CHAIN' : null,
+    chipText: wave > 1 ? JPH.chainMultiplier(wave)+'\u00d7 CHAIN' : null,
     rows: state.grid.length, cols: state.grid[0] ? state.grid[0].length : 0
   });
 }
@@ -1153,7 +1148,6 @@ function startLevel(requestedLevel){
   state.isResolving=false;state.isGameOver=false;state.levelCompletedBannerShown=false;
   state.selected=null;state.selectedLeaps=[];state.previewMove=null;state.previewSim=null;
   hideEndOverlay();
-  updateChainIndicator(state.bestChain>1?('Best '+state.bestChain+'\u00D7'):'Ready');
   renderAll();
   trackEvent('level_start',{level:state.level});
 }
@@ -1163,8 +1157,8 @@ function selectMover(r,c){
   state.selectedLeaps=listLegalLeaps(state.grid).filter(m=>m.from.r===r&&m.from.c===c);
   state.previewMove=null;state.previewSim=null;
   sound.playSelect();
-  if(state.selectedLeaps.length)updateChainIndicator('Landing?');
-  else updateChainIndicator('No leap here');
+  
+  
   renderBoard();updateLeapBar();
 }
 function setPreview(move){
@@ -1172,15 +1166,13 @@ function setPreview(move){
   state.previewSim=simulateLeap(state.grid,state.blockMeta,move,state.queue[0],state.bonusSet);
   sound.playSelect();
   const sim=state.previewSim;
-  if(sim&&sim.totalScore>0)updateChainIndicator('Ready');
-  else updateChainIndicator('Setting up');
+  
+  
   renderBoard();updateLeapBar();
-  ;
 }
 function cancelSelection(){
   if(!state.selected&&!state.previewMove)return;
   state.selected=null;state.selectedLeaps=[];state.previewMove=null;state.previewSim=null;clearPreviewLayer();
-  updateChainIndicator(state.currentChain>1?('Last: '+state.currentChain+'\u00D7'):(state.bestChain>1?('Best '+state.bestChain+'\u00D7'):'Ready'));
   renderBoard();updateLeapBar();
 }
 function handleCellTap(r,c){
@@ -1221,7 +1213,6 @@ async function playWaveList(waves,seq,isSpawn){
     state.currentChain=w.wave;
     addScore(w.score);
     sound.playClearWave(w.wave-1);
-    updateChainIndicator(isSpawn?('Spawn wave '+w.wave+' +'+w.score):(w.wave>1?(JPH.chainMultiplier(w.wave)+'\u00D7 CHAIN +'+w.score):('Knight trio +'+w.score)),true);
     for(const pt of w.clearedCoords){const t=state.grid[pt.r]&&state.grid[pt.r][pt.c];if(isTile(t))t.anim='clear';}
     renderHUD();renderBoard();
     spawnScorePopup(w.clearedCoords,w.score,w.wave);
@@ -1274,7 +1265,6 @@ async function executeLeap(){
     tile.anim='leap';tile.leapFrom={dr:move.from.r-move.to.r,dc:move.from.c-move.to.c};
     state.grid[move.to.r][move.to.c]=tile;
     sound.playLeap();
-    updateChainIndicator('Leaping');
     renderHUD();renderBoard();
     await JPH.sleepFor('slide');if(seq!==resolveSequence)return;
     clearTransientAnimations();
@@ -1300,7 +1290,6 @@ async function executeLeap(){
     }
     applyChargesForMove(sim);
     state.currentChain=sim.maxWave;
-    updateChainIndicator(state.currentChain>0?('Last: '+state.currentChain+'\u00D7'):(state.bestChain>1?('Best '+state.bestChain+'\u00D7'):'Ready'));
     if(state.tutorialActive)advanceTutorial();
   }finally{
     if(seq===resolveSequence){
@@ -1418,7 +1407,6 @@ function spreadClearBoard(count){
   state.isGameOver=false;state.currentChain=0;
   state.selected=null;state.selectedLeaps=[];state.previewMove=null;state.previewSim=null;clearPreviewLayer();
   hideEndOverlay();
-  updateChainIndicator('Ready');
   renderAll();
 }
 function findHelpfulFrontShape(){
@@ -1444,7 +1432,6 @@ function shuffleQueue(){
     drawNext: () => drawShape(),
     length: 2
   });
-  updateChainIndicator(helpful!==null?'Helpful NOW ready':'Queue shuffled', helpful!==null);
   state.previewMove=null;state.previewSim=null;clearPreviewLayer();
   renderQueue(true);updatePowerupButtons();renderBoard();updateLeapBar();
 }

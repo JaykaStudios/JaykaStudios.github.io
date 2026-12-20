@@ -17,7 +17,6 @@
   --coral: #c9653a;
   --amber: #c5ab2a;
 }
-#chain-live-indicator.hot{background:rgba(47,122,120,.12);color:#21656d;padding:1px 7px;border-radius:9999px}
 .q-tile .shape-svg{width:58%;height:58%}
 #board-section{position:relative;width:100%;display:flex;flex-direction:column;align-items:center;gap:10px}
 .board-cell.selected-src{border-color:var(--ink) !important;box-shadow:0 0 0 3px var(--ink),0 3px 7px rgba(31,36,33,.28);z-index:6}
@@ -51,7 +50,7 @@
     </div>
     <span class="jph-game-title-wrap"><button class="jph-game-icon-btn" data-jph-icon-download="undercover.svg" title="Download Undercover icon (SVG)" aria-label="Download Undercover icon as SVG"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>Undercover — coral top tile peeling off a teal buried tile</title><rect x="0" y="0" width="64" height="64" rx="12" fill="#e6e1d6"/><rect x="24" y="26" width="37" height="37" rx="9" fill="#29757e" stroke="#1f2421" stroke-opacity="0.25" stroke-width="1.4"/><polygon points="42.5,32.5 54.5,44.5 42.5,56.5 30.5,44.5" fill="#fff7f2"/><polygon points="42.5,40 47,44.5 42.5,49 38,44.5" fill="#1f2421" fill-opacity="0.28"/><rect x="6" y="6" width="36" height="36" rx="9" fill="#1f2421" opacity="0.18"/><rect x="3" y="2" width="36" height="36" rx="9" fill="#c9653a" stroke="#1f2421" stroke-opacity="0.2" stroke-width="1.2"/><path d="M11 5.5h18" stroke="#fff7f2" stroke-opacity="0.45" stroke-width="1.6" stroke-linecap="round"/><circle cx="21" cy="20" r="11" fill="#fff7f2"/><circle cx="21" cy="20" r="4.7" fill="#1f2421" fill-opacity="0.28"/><path d="M31 38 L39 38 L39 30 Z" fill="#fbf9f5"/><path d="M31 38 L39 30" fill="none" stroke="#1f2421" stroke-opacity="0.3" stroke-width="1.2" stroke-linecap="round"/><path d="M41 33 C49 27 53 19 51 10 M45 14 L51 9 L57 13" fill="none" stroke="#1f2421" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h1 class="jph-title">Undercover</h1></span>
     <div class="jph-header-side jph-header-side--right">
-      
+
       <button id="level-pill-btn" type="button" class="level-pill" title="Select Level" aria-label="Select Level" aria-haspopup="dialog">
         <span class="lab">Level</span><span id="hud-level" class="val">1</span>
       </button>
@@ -83,8 +82,8 @@
     <section class="card jph-queue-section" aria-label="Next tiles">
       <span class="jph-queue-label">Next</span>
       <div id="queue-container" aria-label="Queue: NOW, next, next"></div>
+      <div class="cycle-hint" role="img" aria-label="Colour cycle: coral, amber, teal, back to coral"><span class="cycle-hint-swatch" style="background:var(--tile1-fill)" aria-hidden="true"></span><span class="cycle-hint-arrow" aria-hidden="true">→</span><span class="cycle-hint-swatch" style="background:var(--tile2-fill)" aria-hidden="true"></span><span class="cycle-hint-arrow" aria-hidden="true">→</span><span class="cycle-hint-swatch" style="background:var(--tile3-fill)" aria-hidden="true"></span><span class="cycle-hint-arrow cycle-hint-loop" aria-hidden="true">↺</span></div>
     </section>
-    <div class="jph-queue-status-hidden hidden" aria-hidden="true"><span id="chain-live-indicator" class="chain-live">Ready</span></div>
 
     <div id="powerup-feedback" class="powerup-feedback hidden" role="status" aria-live="polite"></div>
 
@@ -993,18 +992,13 @@ function renderHUD(){
   JPH.updateHUD({level: state.level, score: state.score, target: lv.targetScore, placements: state.uncovered});
   const countEl=document.getElementById('hud-uncovered');if(countEl)countEl.textContent=String(state.uncovered);
 }
-function updateChainIndicator(text,forceHot){
-  const el=document.getElementById('chain-live-indicator');if(!el)return;
-  el.textContent=text;
-  el.classList.toggle('hot',!!forceHot||state.currentChain>1);
-}
 function renderAll(){
   renderHUD();renderQueue(false);renderBoard();updatePowerupButtons();scheduleBoardFit();
 }
 function spawnScorePopup(coords,points,wave){
   JPH.spawnScorePopup({
     cells: coords, points,
-    chipText: wave > 1 ? wave + '\u00d7 CHAIN' : null,
+    chipText: wave > 1 ? JPH.chainMultiplier(wave)+'\u00d7 CHAIN' : null,
     rows: state.grid.length, cols: state.grid[0] ? state.grid[0].length : 0
   });
 }
@@ -1045,7 +1039,6 @@ function startLevel(requestedLevel){
   state.selectedSrc=null;state.hoverSrc=null;state.previewDest=null;state.previewSim=null;state.animMap={};
   hideEndOverlay();
   clearPreviewLayer();
-  updateChainIndicator(state.bestChain>1?('Best '+state.bestChain+'\u00D7'):'Ready');
   renderAll();
   trackEvent('level_start',{level:state.level});
 }
@@ -1074,7 +1067,6 @@ async function runWaveChain(startWave,seq){
     state.currentChain=waveNum;
     addScore(plan.score);
     sound.playClearWave(waveNum-1);
-    updateChainIndicator(waveNum>1?(JPH.chainMultiplier(waveNum)+'\u00D7 CHAIN'):('Peel +'+plan.score),true);
     state.animMap={};
     for(const p of plan.clearedCoords)state.animMap[keyOf(p.r,p.c)]='clear';
     renderHUD();renderBoard();
@@ -1115,7 +1107,6 @@ async function executeUncover(src,dst){
     state.animMap[keyOf(src.r,src.c)]='reveal';
     state.animMap[keyOf(dst.r,dst.c)]='place';
     sound.playPlace(moved);
-    updateChainIndicator('Uncovered '+colorName(moved));
     // Charged cells (L10+ simplified): source/destination affects charge them.
     const chargePays=[];
     for(const pos of [src,dst]){
@@ -1145,7 +1136,6 @@ async function executeUncover(src,dst){
       state.grid[pick.r][pick.c].pile=[spawnColour];
       state.animMap={};state.animMap[keyOf(pick.r,pick.c)]='place';
       sound.playPlace(spawnColour);
-      updateChainIndicator('Spawned '+colorName(spawnColour));
       renderBoard();
       await queueFlight();if(seq!==resolveSequence)return;
       state.animMap={};
@@ -1157,7 +1147,6 @@ async function executeUncover(src,dst){
     if(nextWave===null||seq!==resolveSequence)return;
     state.currentChain=nextWave>1?(nextWave-1):0;
     if(state.tutorialActive)advanceTutorial();
-    updateChainIndicator(state.currentChain>0?('Last: '+state.currentChain+'\u00D7'):(state.bestChain>1?('Best '+state.bestChain+'\u00D7'):'Ready'));
     await JPH.sleepFor('noopHold');if(seq!==resolveSequence)return;
   }finally{
     if(seq===resolveSequence){
@@ -1343,7 +1332,6 @@ function spreadClearBoard(count){
   state.isGameOver=false;state.currentChain=0;
   state.selectedSrc=null;state.hoverSrc=null;state.previewDest=null;state.previewSim=null;clearPreviewLayer();
   hideEndOverlay();
-  updateChainIndicator('Ready');
   renderAll();
 }
 function findHelpfulFrontValue(){
@@ -1376,7 +1364,7 @@ function findHelpfulFrontValue(){
 function shuffleQueue(){
   const helpful=findHelpfulFrontValue();
   state.selectedSrc=null;state.hoverSrc=null;state.previewDest=null;state.previewSim=null;clearPreviewLayer();
-  state.queue=JPH.usefulFrontQueue({candidates:helpful!==null?[helpful]:[],makeFront:(v)=>v,drawNext:()=>drawValue()});if(helpful!==null){updateChainIndicator('Helpful NOW ready',true);}else{updateChainIndicator('Queue shuffled');}
+  state.queue=JPH.usefulFrontQueue({candidates:helpful!==null?[helpful]:[],makeFront:(v)=>v,drawNext:()=>drawValue()});
   renderQueue(true);renderBoard();updatePowerupButtons();
   return helpful!==null;
 }

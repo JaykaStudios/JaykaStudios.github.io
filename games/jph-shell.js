@@ -1169,7 +1169,7 @@
   };
   var TUT_HAND_SELECTOR = '.tutorial-hand-cue, .tutorial-hand, .entry-handcue';
   var TUT_TOAST_SELECTOR = '.tutorial-toast, .tutorial-hint-toast';
-  var TUT_DEFAULT_NOTE_IDS = ['preview-note', 'preview-text', 'preview-info', 'status-live', 'chain-live-indicator', 'queue-subhint'];
+  var TUT_DEFAULT_NOTE_IDS = ['preview-note', 'preview-text', 'preview-info', 'status-live', 'queue-subhint'];
   var TUT_PROBE_EXPRS = ['listLegalSlides(state.grid)', 'listLegalMoves(state.grid)', 'listLegalSeparations(state.grid)', 'listLegalSpreads(state.grid)', 'listLegalLeaps(state.grid)', 'allLegalSlides(state.grid)', 'listLegalSwaps(state.grid)', 'legalMovesNow()', 'legalSlidesNow()', 'legalLeapsNow()', 'legalSeparationsNow()', 'legalSpreadsNow()', 'legalDestsNow()', 'legalSwapsNow()', 'legalOrderedMoves(state.grid)', 'legalMoves(state.grid)'];
 
   function tutLayer() {
@@ -1389,7 +1389,6 @@
       var txt = el.textContent || '';
       if (txt.indexOf('Tap') < 0) return;
       var cleaned = tutCleanTapText(txt);
-      if (id === 'chain-live-indicator' && !cleaned) cleaned = 'Ready';
       if (cleaned !== txt) {
         tut.cleaning = true;
         el.textContent = cleaned;
@@ -1563,6 +1562,20 @@
     var w = Math.max(1, Math.floor(Number(wave)) || 1);
     return 1 + 0.5 * (w - 1);
   }
+  /* Format an APPLIED wave multiplier for display labels: 1.5 -> "1.5", 2 -> "2".
+     Games must pass the same multiplier value used to compute the wave's points
+     (usually chainMultiplier(wave); lmatch uses Math.min(wave, 3); fixed waves use 1). */
+  function fmtMult(m) {
+    var n = Number(m);
+    if (!isFinite(n)) return '1';
+    return String(Math.round(n * 100) / 100);
+  }
+  /* Score-popup combo chip text for an applied multiplier, or null when <= 1. */
+  function chainChipText(mult) {
+    var n = Number(mult);
+    if (!isFinite(n) || n <= 1) return null;
+    return fmtMult(n) + '\u00D7 CHAIN';
+  }
   /* Per-class target-score raise offsetting denser prepopulation.
      Level 1 is exempt (tutorial targets unchanged). */
   var TARGET_CLASS_FACTORS = {
@@ -1625,6 +1638,8 @@
     tileCount: tileCount,
     blockerCount: blockerCount,
     chainMultiplier: chainMultiplier,
+    fmtMult: fmtMult,
+    chainChipText: chainChipText,
     TARGET_CLASS_FACTORS: TARGET_CLASS_FACTORS,
     targetClassFactor: targetClassFactor,
     applyTargetFactor: applyTargetFactor,

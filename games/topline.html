@@ -19,7 +19,6 @@
   --coral: #cb583c;
   --amber: #bc8b28;
 }
-#chain-live-indicator.hot{background:rgba(47,122,120,.12);color:#216d67;padding:1px 7px;border-radius:9999px}
 .q-sym{font-weight:800;line-height:1}
 #board-section{position:relative;width:100%;display:flex;flex-direction:column;align-items:center;gap:10px}
 .board-cell.preview-chain{box-shadow:inset 0 0 0 3px var(--amber),inset 0 0 0 5px rgba(194,125,34,.22) !important;border-color:var(--amber) !important;border-style:dashed !important}
@@ -49,7 +48,7 @@
     </div>
     <span class="jph-game-title-wrap"><button type="button" class="jph-game-icon-btn" data-jph-icon-download="topline.svg" title="Download Topline icon (SVG)" aria-label="Download Topline icon as SVG"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>Topline — top tile dropping onto the line, undertile peeking beneath</title><rect x="0" y="0" width="64" height="64" rx="12" fill="#e6e1d6"/><rect x="3" y="40" width="18" height="18" rx="4" fill="#c55b41"/><circle cx="12" cy="49" r="3.4" fill="#fff7f2"/><rect x="23" y="40" width="18" height="18" rx="4" fill="#c55b41"/><circle cx="32" cy="49" r="3.4" fill="#fff7f2"/><rect x="43" y="40" width="18" height="18" rx="4" fill="#c55b41"/><circle cx="52" cy="49" r="3.4" fill="#fff7f2"/><rect x="27" y="10" width="24" height="24" rx="5" fill="#297e77" stroke="#1f2421" stroke-opacity="0.25"/><polygon points="47.5,27.5 50.5,32.5 44.5,32.5" fill="#fff7f2"/><rect x="19" y="3" width="24" height="24" rx="5" fill="#c55b41" stroke="#1f2421" stroke-opacity="0.2"/><circle cx="31" cy="15" r="4.6" fill="#fff7f2"/><path d="M32 35v3.2M28.8 37.2L32 39.8l3.2-2.6" fill="none" stroke="#1f2421" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h1 class="jph-title">Topline</h1></span>
     <div class="jph-header-side jph-header-side--right">
-      
+
       <button id="level-pill-btn" type="button" class="level-pill" title="Select Level" aria-label="Select Level" aria-haspopup="dialog">
         <span class="lab">Level</span><span id="hud-level" class="val">1</span>
       </button>
@@ -81,8 +80,8 @@
     <section class="card jph-queue-section" aria-label="Next tiles">
       <span class="jph-queue-label">Next</span>
       <div id="queue-container" aria-label="Queue: NOW, next, next"></div>
+      <div class="cycle-hint" role="img" aria-label="Colour cycle: red, amber, teal, violet, back to red"><span class="cycle-hint-swatch" style="background:var(--tile1-fill)" aria-hidden="true"></span><span class="cycle-hint-arrow" aria-hidden="true">→</span><span class="cycle-hint-swatch" style="background:var(--tile2-fill)" aria-hidden="true"></span><span class="cycle-hint-arrow" aria-hidden="true">→</span><span class="cycle-hint-swatch" style="background:var(--tile3-fill)" aria-hidden="true"></span><span class="cycle-hint-arrow" aria-hidden="true">→</span><span class="cycle-hint-swatch" style="background:var(--tile4-fill)" aria-hidden="true"></span><span class="cycle-hint-arrow cycle-hint-loop" aria-hidden="true">↺</span></div>
     </section>
-    <div class="jph-queue-status-hidden hidden" aria-hidden="true"><span id="chain-live-indicator" class="chain-live">Ready</span></div>
 
     <div id="powerup-feedback" class="powerup-feedback hidden" role="status" aria-live="polite"></div>
 
@@ -937,18 +936,13 @@ function renderHUD(){
   JPH.updateHUD({level: state.level, score: state.score, target: lv.targetScore, placements: state.covers});
   const countEl=document.getElementById('hud-covers');if(countEl)countEl.textContent=String(state.covers);
 }
-function updateChainIndicator(text,forceHot){
-  const el=document.getElementById('chain-live-indicator');if(!el)return;
-  el.textContent=text;
-  el.classList.toggle('hot',!!forceHot||state.currentChain>1);
-}
 function renderAll(){
   renderHUD();renderQueue(false);renderBoard();updatePowerupButtons();scheduleBoardFit();
 }
 function spawnScorePopup(coords,points,wave){
   JPH.spawnScorePopup({
     cells: coords, points,
-    chipText: wave > 1 ? wave + '\u00d7 CHAIN' : null,
+    chipText: wave > 1 ? JPH.chainMultiplier(wave)+'\u00d7 CHAIN' : null,
     rows: state.grid.length, cols: state.grid[0] ? state.grid[0].length : 0
   });
 }
@@ -989,7 +983,6 @@ function startLevel(requestedLevel){
   state.previewCell=null;state.previewSim=null;state.appliedPreviewCell=null;state.animMap={};
   hideEndOverlay();
   clearPreviewLayer();
-  updateChainIndicator(state.bestChain>1?('Best '+state.bestChain+'\u00D7'):'Ready');
   renderAll();
   trackEvent('level_start',{level:state.level});
 }
@@ -1032,7 +1025,6 @@ async function executeCover(r,c){
       liveCell.charges=(liveCell.charges||0)+1;
       if(liveCell.charges>=3){chargeBonus=100;liveCell.discharged=true;liveCell.charges=0;addScore(100);}
     }
-    updateChainIndicator('Covered '+colourName(value));
     renderHUD();renderBoard();await runFlight();if(seq!==resolveSequence)return;
     if(chargeBonus){spawnScorePopup([{r:r,c:c}],100,1);}
     await JPH.sleepFor('place');if(seq!==resolveSequence)return;
@@ -1043,7 +1035,6 @@ async function executeCover(r,c){
       state.currentChain=w.wave;
       addScore(w.score);
       sound.playClearWave(w.wave-1);
-      updateChainIndicator(w.wave>1?(JPH.chainMultiplier(w.wave)+'\u00D7 CHAIN'):('Cleared +'+w.score),true);
       for(const p of w.clearedCoords)state.animMap[keyOf(p.r,p.c)]='clear';
       renderHUD();renderBoard();
       spawnScorePopup(w.clearedCoords,w.score,w.wave);
@@ -1075,7 +1066,6 @@ async function executeCover(r,c){
     JPH.shiftAndSpawn(state.queue, 1, () => drawValue());
     state.currentChain=sim.waves.length?sim.waves[sim.waves.length-1].wave:0;
     if(state.tutorialActive)advanceTutorial();
-    updateChainIndicator(state.currentChain>0?('Last: '+state.currentChain+'\u00D7'):(state.bestChain>1?('Best '+state.bestChain+'\u00D7'):'Ready'));
     renderQueue(true);
     await JPH.sleepFor('place');if(seq!==resolveSequence)return;
   }finally{
@@ -1244,7 +1234,6 @@ function spreadClearBoard(count){
   state.isGameOver=false;state.currentChain=0;
   state.previewCell=null;state.previewSim=null;state.appliedPreviewCell=null;clearPreviewLayer();
   hideEndOverlay();
-  updateChainIndicator('Ready');
   renderAll();
 }
 function findHelpfulFrontValue(){
@@ -1266,7 +1255,7 @@ function findHelpfulFrontValue(){
 function shuffleQueue(){
   const helpful=findHelpfulFrontValue();
   state.previewCell=null;state.previewSim=null;state.appliedPreviewCell=null;clearPreviewLayer();
-  state.queue=JPH.usefulFrontQueue({candidates:helpful!==null?[helpful]:[],makeFront:(v)=>v,drawNext:()=>drawValue()});if(helpful!==null){updateChainIndicator('Helpful NOW ready',true);}else{updateChainIndicator('Queue shuffled');}
+  state.queue=JPH.usefulFrontQueue({candidates:helpful!==null?[helpful]:[],makeFront:(v)=>v,drawNext:()=>drawValue()});
   renderQueue(true);renderBoard();updatePowerupButtons();
   return helpful!==null;
 }

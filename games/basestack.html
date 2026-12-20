@@ -55,6 +55,7 @@
     <section class="card jph-queue-section" aria-label="Next tiles">
       <span class="jph-queue-label">Next</span>
       <div id="queue-container" aria-label="Queue: NOW, next, next"></div>
+      <div class="cycle-hint" role="img" aria-label="Number assist: 1 to 2 to 3 to 4 (up or down by one)"><span class="cycle-hint-swatch" style="background:var(--tile1-fill)" aria-hidden="true"><span class="cycle-hint-glyph" style="color:#fbf9f5">1</span></span><span class="cycle-hint-arrow" aria-hidden="true">→</span><span class="cycle-hint-swatch" style="background:var(--tile2-fill)" aria-hidden="true"><span class="cycle-hint-glyph" style="color:#fbf9f5">2</span></span><span class="cycle-hint-arrow" aria-hidden="true">→</span><span class="cycle-hint-swatch" style="background:var(--tile3-fill)" aria-hidden="true"><span class="cycle-hint-glyph" style="color:#fbf9f5">3</span></span><span class="cycle-hint-arrow" aria-hidden="true">→</span><span class="cycle-hint-swatch" style="background:var(--tile4-fill)" aria-hidden="true"><span class="cycle-hint-glyph" style="color:#fbf9f5">4</span></span></div>
     </section>
 
     <div id="powerup-feedback" class="powerup-feedback hidden" role="status" aria-live="polite"></div>
@@ -112,7 +113,9 @@
  *    the in-range neighbour number: 1 gains 2, 4 gains 3).
  *  - 2-tile rising setup [1,2] / [2,3]: add the missing next number (3 / 4)
  *    on top, completing a rising run that clears in the next wave.
- *  - 2-tile non-rising or 3-tile non-clearing piles: left intact.
+ *  - 2-tile pair [x,x]: add x on top, completing three of a kind that
+ *    clears as a cascade in the next wave.
+ *  - 2-tile non-rising/non-matching or 3-tile non-clearing piles: left intact.
  *  - anchored piles (L15+) receive no assist tile but still clear normally.
  * Rescan for chain waves; no stacking mid-chain; each pile clears at most
  * once per wave.
@@ -177,6 +180,10 @@ function risingSetupValue(pile){
   if(pile[0]===2&&pile[1]===3)return 4;
   return null;
 }
+function tripleSetupValue(pile){
+  if(!pile||pile.length!==2)return null;
+  return pile[0]===pile[1]?pile[0]:null;
+}
 function chargeStep(cell){
   cell.charges=(cell.charges||0)+1;
   if(cell.charges>=3){cell.charges=0;return 100;}
@@ -213,6 +220,10 @@ function computeWave(cur,waveNum,clears,placedPos){
     }else if(entry.before.length===2){
       const v=risingSetupValue(entry.before);
       if(v!=null){added=v;kind='complete';}
+      else{
+        const t=tripleSetupValue(entry.before);
+        if(t!=null){added=t;kind='complete';}
+      }
     }
     if(!kind)continue;
     if(added!=null&&cell.pile.length<MAX_STACK)cell.pile.push(added);
@@ -284,7 +295,7 @@ function neededUnderValue(pile){
   return null;
 }
 function completableByUnder(pile){return neededUnderValue(pile)!=null;}
-function completableByAssist(pile){return risingSetupValue(pile)!=null;}
+function completableByAssist(pile){return risingSetupValue(pile)!=null||tripleSetupValue(pile)!=null;}
 function isProtectedPile(cell){
   return !!cell&&!cell.stone&&(completableByUnder(cell.pile)||completableByAssist(cell.pile));
 }
@@ -933,7 +944,7 @@ function renderAll(){
 function spawnScorePopup(coords,points,wave,extraText){
   JPH.spawnScorePopup({
     cells: coords, points,
-    chipText: extraText || ((wave || 1) > 1 ? wave + '\u00d7 CHAIN' : null),
+    chipText: extraText || ((wave || 1) > 1 ? JPH.chainMultiplier(wave)+'\u00d7 CHAIN' : null),
     rows: state.grid.length, cols: state.grid[0] ? state.grid[0].length : 0
   });
 }

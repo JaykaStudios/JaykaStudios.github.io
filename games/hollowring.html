@@ -63,7 +63,7 @@
     </div>
     <span class="jph-game-title-wrap"><button type="button" class="jph-game-icon-btn" data-jph-icon-download="hollowring.svg" title="Download Hollowring icon (SVG)" aria-label="Download Hollowring icon as SVG"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>Hollowring — red tile entering the hollow ring</title><rect x="0" y="0" width="64" height="64" rx="12" fill="#e6e1d6"/><rect x="23" y="26" width="16" height="16" rx="4" fill="#efeae0" stroke="#d6d0c3"/><polygon points="31,30 35,34 31,38 27,34" fill="none" stroke="#317178" stroke-width="1.7" stroke-linejoin="round"/><rect x="41" y="8" width="16" height="16" rx="4" fill="#efeae0" stroke="#317178" stroke-width="1.8" stroke-dasharray="3 2.4"/><rect x="5" y="8" width="16" height="16" rx="4" fill="#cb683e"/><rect x="23" y="8" width="16" height="16" rx="4" fill="#cb683e"/><rect x="5" y="26" width="16" height="16" rx="4" fill="#cb683e"/><rect x="41" y="26" width="16" height="16" rx="4" fill="#cb683e"/><rect x="5" y="44" width="16" height="16" rx="4" fill="#cb683e"/><rect x="23" y="44" width="16" height="16" rx="4" fill="#cb683e"/><rect x="41" y="44" width="16" height="16" rx="4" fill="#cb683e"/><rect x="47" y="2" width="16" height="16" rx="4" fill="#cb683e"/><polygon points="13,10.5 18.8,21 7.2,21" fill="#fff7f2"/><polygon points="13,15.3 15.8,19.8 10.2,19.8" fill="#cb683e"/><polygon points="31,10.5 36.8,21 25.2,21" fill="#fff7f2"/><polygon points="31,15.3 33.8,19.8 28.2,19.8" fill="#cb683e"/><polygon points="13,28.5 18.8,39 7.2,39" fill="#fff7f2"/><polygon points="13,33.3 15.8,37.8 10.2,37.8" fill="#cb683e"/><polygon points="49,28.5 54.8,39 43.2,39" fill="#fff7f2"/><polygon points="49,33.3 51.8,37.8 46.2,37.8" fill="#cb683e"/><polygon points="13,46.5 18.8,57 7.2,57" fill="#fff7f2"/><polygon points="13,51.3 15.8,55.8 10.2,55.8" fill="#cb683e"/><polygon points="31,46.5 36.8,57 25.2,57" fill="#fff7f2"/><polygon points="31,51.3 33.8,55.8 28.2,55.8" fill="#cb683e"/><polygon points="49,46.5 54.8,57 43.2,57" fill="#fff7f2"/><polygon points="49,51.3 51.8,55.8 46.2,55.8" fill="#cb683e"/><polygon points="55,4.5 60.8,15 49.2,15" fill="#fff7f2"/><polygon points="55,9.3 57.8,13.8 52.2,13.8" fill="#cb683e"/><path d="M49.5 15.5L44.5 20.5M44.5 17L44.5 20.5L48 20.5" fill="none" stroke="#1f2421" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h1 class="jph-title">Hollowring</h1></span>
     <div class="jph-header-side jph-header-side--right">
-      
+
       <button id="level-pill-btn" type="button" class="level-pill" title="Select Level" aria-label="Select Level">
         <span class="lab">Level</span><span id="hud-level" class="val">1</span>
       </button>
@@ -96,8 +96,7 @@
       <span class="jph-queue-label">Next</span>
       <div id="queue-container" role="img" aria-label="Colour queue: NOW, NEXT, NEXT"></div>
     </section>
-    <div class="jph-queue-status-hidden hidden" aria-hidden="true"><span id="chain-live-indicator" class="chain-live">Ready</span></div>
-    <div class="group-actions">
+        <div class="group-actions">
         <button id="btn-group" type="button" disabled aria-label="Group previewed colour tile">Group</button>
         <button id="btn-cancel-preview" type="button" class="hidden" aria-label="Cancel preview">Cancel</button>
       </div>
@@ -1083,11 +1082,6 @@ function renderHUD(){
   const lv=state.levelData||{targetScore:computeTarget(1)};
   JPH.updateHUD({level: state.level, score: state.score, target: lv.targetScore, placements: (state.placements||0)});
 }
-function updateChainIndicator(text,forceHot){
-  const el=document.getElementById('chain-live-indicator');if(!el)return;
-  el.textContent=text;
-  el.classList.toggle('is-hot',!!forceHot||state.currentChain>1);
-}
 function updateGroupBar(){
   const btn=document.getElementById('btn-group');
   const cancel=document.getElementById('btn-cancel-preview');
@@ -1116,7 +1110,7 @@ function renderAll(){
 function spawnScorePopup(coords,points,wave){
   JPH.spawnScorePopup({
     cells: coords, points,
-    chipText: wave > 1 ? wave + '\u00d7 CHAIN' : null,
+    chipText: wave > 1 ? JPH.chainMultiplier(wave)+'\u00d7 CHAIN' : null,
     rows: state.grid.length, cols: state.grid[0] ? state.grid[0].length : 0
   });
 }
@@ -1158,7 +1152,6 @@ function applyChargeAt(r,c){
     addScore(40);
     spawnChargePopup(r,c);
     sound.playCharge();
-    updateChainIndicator('Charge burst +40',true);
     return true;
   }
   state.charged.set(k,next);
@@ -1213,7 +1206,6 @@ function startLevel(requestedLevel){
   state.isResolving=false;state.isGameOver=false;state.levelCompletedBannerShown=false;
   state.previewDest=null;state.hoverDest=null;
   hideEndOverlay();
-  updateChainIndicator(state.bestChain>1?('Best '+state.bestChain+'\u00D7'):'Ready');
   renderAll();
   trackEvent('level_start',{level:state.level});
 }
@@ -1224,15 +1216,13 @@ function setPreviewDest(r,c){
   sound.playSelect();
   const front=frontColor();
   const sim=simulatePlacement(state.grid,r,c,front);
-  if(sim.totalScore>0)updateChainIndicator('Ready');
-  else updateChainIndicator('Ready');
+  
+  
   renderBoard();updateGroupBar();
-  ;
 }
 function cancelPreview(){
   if(!state.previewDest&&!state.hoverDest)return;
   state.previewDest=null;state.hoverDest=null;clearPreviewLayer();
-  updateChainIndicator(state.currentChain>1?('Last: '+state.currentChain+'\u00D7'):(state.bestChain>1?('Best '+state.bestChain+'\u00D7'):'Ready'));
   renderBoard();updateGroupBar();
 }
 function recordChainBest(wave){
@@ -1246,7 +1236,6 @@ async function playWaves(waves,seq){
     state.currentChain=w.wave;
     addScore(w.score);
     sound.playClearWave(w.wave-1);
-    updateChainIndicator(w.wave>1?(JPH.chainMultiplier(w.wave)+'\u00D7 CHAIN'):'Cleared +'+w.score,true);
     for(const pt of w.clearedCoords){
       const t=state.grid[pt.r]&&state.grid[pt.r][pt.c];
       if(isTile(t))t.anim='clear';
@@ -1264,7 +1253,7 @@ async function playWaves(waves,seq){
     let chargedAny=false;
     for(const m of w.moves)if(applyChargeAt(m.to.r,m.to.c))chargedAny=true;
     if(chargedAny)renderHUD();
-    if(w.brittleChips&&w.brittleChips.length)updateChainIndicator('Brittle stone chipped',state.currentChain>1);
+    
     await JPH.sleepFor(((w.moves.length||(w.brittleChips&&w.brittleChips.length))?'slideHold':'noopHold'));
     if(seq!==resolveSequence)return false;
     clearTransientAnimations();
@@ -1284,7 +1273,6 @@ async function executeGrouping(r,c){
   const placedTile={color:front,anchored:false,bonus:false,anim:'flight'};
   state.grid[r][c]=placedTile;
   try{
-    updateChainIndicator('Grouping');
     renderHUD();renderBoard();
     await flight();
     if(seq!==resolveSequence)return;
@@ -1303,7 +1291,6 @@ async function executeGrouping(r,c){
     // Queue advances only after grouping + chain resolve.
     state.placements = (state.placements || 0) + 1; JPH.shiftAndSpawn(state.queue,1,()=>drawColor());
     state.currentChain=sim.waves.length?sim.waves.length:0;
-    updateChainIndicator(state.currentChain>0?('Last: '+state.currentChain+'\u00D7'):(state.bestChain>1?('Best '+state.bestChain+'\u00D7'):'Ready'));
     if(state.tutorialActive)advanceTutorial();
     const target=state.levelData?state.levelData.targetScore:computeTarget(1);
     if(state.score<target)tickShutters();
@@ -1330,7 +1317,6 @@ function handleCellTap(r,c){
   if(isTile(cell)){
     sound.playBlocked();
     const front=frontColor();
-    updateChainIndicator('NOW is '+COLORS[front]+' '+SYMBOLS[front]);
     showPowerupFeedback(colourPresent(state.grid,front)
       ?'Group the glowing '+COLORS[front]+' squares that touch a '+COLORS[front]+' tile.'
       :'Seed NOW '+COLORS[front]+' on any glowing empty square.');
@@ -1563,7 +1549,6 @@ function spreadClearBoard(count){
   }
   state.isGameOver=false;state.currentChain=0;state.previewDest=null;state.hoverDest=null;clearPreviewLayer();
   hideEndOverlay();
-  updateChainIndicator('Ready');
   renderAll();
 }
 function findHelpfulFrontColor(){
@@ -1594,7 +1579,6 @@ function findHelpfulFrontColor(){
 function shuffleQueue(){
   const helpful=findHelpfulFrontColor();
   state.queue=JPH.usefulFrontQueue({candidates:helpful!==null?[helpful]:[],makeFront:(v)=>v,drawNext:()=>drawColor()});
-  updateChainIndicator(helpful!==null?'Helpful colour ready':'Queue shuffled',helpful!==null);
   state.previewDest=null;state.hoverDest=null;clearPreviewLayer();
   renderQueue(true);updatePowerupButtons();
 }

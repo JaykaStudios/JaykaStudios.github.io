@@ -19,7 +19,6 @@
   --slate: #4049b8;
   --stepink: #816c1b;
 }
-#chain-live-indicator.hot{background:rgba(47,122,120,.12);color:#216d60;padding:1px 7px;border-radius:9999px}
 .q-sym{font-weight:800;line-height:1}
 #board-section{position:relative;width:100%;display:flex;flex-direction:column;align-items:center;gap:10px}
 #board-inner{margin:0 auto;display:flex;flex-direction:column}
@@ -102,7 +101,6 @@
       <span class="jph-queue-label">Next</span>
       <div id="queue-container" aria-label="Queue: NOW, next, next"></div>
     </section>
-    <div class="jph-queue-status-hidden hidden" aria-hidden="true"><span id="chain-live-indicator" class="chain-live">Ready</span></div>
 
     <div id="powerup-feedback" class="powerup-feedback hidden" role="status" aria-live="polite"></div>
 
@@ -708,11 +706,6 @@ function renderHUD(){
   JPH.updateHUD({level: state.level, score: state.score, target: lv.targetScore, placements: state.covers});
   const countEl=document.getElementById('hud-covers');if(countEl)countEl.textContent=String(state.covers);
 }
-function updateChainIndicator(text,forceHot){
-  const el=document.getElementById('chain-live-indicator');if(!el)return;
-  el.textContent=text;
-  el.classList.toggle('hot',!!forceHot||state.currentChain>1);
-}
 function renderAll(){
   renderHUD();renderQueue(false);renderBoard();
   updatePowerupButtons();scheduleBoardFit();
@@ -720,7 +713,7 @@ function renderAll(){
 function spawnScorePopup(colsArr,points,wave){
   JPH.spawnScorePopup({
     cells: colsArr.map(function(c){return {r:0,c:c};}), points,
-    chipText: wave > 1 ? wave + '\u00d7 CHAIN' : null,
+    chipText: wave > 1 ? JPH.chainMultiplier(wave)+'\u00d7 CHAIN' : null,
     rows: 2, cols: state.columns.length
   });
 }
@@ -764,7 +757,6 @@ function startLevel(requestedLevel){
   state.isResolving=false;state.isGameOver=false;state.levelCompletedBannerShown=false;
   state.previewCol=null;state.previewSim=null;state.animMap={};
   hideEndOverlay();
-  updateChainIndicator(state.bestChain>1?('Best '+state.bestChain+'\u00D7'):'Ready');
   renderAll();
   trackEvent('level_start',{level:state.level});
 }
@@ -802,7 +794,6 @@ async function executeCover(c){
     state.covers+=1;state.currentChain=0;
     state.animMap[c]={top:'place'};
     sound.playPlace(colour);
-    updateChainIndicator('Covered '+COLOUR_NAMES[colour]);
     renderHUD();renderBoard();await runFlight();if(seq!==resolveSequence)return;
     await JPH.sleepFor('place');if(seq!==resolveSequence)return;
     clearTransientAnimations();
@@ -812,7 +803,6 @@ async function executeCover(c){
       state.currentChain=w.wave;
       addScore(w.score);
       sound.playClearWave(w.wave-1);
-      updateChainIndicator(w.wave>1?(JPH.chainMultiplier(w.wave)+'\u00D7 CHAIN +'+w.score):('Popped +'+w.score),true);
       for(const r of w.removed){
         state.animMap[r.c]=state.animMap[r.c]||{};
         state.animMap[r.c].top='clear';
@@ -842,7 +832,6 @@ async function executeCover(c){
     JPH.shiftAndSpawn(state.queue, 1, () => drawColour());
     state.currentChain=sim.waves.length?sim.waves[sim.waves.length-1].wave:0;
     if(state.tutorialActive)advanceTutorial();
-    updateChainIndicator(state.currentChain>0?('Last: '+state.currentChain+'\u00D7'):(state.bestChain>1?('Best '+state.bestChain+'\u00D7'):'Ready'));
     renderQueue(true);
     await JPH.sleepFor('place');if(seq!==resolveSequence)return;
   }finally{
@@ -999,13 +988,12 @@ function spreadClearBoard(count){
   state.isGameOver=false;state.currentChain=0;
   state.previewCol=null;state.previewSim=null;
   hideEndOverlay();
-  updateChainIndicator('Ready');
   renderAll();
 }
 function shuffleQueue(){
   const helpful=findHelpfulFrontColour(state.columns);
   state.previewCol=null;state.previewSim=null;
-  state.queue=JPH.usefulFrontQueue({candidates:helpful!==null?[helpful]:[],makeFront:(v)=>v,drawNext:()=>drawColour()});if(helpful!==null){updateChainIndicator('Helpful NOW ready',true);}else{updateChainIndicator('Queue shuffled');}
+  state.queue=JPH.usefulFrontQueue({candidates:helpful!==null?[helpful]:[],makeFront:(v)=>v,drawNext:()=>drawColour()});
   renderQueue(true);updatePowerupButtons();
   return helpful!==null;
 }

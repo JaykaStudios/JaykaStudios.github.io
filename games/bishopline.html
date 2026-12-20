@@ -29,7 +29,7 @@
     </div>
     <span class="jph-game-title-wrap"><span class="jph-game-icon-btn" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64"><title>Bishopline — red tile slides diagonally to complete three on a diagonal</title><rect x="1" y="1" width="62" height="62" rx="10" fill="#e6e1d6"/><rect x="46" y="4" width="14" height="14" rx="3.5" fill="#efeae0" stroke="#ddd6c8" stroke-width="1"/><rect x="4" y="46" width="14" height="14" rx="3.5" fill="#efeae0" stroke="#ddd6c8" stroke-width="1"/><line x1="24" y1="10" x2="31" y2="17" stroke="#317678" stroke-width="2" stroke-linecap="round"/><line x1="10" y1="24" x2="17" y2="31" stroke="#317678" stroke-width="2" stroke-linecap="round"/><rect x="35" y="35" width="14" height="14" rx="3.5" fill="#d65268" stroke="#8f2f42" stroke-width="1.4"/><line x1="38.8" y1="38.8" x2="45.2" y2="45.2" stroke="#fff7f2" stroke-width="2" stroke-linecap="round"/><line x1="45.2" y1="38.8" x2="38.8" y2="45.2" stroke="#fff7f2" stroke-width="2" stroke-linecap="round"/><rect x="24" y="24" width="14" height="14" rx="3.5" fill="#d65268" stroke="#8f2f42" stroke-width="1.4"/><line x1="27.8" y1="27.8" x2="34.2" y2="34.2" stroke="#fff7f2" stroke-width="2" stroke-linecap="round"/><line x1="34.2" y1="27.8" x2="27.8" y2="34.2" stroke="#fff7f2" stroke-width="2" stroke-linecap="round"/><rect x="4" y="4" width="14" height="14" rx="3.5" fill="#d65268" stroke="#8f2f42" stroke-width="1.4"/><line x1="7.8" y1="7.8" x2="14.2" y2="14.2" stroke="#fff7f2" stroke-width="2" stroke-linecap="round"/><line x1="14.2" y1="7.8" x2="7.8" y2="14.2" stroke="#fff7f2" stroke-width="2" stroke-linecap="round"/><line x1="19" y1="19" x2="23" y2="23" stroke="#317678" stroke-width="2" stroke-dasharray="2 1.8" stroke-linecap="round"/><polygon points="26,26 20,26 26,20" fill="#317678" stroke="#317678" stroke-width="1" stroke-linejoin="round"/></svg></span><h1 class="jph-title">Bishopline</h1></span>
     <div class="jph-header-side jph-header-side--right">
-      
+
       <button id="level-pill-btn" type="button" class="level-pill" title="Select Level" aria-label="Select Level">
         <span class="lab">Level</span>
         <span id="hud-level" class="val">1</span>
@@ -44,7 +44,7 @@
           <span class="k">Score</span>
           <span id="hud-score" class="v">0</span>
         </div>
-        
+
         <div class="jph-hud-c"><span class="jph-hud-i"><span class="k">Moves</span><span class="v" id="hud-placements">0</span></span></div>
 <div class="hud-metric">
           <span class="k">Target</span>
@@ -1498,7 +1498,6 @@ function startLevel(requestedLevel) {
   state.wildMode = false;
   state.wildLeft = level >= 2 && (data.mechanics || []).some((k) => wildMechanics().includes(k)) ? 1 : 0;
   hideEndOverlay();
-  updateChainIndicator('Ready');
   renderShutward();
   announce('Level ' + level + ' started. Target ' + data.targetScore + ' points. Shutward is ' + shutwardPhrase() + '.');
   renderAll();
@@ -1578,7 +1577,6 @@ async function resolveChainWavesLive(sessionId) {
       const t = state.grid[r][c];
       if (t) t.anim = 'advance';
     }
-    updateChainIndicator('Wave ' + waveCount + (waveCount > 1 ? ' ×' + waveCount : '') + ' · +' + wave.points);
     announce(wave.windows.length + (wave.windows.length === 1 ? ' diagonal' : ' diagonals') + ' cleared for ' + wave.points + ' points, wave ' + waveCount + '.' + pulledNote +
       (wave.sealedSurvivors.length ? ' A sealed tile survived and cracked.' : ''));
     renderHUD();
@@ -1803,7 +1801,6 @@ async function commitSlide(from, to) {
   tile.slideFrom = { dr: from.r - to.r, dc: from.c - to.c };
   state.grid[to.r][to.c] = tile;
   sound.playSlide(landing.dist);
-  updateChainIndicator('Sliding');
   renderHUD();
   renderBoard();
   await JPH.sleepFor('slide');
@@ -1869,7 +1866,6 @@ async function commitSlide(from, to) {
   applyRotgateAfterMove();
   for (const row of state.grid) for (const current of row) if (current && current._moveProtected) delete current._moveProtected;
   state.isResolving = false;
-  updateChainIndicator(state.currentChain >= 2 ? 'Last chain ×' + state.currentChain : 'Ready');
   if (state.tutorialActive) advanceTutorialStep();
   applyReadyRewardedPowerup();
   checkEndConditions();
@@ -2058,7 +2054,6 @@ function reviveBoard() {
   state.selected = null;
   state.previewLanding = null;
   hideEndOverlay();
-  updateChainIndicator('Ready');
   announce('Board revived. Diagonal slides are available again.');
   renderAll();
   checkEndConditions();
@@ -2135,7 +2130,6 @@ function doShuffleQueue() {
   }
   state.queue = [bestColor, nextQueueColor(), nextQueueColor()];
   renderQueue(true);
-  updateChainIndicator(bestSlideScore > 0 ? 'Match ready' : 'Ready');
   return slides.length && bestSlideScore > 0 ? 'Queue shuffled. NOW can complete a diagonal.' : 'Queue shuffled.';
 }
 
@@ -2328,16 +2322,6 @@ function renderHUD() {
     }
   }
   renderShutward();
-}
-function updateChainIndicator(text) {
-  const el = document.getElementById('chain-live-indicator');
-  if (!el) return;
-  el.textContent = text;
-  if (state.currentChain > 1) {
-    el.className = 'chain-live is-hot';
-  } else {
-    el.className = 'chain-live';
-  }
 }
 function renderQueue(animateShift) {
   JPH.renderQueue(document.getElementById('queue-container'), state.queue, {
@@ -2560,7 +2544,7 @@ function spawnScorePopup(clearedCells, points, wave, windowCount, pullCount) {
   JPH.spawnScorePopup({
     cells: clearedCells, points,
     chips: [
-      wave > 1 ? { text: '\u00d7' + wave + ' CHAIN', bg: '#c4324a' } : null,
+      wave > 1 ? { text: JPH.chainMultiplier(wave)+'\u00d7 CHAIN', bg: '#c4324a' } : null,
       windowCount > 1 ? { text: windowCount + ' DIAGONALS', bg: '#317678' } : null,
       pullCount > 0 ? { text: 'PULL', bg: '#af8125' } : null
     ].filter(Boolean),

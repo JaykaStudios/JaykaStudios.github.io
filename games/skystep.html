@@ -17,7 +17,6 @@
     --c0: #cb4466; --c1: #d2a32d; --c2: #316378; --coral: #cb4466; --amber: #bc9228;
   }
   header h1{font-size:18px;font-weight:800;letter-spacing:.02em;white-space:nowrap}
-  #chain-live-indicator.hot{background:rgba(47,122,120,.12);color:#21566d;padding:1px 7px;border-radius:9999px}
   .board-cell.seam-stone{background:#cfc8ba;border-color:#bfb7a7;box-shadow:inset 0 1px 3px rgba(31,36,33,.18)}
   .board-cell.preview-twist{box-shadow:inset 0 0 0 3px var(--coral) !important;border-color:var(--coral) !important}
   .cell-tile{position:relative;width:100%;height:100%;border-radius:calc(var(--jph-radius-outer) - 1px);display:flex;align-items:center;justify-content:center;
@@ -46,7 +45,7 @@
     </div>
     <span class="jph-game-title-wrap"><button class="jph-game-icon-btn" data-jph-icon-download="skystep.svg" title="Download Skystep icon (SVG)" aria-label="Download Skystep icon as SVG"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>Skystep — three red column tops step up 1-2-3, entering red tile above tallest column</title><rect x="0" y="0" width="64" height="64" rx="12" fill="#e6e1d6"/><rect x="38" y="47" width="16" height="16" rx="4" fill="#316378" stroke="rgba(31,36,33,0.28)"/><polygon points="46,50 51,55 46,60 41,55" fill="#fff7f2" fill-opacity="0.92" stroke="rgba(31,36,33,0.35)" stroke-width="1.2" stroke-linejoin="round"/><rect x="38" y="33" width="16" height="16" rx="4" fill="#d2a32d" stroke="rgba(31,36,33,0.28)"/><polygon points="46,36.5 50.5,45.5 41.5,45.5" fill="#fff7f2" fill-opacity="0.92" stroke="rgba(31,36,33,0.35)" stroke-width="1.2" stroke-linejoin="round"/><rect x="38" y="19" width="16" height="16" rx="4" fill="#cb4466" stroke="rgba(31,36,33,0.28)"/><circle cx="46" cy="27" r="4.5" fill="#fff7f2" fill-opacity="0.92" stroke="rgba(31,36,33,0.35)" stroke-width="1.2"/><rect x="20" y="47" width="16" height="16" rx="4" fill="#d2a32d" stroke="rgba(31,36,33,0.28)"/><polygon points="28,50.5 32.5,59.5 23.5,59.5" fill="#fff7f2" fill-opacity="0.92" stroke="rgba(31,36,33,0.35)" stroke-width="1.2" stroke-linejoin="round"/><rect x="20" y="33" width="16" height="16" rx="4" fill="#cb4466" stroke="rgba(31,36,33,0.28)"/><circle cx="28" cy="41" r="4.5" fill="#fff7f2" fill-opacity="0.92" stroke="rgba(31,36,33,0.35)" stroke-width="1.2"/><rect x="2" y="47" width="16" height="16" rx="4" fill="#cb4466" stroke="rgba(31,36,33,0.28)"/><circle cx="10" cy="55" r="4.5" fill="#fff7f2" fill-opacity="0.92" stroke="rgba(31,36,33,0.35)" stroke-width="1.2"/><rect x="46" y="1" width="16" height="16" rx="4" fill="#cb4466" stroke="#1f2421" stroke-width="1.6"/><circle cx="54" cy="9" r="4.5" fill="#fff7f2" fill-opacity="0.92" stroke="rgba(31,36,33,0.35)" stroke-width="1.2"/><path d="M40 16 44 10M38.8 10H44V15.2" fill="none" stroke="#1f2421" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h1 class="jph-title">Skystep</h1></span>
     <div class="jph-header-side jph-header-side--right">
-      
+
       <button id="level-pill-btn" type="button" class="level-pill" title="Select Level" aria-label="Select Level" aria-haspopup="dialog">
         <span class="lab">Level</span><span id="hud-level" class="val">1</span>
       </button>
@@ -78,8 +77,8 @@
     <section class="card jph-queue-section" aria-label="Next tiles">
       <span class="jph-queue-label">Next</span>
       <div id="queue-container" aria-label="Queue: NOW, next, next"></div>
+      <div class="cycle-hint" role="img" aria-label="Colour cycle: red, amber, teal, back to red"><span class="cycle-hint-swatch" style="background:var(--tile1-fill)" aria-hidden="true"></span><span class="cycle-hint-arrow" aria-hidden="true">→</span><span class="cycle-hint-swatch" style="background:var(--tile2-fill)" aria-hidden="true"></span><span class="cycle-hint-arrow" aria-hidden="true">→</span><span class="cycle-hint-swatch" style="background:var(--tile3-fill)" aria-hidden="true"></span><span class="cycle-hint-arrow cycle-hint-loop" aria-hidden="true">↺</span></div>
     </section>
-    <div class="jph-queue-status-hidden hidden" aria-hidden="true"><span id="chain-live-indicator" class="chain-live">Ready</span></div>
 
     <div id="powerup-feedback" class="powerup-feedback hidden" role="status" aria-live="polite"></div>
 
@@ -857,11 +856,6 @@ function renderHUD(){
   const lv=state.levelData||{targetScore:computeTarget(1)};
   JPH.updateHUD({level:state.level,score:state.score,target:lv.targetScore,placements:state.drops});
 }
-function updateChainIndicator(text,forceHot){
-  const el=document.getElementById('chain-live-indicator');if(!el)return;
-  el.textContent=text;
-  el.classList.toggle('hot',!!forceHot||state.currentChain>1);
-}
 function renderAll(){
   renderHUD();renderQueue(false);renderBoard();
   updatePowerupButtons();scheduleBoardFit();
@@ -907,7 +901,6 @@ function startLevel(requestedLevel){
   state.previewCol=null;state.previewSim=null;state.animMap={};
   hideEndOverlay();
   clearPreviewLayer();
-  updateChainIndicator(state.bestChain>1?('Best '+state.bestChain+'\u00D7'):'Ready');
   renderAll();
   trackEvent('level_start',{level:state.level});
 }
@@ -949,7 +942,6 @@ async function executeDrop(c){
     state.drops+=1;state.currentChain=0;
     state.animMap[animKey(c,ai,landingIdx)]='place';
     sound.playPlace(value);
-    updateChainIndicator('Dropped '+COLOUR_NAMES[value]);
     renderHUD();renderBoard();
     await queueFlight();if(seq!==resolveSequence)return;
     clearTransientAnimations();
@@ -959,7 +951,6 @@ async function executeDrop(c){
       state.currentChain=w.wave;
       addScore(w.score);
       sound.playClearWave(w.wave-1);
-      updateChainIndicator(w.wave>1?(JPH.chainMultiplier(w.wave)+'\u00D7 CHAIN'):('Cleared +'+w.score),true);
       for(const rv of w.reveals)state.animMap[animKey(rv.col,rv.segIdx,rv.heightAfter)]='clear';
       renderHUD();renderBoard();
       spawnScorePopup(w.reveals,w.score,w.wave);
@@ -991,7 +982,6 @@ async function executeDrop(c){
     JPH.shiftAndSpawn(state.queue, 1, () => drawColour());
     state.currentChain=sim.waves.length?sim.waves[sim.waves.length-1].wave:0;
     if(state.tutorialActive)advanceTutorial();
-    updateChainIndicator(state.currentChain>0?('Last: '+state.currentChain+'\u00D7'):(state.bestChain>1?('Best '+state.bestChain+'\u00D7'):'Ready'));
     renderQueue(true);
     await JPH.sleepFor('flip');if(seq!==resolveSequence)return;
   }finally{
@@ -1139,7 +1129,6 @@ function spreadClearBoard(count){
   state.isGameOver=false;state.currentChain=0;
   state.previewCol=null;state.previewSim=null;clearPreviewLayer();
   hideEndOverlay();
-  updateChainIndicator('Ready');
   renderAll();
 }
 function findHelpfulFrontValue(){
@@ -1161,7 +1150,6 @@ function shuffleQueue(){
   const helpful=findHelpfulFrontValue();
   state.previewCol=null;state.previewSim=null;clearPreviewLayer();
   state.queue=JPH.usefulFrontQueue({candidates:helpful!==null?[helpful]:[],makeFront:(v)=>v,drawNext:()=>drawColour(),length:3});
-  updateChainIndicator(helpful!==null?'Helpful NOW ready':'Queue shuffled',helpful!==null);
   renderQueue(true);updatePowerupButtons();
   return helpful!==null;
 }

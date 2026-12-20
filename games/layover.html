@@ -17,7 +17,6 @@
     --s0: #cb3c58; --s1: #ca9a2b; --s2: #316f78; --coral: #cb3c58; --amber: #b18726;
   }
   header h1{font-size:18px;font-weight:800;letter-spacing:.02em;white-space:nowrap}
-  #chain-live-indicator.hot{background:rgba(47,122,120,.12);color:#21636d;padding:1px 7px;border-radius:9999px}
   .board-cell.preview-clear1{box-shadow:inset 0 0 0 3px var(--teal),0 0 0 1px rgba(47,122,120,.5),inset 0 1px 3px rgba(31,36,33,.12) !important;border-color:var(--teal) !important}
   .board-cell.preview-clear2{box-shadow:inset 0 0 0 3px var(--amber),0 0 0 1px rgba(185,125,30,.5),inset 0 1px 3px rgba(31,36,33,.12) !important;border-color:var(--amber) !important;border-style:dashed !important}
   .board-cell.preview-donor{box-shadow:inset 0 0 0 3px rgba(47,122,120,.65),inset 0 0 0 5px rgba(47,122,120,.18),inset 0 1px 3px rgba(31,36,33,.12) !important;border-color:var(--teal) !important;border-style:dotted !important}
@@ -46,7 +45,7 @@
     </div>
     <span class="jph-game-title-wrap"><button class="jph-game-icon-btn" data-jph-icon-download="layover.svg" title="Download Layover icon (SVG)" aria-label="Download Layover icon as SVG"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>Layover — teal tile hovering to cover a coral and amber stack</title><rect x="0" y="0" width="64" height="64" rx="12" fill="#e6e1d6"/><rect x="30" y="30" width="30" height="30" rx="5" fill="#cb3c58" stroke="#1f2421" stroke-opacity="0.35" stroke-width="1.6"/><circle cx="55" cy="55" r="4.4" fill="#fff7f2"/><rect x="20" y="20" width="30" height="30" rx="5" fill="#ca9a2b" stroke="#1f2421" stroke-opacity="0.35" stroke-width="1.6"/><polygon points="45,40.6 49.4,45 45,49.4 40.6,45" fill="#fff7f2"/><rect x="10" y="10" width="30" height="30" rx="5" fill="#316f78" stroke="#1f2421" stroke-opacity="0.35" stroke-width="1.6"/><polygon points="25,19 31,29.5 19,29.5" fill="#fff7f2"/><path d="M3 3 L7.8 7.8 M7.8 4.2 V7.8 H4.2" fill="none" stroke="#1f2421" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h1 class="jph-title">Layover</h1></span>
     <div class="jph-header-side jph-header-side--right">
-      
+
       <button id="level-pill-btn" type="button" class="level-pill" title="Select Level" aria-label="Select Level" aria-haspopup="dialog">
         <span class="lab">Level</span><span id="hud-level" class="val">1</span>
       </button>
@@ -79,7 +78,6 @@
       <span class="jph-queue-label">Next</span>
       <div id="queue-container" aria-label="Queue: NOW, next, next"></div>
     </section>
-    <div class="jph-queue-status-hidden hidden" aria-hidden="true"><span id="chain-live-indicator" class="chain-live">Ready</span></div>
 
     <div id="powerup-feedback" class="powerup-feedback hidden" role="status" aria-live="polite"></div>
 
@@ -1005,11 +1003,6 @@ function renderHUD(){
   const lv=state.levelData||{targetScore:computeTarget(state.level)};
   JPH.updateHUD({level:state.level,score:state.score,target:lv.targetScore,placements:state.covers});
 }
-function updateChainIndicator(text,forceHot){
-  const el=document.getElementById('chain-live-indicator');if(!el)return;
-  el.textContent=text;
-  el.classList.toggle('hot',!!forceHot||state.currentChain>1);
-}
 function renderAll(){
   renderHUD();renderQueue(false);renderBoard();updatePowerupButtons();scheduleBoardFit();
 }
@@ -1052,7 +1045,6 @@ function startLevel(requestedLevel){
   state.previewCell=null;state.previewSim=null;state.appliedPreviewCell=null;state.animMap={};
   hideEndOverlay();
   clearPreviewLayer();
-  updateChainIndicator(state.bestChain>1?('Best '+state.bestChain+'\u00D7'):'Ready');
   renderAll();
   trackEvent('level_start',{level:state.level});
 }
@@ -1094,7 +1086,6 @@ async function executeCover(r,c){
       liveCell.charges=(liveCell.charges||0)+1;
       if(liveCell.charges>=3){chargeBonus=60;liveCell.discharged=true;liveCell.charges=0;addScore(60);}
     }
-    updateChainIndicator('Covered '+colorName(value));
     renderHUD();renderBoard();
     if(chargeBonus){spawnScorePopup([{r:r,c:c}],60,1);}
     await queueFlight();if(seq!==resolveSequence)return;
@@ -1105,7 +1096,6 @@ async function executeCover(r,c){
       state.currentChain=w.wave;
       addScore(w.score);
       sound.playClearWave(w.wave-1);
-      updateChainIndicator(w.wave>1?(JPH.chainMultiplier(w.wave)+'\u00D7 CHAIN'):('Rainbow +'+w.score),true);
       for(const p of w.clearedCoords)state.animMap[keyOf(p.r,p.c)]='clear';
       renderHUD();renderBoard();
       spawnScorePopup(w.clearedCoords,w.score,w.wave);
@@ -1133,7 +1123,6 @@ async function executeCover(r,c){
     JPH.shiftAndSpawn(state.queue, 1, () => drawValue());
     state.currentChain=sim.waves.length?sim.waves[sim.waves.length-1].wave:0;
     if(state.tutorialActive)advanceTutorial();
-    updateChainIndicator(state.currentChain>0?('Last: '+state.currentChain+'\u00D7'):(state.bestChain>1?('Best '+state.bestChain+'\u00D7'):'Ready'));
     renderQueue(true);
     await JPH.sleepFor('flip');if(seq!==resolveSequence)return;
   }finally{
@@ -1323,7 +1312,6 @@ function spreadClearBoard(count){
   state.isGameOver=false;state.currentChain=0;
   state.previewCell=null;state.previewSim=null;state.appliedPreviewCell=null;clearPreviewLayer();
   hideEndOverlay();
-  updateChainIndicator('Ready');
   renderAll();
 }
 function findHelpfulFrontValue(){
@@ -1350,7 +1338,6 @@ function shuffleQueue(){
   const helpful=findHelpfulFrontValue();
   state.previewCell=null;state.previewSim=null;state.appliedPreviewCell=null;clearPreviewLayer();
   state.queue=JPH.usefulFrontQueue({candidates:helpful!==null?[helpful]:[],makeFront:(v)=>v,drawNext:()=>drawValue(),length:3});
-  updateChainIndicator(helpful!==null?'Helpful NOW ready':'Queue shuffled',helpful!==null);
   renderQueue(true);renderBoard();updatePowerupButtons();
   return helpful!==null;
 }

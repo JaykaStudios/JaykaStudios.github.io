@@ -18,7 +18,6 @@
   --amber: #b18026;
   --slate: #4049b8;
 }
-#chain-live-indicator.hot{background:rgba(47,122,120,.12);color:#21606d;padding:1px 7px;border-radius:9999px}
 .q-num{font-weight:800;line-height:1}
 #board-section{position:relative;width:100%;display:flex;flex-direction:column;align-items:center;gap:10px}
 .board-cell.source-selected{border-color:var(--ink) !important;border-width:2px;box-shadow:0 0 0 3px rgba(31,36,33,.4),0 2px 6px rgba(31,36,33,.2);z-index:6}
@@ -57,7 +56,7 @@
     </div>
     <span class="jph-game-title-wrap"><button type="button" class="jph-game-icon-btn" data-jph-icon-download="unpile.svg" title="Download Unpile icon (SVG)" aria-label="Download Unpile icon as SVG"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>Unpile — top 1 tile lifting off a pile and rising</title><rect x="0" y="0" width="64" height="64" rx="12" fill="#e6e1d6"/><rect x="36" y="43" width="24" height="19" rx="5" fill="#efeae0" stroke="#316c78" stroke-width="2" stroke-dasharray="3.5 2.5"/><rect x="4" y="43" width="28" height="19" rx="5" fill="#4049b8"/><path d="M15.34,54.3L16.82,54.12Q16.9,54.69 17.21,54.99Q17.52,55.29 17.96,55.29Q18.44,55.29 18.76,54.93Q19.09,54.57 19.09,53.95Q19.09,53.37 18.78,53.03Q18.46,52.7 18.02,52.7Q17.72,52.7 17.31,52.81L17.48,51.56Q18.1,51.57 18.43,51.29Q18.76,51 18.76,50.52Q18.76,50.12 18.52,49.88Q18.28,49.64 17.88,49.64Q17.49,49.64 17.21,49.91Q16.93,50.19 16.87,50.71L15.45,50.47Q15.6,49.74 15.9,49.31Q16.2,48.87 16.73,48.62Q17.26,48.38 17.92,48.38Q19.06,48.38 19.74,49.1Q20.3,49.69 20.3,50.43Q20.3,51.49 19.15,52.12Q19.84,52.26 20.25,52.78Q20.66,53.29 20.66,54.02Q20.66,55.07 19.89,55.82Q19.12,56.56 17.97,56.56Q16.88,56.56 16.17,55.94Q15.45,55.31 15.34,54.3Z" fill="#fff7f2"/><rect x="4" y="24" width="28" height="19" rx="5" fill="#c58f2a"/><path d="M20.69,36.07L20.69,37.49L15.31,37.49Q15.39,36.68 15.83,35.96Q16.27,35.24 17.56,34.04Q18.6,33.07 18.83,32.73Q19.15,32.25 19.15,31.78Q19.15,31.27 18.88,30.99Q18.6,30.72 18.11,30.72Q17.63,30.72 17.35,31.01Q17.06,31.3 17.02,31.97L15.49,31.82Q15.62,30.55 16.35,30Q17.07,29.44 18.15,29.44Q19.34,29.44 20.02,30.08Q20.69,30.72 20.69,31.68Q20.69,32.22 20.5,32.71Q20.31,33.2 19.88,33.73Q19.61,34.09 18.88,34.75Q18.15,35.42 17.96,35.64Q17.76,35.86 17.64,36.07Z" fill="#fff7f2"/><rect x="16" y="2" width="28" height="19" rx="5" fill="#cb3c8f" stroke="#1f2421" stroke-opacity="0.25"/><path d="M31.76,15.49L30.22,15.49L30.22,9.7Q29.38,10.49 28.24,10.87L28.24,9.47Q28.84,9.28 29.55,8.73Q30.25,8.18 30.51,7.44L31.76,7.44Z" fill="#fff7f2"/><path d="M52 20V8M45.5 14.5L52 7l6.5 7.5" fill="none" stroke="#316c78" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h1 class="jph-title">Unpile</h1></span>
     <div class="jph-header-side jph-header-side--right">
-      
+
       <button id="level-pill-btn" type="button" class="level-pill" title="Select Level" aria-label="Select Level" aria-haspopup="dialog">
         <span class="lab">Level</span><span id="hud-level" class="val">1</span>
       </button>
@@ -89,8 +88,8 @@
     <section class="card jph-queue-section" aria-label="Next tiles">
       <span class="jph-queue-label">Next</span>
       <div id="queue-container" aria-label="Queue: NOW, next, next"></div>
+      <div class="cycle-hint" role="img" aria-label="Number cycle: 1, 2, 3, back to 1"><span class="cycle-hint-swatch" style="background:var(--tile1-fill)" aria-hidden="true"><span class="cycle-hint-glyph" style="color:#fbf9f5">1</span></span><span class="cycle-hint-arrow" aria-hidden="true">→</span><span class="cycle-hint-swatch" style="background:var(--tile2-fill)" aria-hidden="true"><span class="cycle-hint-glyph" style="color:#fbf9f5">2</span></span><span class="cycle-hint-arrow" aria-hidden="true">→</span><span class="cycle-hint-swatch" style="background:var(--tile3-fill)" aria-hidden="true"><span class="cycle-hint-glyph" style="color:#fbf9f5">3</span></span><span class="cycle-hint-arrow cycle-hint-loop" aria-hidden="true">↺</span></div>
     </section>
-    <div class="jph-queue-status-hidden hidden" aria-hidden="true"><span id="chain-live-indicator" class="chain-live">Ready</span></div>
 
     <div id="powerup-feedback" class="powerup-feedback hidden" role="status" aria-live="polite"></div>
 
@@ -1104,11 +1103,6 @@ function renderHUD(){
   JPH.updateHUD({level: state.level, score: state.score, target: lv.targetScore, placements: state.moves});
   const countEl=document.getElementById('hud-moves');if(countEl)countEl.textContent=String(state.moves);
 }
-function updateChainIndicator(text,forceHot){
-  const el=document.getElementById('chain-live-indicator');if(!el)return;
-  el.textContent=text;
-  el.classList.toggle('hot',!!forceHot||state.currentChain>1);
-}
 function renderAll(){
   renderHUD();renderQueue(false);renderBoard();
   updatePowerupButtons();scheduleBoardFit();
@@ -1116,7 +1110,7 @@ function renderAll(){
 function spawnScorePopup(coords,points,wave,extraText){
   JPH.spawnScorePopup({
     cells: coords, points,
-    chipText: extraText ? extraText : (wave > 1 ? wave + '\u00d7 CHAIN' : null),
+    chipText: extraText ? extraText : (wave > 1 ? JPH.chainMultiplier(wave)+'\u00d7 CHAIN' : null),
     rows: state.grid.length, cols: state.grid[0] ? state.grid[0].length : 0
   });
 }
@@ -1157,7 +1151,6 @@ function startLevel(requestedLevel){
   clearSelectionAndPreview();state.animMap={};
   hideEndOverlay();
   clearPreviewLayer();
-  updateChainIndicator(state.bestChain>1?('Best '+state.bestChain+'\u00D7'):'Ready');
   renderAll();
   trackEvent('level_start',{level:state.level});
 }
@@ -1184,7 +1177,6 @@ async function animateWave(w,seq){
   state.currentChain=w.wave;
   addScore(w.score);
   sound.playClearWave(w.wave-1);
-  updateChainIndicator(w.wave>1?(JPH.chainMultiplier(w.wave)+'\u00D7 CHAIN'):('Cleared +'+w.score),true);
   for(const p of w.clears)state.animMap[keyOf(p.r,p.c)]='clear';
   renderHUD();renderBoard();
   spawnScorePopup(w.clears.map(p=>({r:p.r,c:p.c})),w.score,w.wave,w.bonusScore?'BONUS':null);
@@ -1240,7 +1232,6 @@ async function executeUnstack(sr,sc,dr,dc){
     state.animMap[keyOf(sr,sc)]='lift';
     state.animMap[keyOf(dr,dc)]='place';
     sound.playPlace(value);
-    updateChainIndicator('Unstacked '+value);
     let chargeBonus=false,chargePos=null;
     for(const p of [{r:sr,c:sc},{r:dr,c:dc}]){
       const cc=state.grid[p.r][p.c];
@@ -1275,7 +1266,6 @@ async function executeUnstack(sr,sc,dr,dc){
       state.grid[spawnPos.r][spawnPos.c].pile.push(spawnValue);
       state.animMap[keyOf(spawnPos.r,spawnPos.c)]='place';
       sound.playPlace(spawnValue);
-      updateChainIndicator('Spawn '+spawnValue+' lands');
     }
     // Queue advances after the spawn lands.
     JPH.shiftAndSpawn(state.queue, 1, () => drawValue());
@@ -1292,11 +1282,7 @@ async function executeUnstack(sr,sc,dr,dc){
     shutterEvents=advanceShutterClock(state.grid);
     if(state.tutorialActive)advanceTutorial();
     state.currentChain=turnMaxWave;
-    if(shutterEvents.length){
-      updateChainIndicator(shutterEvents.some(e=>e.closed)?'Shutter closed':'Shutter open',true);
-    }else{
-      updateChainIndicator(turnMaxWave>0?('Last: '+turnMaxWave+'\u00D7'):(state.bestChain>1?('Best '+state.bestChain+'\u00D7'):'Ready'));
-    }
+    
   }finally{
     if(seq===resolveSequence){
       state.isResolving=false;
@@ -1469,13 +1455,12 @@ function spreadClearBoard(count){
   state.isGameOver=false;state.currentChain=0;
   clearSelectionAndPreview();
   hideEndOverlay();
-  updateChainIndicator('Ready');
   renderAll();
 }
 function shuffleQueue(){
   const helpful=findHelpfulSpawnValue(state.grid);
   clearSelectionAndPreview();
-  state.queue=JPH.usefulFrontQueue({candidates:helpful.value!=null?[helpful.value]:[],makeFront:(v)=>v,drawNext:()=>drawValue()});if(helpful.value!=null){updateChainIndicator('Helpful NOW ready',true);}else{updateChainIndicator('Queue shuffled');}
+  state.queue=JPH.usefulFrontQueue({candidates:helpful.value!=null?[helpful.value]:[],makeFront:(v)=>v,drawNext:()=>drawValue()});
   renderQueue(true);renderBoard();
   updatePowerupButtons();
   return helpful.value!=null;

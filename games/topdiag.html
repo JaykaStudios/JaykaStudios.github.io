@@ -15,7 +15,6 @@
   --slate: #4049b8;
   --amber: #c5b02a;
 }
-#chain-live-indicator.hot{background:rgba(47,122,120,.12);color:#216d68;padding:1px 7px;border-radius:9999px}
 .q-tile{display:flex;align-items:center;justify-content:center;background:#f4f1ea;box-shadow:0 2px 1.5px rgba(31,36,33,.22),inset 0 1px 0 rgba(255,255,255,.6)width:100%;height:100%;}
 .q-tile svg{width:80%;height:80%;display:block}
 #board-section{position:relative;width:100%;display:flex;flex-direction:column;align-items:center;gap:10px}
@@ -52,7 +51,7 @@
     </div>
     <span class="jph-game-title-wrap"><button type="button" class="jph-game-icon-btn" data-jph-icon-download="topdiag.svg" title="Download Topdiag icon (SVG)" aria-label="Download Topdiag icon as SVG"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>Topdiag — amber triangle sliding diagonally in to complete three matching pile tops on a diagonal</title><rect x="0" y="0" width="64" height="64" rx="12" fill="#e6e1d6"/><path d="M14 15L48 49" fill="none" stroke="#317873" stroke-width="2.5" stroke-dasharray="4 3.5" stroke-linecap="round" opacity="0.45"/><rect x="34" y="44" width="20" height="20" rx="5" fill="#4049b8" stroke="rgba(31,36,33,0.28)" stroke-width="1.8"/><rect x="39" y="49" width="10" height="10" rx="2" fill="none" stroke="#fff7f2" stroke-width="1.8" opacity="0.92"/><rect x="2" y="12" width="20" height="20" rx="5" fill="#4049b8" stroke="rgba(31,36,33,0.28)" stroke-width="1.8"/><rect x="7" y="17" width="10" height="10" rx="2" fill="none" stroke="#fff7f2" stroke-width="1.8" opacity="0.92"/><circle cx="31" cy="38" r="10" fill="#cb3c84" stroke="rgba(31,36,33,0.28)" stroke-width="1.8"/><circle cx="31" cy="38" r="4.2" fill="none" stroke="#fff7f2" stroke-width="1.8" opacity="0.92"/><circle cx="31" cy="38" r="1.3" fill="#fff7f2"/><polygon points="14,4.5 24.5,25.5 3.5,25.5" fill="#c5b02a" stroke="rgba(31,36,33,0.28)" stroke-width="1.8" stroke-linejoin="round"/><polygon points="14,11.4 19.3,23.1 8.7,23.1" fill="none" stroke="#fff7f2" stroke-width="1.9" stroke-linejoin="round" opacity="0.92"/><polygon points="48,38.5 58.5,59.5 37.5,59.5" fill="#c5b02a" stroke="rgba(31,36,33,0.28)" stroke-width="1.8" stroke-linejoin="round"/><polygon points="48,45.4 53.3,57.1 42.7,57.1" fill="none" stroke="#fff7f2" stroke-width="1.9" stroke-linejoin="round" opacity="0.92"/><polygon points="50,3.5 60.5,24.5 39.5,24.5" fill="#c5b02a" stroke="rgba(31,36,33,0.28)" stroke-width="1.8" stroke-linejoin="round"/><polygon points="50,10.4 55.3,22.1 44.7,22.1" fill="none" stroke="#fff7f2" stroke-width="1.9" stroke-linejoin="round" opacity="0.92"/><path d="M42 22L36 28M41.8 28H36V22.2" fill="none" stroke="#1f2421" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h1 class="jph-title">Topdiag</h1></span>
     <div class="jph-header-side jph-header-side--right">
-      
+
       <button id="level-pill-btn" type="button" class="level-pill" title="Select Level" aria-label="Select Level" aria-haspopup="dialog">
         <span class="lab">Level</span><span id="hud-level" class="val">1</span>
       </button>
@@ -84,8 +83,8 @@
     <section class="card jph-queue-section" aria-label="Next tiles">
       <span class="jph-queue-label">Next</span>
       <div id="queue-container" aria-label="Queue: NOW, next, next"></div>
+      <div class="cycle-hint" role="img" aria-label="Shape cycle: circle, square, triangle, back to circle"><span class="cycle-hint-swatch" style="background:var(--tile1-fill)" aria-hidden="true"><span class="cycle-hint-glyph" style="color:#fbf9f5">●</span></span><span class="cycle-hint-arrow" aria-hidden="true">→</span><span class="cycle-hint-swatch" style="background:var(--tile2-fill)" aria-hidden="true"><span class="cycle-hint-glyph" style="color:#fbf9f5">■</span></span><span class="cycle-hint-arrow" aria-hidden="true">→</span><span class="cycle-hint-swatch" style="background:var(--tile3-fill)" aria-hidden="true"><span class="cycle-hint-glyph" style="color:#fbf9f5">▲</span></span><span class="cycle-hint-arrow cycle-hint-loop" aria-hidden="true">↺</span></div>
     </section>
-    <div class="jph-queue-status-hidden hidden" aria-hidden="true"><span id="chain-live-indicator" class="chain-live">Ready</span></div>
 
     <div id="powerup-feedback" class="powerup-feedback hidden" role="status" aria-live="polite"></div>
 
@@ -1051,11 +1050,6 @@ function renderHUD(){
   JPH.updateHUD({level: state.level, score: state.score, target: lv.targetScore, placements: state.stacks});
   const countEl=document.getElementById('hud-stacks');if(countEl)countEl.textContent=String(state.stacks);
 }
-function updateChainIndicator(text,forceHot){
-  const el=document.getElementById('chain-live-indicator');if(!el)return;
-  el.textContent=text;
-  el.classList.toggle('hot',!!forceHot||state.currentChain>1);
-}
 function renderAll(){
   renderHUD();renderQueue(false);renderBoard();
   updatePowerupButtons();scheduleBoardFit();
@@ -1063,7 +1057,7 @@ function renderAll(){
 function spawnScorePopup(coords,points,wave){
   JPH.spawnScorePopup({
     cells: coords, points,
-    chipText: wave > 1 ? wave + '\u00d7 CHAIN' : null,
+    chipText: wave > 1 ? JPH.chainMultiplier(wave)+'\u00d7 CHAIN' : null,
     rows: state.grid.length, cols: state.grid[0] ? state.grid[0].length : 0
   });
 }
@@ -1105,7 +1099,6 @@ function startLevel(requestedLevel){
   state.previewCell=null;state.previewSim=null;state.animMap={};
   hideEndOverlay();
   clearPreviewLayer();
-  updateChainIndicator(state.bestChain>1?('Best '+state.bestChain+'\u00D7'):'Ready');
   renderAll();
   trackEvent('level_start',{level:state.level});
 }
@@ -1169,7 +1162,6 @@ async function executeStack(r,c){
     chargeStep(r,c);
     state.stacks+=1;state.currentChain=0;
     state.animMap[keyOf(r,c)]={type:'flight'};
-    updateChainIndicator('Stacked '+shapeName(value));
     renderHUD();renderBoard();
     await queueFlight();if(seq!==resolveSequence)return;
     state.animMap[keyOf(r,c)]={type:'place'};
@@ -1183,7 +1175,6 @@ async function executeStack(r,c){
       state.currentChain=w.wave;
       addScore(w.score);
       sound.playClearWave(w.wave-1);
-      updateChainIndicator(w.wave>1?(JPH.chainMultiplier(w.wave)+'\u00D7 CHAIN'):('Cleared +'+w.score),true);
       // Keystone participation is judged on the pre-peel board.
       for(const p of w.poppedCoords){
         if(state.grid[p.r]&&state.grid[p.r][p.c]&&state.grid[p.r][p.c].keystone)state.keystoneDone=true;
@@ -1242,7 +1233,6 @@ async function executeStack(r,c){
     JPH.shiftAndSpawn(state.queue, 1, () => drawValue());
     state.currentChain=sim.waves.length?sim.waves[sim.waves.length-1].wave:0;
     if(state.tutorialActive)advanceTutorial();
-    updateChainIndicator(state.currentChain>0?('Last: '+state.currentChain+'\u00D7'):(state.bestChain>1?('Best '+state.bestChain+'\u00D7'):'Ready'));
     renderQueue(true);
     await JPH.sleepFor('upgradeHold');if(seq!==resolveSequence)return;
   }finally{
@@ -1274,7 +1264,6 @@ function checkEndConditions(){
   if(state.score>=target&&keystoneRequired&&!state.keystoneDone&&!state.keystonePromptShown){
     state.keystonePromptShown=true;
     showPowerupFeedback('Target reached \u2014 pop the \u2605 keystone pile in a diagonal to finish.');
-    updateChainIndicator('Keystone left',true);
   }
   if(state.isGameOver)return;
   // Lose ONLY when every playable cell holds five tiles.
@@ -1289,7 +1278,6 @@ function checkEndConditions(){
       }
     }
     if(reopened){
-      updateChainIndicator('Shutter reopened',true);
       renderBoard();
       return;
     }
@@ -1449,7 +1437,6 @@ function spreadClearBoard(count){
   state.isGameOver=false;state.currentChain=0;
   state.previewCell=null;state.previewSim=null;clearPreviewLayer();
   hideEndOverlay();
-  updateChainIndicator('Ready');
   renderAll();
 }
 function findHelpfulFrontValue(){
@@ -1471,7 +1458,7 @@ function findHelpfulFrontValue(){
 function shuffleQueue(){
   const helpful=findHelpfulFrontValue();
   state.previewCell=null;state.previewSim=null;clearPreviewLayer();
-  state.queue=JPH.usefulFrontQueue({candidates:helpful!==null?[helpful]:[],makeFront:(v)=>v,drawNext:()=>drawValue()});if(helpful!==null){updateChainIndicator('Helpful NOW ready',true);}else{updateChainIndicator('Queue shuffled');}
+  state.queue=JPH.usefulFrontQueue({candidates:helpful!==null?[helpful]:[],makeFront:(v)=>v,drawNext:()=>drawValue()});
   renderQueue(true);updatePowerupButtons();
   return helpful!==null;
 }

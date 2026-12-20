@@ -78,7 +78,6 @@
         <span class="jph-queue-label">Next</span>
         <div id="queue-container" aria-label="Color queue: NOW, NEXT, NEXT"></div>
       </section>
-      <div class="jph-queue-status-hidden hidden" aria-hidden="true"><span id="chain-live-indicator" class="chain-live">Ready</span></div>
 
       <div id="powerup-feedback" class="powerup-feedback hidden" role="status" aria-live="polite"></div>
       <div id="board-live" class="sr-only" role="status" aria-live="polite"></div>
@@ -111,7 +110,7 @@
             <svg class="queue-powerup-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 4.5 5 5-9.5 9.5H5l-3-3 9.5-9.5a2.1 2.1 0 0 1 3 0Z"/><path d="m7 12 5.5 5.5"/><path d="M13 20h8"/></svg>
             <span class="queue-powerup-video-badge" aria-hidden="true"><svg viewBox="0 0 20 16" fill="none"><rect x="1" y="1" width="18" height="14" rx="3" stroke="currentColor" stroke-width="2"/><path d="m8 4.5 5 3.5-5 3.5z" fill="currentColor"/></svg></span>
           </button>
-        
+
         </div>
       </section>
     </main>
@@ -966,7 +965,6 @@
       state.selectedGroup = null; state.pendingDir = null; state.previewResult = null; state.previewAnnounceKey = null;
       state.isResolving = false; state.isGameOver = false; state.levelCompletedBannerShown = false;
       hideEndOverlay();
-      updateChainIndicator(state.bestChain > 1 ? 'Best ' + state.bestChain + 'x' : 'Ready');
       renderAll();
       trackEvent('level_start', { level: state.level });
     }
@@ -1028,7 +1026,6 @@
         drawNext: () => drawColor(),
         length: 3
       });
-      updateChainIndicator(candidates.length ? 'Match ready' : 'Queue shuffled');
       state.selectedGroup = null; state.pendingDir = null; state.previewResult = null; state.previewAnnounceKey = null;
       renderQueue(true);
       renderBoard(); renderDirectionPad();
@@ -1138,7 +1135,6 @@
       state.currentChain = 0;
       state.selectedGroup = null; state.pendingDir = null; state.previewResult = null; state.previewAnnounceKey = null;
       hideEndOverlay();
-      updateChainIndicator('Ready');
       renderAll();
     }
 
@@ -1194,7 +1190,6 @@
       }
       state.currentChain = 0;
       sound.playShift();
-      updateChainIndicator('Shifting ' + d.label);
       renderBoard(); renderDirectionPad();
       const touched = new Set(sim.destCells.map((x) => keyOf(x.r, x.c)));
       try {
@@ -1232,7 +1227,6 @@
           if (seq !== resolveSequence || sessionId !== state.levelSessionId) return;
           spawnTile.anim = 'place';
           sound.playPlace();
-          updateChainIndicator(sim.spawnKind === 'random' ? 'Spawned' : 'Seeded');
           renderBoard();
           await JPH.sleepFor('place');
           if (seq !== resolveSequence) return;
@@ -1269,10 +1263,6 @@
         }
         tickShutters();
         state.movesCount += 1;
-        updateChainIndicator(
-          state.currentChain > 1 ? 'Last: ' + state.currentChain + 'x'
-            : state.bestChain > 1 ? 'Best ' + state.bestChain + 'x' : 'Ready'
-        );
         if (state.tutorialActive) advanceTutorial();
       } finally {
         if (seq === resolveSequence) {
@@ -1291,10 +1281,6 @@
       recordChainBest(wave.wave);
       addScore(wave.waveScore);
       sound.playClearWave(wave.wave - 1);
-      updateChainIndicator(
-        wave.wave > 1 ? wave.wave + 'x CHAIN +' + wave.waveScore : 'Cleared +' + wave.waveScore,
-        true
-      );
       announceBoard(wave.wave > 1
         ? 'Chain wave ' + wave.wave + ', plus ' + wave.waveScore + ' points.'
         : 'L cleared, plus ' + wave.waveScore + ' points.');
@@ -1460,12 +1446,6 @@
       JPH.updateHUD({ level: state.level, score: state.score, target: level.targetScore, placements: state.movesCount });
 
     }
-    function updateChainIndicator(text, forceHot) {
-      const el = document.getElementById('chain-live-indicator');
-      if (!el) return;
-      el.textContent = text;
-      el.className = 'chain-live' + (state.currentChain > 1 || forceHot ? ' is-hot' : '');
-    }
     function prepareQueueTileFlight(r, c) {
       const targetCell = document.querySelector('#board-grid .board-cell[data-row="' + r + '"][data-col="' + c + '"]');
       const sourceEl = JPH.queueFrontEl(document.getElementById('queue-container'));
@@ -1487,7 +1467,7 @@
       const pulls = sim.allWaves.reduce((n, w) => n + w.pullMoves.length, 0);
       let text;
       if (sim.totalScore > 0) {
-        text = (sim.maxWave > 1 ? sim.maxWave + 'x chain, +' + sim.totalScore : 'Clears +' + sim.totalScore);
+        text = (sim.maxWave > 1 ? JPH.chainMultiplier(sim.maxWave)+'x chain, +' + sim.totalScore : 'Clears +' + sim.totalScore);
         if (pulls) text += ', ' + pulls + ' pull-in' + (pulls > 1 ? 's' : '');
       } else {
         text = 'No clear';
@@ -1551,7 +1531,7 @@
             let text;
             let cls;
             if (wave.phase === 'post') { text = '+' + wave.waveScore; cls = 'preview-badge-post'; }
-            else if (wave.wave > 1) { text = wave.wave + 'x +' + wave.waveScore; cls = 'preview-badge-chain'; }
+            else if (wave.wave > 1) { text = JPH.chainMultiplier(wave.wave)+'x +' + wave.waveScore; cls = 'preview-badge-chain'; }
             else { text = '+' + wave.waveScore; cls = 'preview-badge-ten'; }
             addBadge(first, { text, cls, badgeKey: 'wave' + wi });
           }
@@ -1582,9 +1562,6 @@
         if (state.previewAnnounceKey !== announceKey) {
           state.previewAnnounceKey = announceKey;
           announceBoard(COLORS[state.selectedGroup.color].name + ' group ' + d.label + '. ' + previewSummary(sim) + '.');
-          updateChainIndicator(sim.totalScore > 0
-            ? (sim.maxWave > 1 ? sim.maxWave + 'x (+' + sim.totalScore + ')' : '+' + sim.totalScore)
-            : 'No clear', sim.totalScore > 0);
         }
       } else {
         for (const dk of ctx.legalDirs) {
@@ -1853,7 +1830,7 @@
           linesCount > 1 ? { text: linesCount + ' Ls', bg: '#317878' } : null,
           phase === 'post' ? { text: 'POST-SPAWN', bg: '#7f4b71' } : null,
           phase === 'charged' ? { text: 'CHARGED', bg: '#317878' } : null,
-          wave > 1 ? { text: wave + 'x CHAIN', bg: '#c03944' } : null
+          wave > 1 ? { text: JPH.chainMultiplier(wave)+'x CHAIN', bg: '#c03944' } : null
         ],
         rows: state.grid.length, cols: state.grid[0] ? state.grid[0].length : 0
       });
@@ -2048,7 +2025,6 @@
       state.pendingDir = null; state.previewResult = null; state.previewAnnounceKey = null;
       sound.playSelect();
       const dirs = legalDirsForGroup(state.grid, state.terrain, state.selectedGroup);
-      updateChainIndicator(dirs.length ? 'Aim a diagonal' : 'Group is stuck');
       announceBoard(COLORS[g.color].name + ' ' + COLORS[g.color].sym + ' group of ' + g.cells.length +
         ' selected. ' + (dirs.length ? dirs.length + ' diagonal shift' + (dirs.length > 1 ? 's' : '') + ' available.' : 'No diagonal shift is legal for this group.'));
       renderBoard(); renderDirectionPad();
@@ -2072,7 +2048,6 @@
         sound.playBlocked();
         bumpDirectionButton(dirKey);
         showPowerupFeedback('That diagonal is blocked for this group.');
-        updateChainIndicator('Blocked ' + d.label);
         return;
       }
       state.pendingDir = dirKey; state.previewResult = null; state.previewAnnounceKey = null;
@@ -2091,7 +2066,6 @@
         const inSelected = state.selectedGroup &&
           state.selectedGroup.cells.some((x) => x.r === r && x.c === c);
         if (inSelected) {
-          updateChainIndicator('Pick a diagonal');
           sound.playSelect();
           return;
         }
@@ -2101,7 +2075,6 @@
       // Empty cell: destination tap.
       if (!state.selectedGroup) {
         showPowerupFeedback('Select a tile group first, then aim a diagonal.');
-        updateChainIndicator('Select a group');
         return;
       }
       const cells = state.selectedGroup.cells.map((x) => ({ ...x }));
@@ -2241,7 +2214,6 @@ JPH.bindHintTaps(boardGridEl, cellHintAt);
           closeLevelModal();
           if (!state.isResolving) {
             state.selectedGroup = null; state.pendingDir = null; state.previewResult = null; state.previewAnnounceKey = null;
-            updateChainIndicator(state.bestChain > 1 ? 'Best ' + state.bestChain + 'x' : 'Ready');
             if (state.grid.length) { renderBoard(); renderDirectionPad(); }
           }
         }

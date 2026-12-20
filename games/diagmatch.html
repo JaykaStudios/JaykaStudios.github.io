@@ -60,8 +60,8 @@
     <section class="card jph-queue-section" aria-label="Next tiles">
       <span class="jph-queue-label">Next</span>
       <div id="queue-container" aria-label="Entry queue: NOW, NEXT, NEXT"></div>
+      <div class="cycle-hint" role="img" aria-label="Colour cycle: coral, amber, teal, back to coral"><span class="cycle-hint-swatch" style="background:var(--tile1-fill)" aria-hidden="true"><span class="cycle-hint-glyph" style="color:#fbf9f5">●</span></span><span class="cycle-hint-arrow" aria-hidden="true">→</span><span class="cycle-hint-swatch" style="background:var(--tile2-fill)" aria-hidden="true"><span class="cycle-hint-glyph" style="color:#fbf9f5">▲</span></span><span class="cycle-hint-arrow" aria-hidden="true">→</span><span class="cycle-hint-swatch" style="background:var(--tile3-fill)" aria-hidden="true"><span class="cycle-hint-glyph" style="color:#fbf9f5">◆</span></span><span class="cycle-hint-arrow cycle-hint-loop" aria-hidden="true">↺</span></div>
     </section>
-    <div class="jph-queue-status-hidden hidden" aria-hidden="true"><span id="chain-live-indicator" class="chain-live">Ready</span></div>
 
     <div id="powerup-feedback" class="powerup-feedback hidden" role="status" aria-live="polite"></div>
 
@@ -1102,11 +1102,6 @@ function renderHUD(){
   const lv=state.levelData||{targetScore:computeTarget(1)};
   JPH.updateHUD({level: state.level, score: state.score, target: lv.targetScore, placements: state.slides});
 }
-function updateChainIndicator(text,forceHot){
-  const el=document.getElementById('chain-live-indicator');if(!el)return;
-  el.textContent=text;
-  el.classList.toggle('is-hot',!!forceHot||state.currentChain>1);
-}
 function chargeBurstPreview(move,sim){
   if(!move)return 0;
   const hits=[];const seen=new Set();
@@ -1130,7 +1125,7 @@ function spawnScorePopup(coords,points,wave,label){
   JPH.spawnScorePopup({
     cells: coords, points,
     mainText: label || undefined,
-    chipText: wave > 1 ? wave + '\u00d7 CHAIN' : null,
+    chipText: wave > 1 ? JPH.chainMultiplier(wave)+'\u00d7 CHAIN' : null,
     rows: state.grid.length, cols: state.grid[0] ? state.grid[0].length : 0
   });
 }
@@ -1177,7 +1172,6 @@ function startLevel(requestedLevel){
   state.isResolving=false;state.isGameOver=false;state.levelCompletedBannerShown=false;
   state.selected=null;state.selectedSlides=[];state.previewMove=null;state.previewSim=null;
   hideEndOverlay();
-  updateChainIndicator(state.bestChain>1?('Best '+state.bestChain+'\u00D7'):'Ready');
   renderAll();
   trackEvent('level_start',{level:state.level});
 }
@@ -1187,8 +1181,8 @@ function selectMover(r,c){
   state.selectedSlides=listLegalSlides(state.grid).filter(m=>m.from.r===r&&m.from.c===c);
   state.previewMove=null;state.previewSim=null;
   sound.playSelect();
-  if(state.selectedSlides.length)updateChainIndicator(state.selectedSlides.length+' slide'+(state.selectedSlides.length>1?'s':'')+' here');
-  else updateChainIndicator('No slide here');
+  
+  
   renderBoard();
 }
 function findLegalSlide(from,to){
@@ -1213,7 +1207,6 @@ function setPreview(move){
 function cancelSelection(){
   if(!state.selected&&!state.previewMove)return;
   state.selected=null;state.selectedSlides=[];state.previewMove=null;state.previewSim=null;clearPreviewLayer();
-  updateChainIndicator(state.currentChain>1?('Last: '+state.currentChain+'\u00D7'):(state.bestChain>1?('Best '+state.bestChain+'\u00D7'):'Ready'));
   renderBoard();
 }
 function handleCellTap(r,c){
@@ -1263,7 +1256,6 @@ async function playWaveList(waves,seq,isEntryPhase){
     state.currentChain=w.wave;
     addScore(w.score);
     sound.playClearWave(w.wave-1);
-    updateChainIndicator((isEntryPhase?'Entry wave ':'Wave ')+w.wave+' +'+w.score+(w.wave>1?' \u00B7 '+JPH.chainMultiplier(w.wave)+'\u00D7':''),true);
     for(const pt of w.clearedCoords){const t=state.grid[pt.r]&&state.grid[pt.r][pt.c];if(isTile(t))t.anim='clear';}
     renderHUD();renderBoard();
     spawnScorePopup(w.clearedCoords,w.score,w.wave);
@@ -1327,8 +1319,8 @@ function applyShutterTick(){
       }
     }
   }
-  if(closedAny)updateChainIndicator('Shutter closed',true);
-  else if(openedAny)updateChainIndicator('Shutter reopened');
+  
+  
 }
 async function executeSlide(){
   if(state.isResolving||state.isGameOver||state.levelCompletedBannerShown||!state.previewMove)return;
@@ -1353,7 +1345,6 @@ async function executeSlide(){
     tile.anim='slide';tile.slideFrom=slideFrom;
     state.grid[move.to.r][move.to.c]=tile;
     sound.playSlide();
-    updateChainIndicator('Sliding '+move.distance+' cell'+(move.distance===1?'':'s'));
     renderHUD();renderBoard();
     await JPH.sleepFor('slide');if(seq!==resolveSequence)return;
     clearTransientAnimations();
@@ -1367,7 +1358,6 @@ async function executeSlide(){
         const queueFlight=JPH.prepareFlight(JPH.queueFrontEl(document.getElementById('queue-container')),JPH.cellEl(pos.r,pos.c));
         state.grid[pos.r][pos.c]={v:entryVal,anchored:false,anim:'place'};
         sound.playPlace();
-        updateChainIndicator('NOW '+COLOUR_NAMES[entryVal]+' enters');
         renderBoard();
         await queueFlight();if(seq!==resolveSequence)return;
         clearTransientAnimations();
@@ -1382,7 +1372,6 @@ async function executeSlide(){
     }
     applyChargesForMove(sim);
     state.currentChain=sim.maxWave;
-    updateChainIndicator(state.currentChain>0?('Last: '+state.currentChain+'\u00D7'):(state.bestChain>1?('Best '+state.bestChain+'\u00D7'):'Ready'));
     applyShutterTick();
     if(state.tutorialActive)advanceTutorial(move);
   }finally{
@@ -1519,7 +1508,6 @@ function spreadClearBoard(count){
   state.isGameOver=false;state.currentChain=0;
   state.selected=null;state.selectedSlides=[];state.previewMove=null;state.previewSim=null;clearPreviewLayer();
   hideEndOverlay();
-  updateChainIndicator('Ready');
   renderAll();
 }
 function findHelpfulFrontColour(){
@@ -1544,7 +1532,6 @@ function shuffleQueue(){
     makeFront: (v) => v,
     drawNext: () => drawColour()
   });
-  updateChainIndicator(helpful!==null?'Helpful NOW ready':'Queue shuffled', helpful!==null);
   state.previewMove=null;state.previewSim=null;clearPreviewLayer();
   renderQueue(true);updatePowerupButtons();renderBoard();
 }

@@ -65,6 +65,7 @@
     <section class="card jph-queue-section" aria-label="Next tiles">
       <span class="jph-queue-label">Next</span>
       <div id="queue-container" aria-label="Backfill queue: NOW, NEXT, NEXT"></div>
+      <div class="cycle-hint" role="img" aria-label="Colour cycle: coral, amber, teal, back to coral"><span class="cycle-hint-swatch" style="background:var(--tile1-fill)" aria-hidden="true"><span class="cycle-hint-glyph" style="color:#fbf9f5">●</span></span><span class="cycle-hint-arrow" aria-hidden="true">→</span><span class="cycle-hint-swatch" style="background:var(--tile2-fill)" aria-hidden="true"><span class="cycle-hint-glyph" style="color:#fbf9f5">◆</span></span><span class="cycle-hint-arrow" aria-hidden="true">→</span><span class="cycle-hint-swatch" style="background:var(--tile3-fill)" aria-hidden="true"><span class="cycle-hint-glyph" style="color:#fbf9f5">▲</span></span><span class="cycle-hint-arrow cycle-hint-loop" aria-hidden="true">↺</span></div>
     </section>
     <span id="hud-keystone-badge" class="keystone-badge hidden">Keystone pending</span>
 
@@ -75,7 +76,7 @@
     <section id="board-section" class="jph-board-section">
       <div id="board-frame" class="jph-board-frame board-well">
         <div role="grid" id="board-grid"></div>
-        
+
         <div id="popup-layer" aria-hidden="true"></div>
         <div id="end-overlay" class="hidden" role="dialog" aria-modal="false" aria-labelledby="overlay-title">
           <div class="overlay-card">
@@ -1187,7 +1188,6 @@ function startLevel(requestedLevel) {
   state.wildMode = false;
   state.wildLeft = level >= 80 && (data.mechanics || []).includes('wild') ? 1 : 0;
   hideEndOverlay();
-  updateChainIndicator('Ready');
   announce('Level ' + level + ' started. Target ' + data.targetScore + ' points.');
   renderAll();
   trackEvent('level_start', { level: state.level });
@@ -1264,7 +1264,6 @@ async function resolveChainWavesLive(sessionId) {
       const t = state.grid[r][c];
       if (t) t.anim = 'clear';
     }
-    updateChainIndicator('Wave ' + wave + (wave > 1 ? ' ×' + wave : '') + ' · +' + points);
     announce(orbits.length + (orbits.length === 1 ? ' orbit' : ' orbits') + ' cleared for ' + points + ' points, wave ' + wave + '.');
     renderHUD();
     renderBoard();
@@ -1392,7 +1391,6 @@ async function commitSlide(from, to) {
   tile.slideFrom = { dr: from.r - to.r, dc: from.c - to.c };
   state.grid[to.r][to.c] = tile;
   sound.playSlide(landing.dist);
-  updateChainIndicator('Sliding');
   renderHUD();
   renderBoard();
   await JPH.sleepFor('slide');
@@ -1448,7 +1446,6 @@ async function commitSlide(from, to) {
   }
   state.isResolving = false;
   state.currentChain = chain.waves;
-  updateChainIndicator(chain.waves >= 2 ? 'Last chain ×' + chain.waves : 'Ready');
   if (state.tutorialActive) advanceTutorialStep();
   applyReadyRewardedPowerup();
   checkEndConditions();
@@ -1610,7 +1607,6 @@ function reviveBoard() {
   state.selected = null;
   state.previewLanding = null;
   hideEndOverlay();
-  updateChainIndicator('Ready');
   announce('Board revived. Open slides are available again.');
   renderAll();
   // Safety: never strand the player on a still-dead board with no overlay.
@@ -1656,7 +1652,6 @@ function doShuffleQueue() {
   }
   state.queue = [bestColor, nextQueueColor(), nextQueueColor()];
   renderQueue(true);
-  updateChainIndicator(slides.length && bestScore >= 80 ? 'Match ready' : 'Ready');
   return slides.length ? 'Queue shuffled. NOW is set up for an orbit.' : 'Queue rerolled.';
 }
 
@@ -1851,12 +1846,6 @@ function renderHUD() {
       keyBadge.classList.add('hidden');
     }
   }
-}
-function updateChainIndicator(text) {
-  const el = document.getElementById('chain-live-indicator');
-  if (!el) return;
-  el.textContent = text;
-  el.className = 'chain-live' + (state.currentChain > 1 ? ' is-hot' : '');
 }
 JPH.registerBoard({ densityClass: 'standard', blockerClass: 'slide' });
   JPH.registerTiles({
@@ -2094,7 +2083,7 @@ function renderBoard() {
 }
 function spawnScorePopup(clearedCells, points, wave, orbitCount) {
   const chips = [];
-  if (wave > 1) chips.push({ text: '\u00d7' + wave + ' CHAIN', bg: '#d54776' });
+  if (wave > 1) chips.push({ text: JPH.chainMultiplier(wave)+'\u00d7 CHAIN', bg: '#d54776' });
   if (orbitCount > 1) chips.push({ text: orbitCount + ' ORBITS', bg: '#316a78' });
   JPH.spawnScorePopup({
     cells: clearedCells, points: points, chips: chips,

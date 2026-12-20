@@ -69,9 +69,10 @@
     <section class="card jph-queue-section" aria-label="Next tiles">
       <span class="jph-queue-label">Next</span>
       <div id="queue-container" aria-label="Three live shape choices. Choose one, then align it into an empty square."></div>
+      <div class="cycle-hint" role="img" aria-label="Shape cycle: circle, square, triangle, diamond, back to circle"><span class="cycle-hint-swatch" style="background:var(--tile1-fill)" aria-hidden="true"><span class="cycle-hint-glyph" style="color:#fbf9f5">●</span></span><span class="cycle-hint-arrow" aria-hidden="true">→</span><span class="cycle-hint-swatch" style="background:var(--tile2-fill)" aria-hidden="true"><span class="cycle-hint-glyph" style="color:#fbf9f5">■</span></span><span class="cycle-hint-arrow" aria-hidden="true">→</span><span class="cycle-hint-swatch" style="background:var(--tile3-fill)" aria-hidden="true"><span class="cycle-hint-glyph" style="color:#fbf9f5">▲</span></span><span class="cycle-hint-arrow" aria-hidden="true">→</span><span class="cycle-hint-swatch" style="background:var(--tile4-fill)" aria-hidden="true"><span class="cycle-hint-glyph" style="color:#fbf9f5">◆</span></span><span class="cycle-hint-arrow cycle-hint-loop" aria-hidden="true">↺</span></div>
     </section>
     <button id="btn-cancel-preview" type="button" class="preview-btn btn-cancel hidden" aria-label="Cancel preview">Cancel</button>
-    <div class="jph-queue-status-hidden hidden" aria-hidden="true"><span id="chain-live-indicator" class="chain-live">Ready</span><span id="queue-subhint" class="queue-subhint">Pick a shape · tap an empty square</span></div>
+    <div class="jph-queue-status-hidden hidden" aria-hidden="true"><span id="queue-subhint" class="queue-subhint">Pick a shape · tap an empty square</span></div>
 
     <div id="powerup-feedback" class="powerup-feedback hidden" role="status" aria-live="polite"></div>
 
@@ -80,7 +81,7 @@
     <section id="board-section" class="jph-board-section">
       <div id="board-frame" class="jph-board-frame board-well">
         <div role="grid" id="board-grid"></div>
-        
+
         <div id="popup-layer" aria-hidden="true"></div>
         <div id="end-overlay" class="hidden" role="dialog" aria-modal="false" aria-labelledby="overlay-title">
           <div class="overlay-card">
@@ -747,7 +748,6 @@ function startLevel(requestedLevel) {
   state.cellAnims = {};
   state.charges = {};
   hideEndOverlay();
-  updateChainIndicator(state.bestChain > 1 ? 'Best ' + state.bestChain + '× chain' : 'Ready');
   renderAll();
   trackEvent('level_start', { level: state.level });
 }
@@ -821,12 +821,6 @@ function makeTutorialHandCue() {
 // =========================================================================
 // RENDERING
 // =========================================================================
-function updateChainIndicator(text, forceHot) {
-  const el = document.getElementById('chain-live-indicator');
-  if (!el) return;
-  el.textContent = text;
-  el.className = 'chain-live' + (forceHot ? ' is-hot' : '');
-}
 
 function showPowerupFeedback(message) { JPH.showPowerupFeedback(message); }
 function clearPowerupFeedback() { JPH.clearPowerupFeedback(); }
@@ -1028,13 +1022,8 @@ function renderBoard() {
         if (previewMaxAdvanceSteps > 0) txt += ' · inside +' + previewMaxAdvanceSteps;
         if (previewSim.maxWave > 1) txt += ' · ' + previewSim.maxWave + '-wave chain';
         if (previewCharge > 0) txt += ' · charge +30';
-        updateChainIndicator(txt, true);
-      } else {
-        updateChainIndicator(shapeName(selShape) + ' ready — tap to align', false);
-      }
-    } else if (!state.previewCell) {
-      updateChainIndicator(state.bestChain > 1 ? 'Best ' + state.bestChain + '× chain' : 'Ready');
-    }
+      } 
+    } 
   }
 }
 function renderAll() {
@@ -1193,7 +1182,6 @@ async function commitMove() {
     state.score += points;
     gainedThisTurn += points;
     const rectLabel = step.rects.map((rc) => rc.rowSpan + '×' + rc.colSpan).join('+');
-    updateChainIndicator('Wave ' + wave + ' · ' + rectLabel + ' · +' + points, true);
     announce('Wave ' + wave + ': ' + step.rects.length + (step.rects.length === 1 ? ' rectangle' : ' rectangles') + ' clear for ' + points + ' points.' +
       (step.advances.length ? ' ' + step.advances.length + ' interior tile' + (step.advances.length === 1 ? '' : 's') + ' advance.' : ''));
     spawnScorePopup(step.clearedCells, points, wave);
@@ -1224,9 +1212,7 @@ async function commitMove() {
   state.hoverCell = null;
   state.cellAnims = {};
   renderAll();
-  if (gainedThisTurn > 0) {
-    updateChainIndicator(wave > 1 ? wave + '-wave chain · +' + gainedThisTurn : '+' + gainedThisTurn, true);
-  }
+  
 
   // A rewarded power-up requested mid-move applies now (any-callback rule).
   if (state.rewardedPendingReady && state.score < getCurrentLevel().targetScore) {
@@ -1281,7 +1267,6 @@ function doShuffleQueue() {
   renderBoard();
   updatePowerupButtons();
   const helpful = maxBest > 0;
-  updateChainIndicator(helpful ? 'Completing shape offered' : 'Shapes shuffled', helpful);
   sound.playSelect();
   return helpful;
 }
@@ -1357,7 +1342,6 @@ function reviveBoard() {
   state.hoverCell = null;
   state.cellAnims = {};
   hideEndOverlay();
-  updateChainIndicator(state.bestChain > 1 ? 'Best ' + state.bestChain + '× chain' : 'Ready');
   renderAll();
 }
 function applyReadyRewardedPowerup() {
@@ -1537,7 +1521,6 @@ function showLevelCompleteOverlay() {
   updatePowerupButtons();
   syncOverlayCompact();
   renderLevelTabs();
-  updateChainIndicator('Target reached', true);
   // Interstitial only AFTER the complete overlay is shown.
   JPH.bridge.interstitial('fourcorners-2_level_complete');
   trackEvent('level_complete', { level: state.level, score: state.score });

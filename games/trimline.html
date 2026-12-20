@@ -85,7 +85,7 @@
       <span class="jph-queue-label">Next</span>
       <div id="queue-container" aria-label="Queue: NOW tile to match, NEXT tile spawns after waves"></div>
     </section>
-    <div class="jph-queue-status-hidden hidden" aria-hidden="true"><span id="chain-live-indicator" class="chain-indicator">Ready</span><span id="preview-status" class="is-default" aria-live="polite">Remove a NOW tile at a segment end</span></div>
+    <div class="jph-queue-status-hidden hidden" aria-hidden="true"><span id="preview-status" class="is-default" aria-live="polite">Remove a NOW tile at a segment end</span></div>
 
     <div id="powerup-feedback" class="powerup-feedback hidden" role="status" aria-live="polite"></div>
 
@@ -1034,7 +1034,6 @@
       const popupLayer = $('popup-layer');
       if (popupLayer) popupLayer.innerHTML = '';
       hideEndOverlay();
-      updateChainIndicator('Ready');
       renderAll();
       trackEvent('level_start', { level: state.level });
     }
@@ -1244,12 +1243,6 @@
     function renderHUD() {
       const target = state.levelData ? state.levelData.targetScore : computeTargetScore(1);
       JPH.updateHUD({ level: state.level, score: state.score, target: target, placements: Math.max(0, state.turnToken - (state.turnBase || 0)) });
-    }
-    function updateChainIndicator(text) {
-      const el = $('chain-live-indicator');
-      if (!el) return;
-      el.textContent = text;
-      el.classList.toggle('chain-indicator-hot', state.currentChain > 1);
     }
     function renderQueue(animateShift) {
       JPH.renderQueue(document.getElementById('queue-container'), state.queue, {
@@ -1486,7 +1479,7 @@
     function spawnScorePopup(cells, points, wave) {
       JPH.spawnScorePopup({
         cells: cells, points: points,
-        chips: wave > 1 ? [{ text: wave + '\u00d7 CHAIN' }] : [],
+        chips: wave > 1 ? [{ text: JPH.chainMultiplier(wave)+'\u00d7 CHAIN' }] : [],
         rows: state.grid.length, cols: state.grid[0].length
       });
     }
@@ -1539,7 +1532,6 @@
       addScore(points);
       saveChainRecord(waveSim.wave);
       state.currentChain = waveSim.wave;
-      updateChainIndicator(waveSim.wave > 1 ? 'Wave ' + waveSim.wave + ' +' + points : '+' + points);
       spawnScorePopup(waveSim.cleared, points, waveSim.wave);
       renderHUD();
       renderBoard();
@@ -1567,7 +1559,6 @@
 
     async function doSpawnStep(token, spawnValue, spawnCell) {
       state.landingPulse = true;
-      updateChainIndicator('Spawning NEXT ' + spawnValue);
       renderBoard();
       await JPH.sleepFor('flight');
       if (token !== state.turnToken) return false;
@@ -1595,7 +1586,6 @@
       state.selectedCell = null;
       state.hoverCell = null;
       state.currentChain = 0;
-      updateChainIndicator('Trimming');
       updatePowerupButtons();
 
       let removalSim = null;
@@ -1653,7 +1643,6 @@
       if (state.score < state.levelData.targetScore) {
         applyReadyRewardedPowerup();
       }
-      updateChainIndicator('Ready');
       renderAll();
       if (token !== state.turnToken) return;
       checkEndConditions();
@@ -1777,7 +1766,6 @@
       state.splitRowKeys = new Set();
       state.splitColKeys = new Set();
       hideEndOverlay();
-      updateChainIndicator('Ready');
       renderAll();
       if (cleared > 0) {
         sound.playClear(0);
@@ -1790,11 +1778,9 @@
       let message;
       if (!best || best.value === null) {
         state.queue = JPH.usefulFrontQueue({ candidates: [], makeFront: (c) => c, drawNext: () => rollQueueValue(), length: 3 });
-        updateChainIndicator('Queue rerolled');
         message = 'No trim available; queue rerolled.';
       } else {
         state.queue = JPH.usefulFrontQueue({ candidates: [best.value], makeFront: (c) => c, drawNext: () => rollQueueValue(), length: 3 });
-        updateChainIndicator(best.score > 0 ? 'Helpful trim ready' : 'Queue rerolled');
         message = best.score > 0 ? 'NOW set to ' + best.value + ' for a scoring trim.' : 'NOW set to ' + best.value + '.';
       }
       renderQueue(true);

@@ -53,7 +53,7 @@
     </div>
     <span class="jph-game-title-wrap"><button type="button" class="jph-game-icon-btn" data-jph-icon-download="knightbow.svg" title="Download Knightbow icon (SVG)" aria-label="Download Knightbow icon as SVG"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>Knightbow — dashed knight L-leap swapping tiles over an hourglass</title><rect x="0" y="0" width="64" height="64" rx="12" fill="#e6e1d6"/><polygon points="12,6 52,6 32,32" fill="#316378" opacity="0.10"/><polygon points="12,58 52,58 32,32" fill="#316378" opacity="0.10"/><rect x="5" y="11" width="24" height="24" rx="6" fill="#fbf9f5" stroke="#316378" stroke-width="2.5"/><rect x="37" y="27" width="24" height="24" rx="6" fill="#fbf9f5" stroke="#316378" stroke-width="2.5" stroke-dasharray="5 3"/><path d="M17 23H49V39" fill="none" stroke="#316378" stroke-width="3" stroke-dasharray="4.5 3.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="17" cy="23" r="8" fill="#4049b8" stroke="rgba(31,36,33,0.22)" stroke-width="1.5"/><circle cx="17" cy="23" r="5" fill="#ffffff" opacity="0.16"/><polygon points="41,31 57,31 57,47 41,47" fill="#cb3c60" stroke="rgba(31,36,33,0.22)" stroke-width="1.5" stroke-linejoin="round"/><polygon points="44,34 54,34 54,44 44,44" fill="#ffffff" opacity="0.16"/><circle cx="17" cy="23" r="2.2" fill="#316378" stroke="#fbf9f5" stroke-width="1"/><polygon points="43.5,28 54.5,28 49,36" fill="#316378"/></svg></button><h1 class="jph-title">Knightbow</h1></span>
     <div class="jph-header-side jph-header-side--right">
-      
+
       <button id="level-pill-btn" type="button" class="level-pill" title="Select Level" aria-label="Select Level">
         <span class="lab">Level</span><span id="hud-level" class="val">1</span>
       </button>
@@ -86,8 +86,7 @@
       <span class="jph-queue-label">Next</span>
       <div id="queue-container" aria-label="Spawn queue: NOW, NEXT, NEXT"></div>
     </section>
-    <div class="jph-queue-status-hidden hidden" aria-hidden="true"><span id="chain-live-indicator" class="chain-live">Ready</span></div>
-    <div class="swap-actions">
+        <div class="swap-actions">
         <button id="btn-swap" type="button" disabled aria-label="Swap tiles">Swap</button>
         <button id="btn-cancel" type="button" class="hidden" aria-label="Cancel selection">Cancel</button>
       </div>
@@ -1123,7 +1122,7 @@ function renderBoard(){
       const pullSrc=maps.pullsBySource.get(k);
       if(pullSrc&&isTile(cell)){
         const b=document.createElement('span');b.className='cell-badge badge-pull';b.setAttribute('aria-hidden','true');
-        b.textContent=pullArrowChar(pullSrc)+(pullSrc.wave>1?(pullSrc.wave+'\u00D7'):'');
+        b.textContent=pullArrowChar(pullSrc)+(pullSrc.wave>1?(JPH.chainMultiplier(pullSrc.wave)+'\u00D7'):'');
         nc.appendChild(b);
       }
     }
@@ -1171,11 +1170,6 @@ function renderHUD(){
   const lv=state.levelData||{targetScore:computeTarget(1)};
   JPH.updateHUD({level: state.level, score: state.score, target: lv.targetScore, placements: state.swaps});
 }
-function updateChainIndicator(text,forceHot){
-  const el=document.getElementById('chain-live-indicator');if(!el)return;
-  el.textContent=text;
-  el.classList.toggle('hot',!!forceHot||state.currentChain>1);
-}
 function chargeBurstPreview(move){
   if(!move)return 0;
   let burst=0;const seen=new Set();
@@ -1217,7 +1211,7 @@ function spawnScorePopup(coords,points,wave,label){
   JPH.spawnScorePopup({
     cells: coords, points,
     mainText: label || undefined,
-    chipText: wave > 1 ? wave + '\u00d7 CHAIN' : null,
+    chipText: wave > 1 ? JPH.chainMultiplier(wave)+'\u00d7 CHAIN' : null,
     rows: state.grid.length, cols: state.grid[0] ? state.grid[0].length : 0
   });
 }
@@ -1262,7 +1256,6 @@ function startLevel(requestedLevel){
   state.isResolving=false;state.isGameOver=false;state.levelCompletedBannerShown=false;
   state.selected=null;state.selectedPartners=[];state.previewMove=null;state.previewSim=null;
   hideEndOverlay();
-  updateChainIndicator(state.bestChain>1?('Best '+state.bestChain+'\u00D7'):'Ready');
   renderAll();
   trackEvent('level_start',{level:state.level});
 }
@@ -1273,8 +1266,8 @@ function selectMover(r,c){
   state.previewMove=null;state.previewSim=null;
   sound.playSelect();
   const legalCount=state.selectedPartners.filter(p=>p.legal).length;
-  if(legalCount)updateChainIndicator('Partner?');
-  else updateChainIndicator(state.selectedPartners.length?'Full board':'No partner');
+  
+  
   renderBoard();updateSwapBar();
 }
 function setPreview(partner){
@@ -1284,14 +1277,11 @@ function setPreview(partner){
   if(!state.previewSim){state.previewMove=null;sound.playBlocked();renderBoard();updateSwapBar();return;}
   sound.playSelect();
   const sim=state.previewSim;
-  updateChainIndicator('Ready');
   renderBoard();updateSwapBar();
-  ;
 }
 function cancelSelection(){
   if(!state.selected&&!state.previewMove)return;
   state.selected=null;state.selectedPartners=[];state.previewMove=null;state.previewSim=null;clearPreviewLayer();
-  updateChainIndicator(state.currentChain>1?('Last: '+state.currentChain+'\u00D7'):(state.bestChain>1?('Best '+state.bestChain+'\u00D7'):'Ready'));
   renderBoard();updateSwapBar();
 }
 function handleCellTap(r,c){
@@ -1330,7 +1320,6 @@ async function playWaveList(waves,seq,isSpawn){
     state.currentChain=w.wave;
     addScore(w.score);
     sound.playClearWave(w.wave-1);
-    updateChainIndicator(isSpawn?('Spawn wave 1 +'+w.score):(w.wave>1?(JPH.chainMultiplier(w.wave)+'\u00D7 CHAIN +'+w.score):('Hourglass +'+w.score)),true);
     for(const pt of w.clearedCoords){const t=state.grid[pt.r]&&state.grid[pt.r][pt.c];if(isTile(t))t.anim='clear';}
     renderHUD();renderBoard();
     spawnScorePopup(w.clearedCoords,w.score,w.wave);
@@ -1389,7 +1378,6 @@ async function executeSwap(){
     tileB.anim='swap';tileB.swapFrom={dr:move.b.r-move.a.r,dc:move.b.c-move.a.c};
     state.grid[move.a.r][move.a.c]=tileB;
     sound.playSwap();
-    updateChainIndicator(move.axis==='wide'?'Swapping wide \u2194':'Swapping tall \u2195',true);
     renderHUD();renderBoard();
     await JPH.sleepFor('slide');if(seq!==resolveSequence)return;
     clearTransientAnimations();
@@ -1409,7 +1397,6 @@ async function executeSwap(){
       state.grid[spawnCell.r][spawnCell.c]={s:spawnShape,anchored:false,anim:'place'};
       JPH.shiftAndSpawn(state.queue, 1, () => drawShape());
       sound.playPlace();
-      updateChainIndicator('Spawned '+shapeSymbol(spawnShape)+' '+shapeName(spawnShape));
       renderQueue(true);renderBoard();
       await queueFlight();if(seq!==resolveSequence)return;
       clearTransientAnimations();
@@ -1421,7 +1408,6 @@ async function executeSwap(){
     }
     applyChargesForMove(move);
     state.currentChain=sim.maxWave;
-    updateChainIndicator(state.currentChain>1?('Last: '+state.currentChain+'\u00D7'):(state.bestChain>1?('Best '+state.bestChain+'\u00D7'):'Ready'));
     if(state.tutorialActive)advanceTutorial();
   }finally{
     if(seq===resolveSequence){
@@ -1543,7 +1529,6 @@ function spreadClearBoard(count){
   state.isGameOver=false;state.currentChain=0;
   state.selected=null;state.selectedPartners=[];state.previewMove=null;state.previewSim=null;clearPreviewLayer();
   hideEndOverlay();
-  updateChainIndicator('Ready');
   renderAll();
 }
 function findHelpfulFrontShape(){
@@ -1583,7 +1568,6 @@ function shuffleQueue(){
     drawNext: () => drawShape(),
     length: 3
   });
-  updateChainIndicator(helpful!==null?'Helpful NOW ready':'Queue shuffled', helpful!==null);
   state.selected=null;state.selectedPartners=[];state.previewMove=null;state.previewSim=null;clearPreviewLayer();
   renderQueue(true);updatePowerupButtons();renderBoard();updateSwapBar();
 }

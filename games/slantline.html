@@ -68,6 +68,7 @@
     <section class="card jph-queue-section" aria-label="Next tiles">
       <span class="jph-queue-label">Next</span>
       <div id="queue-container" aria-label="Spawn queue: NOW, NEXT, NEXT"></div>
+      <div class="cycle-hint" role="img" aria-label="Colour cycle: coral, amber, teal, back to coral"><span class="cycle-hint-swatch" style="background:var(--tile1-fill)" aria-hidden="true"></span><span class="cycle-hint-arrow" aria-hidden="true">→</span><span class="cycle-hint-swatch" style="background:var(--tile2-fill)" aria-hidden="true"></span><span class="cycle-hint-arrow" aria-hidden="true">→</span><span class="cycle-hint-swatch" style="background:var(--tile3-fill)" aria-hidden="true"></span><span class="cycle-hint-arrow cycle-hint-loop" aria-hidden="true">↺</span></div>
     </section>
     <span id="hud-keystone-badge" class="keystone-badge hidden">Keystone pending</span>
 
@@ -78,7 +79,7 @@
     <section id="board-section" class="jph-board-section">
       <div id="board-frame" class="jph-board-frame board-well">
         <div role="grid" id="board-grid"></div>
-        
+
         <div id="popup-layer" aria-hidden="true"></div>
         <div id="end-overlay" class="hidden" role="dialog" aria-modal="false" aria-labelledby="overlay-title">
           <div class="overlay-card">
@@ -1395,7 +1396,6 @@ function startLevel(requestedLevel) {
   state.wildMode = false;
   state.wildLeft = level >= 2 && (data.mechanics || []).some((k) => wildMechanics().includes(k)) ? 1 : 0;
   hideEndOverlay();
-  updateChainIndicator('Ready');
   announce('Level ' + level + ' started. Target ' + data.targetScore + ' points. Slide a card diagonally; slides of 3 or more steps turn it one colour as it lands.');
   renderAll();
   trackEvent('level_start', { level: state.level });
@@ -1468,7 +1468,6 @@ async function resolveChainWavesLive(sessionId) {
       const t = state.grid[r][c];
       if (t) t.anim = 'advance';
     }
-    updateChainIndicator('Wave ' + waveCount + (waveCount > 1 ? ' \u00d7' + waveCount : '') + ' \u00b7 +' + wave.points);
     const pushNote = wave.pushes.length
       ? ' ' + wave.pushes.length + (wave.pushes.length === 1 ? ' neighbouring card pushes' : ' neighbouring cards push') + ' one diagonal step away and advances a colour.'
       : (wave.blockedPushes.length ? ' Blocked neighbours stay and keep their colour.' : '');
@@ -1696,7 +1695,6 @@ async function commitSlide(from, to) {
   tile.slideFrom = { dr: from.r - to.r, dc: from.c - to.c };
   state.grid[to.r][to.c] = tile;
   sound.playSlide(landing.dist);
-  updateChainIndicator('Sliding');
   announce('Slid ' + colorDesc(colorFrom) + ' card ' + landing.dist + (landing.dist === 1 ? ' step' : ' steps') + ' ' + ((DIAG_DIRS.find((d) => d.key === landing.dir) || {}).label || 'to the tapped cell') +
     (turned ? ', turning to ' + colorDesc(colorTo) + ' as it lands.' : ', colour kept.'));
   renderHUD();
@@ -1774,7 +1772,6 @@ async function commitSlide(from, to) {
   applyShutterAfterMove();
   applyRotgateAfterMove();
   state.isResolving = false;
-  updateChainIndicator(state.currentChain >= 2 ? 'Last chain \u00d7' + state.currentChain : 'Ready');
   if (state.tutorialActive) advanceTutorialStep();
   applyReadyRewardedPowerup();
   checkEndConditions();
@@ -1949,7 +1946,6 @@ function reviveBoard() {
   state.selected = null;
   state.previewLanding = null;
   hideEndOverlay();
-  updateChainIndicator('Ready');
   announce('Board revived. Diagonal slides are available again.');
   renderAll();
   checkEndConditions();
@@ -2030,7 +2026,6 @@ function doShuffleQueue() {
     state.queue = [bestColor, state.bag.draw(), state.bag.draw()];
   }
   renderQueue(true);
-  updateChainIndicator(bestSlideScore > 0 || bestSpawnScore > 0 ? 'Match ready' : 'Ready');
   return (bestSlideScore > 0 || bestSpawnScore > 0)
     ? 'Queue shuffled. NOW can complete a diagonal.'
     : 'Queue shuffled.';
@@ -2227,12 +2222,6 @@ function renderHUD() {
       keyBadge.classList.add('hidden');
     }
   }
-}
-function updateChainIndicator(text) {
-  const el = document.getElementById('chain-live-indicator');
-  if (!el) return;
-  el.textContent = text;
-  el.className = 'chain-live' + (state.currentChain > 1 ? ' is-hot' : '');
 }
 JPH.registerBoard({ densityClass: 'standard', blockerClass: 'slide' });
   JPH.registerTiles({
@@ -2595,7 +2584,7 @@ function renderBoard() {
 }
 function spawnScorePopup(clearedCells, points, wave, runCount, pushCount) {
   const chips = [];
-  if (wave > 1) chips.push({ text: '\u00d7' + wave + ' CHAIN', bg: '#c44532' });
+  if (wave > 1) chips.push({ text: JPH.chainMultiplier(wave)+'\u00d7 CHAIN', bg: '#c44532' });
   if (runCount > 1) chips.push({ text: runCount + ' RUNS', bg: '#31786c' });
   if (pushCount > 0) chips.push({ text: 'PUSH', bg: '#af9325' });
   JPH.spawnScorePopup({

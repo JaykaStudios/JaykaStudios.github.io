@@ -86,8 +86,9 @@
       <section class="card jph-queue-section" aria-label="Next tiles">
         <span class="jph-queue-label">Next</span>
         <div id="queue-container" aria-label="Spawn queue: now, next, next"></div>
+        <div class="cycle-hint" role="img" aria-label="Flip: circle ⇄ square"><span class="cycle-hint-swatch" style="background:var(--tile1-fill)" aria-hidden="true"><span class="cycle-hint-glyph" style="color:#fbf9f5">●</span></span><span class="cycle-hint-arrow" aria-hidden="true">⇄</span><span class="cycle-hint-swatch" style="background:var(--tile2-fill)" aria-hidden="true"><span class="cycle-hint-glyph" style="color:#fbf9f5">■</span></span></div>
       </section>
-            <div class="jph-queue-status-hidden hidden" aria-hidden="true"><span id="chain-live-indicator" class="chain-live">Ready</span><span id="queue-subhint" class="queue-subhint">Tap a tile, then a glowing cell twice to flip</span></div>
+            <div class="jph-queue-status-hidden hidden" aria-hidden="true"><span id="queue-subhint" class="queue-subhint">Tap a tile, then a glowing cell twice to flip</span></div>
 
       <div id="powerup-feedback" class="powerup-feedback hidden" role="status" aria-live="polite"></div>
 
@@ -120,7 +121,7 @@
             <svg class="queue-powerup-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 4.5 5 5-9.5 9.5H5l-3-3 9.5-9.5a2.1 2.1 0 0 1 3 0Z"/><path d="m7 12 5.5 5.5"/><path d="M13 20h8"/></svg>
             <span class="queue-powerup-video-badge" aria-hidden="true"><svg viewBox="0 0 20 16" fill="none"><rect x="1" y="1" width="18" height="14" rx="3" stroke="currentColor" stroke-width="2"/><path d="m8 4.5 5 3.5-5 3.5z" fill="currentColor"/></svg></span>
           </button>
-        
+
         </div>
       </section>
     </main>
@@ -999,7 +1000,6 @@
       state.pendingMove = null;
       state.previewResult = null;
       if (render && state.grid.length && !state.isResolving) {
-        updateChainIndicator(state.bestChain > 1 ? `Best ${state.bestChain}×` : 'Ready');
         renderBoard();
       }
     }
@@ -1044,7 +1044,6 @@
       state.levelCompletedBannerShown = false;
       state.selectedSource = null; state.previewDest = null; state.pendingMove = null; state.previewResult = null;
       hideEndOverlay();
-      updateChainIndicator(state.bestChain > 1 ? `Best ${state.bestChain}×` : 'Ready');
       renderAll();
       trackEvent('level_start', { level: state.level });
     }
@@ -1112,7 +1111,6 @@
           addScore(w.waveScore);
           sound.playClearWave(w.wave - 1);
           if (w.flipCells.length > 0) sound.playFlip(w.flipCells[0].to);
-          updateChainIndicator(w.wave > 1 ? `${w.wave}× CHAIN +${w.waveScore}` : `+${w.waveScore} TS`);
           for (const cell of w.clearedCoords) {
             if (state.grid[cell.r] && state.grid[cell.r][cell.c]) state.grid[cell.r][cell.c].anim = 'clear';
           }
@@ -1158,7 +1156,6 @@
         state.currentChain = 0;
         sound.playPlace();
         sound.playFlip(sim.movedFace);
-        updateChainIndicator('Flipping');
         renderHUD();
         renderBoard();
         await JPH.sleepFor('slide');
@@ -1206,10 +1203,6 @@
         }
 
         state.currentChain = moveMaxWave;
-        updateChainIndicator(
-          moveMaxWave > 1 ? `Last: ${moveMaxWave}×`
-            : state.bestChain > 1 ? `Best ${state.bestChain}×` : 'Ready'
-        );
         if (state.tutorialActive) advanceTutorial();
       } catch (_) {
         // Animation interruption must not strand the resolving flag.
@@ -1292,7 +1285,6 @@
         length: 3
       });
       state.selectedSource = null; state.previewDest = null; state.pendingMove = null; state.previewResult = null;
-      updateChainIndicator(helpful ? 'Match ready' : 'Queue shuffled');
       renderQueue(true);
       renderBoard();
       updatePowerupButtons();
@@ -1426,7 +1418,6 @@
       state.selectedSource = null; state.previewDest = null; state.pendingMove = null; state.previewResult = null;
       clearTransientAnimations();
       hideEndOverlay();
-      updateChainIndicator('Ready');
       renderAll();
     }
 
@@ -1894,12 +1885,6 @@
       JPH.fitBoard(state.grid.length, state.grid[0].length);
     }
 
-    function updateChainIndicator(text, forceHot = false) {
-      const el = document.getElementById('chain-live-indicator');
-      if (!el) return;
-      el.textContent = text;
-      el.className = 'chain-live' + (state.currentChain > 1 || forceHot ? ' is-hot' : '');
-    }
 
     function showPowerupFeedback(message) { JPH.showPowerupFeedback(message); }
     function clearPowerupFeedback() { JPH.clearPowerupFeedback(); }
@@ -2137,15 +2122,7 @@
     }
     function updatePreviewIndicator() {
       const sim = state.previewResult;
-      if (sim && sim.totalScore > 0) {
-        updateChainIndicator('Ready');
-      } else if (state.pendingMove) {
-        updateChainIndicator('Flipping', true);
-      } else if (state.selectedSource) {
-        updateChainIndicator('Tile selected', true);
-      } else {
-        updateChainIndicator(state.bestChain > 1 ? `Best ${state.bestChain}×` : 'Ready');
-      }
+        
     }
     let suppressHoverPreview = false;
     function setPreviewDest(src, dst, armPending) {
@@ -2179,7 +2156,6 @@
         state.previewResult = null;
         sound.playSelect();
         renderBoard();
-        updateChainIndicator(`${faceName(tile.face)} selected`, true);
         return;
       }
 

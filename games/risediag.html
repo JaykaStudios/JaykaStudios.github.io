@@ -63,13 +63,13 @@
       <section class="card jph-queue-section" aria-label="Next tiles">
         <span class="jph-queue-label">Next</span>
         <div id="queue-container" aria-label="Number queue"></div>
+        <div class="cycle-hint" role="img" aria-label="Number rise: 1 to 2 to 3 (max 3)"><span class="cycle-hint-swatch" style="background:var(--tile1-fill)" aria-hidden="true"><span class="cycle-hint-glyph" style="color:#fbf9f5">1</span></span><span class="cycle-hint-arrow" aria-hidden="true">→</span><span class="cycle-hint-swatch" style="background:var(--tile2-fill)" aria-hidden="true"><span class="cycle-hint-glyph" style="color:#fbf9f5">2</span></span><span class="cycle-hint-arrow" aria-hidden="true">→</span><span class="cycle-hint-swatch" style="background:var(--tile3-fill)" aria-hidden="true"><span class="cycle-hint-glyph" style="color:#fbf9f5">3</span></span></div>
       </section>
       <button id="btn-undo" type="button" class="icon-btn icon-btn-small" title="Undo last move" aria-label="Undo last move">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M9 14 4 9l5-5"></path><path d="M4 9h9a7 7 0 0 1 0 14h-3"></path>
               </svg>
             </button>
-      <div class="jph-queue-status-hidden hidden" aria-hidden="true"><span id="chain-live-indicator" class="chain-live">Ready</span></div>
 
       <div id="powerup-feedback" class="powerup-feedback hidden" role="status" aria-live="polite"></div>
 
@@ -102,7 +102,7 @@
             <svg class="queue-powerup-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 4.5 5 5-9.5 9.5H5l-3-3 9.5-9.5a2.1 2.1 0 0 1 3 0Z"/><path d="m7 12 5.5 5.5"/><path d="M13 20h8"/></svg>
             <span class="queue-powerup-video-badge" aria-hidden="true"><svg viewBox="0 0 20 16" fill="none"><rect x="1" y="1" width="18" height="14" rx="3" stroke="currentColor" stroke-width="2"/><path d="m8 4.5 5 3.5-5 3.5z" fill="currentColor"/></svg></span>
           </button>
-        
+
         </div>
       </section>
     </main>
@@ -864,7 +864,6 @@
       state.previewCell = null; state.pendingCell = null; state.previewResult = null;
       state.undoSnapshot = null;
       hideEndOverlay();
-      updateChainIndicator(state.bestChain > 1 ? `Best ${state.bestChain}×` : 'Ready');
       renderAll();
       trackEvent('level_start', { level: state.level });
     }
@@ -939,7 +938,6 @@
           recordChainBest(w.wave);
           addScore(w.waveScore);
           sound.playClearWave(w.wave - 1);
-          updateChainIndicator(w.wave > 1 ? `${w.wave}× CHAIN` : `Cleared +${w.waveScore}`);
           for (const cell of w.clearedCoords) {
             if (state.grid[cell.r][cell.c]) state.grid[cell.r][cell.c].anim = 'clear';
           }
@@ -962,10 +960,6 @@
 
         state.grid = cloneGrid(simResult.finalGrid);
         state.insertionsCount += 1;
-        updateChainIndicator(
-          state.currentChain > 1 ? `Last: ${state.currentChain}×`
-            : state.bestChain > 1 ? `Best ${state.bestChain}×` : 'Ready'
-        );
         if (state.tutorialActive) advanceTutorial();
       } finally {
         if (seq === resolveSequence) {
@@ -1026,7 +1020,6 @@
         drawNext: () => drawRawValue(),
         length: 3
       });
-      updateChainIndicator(helpful.length > 0 ? 'Match ready' : 'Queue shuffled');
       state.pendingCell = null; state.previewCell = null; state.previewResult = null;
       renderQueue(true);
       updatePowerupButtons();
@@ -1105,7 +1098,6 @@
       state.undoSnapshot = null;
       clearTransientAnimations();
       hideEndOverlay();
-      updateChainIndicator('Ready');
       renderAll();
     }
 
@@ -1436,7 +1428,6 @@
       const sim = simulatePlacement(state.grid, state.terrain, r, c, val);
       state.previewResult = sim;
       if (!sim) {
-        updateChainIndicator(state.bestChain > 1 ? `Best ${state.bestChain}×` : 'Ready');
         return;
       }
 
@@ -1472,7 +1463,7 @@
           if (w.clearedCoords.length > 0) {
             const first = w.clearedCoords[0];
             const b = boardGridEl.querySelector(`.board-cell[data-row="${first.r}"][data-col="${first.c}"]`);
-            addPreviewBadge(b, `${w.wave}×`, 'preview-badge-chain');
+            addPreviewBadge(b, `${JPH.fmtMult(JPH.chainMultiplier(w.wave))}×`, 'preview-badge-chain');
           }
         }
       }
@@ -1513,13 +1504,7 @@
         });
       }
 
-      if (sim.totalScore > 0) {
-        updateChainIndicator('Ready');
-      } else if (state.pendingCell && state.pendingCell.r === r && state.pendingCell.c === c) {
-        updateChainIndicator('Ready to place', true);
-      } else {
-        updateChainIndicator(state.bestChain > 1 ? `Best ${state.bestChain}×` : 'Ready');
-      }
+       
     }
 
     function fitBoardToViewport() {
@@ -1527,12 +1512,6 @@
       JPH.fitBoard(state.grid.length, state.grid[0].length);
     }
 
-    function updateChainIndicator(text, forceHot = false) {
-      const el = document.getElementById('chain-live-indicator');
-      if (!el) return;
-      el.textContent = text;
-      el.className = 'chain-live' + (state.currentChain > 1 || forceHot ? ' is-hot' : '');
-    }
 
     function showPowerupFeedback(message) { JPH.showPowerupFeedback(message); }
     function clearPowerupFeedback() { JPH.clearPowerupFeedback(); }
@@ -1793,7 +1772,6 @@
         state.previewCell = null;
         state.previewResult = null;
         clearPreviewLayer();
-        updateChainIndicator(state.bestChain > 1 ? `Best ${state.bestChain}×` : 'Ready');
       }
     }
 
@@ -1892,7 +1870,6 @@ JPH.bindHintTaps(boardGridEl, cellHintAt);
         state.previewCell = null;
         state.previewResult = null;
         if (state.grid.length) renderBoard();
-        updateChainIndicator(state.bestChain > 1 ? `Best ${state.bestChain}×` : 'Ready');
       }
     });
     document.getElementById('overlay-continue-btn').addEventListener('click', () => { hideEndOverlay(); });
@@ -1916,7 +1893,6 @@ JPH.bindHintTaps(boardGridEl, cellHintAt);
       state.undoSnapshot = null;
       sound.playSelect();
       showPowerupFeedback('Move undone.');
-      updateChainIndicator('Ready');
       renderAll();
     });
     

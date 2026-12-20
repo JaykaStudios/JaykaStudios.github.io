@@ -991,7 +991,6 @@
       state.hoverCell = null;
 
       hideEndOverlay();
-      updateChainIndicator('Ready');
       renderAll();
 
       JPH.bridge.track('level_start', { level: state.level });
@@ -1234,7 +1233,6 @@
         makeFront: (cand) => state.bag.drawSpecific(cand.tone, cand.dir, 0),
         drawNext: (front, soFar) => state.bag.draw(new Set(soFar.map((t) => t.tone + ':' + t.dir)), surgeRate)
       });
-      updateChainIndicator(candidates.length > 0 ? 'Match ready' : 'No guaranteed match');
       renderQueue(true);
       updatePowerupButtons();
     }
@@ -1449,9 +1447,6 @@
         addScore(pointsEarned);
 
         sound.playChainStep(step - 1);
-        updateChainIndicator(
-          step > 1 ? `${multiplier}× CHAIN` : `Cleared +${pointsEarned}`
-        );
 
         for (const [cr, cc] of clearCells) {
           if (isPlayableTile(state.grid[cr][cc])) {
@@ -1478,9 +1473,6 @@
       }
 
       if (token === cascadeToken) {
-        updateChainIndicator(
-          state.currentChain > 1 ? `Last: ${JPH.chainMultiplier(state.currentChain)}×` : 'Ready'
-        );
         renderHUD();
         renderBoard();
         checkEndConditions();
@@ -1596,7 +1588,6 @@
       state.currentChain = 0;
       state.hoverCell = null;
       hideEndOverlay();
-      updateChainIndicator('Ready');
       renderAll();
     }
 
@@ -1626,7 +1617,6 @@
       state.slidesLeft = Math.max(0, state.slidesLeft - 1);
       state.currentChain = 0;
       sound.playSlide(path.steps);
-      updateChainIndicator('Sliding');
 
       renderHUD();
       renderBoard();
@@ -1693,7 +1683,6 @@
         });
       }
 
-      updateChainIndicator('Flying');
       renderHUD();
       renderQueue(true);
       renderBoard();
@@ -1703,7 +1692,6 @@
 
         placedTile.anim = 'place';
         sound.playSlide(path.steps + 1);
-        updateChainIndicator(path.steps > 0 ? 'Sliding' : 'Placed');
         renderBoard();
         await JPH.sleepFor('place');
         clearTransientAnimations();
@@ -1927,16 +1915,6 @@
       JPH.fitBoard(state.grid.length, state.grid[0] ? state.grid[0].length : 0);
     }
 
-    function updateChainIndicator(text) {
-      const el = document.getElementById('chain-live-indicator');
-      if (!el) return;
-      el.textContent = text;
-      if (state.currentChain > 1) {
-        el.className = 'chain-live is-hot';
-      } else {
-        el.className = 'chain-live';
-      }
-    }
 
     let powerupFeedbackTimeout = null;
 

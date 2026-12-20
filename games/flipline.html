@@ -68,9 +68,10 @@
     <section class="card jph-queue-section" aria-label="Next tiles">
       <span class="jph-queue-label">Next</span>
       <div id="queue-container" aria-label="Card queue"></div>
+      <div class="cycle-hint" role="img" aria-label="Flip: circle ⇄ triangle, square ⇄ diamond"><span class="cycle-hint-swatch" style="background:var(--tile1-fill)" aria-hidden="true"><span class="cycle-hint-glyph" style="color:#fbf9f5">●</span></span><span class="cycle-hint-arrow" aria-hidden="true">⇄</span><span class="cycle-hint-swatch" style="background:var(--tile1-fill)" aria-hidden="true"><span class="cycle-hint-glyph" style="color:#fbf9f5">▲</span></span><span class="cycle-hint-arrow" aria-hidden="true">·</span><span class="cycle-hint-swatch" style="background:var(--tile3-fill)" aria-hidden="true"><span class="cycle-hint-glyph" style="color:#fbf9f5">■</span></span><span class="cycle-hint-arrow" aria-hidden="true">⇄</span><span class="cycle-hint-swatch" style="background:var(--tile3-fill)" aria-hidden="true"><span class="cycle-hint-glyph" style="color:#fbf9f5">◆</span></span></div>
     </section>
     <button id="btn-cancel-preview" type="button" class="preview-btn btn-cancel hidden" aria-label="Cancel preview">Cancel</button>
-    <div class="jph-queue-status-hidden hidden" aria-hidden="true"><span id="chain-live-indicator" class="chain-live">Ready</span><span id="flips-count" class="queue-count">Flips 0</span><span id="queue-subhint" class="queue-subhint">Tap a card, tap a highlighted cell to flip · NOW spawns at random after the flip</span></div>
+    <div class="jph-queue-status-hidden hidden" aria-hidden="true"><span id="flips-count" class="queue-count">Flips 0</span><span id="queue-subhint" class="queue-subhint">Tap a card, tap a highlighted cell to flip · NOW spawns at random after the flip</span></div>
 
     <div id="powerup-feedback" class="powerup-feedback hidden" role="status" aria-live="polite"></div>
 
@@ -78,7 +79,7 @@
     <section id="board-section" class="jph-board-section">
       <div id="board-frame" class="jph-board-frame board-well">
         <div role="grid" id="board-grid"></div>
-        
+
         <div id="popup-layer" aria-hidden="true"></div>
         <div id="end-overlay" class="hidden" role="dialog" aria-modal="false" aria-labelledby="overlay-title">
           <div class="overlay-card">
@@ -1040,7 +1041,6 @@ function startLevel(requestedLevel) {
   state.hoverCell = null;
   state.cellAnims = {};
   hideEndOverlay();
-  updateChainIndicator(state.bestChain > 1 ? 'Best ' + state.bestChain + 'x chain' : 'Ready');
   renderAll();
   trackEvent('level_start', { level: state.level });
 }
@@ -1209,12 +1209,6 @@ function sourceLabel(kind) {
 // =========================================================================
 // RENDERING
 // =========================================================================
-function updateChainIndicator(text, forceHot) {
-  const el = document.getElementById('chain-live-indicator');
-  if (!el) return;
-  el.textContent = text;
-  el.className = 'chain-live' + (forceHot ? ' is-hot' : '');
-}
 
 function showPowerupFeedback(message) { JPH.showPowerupFeedback(message); }
 function clearPowerupFeedback() { JPH.clearPowerupFeedback(); }
@@ -1446,35 +1440,6 @@ function renderBoard() {
   const cancelBtn = document.getElementById('btn-cancel-preview');
   if (cancelBtn) cancelBtn.classList.toggle('hidden', !state.selection || state.isResolving);
 
-  if (!state.isResolving && !state.levelCompletedBannerShown && !state.isGameOver) {
-    if (previewSim) {
-      const toName = FACE_NAMES[previewSim.move.toFace];
-      if (previewSim.totalScore > 0) {
-        let wakeNote = '';
-        if (previewSim.waves.length > 0) {
-          const w1 = previewSim.waves[0];
-          const sides = [];
-          for (const ln of w1.lines) {
-            if (ln.wakeMode === 'entry' && ln.entrySide && sides.indexOf(ln.entrySide) === -1) sides.push(ln.entrySide);
-          }
-          if (sides.length > 0) wakeNote = ' · wake ' + sides.join('+') + ' only';
-        }
-        updateChainIndicator(
-          'Preview +' + previewSim.totalScore +
-          (previewSim.maxWave > 1 ? ' · ' + previewSim.maxWave + 'x chain' : '') +
-          ' · lands ' + toName + wakeNote, true);
-      } else {
-        updateChainIndicator('Lands ' + toName + ' · no clear', false);
-      }
-    } else if (state.selection) {
-      updateChainIndicator('Tap a highlighted cell to flip', false);
-    } else if (destSource && destList.length > 0) {
-      updateChainIndicator(destList.length + ' flip option' + (destList.length === 1 ? '' : 's') +
-        ' · lands ' + FACE_NAMES[otherFace(state.grid[destSource.r][destSource.c].face)], false);
-    } else if (!state.selection) {
-      updateChainIndicator(state.bestChain > 1 ? 'Best ' + state.bestChain + 'x chain' : 'Ready');
-    }
-  }
 }
 function renderAll() {
   renderLevelTabs();
@@ -1492,7 +1457,7 @@ function syncOverlayCompact() { JPH.syncOverlayCompact(); }
 function spawnScorePopup(clearedCells, points, wave) {
   JPH.spawnScorePopup({
     cells: clearedCells, points: points,
-    chipText: wave > 1 ? wave + 'x CHAIN' : null,
+    chipText: wave > 1 ? JPH.chainMultiplier(wave)+'x CHAIN' : null,
     rows: state.grid.length, cols: state.grid[0] ? state.grid[0].length : 0
   });
 }
@@ -1663,7 +1628,6 @@ async function commitMove() {
     cls: 'animate-tumble',
     fx: (mv.from.c - mv.to.c) * 100, fy: (mv.from.r - mv.to.r) * 100
   };
-  updateChainIndicator('Flipped', true);
   renderBoard(); renderHUD();
   sound.playPlace();
   await JPH.sleepFor('flip');
@@ -1680,7 +1644,6 @@ async function commitMove() {
       const points = step.scoreBaseLines * JPH.chainMultiplier(wave) + step.bonusScore;
       state.score += points;
       gainedThisTurn += points;
-      updateChainIndicator(wave > 1 ? 'Wave ' + wave + ' · +' + points : '+' + points, true);
       spawnScorePopup(step.clearedCells, points, wave);
       for (const p of step.clearedCells) state.cellAnims[cellKey(p.r, p.c)] = 'animate-clear';
       sound.playClear(wave);
@@ -1737,7 +1700,6 @@ async function commitMove() {
   renderAll();
   if (gainedThisTurn > 0) {
     const topWave = Math.max(waves1, waves2);
-    updateChainIndicator(topWave > 1 ? topWave + 'x chain · +' + gainedThisTurn : '+' + gainedThisTurn, true);
   }
   
 
@@ -1810,7 +1772,6 @@ function doShuffleQueue() {
   renderQueue();
   renderBoard();
   updatePowerupButtons();
-  updateChainIndicator(helpful ? 'Spawn could complete a line' : 'Queue shuffled', helpful);
   sound.playSelect();
   return helpful;
 }
@@ -1877,7 +1838,6 @@ function reviveBoard() {
   state.hoverCell = null;
   state.cellAnims = {};
   hideEndOverlay();
-  updateChainIndicator(state.bestChain > 1 ? 'Best ' + state.bestChain + 'x chain' : 'Ready');
   renderAll();
 }
 function applyReadyRewardedPowerup() {
@@ -2061,7 +2021,6 @@ function showLevelCompleteOverlay() {
   updatePowerupButtons();
   syncOverlayCompact();
   renderLevelTabs();
-  updateChainIndicator('Target reached', true);
   JPH.bridge.interstitial('flipline_level_complete');
   trackEvent('level_complete', { level: state.level, score: state.score });
 }

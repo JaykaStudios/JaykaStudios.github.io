@@ -82,7 +82,7 @@
     <section id="board-section" class="jph-board-section">
       <div id="board-frame" class="jph-board-frame board-well">
         <div role="grid" id="board-grid"></div>
-        
+
         <div id="popup-layer" aria-hidden="true"></div>
         <div id="end-overlay" class="hidden" role="dialog" aria-modal="false" aria-labelledby="overlay-title">
           <div class="overlay-card">
@@ -931,7 +931,6 @@
       state.tutorialStep = 0;
       state.tutorialFallback = null;
       hideEndOverlay();
-      updateChainIndicator(state.bestChain > 1 ? 'Best ' + state.bestChain + '×' : 'Ready');
       renderAll();
       trackEvent('level_start', { level: state.level });
     }
@@ -1177,12 +1176,6 @@
       const movesEl = document.getElementById('hud-inserts-count');
       if (movesEl) movesEl.textContent = state.moves + (state.moves === 1 ? ' insert' : ' inserts');
 
-    }
-    function updateChainIndicator(text, forceHot = false) {
-      const el = document.getElementById('chain-live-indicator');
-      if (!el) return;
-      el.textContent = text;
-      el.className = 'chain-live' + (state.currentChain > 1 || forceHot ? ' is-hot' : '');
     }
     JPH.registerBoard({ densityClass: 'standard', blockerClass: 'standard' });
   JPH.registerTiles({
@@ -1470,7 +1463,7 @@ function cellButton(r,c){return document.querySelector('.board-cell[data-row="'+
     function spawnScorePopup(cells, points, wave) {
       JPH.spawnScorePopup({
         cells: cells, points: points,
-        chipText: wave > 1 ? '\u00d7' + wave + ' CHAIN' : null,
+        chipText: wave > 1 ? JPH.chainMultiplier(wave)+'\u00d7 CHAIN' : null,
         rows: state.grid.length, cols: state.grid[0] ? state.grid[0].length : 0
       });
     }
@@ -1641,10 +1634,6 @@ function cellButton(r,c){return document.querySelector('.board-cell[data-row="'+
           recordChainBest(waveInfo.wave);
           addScore(waveInfo.score);
           sound.playClearWave(waveInfo.wave - 1);
-          updateChainIndicator(
-            waveInfo.wave > 1 ? JPH.chainMultiplier(waveInfo.wave)+'× CHAIN +' + waveInfo.score : 'Cleared +' + waveInfo.score,
-            waveInfo.wave > 1
-          );
           for (const x of waveInfo.cleared) state.anims[cellKey(x.r, x.c)] = { type: 'clear' };
           renderHUD();
           renderBoard();
@@ -1680,7 +1669,6 @@ function cellButton(r,c){return document.querySelector('.board-cell[data-row="'+
         }
         if (state.tutorialActive) advanceTutorial();
         state.currentChain = 0;
-        updateChainIndicator(state.bestChain > 1 ? 'Best ' + state.bestChain + '×' : 'Ready');
 
         // Charged cell: landings this move charge it; 3 charges pay +30.
         if (state.charged) {
@@ -1841,7 +1829,6 @@ function cellButton(r,c){return document.querySelector('.board-cell[data-row="'+
         hideEndOverlay();
       }
       state.currentChain = 0;
-      updateChainIndicator('Ready');
       renderAll();
       return removed;
     }
@@ -1864,7 +1851,6 @@ function cellButton(r,c){return document.querySelector('.board-cell[data-row="'+
       state.pullPreview = [];
       clearSelection();
       hideEndOverlay();
-      updateChainIndicator('Ready');
       renderAll();
       return removed;
     }
@@ -1921,7 +1907,6 @@ function cellButton(r,c){return document.querySelector('.board-cell[data-row="'+
         const front = shuffleQueueHelpful();
         const meta = COLOUR_META[front];
         message = 'Queue shuffled: ' + meta.name + ' (' + meta.symbol + ') is NOW.';
-        updateChainIndicator('Match ready');
       } else {
         const removed = applyClearPowerup();
         message = 'Board cleared: ' + removed + ' tile' + (removed === 1 ? '' : 's') + ' removed, setups kept.';

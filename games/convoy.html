@@ -102,6 +102,7 @@
     <section class="card jph-queue-section" aria-label="Next tiles">
       <span class="jph-queue-label">Next</span>
       <div id="queue-container" aria-label="Color queue: NOW, NEXT, NEXT"></div>
+      <div class="cycle-hint" role="img" aria-label="Colour cycle: rust, teal, plum, back to rust"><span class="cycle-hint-swatch" style="background:var(--tile1-fill)" aria-hidden="true"><span class="cycle-hint-glyph" style="color:#fbf9f5">◆</span></span><span class="cycle-hint-arrow" aria-hidden="true">→</span><span class="cycle-hint-swatch" style="background:var(--tile2-fill)" aria-hidden="true"><span class="cycle-hint-glyph" style="color:#fbf9f5">●</span></span><span class="cycle-hint-arrow" aria-hidden="true">→</span><span class="cycle-hint-swatch" style="background:var(--tile3-fill)" aria-hidden="true"><span class="cycle-hint-glyph" style="color:#fbf9f5">⬢</span></span><span class="cycle-hint-arrow cycle-hint-loop" aria-hidden="true">↺</span></div>
     </section>
 
     <div id="powerup-feedback" class="powerup-feedback hidden" role="status" aria-live="polite"></div>
@@ -173,7 +174,7 @@
             <svg class="queue-powerup-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5l6 7-6 7"/><path d="M13 5l6 7-6 7"/></svg>
             <span id="charge-count-badge" class="queue-powerup-count-badge" aria-hidden="true">0</span>
           </button>
-        
+
       </div>
     </section>
   </main>
@@ -1069,7 +1070,6 @@
       state.isResolving = false; state.isGameOver = false; state.levelCompletedBannerShown = false;
       state.beaconChoices = null; state.beaconResolve = null;
       hideEndOverlay();
-      updateChainIndicator(state.bestChain > 1 ? 'Best ' + state.bestChain + 'x' : 'Ready');
       renderAll();
       scheduleBoardFit();
       trackEvent('level_start', { level: state.level });
@@ -1285,7 +1285,6 @@
           state.linesClearedLevel += w.lines.length;
           state.chargeMeter += w.lines.length;
           sound.playClearWave(w.wave - 1);
-          updateChainIndicator(w.wave > 1 ? w.wave + 'x CHAIN' : 'Cleared +' + wavePoints, true);
           for (const cell of w.clearedCoords) {
             if (state.grid[cell.r][cell.c]) state.grid[cell.r][cell.c].anim = 'clear';
           }
@@ -1322,10 +1321,6 @@
         state.lastMoveProtectedUids = sim && sim.protectedUids ? sim.protectedUids.slice() : [];
         state.movesCount += 1;
         void isRelay;
-        updateChainIndicator(
-          state.currentChain > 1 ? 'Last: ' + state.currentChain + 'x'
-            : state.bestChain > 1 ? 'Best ' + state.bestChain + 'x' : 'Ready'
-        );
         if (state.tutorialActive) advanceTutorial();
       } finally {
         if (seq === resolveSequence) {
@@ -1411,10 +1406,7 @@
         helpful.sort((a, b) => b.best - a.best);
         const topScore = helpful[0].best;
         candidates = helpful.filter((s) => s.best === topScore);
-        updateChainIndicator('Match ready');
-      } else {
-        updateChainIndicator('Queue shuffled');
-      }
+      } 
       state.queue = JPH.usefulFrontQueue({
         candidates: candidates,
         rng: () => state.rng.next(),
@@ -1493,7 +1485,6 @@
       state.selectedGroup = null;
       clearExclusiveModes();
       hideEndOverlay();
-      updateChainIndicator('Ready');
       renderAll();
     }
 
@@ -1679,12 +1670,6 @@ function createTileSVG(tile, options) {
       if (!level) return;
       JPH.updateHUD({ level: state.level, score: state.score, target: level.targetScore, placements: state.movesCount });
 
-    }
-    function updateChainIndicator(text, forceHot) {
-      const el = document.getElementById('chain-live-indicator');
-      if (!el) return;
-      el.textContent = text;
-      el.className = state.currentChain > 1 || forceHot ? 'chain-live is-hot' : 'chain-live';
     }
     function prepareQueueTileFlight(r, c) {
       const sourceSvg = document.querySelector('#queue-container [data-queue-now] svg');
@@ -1897,7 +1882,7 @@ function createTileSVG(tile, options) {
       const chips = [];
       if (linesCount > 1) chips.push({ text: linesCount + ' lines', bg: '#317865' });
       if (isEcho) chips.push({ text: 'ECHO', bg: '#3d3f82' });
-      if (wave > 1) chips.push({ text: wave + 'x CHAIN', bg: '#c0393d' });
+      if (wave > 1) chips.push({ text: JPH.chainMultiplier(wave)+'x CHAIN', bg: '#c0393d' });
       JPH.spawnScorePopup({
         cells: clearedCells, points,
         chips: chips.length ? chips : null,
@@ -2140,7 +2125,6 @@ function createTileSVG(tile, options) {
       if (!g) return false;
       state.selectedGroup = { color: g.color, cells: g.cells.map((x) => ({ ...x })) };
       sound.playSelect();
-      updateChainIndicator('Group selected');
       renderBoard();
       return true;
     }
@@ -2207,7 +2191,6 @@ function createTileSVG(tile, options) {
         const inSelected = state.selectedGroup &&
           state.selectedGroup.cells.some((x) => x.r === r && x.c === c);
         if (inSelected) {
-          updateChainIndicator('Group selected');
           showPowerupFeedback('Drag this group one cell, or tap a highlighted square.');
           sound.playSelect();
           return;
@@ -2218,7 +2201,6 @@ function createTileSVG(tile, options) {
       // Empty cell.
       if (!state.selectedGroup) {
         showPowerupFeedback('Press a tile group and drag it one cell.');
-        updateChainIndicator('Select a group');
         return;
       }
       // Relay target pad.
@@ -2227,7 +2209,7 @@ function createTileSVG(tile, options) {
         if (!relayVec) {
           const srcPad = state.selectedGroup.cells.find((x) => state.terrain[x.r][x.c].type === 'relay');
           if (!srcPad) { pulseInvalidCell(r, c, 'A relay needs a group standing on its pair pad.'); return; }
-          if (srcPad.r === r && srcPad.c === c) { updateChainIndicator('Group selected'); return; }
+          if (srcPad.r === r && srcPad.c === c) {  return; }
           pulseInvalidCell(r, c, 'The group footprint does not fit on that relay pad.');
           return;
         }
@@ -2393,7 +2375,6 @@ JPH.bindHintTaps(boardGridEl, cellHintAt);
           state.selectedGroup = null;
           updatePowerupButtons();
           if (state.grid.length) { renderBoard(); }
-          updateChainIndicator(state.bestChain > 1 ? 'Best ' + state.bestChain + 'x' : 'Ready');
         }
       }
     });
@@ -2440,7 +2421,6 @@ JPH.bindHintTaps(boardGridEl, cellHintAt);
       sound.playSlide(1);
       showPowerupFeedback('Move undone. Queue and spawn order restored.');
       trackEvent('undo_used', { level: state.level });
-      updateChainIndicator('Ready');
       renderAll();
     });
     document.getElementById('btn-anchor-tool').addEventListener('click', () => {

@@ -159,9 +159,6 @@ body::selection { background-color: rgba(253, 230, 138, 0.6); }
 .jph-hud-c .jph-hud-i { display: inline-flex; align-items: baseline; gap: 4px; white-space: nowrap; }
 .jph-hud-c .k { font-size: 10px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
 .jph-hud-c .v { font-size: 16px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--ink); }
-.chain-live { min-width: 96px; text-align: center; font-size: 0.75rem; font-weight: 600; color: var(--muted); }
-.chain-live.is-hot { background: rgba(47, 122, 120, 0.12); color: var(--accent); font-weight: 700; border-radius: 0.375rem; padding: 0.125rem 0.375rem; }
-@media (min-width: 640px) { .chain-live { text-align: right; } }
 @media (max-width: 430px) {
   .hud-row { gap: 6px; padding-left: 0.625rem; padding-right: 0.625rem; }
   .hud-metric { flex-direction: column; align-items: flex-start; gap: 0; }
@@ -230,6 +227,27 @@ body::selection { background-color: rgba(253, 230, 138, 0.6); }
 .keystone-badge { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--keystone, #bca328); }
 .queue-subhint { font-size: 11px; color: #8a8f89; }
 .queue-count { font-size: 11px; font-variant-numeric: tabular-nums; color: #8a8f89; }
+/* Colour/shape cycle hint: reserved slot at the far right of the queue bar.
+   Fixed small swatches only — queue tiles and bar height never change. */
+.cycle-hint { display: flex; align-items: center; gap: 2px; margin-left: auto; flex: 0 0 auto; padding-left: 4px; }
+.cycle-hint-swatch { width: 14px; height: 14px; border-radius: 4px; display: block; overflow: hidden; flex: 0 0 auto; }
+.cycle-hint-swatch svg { width: 100%; height: 100%; display: block; }
+.cycle-hint-glyph { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; font-size: 10px; line-height: 1; }
+.cycle-hint-arrow { font-size: 9px; line-height: 1; color: var(--muted); flex: 0 0 auto; }
+@media (max-width: 400px) {
+  .cycle-hint { gap: 1px; padding-left: 2px; }
+  .cycle-hint-swatch { width: 11px; height: 11px; border-radius: 3px; }
+  .cycle-hint-glyph { font-size: 8px; }
+  .cycle-hint-arrow { font-size: 8px; }
+}
+@media (max-width: 340px) { .cycle-hint-loop { display: none; } }
+/* Very narrow screens: stack the hint vertically so every swatch stays
+   inside the bar (column is narrower and shorter than the NOW queue tile). */
+@media (max-width: 359px) {
+  .cycle-hint { flex-direction: column; gap: 1px; padding-left: 2px; }
+  .cycle-hint-arrow { display: none; }
+  .cycle-hint .cycle-hint-loop { display: block; font-size: 8px; }
+}
 .cell-glyph-sm { font-size: 9px; font-weight: 700; }
 .keystone-badge.is-cleared { color: var(--accent); }
 
@@ -525,8 +543,6 @@ body::selection { background-color: rgba(253, 230, 138, 0.6); }
 .near-cross-cell { outline: 1.5px dashed rgba(47,122,120,0.42); outline-offset: -4px; }
 .hover-neighbor { border-color: var(--accent) !important; box-shadow: 0 0 0 2px rgba(47, 122, 120, 0.35); }
 .landing-shimmer { animation: landingShimmer 0.7s ease-in-out infinite; }
-.chain-indicator { font-size: 12px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
-.chain-indicator-hot, .chain-live-hot { background: rgba(47,122,120,0.12); color: var(--accent); padding: 1px 8px; border-radius: 9999px; }
 .cell-veiled { background: repeating-linear-gradient(45deg, #d8d0bf 0 6px, #c9c0ab 6px 12px) !important; }
 .cell-shutter-closed { background: #b9b09e !important; border-color: #9d9482 !important; }
 .cell-selected { box-shadow: 0 0 0 3px var(--accent), 0 3px 7px rgba(31,36,33,0.25) !important; border-color: var(--accent) !important; z-index: 5; }
@@ -827,11 +843,7 @@ body::selection { background-color: rgba(253, 230, 138, 0.6); }
   0%, 100% { box-shadow: 0 0 0 2.5px var(--ink), 0 2px 6px rgba(31, 36, 33, 0.22); transform: scale(1); }
   50% { box-shadow: 0 0 0 3.5px var(--ink), 0 3px 10px rgba(31, 36, 33, 0.3); transform: scale(1.06); }
 }
-.chain-live.is-hot, .chain-indicator-hot, .chain-live-hot { animation: chainHotPulse 900ms ease-in-out infinite; }
-@keyframes chainHotPulse {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.07); }
-}
+
 .powerup-feedback:not(.hidden) { animation: toastPop 240ms cubic-bezier(0.22, 1.4, 0.36, 1) both; }
 .tutorial-toast, .tutorial-hint-toast { animation: toastPop 260ms cubic-bezier(0.22, 1.4, 0.36, 1) both; }
 @keyframes toastPop {

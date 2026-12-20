@@ -95,7 +95,7 @@
       <span class="jph-queue-label">Next</span>
       <div id="queue-container" aria-label="Tile queue"></div>
     </section>
-    <div class="jph-queue-status-hidden hidden" aria-hidden="true"><span id="chain-live-indicator" class="chain-live">Ready</span><span id="queue-subhint" class="queue-subhint">Tap a tile, then a tile 2 cells away · NOW spawns random open</span><span id="swaps-count" class="queue-count">Swaps 0</span></div>
+    <div class="jph-queue-status-hidden hidden" aria-hidden="true"><span id="queue-subhint" class="queue-subhint">Tap a tile, then a tile 2 cells away · NOW spawns random open</span><span id="swaps-count" class="queue-count">Swaps 0</span></div>
 
     <div id="powerup-feedback" class="powerup-feedback hidden" role="status" aria-live="polite"></div>
 
@@ -131,7 +131,7 @@
             <svg viewBox="0 0 20 16" fill="none"><rect x="1" y="1" width="18" height="14" rx="3" stroke="currentColor" stroke-width="2"/><path d="m8 4.5 5 3.5-5 3.5z" fill="currentColor"/></svg>
           </span>
         </button>
-      
+
       </div>
     </section>
   </main>
@@ -1127,7 +1127,6 @@ function startLevel(requestedLevel) {
   state.hoverCell = null;
   state.cellAnims = {};
   hideEndOverlay();
-  updateChainIndicator(state.bestChain > 1 ? 'Best ' + state.bestChain + '× chain' : 'Ready');
   renderAll();
   trackEvent('level_start', { level: state.level });
 }
@@ -1264,12 +1263,6 @@ function makeBadge(cls, text) {
 // =========================================================================
 // RENDERING
 // =========================================================================
-function updateChainIndicator(text, forceHot) {
-  const el = document.getElementById('chain-live-indicator');
-  if (!el) return;
-  el.textContent = text;
-  el.className = forceHot ? 'chain-live is-hot' : 'chain-live';
-}
 let powerupFeedbackTimeout = null;
 function showPowerupFeedback(message) { JPH.showPowerupFeedback(message); }
 function clearPowerupFeedback() { JPH.clearPowerupFeedback(); }
@@ -1588,7 +1581,7 @@ function syncOverlayCompact() { JPH.syncOverlayCompact(); }
 function spawnFloatAtCell(r, c, mainText, wave) {
   JPH.spawnScorePopup({
     cells: [{ r: r, c: c }], mainText: mainText,
-    chipText: wave > 1 ? wave + '\u00d7 CHAIN' : null,
+    chipText: wave > 1 ? JPH.chainMultiplier(wave)+'\u00d7 CHAIN' : null,
     rows: state.grid.length, cols: state.grid[0] ? state.grid[0].length : 0
   });
 }
@@ -1719,7 +1712,6 @@ async function runWavesRuntime(sessionId, affected) {
     const points = step.scoreBase * JPH.chainMultiplier(wave) + step.bonusBonus;
     state.score += points;
     gained += points;
-    updateChainIndicator(wave > 1 ? 'Wave ' + wave + ' · +' + points : '+' + points, true);
     spawnScorePopup(step.clearedCells, points, wave);
     for (const p of step.clearedCells) state.cellAnims[cellKey(p.r, p.c)] = 'animate-clear';
     sound.playClear(wave);
@@ -1808,7 +1800,6 @@ async function commitSwap(a, b) {
     sx: ((a.c - b.c) * 100) + '%', sy: ((a.r - b.r) * 100) + '%'
   };
   state.turnsPlayed += 1;
-  updateChainIndicator('Swapped', true);
   renderBoard(); renderHUD();
   sound.playSwap();
   await JPH.sleepFor('place');
@@ -1870,9 +1861,7 @@ async function commitSwap(a, b) {
   state.hoverCell = null;
   state.cellAnims = {};
   renderAll();
-  if (gainedThisTurn > 0) {
-    updateChainIndicator(maxWave > 1 ? maxWave + '× chain · +' + gainedThisTurn : '+' + gainedThisTurn, true);
-  }
+  
   
 
   if (state.rewardedPendingReady && state.score < getCurrentLevel().targetScore &&
@@ -1945,7 +1934,6 @@ function doShuffleQueue() {
   renderQueue();
   renderBoard();
   updatePowerupButtons();
-  updateChainIndicator(helpful ? 'Spawn could complete an elbow' : 'Queue shuffled', helpful);
   sound.playSelect();
   return helpful;
 }
@@ -2019,7 +2007,6 @@ function reviveBoard() {
   state.hoverCell = null;
   state.cellAnims = {};
   hideEndOverlay();
-  updateChainIndicator(state.bestChain > 1 ? 'Best ' + state.bestChain + '× chain' : 'Ready');
   renderAll();
 }
 function applyReadyRewardedPowerup() {
@@ -2205,7 +2192,6 @@ function showLevelCompleteOverlay() {
   updatePowerupButtons();
   syncOverlayCompact();
   renderLevelTabs();
-  updateChainIndicator('Target reached', true);
   try {
     JPH.bridge.interstitial('elbowfar_level_complete');
   } catch (e) {}

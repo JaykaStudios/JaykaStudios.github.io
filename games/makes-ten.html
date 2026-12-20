@@ -44,7 +44,7 @@
       <span class="jph-game-title-wrap"><button class="jph-game-icon-btn" data-jph-icon-download="makes-ten.svg" title="Download Makes Ten icon (SVG)" aria-label="Download Makes Ten icon as SVG"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>Makes Ten — 6 sliding left beside 4 to make exactly 10</title><rect x="0" y="0" width="64" height="64" rx="12" fill="#e6e1d6"/><rect x="3" y="8" width="58" height="34" rx="8" fill="#efeae0"/><rect x="5" y="13" width="23" height="23" rx="5" fill="#2d7171"/><path d="M17.07,30.56L17.07,28.26L12.38,28.26L12.38,26.34L17.35,19.06L19.2,19.06L19.2,26.33L20.62,26.33L20.62,28.26L19.2,28.26L19.2,30.56ZM17.07,26.33L17.07,22.41L14.44,26.33Z" fill="#f0fdfa"/><rect x="32" y="13" width="23" height="23" rx="5" fill="#b84fa0"/><path d="M47.11,21.82L44.99,22.05Q44.91,21.39 44.58,21.08Q44.25,20.77 43.73,20.77Q43.04,20.77 42.55,21.39Q42.07,22.02 41.95,24Q42.77,23.03 43.99,23.03Q45.36,23.03 46.34,24.07Q47.32,25.12 47.32,26.78Q47.32,28.54 46.29,29.6Q45.26,30.66 43.64,30.66Q41.91,30.66 40.79,29.31Q39.68,27.96 39.68,24.89Q39.68,21.75 40.84,20.36Q42,18.96 43.86,18.96Q45.17,18.96 46.02,19.7Q46.88,20.43 47.11,21.82ZM42.14,26.61Q42.14,27.68 42.63,28.26Q43.12,28.84 43.75,28.84Q44.36,28.84 44.77,28.36Q45.18,27.89 45.18,26.8Q45.18,25.68 44.74,25.16Q44.3,24.64 43.64,24.64Q43.01,24.64 42.57,25.14Q42.14,25.64 42.14,26.61Z" fill="#fdf4fa"/><path d="M57 18h3M58 25h2M57 32h3" fill="none" stroke="#1f2421" stroke-width="2" stroke-linecap="round" opacity="0.45"/><rect x="19" y="45" width="26" height="13" rx="6.5" fill="#317878"/><path d="M24.94,50.65L24.94,49.54L29.34,49.54L29.34,50.65ZM24.94,52.56L24.94,51.44L29.34,51.44L29.34,52.56ZM33.17,54.16L31.97,54.16L31.97,49.61Q31.3,50.22 30.41,50.52L30.41,49.42Q30.88,49.27 31.43,48.84Q31.99,48.41 32.19,47.83L33.17,47.83ZM37.02,47.83Q37.93,47.83 38.45,48.48Q39.06,49.26 39.06,51.05Q39.06,52.84 38.45,53.62Q37.93,54.26 37.02,54.26Q36.1,54.26 35.54,53.56Q34.97,52.85 34.97,51.04Q34.97,49.26 35.59,48.48Q36.1,47.83 37.02,47.83ZM37.02,48.83Q36.8,48.83 36.63,48.97Q36.46,49.11 36.36,49.47Q36.24,49.94 36.24,51.05Q36.24,52.16 36.35,52.57Q36.46,52.99 36.63,53.12Q36.8,53.26 37.02,53.26Q37.24,53.26 37.41,53.12Q37.58,52.98 37.68,52.62Q37.8,52.16 37.8,51.05Q37.8,49.94 37.69,49.53Q37.58,49.11 37.41,48.97Q37.24,48.83 37.02,48.83Z" fill="#fbf9f5"/></svg></button><h1 class="jph-title">Makes Ten</h1></span>
 
       <div class="jph-header-side jph-header-side--right">
-        
+
 
         <button
           id="level-pill-btn"
@@ -69,7 +69,7 @@
             <span id="hud-score" class="v">0</span>
           </div>
 
-          
+
 
           <div class="jph-hud-c"><span class="jph-hud-i"><span class="k">Places</span><span class="v" id="hud-placements">0</span></span></div>
 <div class="hud-metric">
@@ -1428,7 +1428,6 @@
       state.previewResult = null;
 
       hideEndOverlay();
-      updateChainIndicator(state.bestChain > 1 ? `Best ${state.bestChain}×` : 'Ready');
       renderAll();
 
       try {
@@ -2500,9 +2499,6 @@
             addScore(w.waveScore);
 
             sound.playClearWave(w.wave - 1);
-            updateChainIndicator(
-              w.wave > 1 ? `${w.wave}× CHAIN` : `Cleared +${w.waveScore}`
-            );
 
             for (const cell of w.clearedCoords) {
               if (state.grid[cell.r][cell.c]) {
@@ -2586,13 +2582,6 @@
           }
         }
 
-        updateChainIndicator(
-          state.currentChain > 1
-            ? `Last: ${state.currentChain}×`
-            : state.bestChain > 1
-              ? `Best ${state.bestChain}×`
-              : 'Ready'
-        );
 
         if (state.tutorialActive) {
           advanceTutorial();
@@ -2665,7 +2654,6 @@
         makeFront: (v) => v,
         drawNext: (front, soFar) => state.bag.draw(soFar.length > 0 ? soFar[soFar.length - 1] : null)
       });
-      updateChainIndicator(helpful.length > 0 ? 'Match ready' : 'Queue shuffled');
       renderQueue(true);
       updatePowerupButtons();
     }
@@ -2748,7 +2736,6 @@
       state.nudgeSource = null;
       state.wildMode = false;
       hideEndOverlay();
-      updateChainIndicator('Ready');
       renderAll();
     }
 
@@ -3119,7 +3106,6 @@
       );
       state.previewResult = sim;
       if (!sim || sim.waves.length === 0) {
-        updateChainIndicator(state.bestChain > 1 ? `Best ${state.bestChain}×` : 'Ready');
         return;
       }
 
@@ -3157,7 +3143,7 @@
               const badge = document.createElement('span');
               badge.className = 'preview-badge preview-badge-chain';
               badge.setAttribute('data-preview-badge', '1');
-              badge.textContent = `${cw.wave}×`;
+              badge.textContent = `${JPH.fmtMult(JPH.chainMultiplier(cw.wave))}×`;
               cHost.appendChild(badge);
             }
           }
@@ -3220,27 +3206,13 @@
         }
       }
 
-      if (sim.maxWave > 1) {
-        updateChainIndicator('Ready');
-      } else {
-        updateChainIndicator('Ready');
-      }
+       
     }
 
     function fitBoardToViewport() {
       JPH.fitBoard(state.grid.length, state.grid[0] ? state.grid[0].length : 0);
     }
 
-    function updateChainIndicator(text, forceHot = false) {
-      const el = document.getElementById('chain-live-indicator');
-      if (!el) return;
-      el.textContent = text;
-      if (state.currentChain > 1 || forceHot) {
-        el.className = 'chain-live is-hot';
-      } else {
-        el.className = 'chain-live';
-      }
-    }
 
     let powerupFeedbackTimeout = null;
 
@@ -3588,7 +3560,6 @@
       if (state.hoverCell) {
         state.hoverCell = null;
         clearPreviewLayer();
-        updateChainIndicator(state.bestChain > 1 ? `Best ${state.bestChain}×` : 'Ready');
       }
     }
 

@@ -811,7 +811,6 @@
       clearPreviewSelection();
       hideEndOverlay();
       setHint(DEFAULT_HINT);
-      updateChainIndicator(state.bestChain > 1 ? 'Best ' + state.bestChain + 'x' : 'Ready');
       renderAll();
       trackEvent('level_start', { level: state.level });
     }
@@ -852,7 +851,6 @@
         recordChainBest(wave.wave);
         addScore(wave.waveScore);
         sound.playClearWave(wave.wave - 1);
-        updateChainIndicator(wave.wave > 1 ? wave.wave + 'x CHAIN +' + wave.waveScore : '+' + wave.waveScore + (wave.bonusScore ? ' bonus' : ''), true);
         for (const cell of wave.clearedCoords) {
           const t = state.grid[cell.r] && state.grid[cell.r][cell.c];
           if (t && typeof t === 'object') t.anim = 'clear';
@@ -893,7 +891,6 @@
       state.isResolving = true;
       state.currentChain = 0;
       updatePowerupButtons();
-      updateChainIndicator('Twisting ↻');
       setHint('Twisting… NOW spawns after the clear resolves.');
       // Stage 1: clockwise tile permutation inside the block.
       const tl = state.grid[br][bc]; const tr = state.grid[br][bc + 1];
@@ -923,7 +920,6 @@
           tile.anim = 'flight';
           state.grid[cell.r][cell.c] = tile;
           JPH.shiftAndSpawn(state.queue, 1, () => drawColor());
-          updateChainIndicator('Spawned');
           renderQueue(true); renderBoard();
           await flight();
           if (seq !== resolveSequence || sessionId !== state.levelSessionId) return;
@@ -940,7 +936,6 @@
         }
         state.movesCount += 1;
         if (state.tutorialActive) advanceTutorial();
-        updateChainIndicator(state.currentChain > 1 ? 'Last: ' + state.currentChain + 'x' : state.bestChain > 1 ? 'Best ' + state.bestChain + 'x' : 'Ready');
       } finally {
         if (seq === resolveSequence && sessionId === state.levelSessionId) {
           state.isResolving = false;
@@ -1003,7 +998,6 @@
         }
       }
       const overall = Math.max(bestByColor[0], bestByColor[1], bestByColor[2]);
-      updateChainIndicator(overall > 0 ? 'Match ready' : 'Queue shuffled');
       state.queue = JPH.usefulFrontQueue({
         candidates: overall > 0 ? [0, 1, 2].filter((c) => bestByColor[c] === overall) : [0, 1, 2],
         rng: () => state.rng.next(),
@@ -1105,7 +1099,6 @@
       clearPreviewSelection();
       setHint(DEFAULT_HINT);
       hideEndOverlay();
-      updateChainIndicator('Ready');
       renderAll();
     }
 
@@ -1241,12 +1234,6 @@
       if (!level) return;
       JPH.updateHUD({ level: state.level, score: state.score, target: level.targetScore, placements: state.movesCount });
 
-    }
-    function updateChainIndicator(text, forceHot) {
-      const el = document.getElementById('chain-live-indicator');
-      if (!el) return;
-      el.textContent = text;
-      el.className = state.currentChain > 1 || forceHot ? 'chain-live is-hot' : 'chain-live';
     }
     function prepareQueueTileFlight(r, c) {
       const container = document.getElementById('queue-container');
@@ -1424,7 +1411,7 @@
             for (let wi = 1; wi < state.previewSim.waves.length; wi++) {
               const w = state.previewSim.waves[wi];
               if (w.clearedCoords.length > 0 && r === w.clearedCoords[0].r && c === w.clearedCoords[0].c) {
-                addPreviewBadge(nc, w.wave + 'x', 'preview-badge-chain', 'chain' + wi);
+                addPreviewBadge(nc, JPH.chainMultiplier(w.wave)+'x', 'preview-badge-chain', 'chain' + wi);
               }
             }
           }
@@ -1497,10 +1484,8 @@ function cellButton(r,c){return document.querySelector('.board-cell[data-row="'+
       state.previewSummaryText = summary.long;
       sound.playSelect();
       if (legal) {
-        updateChainIndicator('Ready');
         setHint(summary.long);
       } else {
-        updateChainIndicator('Full board: needs a four');
         setHint('Full board: this twist completes no straight four, so there is no spawn cell. Tap a block whose ghost makes a four.');
       }
       renderBoard();
@@ -1516,7 +1501,7 @@ function cellButton(r,c){return document.querySelector('.board-cell[data-row="'+
         cells: clearedCells, points: points,
         chips: [
           ...(linesCount > 1 ? [{ text: linesCount + ' lines', bg: 'var(--accent)' }] : []),
-          ...(wave > 1 ? [{ text: wave + 'x CHAIN', bg: '#c0395b' }] : [])
+          ...(wave > 1 ? [{ text: JPH.chainMultiplier(wave)+'x CHAIN', bg: '#c0395b' }] : [])
         ],
         rows: state.grid.length, cols: state.grid[0] ? state.grid[0].length : 0
       });
@@ -1793,7 +1778,6 @@ JPH.bindHintTaps(boardGridEl, cellHintAt);
         if (!state.isResolving && state.previewBlock) {
           clearPreviewSelection();
           setHint(DEFAULT_HINT);
-          updateChainIndicator(state.bestChain > 1 ? 'Best ' + state.bestChain + 'x' : 'Ready');
           renderBoard();
         }
       }

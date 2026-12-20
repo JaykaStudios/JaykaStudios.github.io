@@ -68,6 +68,7 @@
       <section class="card jph-queue-section" aria-label="Next tiles">
         <span class="jph-queue-label">Next</span>
         <div id="queue-container" aria-label="Next tiles"></div>
+        <div class="cycle-hint" role="img" aria-label="Rings: 1, 2, 3 (adjacent tiles gain a ring)"><span class="cycle-hint-swatch" style="background:var(--tile1-fill)" aria-hidden="true"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="22" fill="none" stroke="var(--tile1-stroke)" stroke-width="5"/></svg></span><span class="cycle-hint-arrow" aria-hidden="true">→</span><span class="cycle-hint-swatch" style="background:var(--tile2-fill)" aria-hidden="true"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="22" fill="none" stroke="var(--tile2-stroke)" stroke-width="5"/><circle cx="32" cy="32" r="14" fill="none" stroke="var(--tile2-stroke)" stroke-width="5"/></svg></span><span class="cycle-hint-arrow" aria-hidden="true">→</span><span class="cycle-hint-swatch" style="background:var(--tile3-fill)" aria-hidden="true"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="22" fill="none" stroke="var(--tile3-stroke)" stroke-width="5"/><circle cx="32" cy="32" r="14" fill="none" stroke="var(--tile3-stroke)" stroke-width="5"/><circle cx="32" cy="32" r="6" fill="none" stroke="var(--tile3-stroke)" stroke-width="5"/></svg></span></div>
       </section>
 
       <div id="powerup-feedback" class="powerup-feedback hidden" role="status" aria-live="polite"></div>
@@ -848,7 +849,6 @@
         makeFront: (ring) => ring,
         drawNext: () => rollQueueTile()
       });
-      updateChainIndicator(candidates.length > 0 ? 'Match ready' : 'No guaranteed match');
       renderQueue(true);
       updatePowerupButtons();
     }
@@ -1318,7 +1318,6 @@
       state.currentChain = 0;
       state.hoverCell = null;
       hideEndOverlay();
-      updateChainIndicator('Ready');
       renderAll();
       updatePowerupButtons();
     }
@@ -1405,9 +1404,6 @@
         addScore(pointsEarned);
 
         sound.playChainStep(step - 1);
-        updateChainIndicator(
-          step > 1 ? `${multiplier}× CHAIN (Step ${step})` : `Cleared +${pointsEarned}`
-        );
 
         // Mark cleared cells for pop animation
         for (const [cr, cc] of allClearedCells) {
@@ -1451,9 +1447,6 @@
       }
 
       if (token === cascadeToken) {
-        updateChainIndicator(
-          state.currentChain > 1 ? `Last: ${JPH.chainMultiplier(state.currentChain)}×` : 'Ready'
-        );
         renderHUD();
         renderBoard();
         checkWinCondition();
@@ -1486,7 +1479,6 @@
 
         state.currentChain = 0;
         state.hoverCell = null;
-        updateChainIndicator('Flying');
 
         renderHUD();
         if (!state.tutorialActive) {
@@ -1501,7 +1493,6 @@
         if (placedTile && placedTile !== 'block') {
           placedTile.anim = 'place';
           sound.playPlace(placedRings);
-          updateChainIndicator('Placed');
           renderBoard();
           await JPH.sleepFor('place');
           clearTransientAnimations();
@@ -1697,16 +1688,6 @@
       JPH.fitBoard(state.grid.length, state.grid[0] ? state.grid[0].length : 0);
     }
 
-    function updateChainIndicator(text) {
-      const el = document.getElementById('chain-live-indicator');
-      if (!el) return;
-      el.textContent = text;
-      if (state.currentChain > 1) {
-        el.className = 'chain-live is-hot';
-      } else {
-        el.className = 'chain-live';
-      }
-    }
 
     let powerupFeedbackTimeout = null;
 

@@ -47,7 +47,7 @@
     </div>
     <span class="jph-game-title-wrap"><button class="jph-game-icon-btn" data-jph-icon-download="peakcross.svg" title="Download Peakcross icon (SVG)" aria-label="Download Peakcross icon as SVG"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg" font-family="Arial,Helvetica,sans-serif"><title>Peakcross — raised 4 peak, entering 1 arm tile</title><rect x="0" y="0" width="64" height="64" rx="12" fill="#e6e1d6"/><rect x="44" y="23.5" width="17" height="17" rx="4" fill="#efeae0" stroke="#317678" stroke-width="1.4" stroke-dasharray="3 2.5"/><rect x="22.5" y="2" width="17" height="17" rx="4" fill="#d09a2e"/><rect x="1" y="23.5" width="17" height="17" rx="4" fill="#cb3c54"/><rect x="22.5" y="45" width="17" height="17" rx="4" fill="#d09a2e"/><rect x="46.5" y="23.5" width="17" height="17" rx="4" fill="#cb3c54"/><rect x="21" y="22" width="20" height="20" rx="4" fill="#2f9e44"/><path d="M33.31,12.91L33.31,14.14L28.69,14.14Q28.77,13.44 29.14,12.82Q29.52,12.2 30.62,11.18Q31.51,10.35 31.71,10.05Q31.99,9.64 31.99,9.24Q31.99,8.8 31.75,8.57Q31.51,8.33 31.1,8.33Q30.68,8.33 30.44,8.58Q30.2,8.83 30.16,9.4L28.85,9.27Q28.96,8.18 29.58,7.71Q30.2,7.24 31.13,7.24Q32.15,7.24 32.73,7.79Q33.31,8.33 33.31,9.15Q33.31,9.61 33.14,10.03Q32.98,10.45 32.61,10.91Q32.38,11.22 31.75,11.79Q31.13,12.36 30.96,12.55Q30.8,12.74 30.69,12.91Z" fill="#fbf9f5"/><path d="M11.01,35.14L9.69,35.14L9.69,30.17Q8.97,30.85 7.99,31.17L7.99,29.98Q8.51,29.81 9.11,29.34Q9.72,28.87 9.94,28.24L11.01,28.24Z" fill="#fbf9f5"/><path d="M33.31,55.91L33.31,57.14L28.69,57.14Q28.77,56.44 29.14,55.82Q29.52,55.2 30.62,54.18Q31.51,53.35 31.71,53.05Q31.99,52.64 31.99,52.24Q31.99,51.8 31.75,51.57Q31.51,51.33 31.1,51.33Q30.68,51.33 30.44,51.58Q30.2,51.83 30.16,52.4L28.85,52.27Q28.96,51.18 29.58,50.71Q30.2,50.24 31.13,50.24Q32.15,50.24 32.73,50.79Q33.31,51.33 33.31,52.15Q33.31,52.61 33.14,53.03Q32.98,53.45 32.61,53.91Q32.38,54.22 31.75,54.79Q31.13,55.36 30.96,55.55Q30.8,55.74 30.69,55.91Z" fill="#fbf9f5"/><path d="M56.51,35.14L55.19,35.14L55.19,30.17Q54.47,30.85 53.49,31.17L53.49,29.98Q54.01,29.81 54.61,29.34Q55.22,28.87 55.44,28.24L56.51,28.24Z" fill="#fbf9f5"/><path d="M31.43,35.92L31.43,34.19L27.91,34.19L27.91,32.75L31.64,27.3L33.02,27.3L33.02,32.75L34.09,32.75L34.09,34.19L33.02,34.19L33.02,35.92ZM31.43,32.75L31.43,29.81L29.45,32.75Z" fill="#fbf9f5"/><path d="M45.3 32H42.6M44 30.5L42.6 32l1.4 1.5" fill="none" stroke="#1f2421" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h1 class="jph-title">Peakcross</h1></span>
     <div class="jph-header-side jph-header-side--right">
-      
+
       <button id="level-pill-btn" type="button" class="level-pill" title="Select Level" aria-label="Select Level">
         <span class="lab">Level</span><span id="hud-level" class="val">1</span>
       </button>
@@ -80,7 +80,6 @@
       <span class="jph-queue-label">Next</span>
       <div id="queue-container" aria-label="Insert queue"></div>
     </section>
-    <div class="jph-queue-status-hidden hidden" aria-hidden="true"><span id="chain-live-indicator" class="chain-live">Ready</span></div>
 
     <div id="powerup-feedback" class="powerup-feedback hidden" role="status" aria-live="polite"></div>
 
@@ -744,7 +743,7 @@ function buildPreviewMaps(sim){
     for(const p of w.peaks){
       const ck=keyOf(p.centre.r,p.centre.c);
       if(w.wave===1){if(!maps.centre.has(ck))maps.centre.set(ck,'\u25B2');}
-      else{if(!maps.centre.has(ck))maps.centre.set(ck,w.wave+'\u00D7');}
+      else{if(!maps.centre.has(ck))maps.centre.set(ck,JPH.chainMultiplier(w.wave)+'\u00D7');}
       for(const arm of p.arms){
         const ak=keyOf(arm.r,arm.c);
         if(w.wave===1)maps.arm.add(ak);
@@ -970,11 +969,6 @@ function renderHUD(){
   const lv=state.levelData||{targetScore:computeTarget(1)};
   JPH.updateHUD({level: state.level, score: state.score, target: lv.targetScore, placements: state.inserts});
 }
-function updateChainIndicator(text,forceHot){
-  const el=document.getElementById('chain-live-indicator');if(!el)return;
-  el.textContent=text;
-  el.classList.toggle('is-hot',!!forceHot||state.currentChain>1);
-}
 function previewSummaryText(sim) { return ''; }
 function clearTransientAnimations(){
   for(const row of state.grid)for(const cell of row)if(isTile(cell))delete cell.anim;
@@ -985,7 +979,7 @@ function renderAll(){
 function spawnScorePopup(coords,points,wave,label){
   JPH.spawnScorePopup({
     cells: coords, points,
-    chipText: label || (wave > 1 ? wave + '\u00d7 CHAIN' : null),
+    chipText: label || (wave > 1 ? JPH.chainMultiplier(wave)+'\u00d7 CHAIN' : null),
     rows: state.grid.length, cols: state.grid[0] ? state.grid[0].length : 0
   });
 }
@@ -1025,7 +1019,6 @@ function startLevel(requestedLevel){
   state.isResolving=false;state.isGameOver=false;state.levelCompletedBannerShown=false;
   state.hover=null;state.hoverSim=null;
   hideEndOverlay();
-  updateChainIndicator(state.bestChain>1?('Best '+state.bestChain+'\u00D7'):'Ready');
   renderAll();
   trackEvent('level_start',{level:state.level});
 }
@@ -1042,7 +1035,6 @@ async function playWaves(waves,seq){
     state.currentChain=w.wave;
     addScore(w.score);
     sound.playClearWave(w.wave-1);
-    updateChainIndicator(w.wave>1?(JPH.chainMultiplier(w.wave)+'\u00D7 CHAIN'):('Cleared +'+w.score),true);
     for(const pt of w.clearedCoords){const t=state.grid[pt.r]&&state.grid[pt.r][pt.c];if(isTile(t))t.anim='clear';}
     renderHUD();renderBoard();
     spawnScorePopup(w.peaks.map(p=>p.centre),w.score,w.wave,null);
@@ -1127,7 +1119,6 @@ async function executeInsert(r,c){
     renderQueue(true);
     tickShutter();
     state.currentChain=sim.maxWave;
-    updateChainIndicator(state.currentChain>0?('Last: '+state.currentChain+'\u00D7'):(state.bestChain>1?('Best '+state.bestChain+'\u00D7'):'Ready'));
   }finally{
     if(seq===resolveSequence){
       state.isResolving=false;
@@ -1250,7 +1241,6 @@ function spreadClearBoard(count){
   }
   state.isGameOver=false;state.currentChain=0;state.hover=null;state.hoverSim=null;
   hideEndOverlay();
-  updateChainIndicator('Ready');
   renderAll();
 }
 function findHelpfulFrontValue(){
@@ -1272,7 +1262,6 @@ function findHelpfulFrontValue(){
 function shuffleQueue(){
   const helpful=findHelpfulFrontValue();
   state.queue=JPH.usefulFrontQueue({candidates:helpful!==null?[helpful]:[],makeFront:(v)=>v,drawNext:()=>drawValue()});
-  updateChainIndicator(helpful!==null?'Helpful NOW ready':'Queue shuffled',helpful!==null);
   renderQueue(true);updatePowerupButtons();
 }
 function isPowerupActionAvailable(action){

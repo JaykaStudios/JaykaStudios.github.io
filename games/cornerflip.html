@@ -37,7 +37,7 @@
     </div>
     <span class="jph-game-title-wrap"><button type="button" class="jph-game-icon-btn" data-jph-icon-download="cornerflip.svg" title="Download Cornerflip icon (SVG)" aria-label="Download Cornerflip icon as SVG"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>Cornerflip — coral card flipping diagonally over its corner to a teal diamond</title><rect x="0" y="0" width="64" height="64" rx="12" fill="#e6e1d6"/><rect x="4" y="4" width="25" height="25" rx="6" fill="#efeae0" stroke="#bfb7a7" stroke-width="3.5"/><rect x="35" y="35" width="25" height="25" rx="6" fill="#efeae0" stroke="#31786c" stroke-width="3.5" stroke-dasharray="5 4"/><line x1="49" y1="15" x2="15" y2="49" stroke="#31786c" stroke-width="3.5" stroke-dasharray="5 4" stroke-linecap="round"/><polygon points="47.5,38 57,47.5 47.5,57 38,47.5" fill="#31786c" stroke="#fbf9f5" stroke-width="3.5" stroke-linejoin="round"/><polygon points="47.5,42.9 52.1,47.5 47.5,52.1 42.9,47.5" fill="#fbf9f5" stroke-linejoin="round"/><polygon points="47.5,45.4 49.6,47.5 47.5,49.6 45.4,47.5" fill="#31786c" stroke-linejoin="round"/><g transform="rotate(-24 29 29)"><rect x="16" y="16" width="26" height="26" rx="6" fill="#cb4f3c" stroke="#fbf9f5" stroke-width="4"/><circle cx="29" cy="29" r="7.5" fill="#fbf9f5"/><circle cx="29" cy="29" r="3" fill="#cb4f3c"/></g><path d="M30 6 Q52 9 56 27 Q57 32 53 37" fill="none" stroke="#414586" stroke-width="4" stroke-linecap="round"/><path d="M45 35 L53 37 L51 29" fill="none" stroke="#414586" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h1 class="jph-title">Cornerflip</h1></span>
     <div class="jph-header-side jph-header-side--right">
-      
+
       <button id="level-pill-btn" type="button" class="level-pill" title="Select Level" aria-label="Select Level">
         <span class="lab">Level</span><span id="hud-level" class="val">1</span>
       </button>
@@ -69,8 +69,8 @@
     <section class="card jph-queue-section" aria-label="Next tiles">
       <span class="jph-queue-label">Next</span>
       <div id="queue-container" aria-label="Spawn queue: NOW, NEXT, NEXT"></div>
+      <div class="cycle-hint" role="img" aria-label="Flip: coral ⇄ teal"><span class="cycle-hint-swatch" style="background:var(--tile1-fill)" aria-hidden="true"><span class="cycle-hint-glyph" style="color:#fbf9f5">●</span></span><span class="cycle-hint-arrow" aria-hidden="true">⇄</span><span class="cycle-hint-swatch" style="background:var(--tile2-fill)" aria-hidden="true"><span class="cycle-hint-glyph" style="color:#fbf9f5">◆</span></span></div>
     </section>
-    <div class="jph-queue-status-hidden hidden" aria-hidden="true"><span id="chain-live-indicator" class="chain-live">Ready</span></div>
 
     <div id="powerup-feedback" class="powerup-feedback hidden" role="status" aria-live="polite"></div>
 
@@ -971,11 +971,6 @@ function renderHUD(){
   const lv=state.levelData||{targetScore:computeTarget(1,25)};
   JPH.updateHUD({level: state.level, score: state.score, target: lv.targetScore, placements: state.flips});
 }
-function updateChainIndicator(text,forceHot){
-  const el=document.getElementById('chain-live-indicator');if(!el)return;
-  el.textContent=text;
-  el.classList.toggle('is-hot',!!forceHot||state.currentChain>1);
-}
 function clearTransientAnimations(){
   for(const row of state.grid)for(const cell of row)if(isTile(cell)){delete cell.anim;delete cell.stepFrom;}
 }
@@ -986,7 +981,7 @@ function spawnScorePopup(coords,points,wave,label){
   JPH.spawnScorePopup({
     cells: coords, points,
     mainText: label || undefined,
-    chipText: wave > 1 ? wave + '\u00d7 CHAIN' : null,
+    chipText: wave > 1 ? JPH.chainMultiplier(wave)+'\u00d7 CHAIN' : null,
     rows: state.grid.length, cols: state.grid[0] ? state.grid[0].length : 0
   });
 }
@@ -1025,7 +1020,6 @@ function startLevel(requestedLevel){
   state.isResolving=false;state.isGameOver=false;state.levelCompletedBannerShown=false;
   state.selected=null;state.selectedMoves=[];state.lastProtectedPositions=[];
   hideEndOverlay();
-  updateChainIndicator(state.bestChain>1?('Best '+state.bestChain+'\u00D7'):'Ready');
   renderAll();
   scheduleBoardFit();
   trackEvent('level_start',{level:state.level});
@@ -1035,14 +1029,13 @@ function selectCard(r,c){
   state.selected={r:r,c:c};
   state.selectedMoves=listLegalMoves(state.grid).filter(m=>m.from.r===r&&m.from.c===c);
   sound.playSelect();
-  if(state.selectedMoves.length)updateChainIndicator('Legal landings highlighted');
-  else updateChainIndicator('No diagonal flip here');
+  
+  
   renderBoard();
 }
 function clearSelection(){
   if(!state.selected)return;
   state.selected=null;state.selectedMoves=[];
-  updateChainIndicator(state.currentChain>1?('Last: '+state.currentChain+'\u00D7'):(state.bestChain>1?('Best '+state.bestChain+'\u00D7'):'Ready'));
   renderBoard();
 }
 function handleCellTap(r,c){
@@ -1086,7 +1079,6 @@ async function playWaveList(waves,seq){
     state.currentChain=w.wave;
     addScore(w.score);
     sound.playClearWave(w.wave-1);
-    updateChainIndicator(w.wave>1?(JPH.chainMultiplier(w.wave)+'\u00D7 CHAIN +'+w.score):('Five +'+w.score),true);
     for(const pt of w.clearedCoords){const t=state.grid[pt.r]&&state.grid[pt.r][pt.c];if(isTile(t))t.anim='clear';}
     renderHUD();renderBoard();
     spawnScorePopup(w.clearedCoords,w.score,w.wave);
@@ -1149,7 +1141,6 @@ async function executeFlip(move){
     state.grid[move.from.r][move.from.c]=null;
     state.grid[move.to.r][move.to.c]={f:flipFace(tile.f),anchored:!!tile.anchored,anim:'stepdiag',stepFrom:{dr:move.from.r-move.to.r,dc:move.from.c-move.to.c}};
     sound.playFlip();
-    updateChainIndicator('Flipping over its corner');
     renderHUD();renderBoard();
     await JPH.sleepFor('flip');if(seq!==resolveSequence)return;
     clearTransientAnimations();
@@ -1187,7 +1178,6 @@ async function executeFlip(move){
       await JPH.sleepFor('upgradeHold');if(seq!==resolveSequence)return;
     }
     state.currentChain=sim.maxWave;
-    updateChainIndicator(state.currentChain>0?('Last: '+state.currentChain+'\u00D7'):(state.bestChain>1?('Best '+state.bestChain+'\u00D7'):'Ready'));
     if(state.tutorialActive)advanceTutorial();
   }finally{
     if(seq===resolveSequence){
@@ -1331,7 +1321,6 @@ function spreadClearBoard(count){
   state.isGameOver=false;state.currentChain=0;
   state.selected=null;state.selectedMoves=[];state.previewMove=null;state.previewSim=null;state.previewSpawnSeed='';clearPreviewLayer();
   hideEndOverlay();
-  updateChainIndicator('Ready');
   renderAll();
 }
 function findHelpfulFrontValue(){
@@ -1358,8 +1347,8 @@ function findHelpfulFrontValue(){
 }
 function shuffleQueue(){
   const helpful=findHelpfulFrontValue();
-  if(helpful!==null){state.queue=JPH.usefulFrontQueue({candidates:[helpful],makeFront:(v)=>v,drawNext:()=>drawFace(),length:3});updateChainIndicator('Helpful NOW ready',true);}
-  else{state.queue=JPH.usefulFrontQueue({candidates:[],makeFront:(v)=>v,drawNext:()=>drawFace(),length:3});updateChainIndicator('Queue shuffled');}
+  if(helpful!==null){state.queue=JPH.usefulFrontQueue({candidates:[helpful],makeFront:(v)=>v,drawNext:()=>drawFace(),length:3});}
+  else{state.queue=JPH.usefulFrontQueue({candidates:[],makeFront:(v)=>v,drawNext:()=>drawFace(),length:3});}
   state.previewMove=null;state.previewSim=null;state.previewSpawnSeed='';clearPreviewLayer();
   renderQueue(true);updatePowerupButtons();renderBoard();updateStepBar();
 }

@@ -90,8 +90,16 @@
     <section class="card jph-queue-section" aria-label="Next tiles">
       <span class="jph-queue-label">Next</span>
       <div id="queue-container" aria-label="Turn queue"></div>
+      <div class="cycle-hint" role="img" aria-label="Colour cycle: coral, amber, teal, back to coral">
+        <span class="cycle-hint-swatch" style="background:var(--tile1-fill)" aria-hidden="true"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="16" fill="none" stroke="var(--tile1-stroke)" stroke-width="7"/><circle cx="32" cy="32" r="5.5" fill="var(--tile1-stroke)"/></svg></span>
+        <span class="cycle-hint-arrow" aria-hidden="true">→</span>
+        <span class="cycle-hint-swatch" style="background:var(--tile2-fill)" aria-hidden="true"><svg viewBox="0 0 64 64"><polygon points="32,13 51,32 32,51 13,32" fill="var(--tile2-stroke)"/></svg></span>
+        <span class="cycle-hint-arrow" aria-hidden="true">→</span>
+        <span class="cycle-hint-swatch" style="background:var(--tile3-fill)" aria-hidden="true"><svg viewBox="0 0 64 64"><polygon points="32,15 49,47 15,47" fill="var(--tile3-stroke)"/></svg></span>
+        <span class="cycle-hint-arrow cycle-hint-loop" aria-hidden="true">↺</span>
+      </div>
     </section>
-    <div class="jph-queue-status-hidden hidden" aria-hidden="true"><span id="chain-live-indicator" class="chain-live">Ready</span><span id="preview-status" class="is-default" aria-live="polite">Cut a tile: neighbours advance +1</span></div>
+    <div class="jph-queue-status-hidden hidden" aria-hidden="true"><span id="preview-status" class="is-default" aria-live="polite">Cut a tile: neighbours advance +1</span></div>
 
     <div id="powerup-feedback" class="powerup-feedback hidden" role="status" aria-live="polite"></div>
 
@@ -99,7 +107,7 @@
     <section id="board-section" class="jph-board-section">
       <div id="board-frame" class="jph-board-frame board-well">
         <div role="grid" id="board-grid"></div>
-        
+
         <div id="popup-layer" aria-hidden="true"></div>
         <div id="end-overlay" class="hidden" role="dialog" aria-modal="false" aria-labelledby="overlay-title">
           <div class="overlay-card">
@@ -1111,7 +1119,6 @@
       const popupLayer = $('popup-layer');
       if (popupLayer) popupLayer.innerHTML = '';
       hideEndOverlay();
-      updateChainIndicator('Ready');
       renderAll();
       trackEvent('level_start', { level: state.level });
     }
@@ -1267,12 +1274,6 @@
     function renderHUD() {
       const target = state.levelData ? state.levelData.targetScore : computeTargetScore(1);
       JPH.updateHUD({ level: state.level, score: state.score, target: target, placements: Math.max(0, state.turnToken - (state.turnBase || 0)) });
-    }
-    function updateChainIndicator(text) {
-      const el = $('chain-live-indicator');
-      if (!el) return;
-      el.textContent = text;
-      el.classList.toggle('chain-indicator-hot', state.currentChain > 1);
     }
     JPH.registerBoard({ densityClass: 'standard', blockerClass: 'standard' });
   JPH.registerTiles({
@@ -1511,7 +1512,7 @@
         const isChain = waveIdx > 0;
         for (const run of wave.runs) {
           runCount++;
-          const runScore = 30 * run.len * JPH.chainMultiplier(wave).wave;
+          const runScore = 30 * run.len * JPH.chainMultiplier(wave.wave);
           for (const cc of run.cells) {
             const btn = btnAt(cc.r, cc.c);
             if (!btn) continue;
@@ -1525,7 +1526,7 @@
           if (midBtn && !((midNc || midBtn).querySelector('.preview-badge'))) {
             const badge = document.createElement('span');
             badge.className = 'preview-badge' + (isChain ? ' preview-badge-chain' : '');
-            badge.textContent = '+' + runScore + (wave.wave > 1 ? ' ×' + wave.wave : '');
+            badge.textContent = '+' + runScore + (wave.wave > 1 ? ' ×' + JPH.fmtMult(JPH.chainMultiplier(wave.wave)) : '');
             (midNc || midBtn).appendChild(badge);
           }
         }
@@ -1605,7 +1606,7 @@
     function spawnScorePopup(cells, points, wave) {
       JPH.spawnScorePopup({
         cells: cells, points: points,
-        chipText: wave > 1 ? wave + '\u00d7 CHAIN' : null,
+        chipText: wave > 1 ? JPH.chainMultiplier(wave)+'\u00d7 CHAIN' : null,
         rows: state.grid.length, cols: state.grid[0] ? state.grid[0].length : 0
       });
     }
@@ -1647,7 +1648,6 @@
       addScore(wavePoints);
       saveChainRecord(waveSim.wave);
       state.currentChain = waveSim.wave;
-      updateChainIndicator(waveSim.wave > 1 ? JPH.chainMultiplier(waveSim.wave)+'× chain +' + wavePoints : '+' + wavePoints);
       spawnScorePopup(waveSim.cleared, wavePoints, waveSim.wave);
       renderHUD();
       renderBoard();
@@ -1724,7 +1724,6 @@
       state.selectedCell = null;
       state.hoverCell = null;
       state.currentChain = 0;
-      updateChainIndicator('Cutting');
       updatePowerupButtons();
       let sim = null;
       try { sim = simulateRemoval(abstractFromState(), r, c); } catch (e) { sim = null; }
@@ -1765,7 +1764,6 @@
           showPowerupFeedback('Level complete. The power-up was not applied.');
         }
         if (state.tutorialActive) advanceTutorialAfterMove();
-        updateChainIndicator('Ready');
         renderAll();
         if (token !== state.turnToken) return;
         checkEndConditions(false);
@@ -1788,7 +1786,6 @@
           const queueFlight = JPH.prepareFlight(JPH.queueSlotEl(document.getElementById('queue-container'), 1), JPH.cellEl(picks[0].r, picks[0].c));
           state.grid[picks[0].r][picks[0].c] = { color: spawnColors[0], anchored: false, anim: 'place' };
           sound.playPlace();
-          updateChainIndicator('Spawning');
           renderBoard();
           await queueFlight();
           if (token !== state.turnToken) return;
@@ -1837,7 +1834,6 @@
       if (state.score < target) {
         applyReadyRewardedPowerup();
       }
-      updateChainIndicator('Ready');
       renderAll();
       if (token !== state.turnToken) return;
       checkEndConditions(spawnFailed);
@@ -1943,7 +1939,6 @@
       state.previewCell = null;
       state.selectedCell = null;
       hideEndOverlay();
-      updateChainIndicator('Ready');
       renderAll();
       if (cleared > 0) {
         sound.playClear(0);
@@ -1955,10 +1950,8 @@
       try { best = findHelpfulQueue(abstractFromState()); } catch (e) { best = null; }
       if (!best || !best.queue) {
         state.queue = [generatorQueueColor(), generatorQueueColor(), generatorQueueColor()];
-        updateChainIndicator('Queue rerolled');
       } else {
         state.queue = best.queue.slice();
-        updateChainIndicator(best.score > 0 ? 'Helpful cut ready' : 'Queue rerolled');
       }
       renderQueue(true);
     }

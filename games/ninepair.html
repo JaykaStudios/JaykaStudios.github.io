@@ -116,7 +116,6 @@
       <span class="jph-queue-label">Next</span>
       <div id="queue-container" aria-label="Spawn queue: NOW, NEXT, NEXT"></div>
     </section>
-    <div class="jph-queue-status-hidden hidden" aria-hidden="true"><span id="chain-live-indicator" class="chain-live">Ready</span></div>
 
     <div id="powerup-feedback" class="powerup-feedback hidden" role="status" aria-live="polite"></div>
     <div id="sr-status" class="sr-only" role="status" aria-live="polite"></div>
@@ -664,7 +663,6 @@ const reducedMotion=window.matchMedia&&window.matchMedia('(prefers-reduced-motio
 const sleep=JPH.sleep;
 function drawValue(){return 1+nextInt(state.rng,8);}
 function announce(text){const el=document.getElementById('sr-status');if(el)el.textContent=text;}
-function defaultChainText(){return state.bestChain>1?('Best '+state.bestChain+'\u00D7'):'Ready';}
 
 /* ================= SOFT tutorial (Level 1) =================
    Prepopulated board + full queue, non-blocking hand cue on an empty cell.
@@ -934,11 +932,6 @@ function renderHUD(){
   const lv=state.levelData||{targetScore:computeTargetScore(1)};
   JPH.updateHUD({level: state.level, score: state.score, target: lv.targetScore, placements: state.placed});
 }
-function updateChainIndicator(text,forceHot){
-  const el=document.getElementById('chain-live-indicator');if(!el)return;
-  el.textContent=text;
-  el.classList.toggle('is-hot',!!forceHot||state.currentChain>1);
-}
 function clearTransientAnimations(){
   for(const row of state.grid)for(const cell of row)if(isTile(cell)){delete cell.anim;delete cell.slideFrom;}
 }
@@ -948,7 +941,7 @@ function renderAll(){
 function spawnScorePopup(coords,points,wave){
   JPH.spawnScorePopup({
     cells: coords, points,
-    chipText: wave > 1 ? wave + '\u00d7 CHAIN' : null,
+    chipText: wave > 1 ? JPH.chainMultiplier(wave)+'\u00d7 CHAIN' : null,
     rows: state.grid.length, cols: state.grid[0] ? state.grid[0].length : 0
   });
 }
@@ -990,7 +983,6 @@ function startLevel(requestedLevel){
   state.isResolving=false;state.isGameOver=false;state.levelCompletedBannerShown=false;
   state.hoverCell=null;state.preview=null;
   hideEndOverlay();
-  updateChainIndicator(defaultChainText());
   announce('Level '+state.level+' started. Target '+data.targetScore+' points. Place NOW '+state.queue[0]+' in any empty cell.');
   renderAll();
   trackEvent('level_start',{level:state.level});
@@ -1011,7 +1003,6 @@ async function playResolvedWaves(waves,seq){
     state.score+=w.score;
     state.pairs+=w.pairs.length;
     sound.playClearWave(w.wave-1);
-    updateChainIndicator(w.wave>1?(JPH.chainMultiplier(w.wave)+'\u00D7 CHAIN +'+w.score):('Cleared +'+w.score),true);
     for(const pt of w.clearedCoords){const t=state.grid[pt.r]&&state.grid[pt.r][pt.c];if(isTile(t))t.anim='clear';}
     renderHUD();renderBoard();
     spawnScorePopup(w.clearedCoords,w.score,w.wave);
@@ -1054,7 +1045,6 @@ async function executePlace(r,c){
     const queueFlight=JPH.prepareFlight(JPH.queueFrontEl(document.getElementById('queue-container')),JPH.cellEl(r,c));
     state.grid[r][c]={v:front,anchored:false,anim:'place'};
     sound.playPlace(front);
-    updateChainIndicator('Placing '+front+'\u2026');
     renderHUD();renderBoard();
     await queueFlight();
     await JPH.sleepFor('place');if(seq!==resolveSequence)return;
@@ -1067,7 +1057,6 @@ async function executePlace(r,c){
     JPH.shiftAndSpawn(state.queue,1,()=>drawValue());
     renderQueue(true);
     state.currentChain=sim.waves.length;
-    updateChainIndicator(state.currentChain>0?('Last: '+state.currentChain+'\u00D7'):defaultChainText());
     let msg='Placed '+front+' at row '+(r+1)+', column '+(c+1)+'. ';
     if(sim.totalScore>0)msg+='Scored '+sim.totalScore+' points'+(sim.waves.length>1?(' across '+sim.waves.length+' waves'):'')+'.';
     else msg+='No nine-pair yet.';
@@ -1245,7 +1234,6 @@ function spreadClearBoard(count){
   state.isGameOver=false;state.currentChain=0;state.hoverCell=null;state.preview=null;
   clearPreviewLayer();
   hideEndOverlay();
-  updateChainIndicator('Ready');
   renderAll();
 }
 function findHelpfulFrontValue(){
@@ -1268,7 +1256,6 @@ function findHelpfulFrontValue(){
 function shuffleQueue(){
   const helpful=findHelpfulFrontValue();
   state.queue=JPH.usefulFrontQueue({candidates:helpful!==null?[helpful]:[],makeFront:(v)=>v,drawNext:()=>drawValue()});
-  updateChainIndicator(helpful!==null?'Helpful pair ready':'Queue shuffled',helpful!==null);
   renderQueue(true);updatePowerupButtons();
 }
 function isPowerupActionAvailable(action){

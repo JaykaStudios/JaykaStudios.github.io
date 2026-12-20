@@ -33,7 +33,7 @@
     </div>
     <span class="jph-game-title-wrap"><button class="jph-game-icon-btn" data-jph-icon-download="bloomspread.svg" title="Download Bloomspread icon (SVG)" aria-label="Download Bloomspread icon as SVG"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>Bloomspread — coral tile spreading into the dashed neighbouring cell to grow its patch toward a bloom</title><rect x="0" y="0" width="64" height="64" rx="12" fill="#e6e1d6"/><rect x="23" y="3" width="19" height="19" rx="5" fill="#efeae0" stroke="#ddd6c8" stroke-width="1.5"/><rect x="44" y="24" width="19" height="19" rx="5" fill="#efeae0" stroke="#ddd6c8" stroke-width="1.5"/><rect x="44" y="45" width="19" height="19" rx="5" fill="#efeae0" stroke="#ddd6c8" stroke-width="1.5"/><rect x="23" y="24" width="19" height="19" rx="5" fill="#cb6c3c" fill-opacity="0.18" stroke="#cb6c3c" stroke-width="3" stroke-dasharray="4 2.5"/><path d="M51 13Q42 20 34.5 32M31 26L33.5 33.5L40.5 31" fill="none" stroke="#1f2421" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M45 27L49 23M46 33.5H52M45 40L49 44" fill="none" stroke="#1f2421" stroke-width="3.5" stroke-linecap="round"/><rect x="2" y="3" width="19" height="19" rx="5" fill="#316678"/><path d="M2 8Q2 3 7 3L16 3Q21 3 21 8L21 10Q11.5 5 2 10Z" fill="#ffffff" opacity="0.2"/><polygon points="11.5,6.5 16.5,12.5 11.5,18.5 6.5,12.5" fill="#fbf9f5" stroke="#fbf9f5" stroke-width="3.5" stroke-linejoin="round"/><rect x="2" y="24" width="19" height="19" rx="5" fill="#cb6c3c"/><path d="M2 29Q2 24 7 24L16 24Q21 24 21 29L21 31Q11.5 26 2 31Z" fill="#ffffff" opacity="0.2"/><circle cx="11.5" cy="33.5" r="5" fill="none" stroke="#fbf9f5" stroke-width="3.6"/><circle cx="11.5" cy="33.5" r="1.7" fill="#fbf9f5"/><rect x="2" y="45" width="19" height="19" rx="5" fill="#cb6c3c"/><path d="M2 50Q2 45 7 45L16 45Q21 45 21 50L21 52Q11.5 47 2 52Z" fill="#ffffff" opacity="0.2"/><circle cx="11.5" cy="54.5" r="5" fill="none" stroke="#fbf9f5" stroke-width="3.6"/><circle cx="11.5" cy="54.5" r="1.7" fill="#fbf9f5"/><rect x="23" y="45" width="19" height="19" rx="5" fill="#cb6c3c"/><path d="M23 50Q23 45 28 45L37 45Q42 45 42 50L42 52Q32.5 47 23 52Z" fill="#ffffff" opacity="0.2"/><circle cx="32.5" cy="54.5" r="5" fill="none" stroke="#fbf9f5" stroke-width="3.6"/><circle cx="32.5" cy="54.5" r="1.7" fill="#fbf9f5"/><g transform="translate(52 12) rotate(7)"><rect x="-9.5" y="-9.5" width="19" height="19" rx="5" fill="#cb6c3c"/><path d="M-9.5 -4.5Q-9.5 -9.5 -4.5 -9.5L4.5 -9.5Q9.5 -9.5 9.5 -4.5L9.5 -2.5Q0 -7.5 -9.5 -2.5Z" fill="#ffffff" opacity="0.2"/><circle cx="0" cy="0" r="5" fill="none" stroke="#fbf9f5" stroke-width="3.6"/><circle cx="0" cy="0" r="1.7" fill="#fbf9f5"/></g></svg></button><h1 class="jph-title">Bloomspread</h1></span>
     <div class="jph-header-side jph-header-side--right">
-      
+
       <button id="level-pill-btn" type="button" class="level-pill" title="Select Level" aria-label="Select Level">
         <span class="lab">Level</span><span id="hud-level" class="val">1</span>
       </button>
@@ -789,11 +789,6 @@ function renderHUD(){
   const lv=state.levelData||{targetScore:computeTarget(1)};
   JPH.updateHUD({level: state.level, score: state.score, target: lv.targetScore, placements: state.spreads});
 }
-function updateChainIndicator(text,forceHot){
-  const el=document.getElementById('chain-live-indicator');if(!el)return;
-  el.textContent=text;
-  el.classList.toggle('is-hot',!!forceHot||state.currentChain>1);
-}
 function clearTransientAnimations(){
   for(const row of state.grid)for(const cell of row)if(isTileCell(cell))delete cell.anim;
 }
@@ -803,7 +798,7 @@ function renderAll(){
 function spawnScorePopup(coords,points,wave){
   JPH.spawnScorePopup({
     cells: coords, points,
-    chipText: wave > 1 ? wave + '\u00d7 CHAIN' : null,
+    chipText: wave > 1 ? JPH.chainMultiplier(wave)+'\u00d7 CHAIN' : null,
     rows: state.grid.length, cols: state.grid[0] ? state.grid[0].length : 0
   });
 }
@@ -845,7 +840,6 @@ function startLevel(requestedLevel){
   state.score=0;state.spreads=0;state.currentChain=0;state.levelMaxChain=0;
   state.isResolving=false;state.isGameOver=false;state.levelCompletedBannerShown=false;
   hideEndOverlay();
-  updateChainIndicator(state.bestChain>1?('Best '+state.bestChain+'×'):'Ready');
   renderAll();
   scheduleBoardFit();
   trackEvent('level_start',{level:state.level});
@@ -890,7 +884,6 @@ async function executeSpread(r,c){
     const queueFlight=JPH.prepareFlight(JPH.queueFrontEl(document.getElementById('queue-container')),JPH.cellEl(move.r,move.c));
     state.grid[move.r][move.c]={color:color,anim:'place'};
     sound.playSpread();
-    updateChainIndicator('Spreading');
     renderHUD();renderBoard();
     await queueFlight();
     await JPH.sleepFor('place');if(seq!==resolveSequence)return;
@@ -903,7 +896,6 @@ async function executeSpread(r,c){
       state.currentChain=step.wave;
       addScore(step.score);
       sound.playChainStep(step.wave-1);
-      updateChainIndicator(step.wave>1?(JPH.chainMultiplier(step.wave)+'× CHAIN '+COLOR_NAMES[step.color]+' blooms'):(COLOR_NAMES[step.color]+' blooms +'+step.score),true);
       for(const pt of step.cells){const t=state.grid[pt.r]&&state.grid[pt.r][pt.c];if(isTileCell(t))t.anim='grow';}
       renderHUD();renderBoard();
       spawnScorePopup(step.cells,step.score,step.wave);
@@ -925,7 +917,6 @@ async function executeSpread(r,c){
       clearTransientAnimations();
     }
     state.currentChain=sim.blooms.length;
-    updateChainIndicator(state.currentChain>1?('Chain ×'+state.currentChain):(state.bestChain>1?('Best '+state.bestChain+'×'):'Ready'));
     if(state.tutorialActive)advanceTutorial();
   }finally{
     if(seq===resolveSequence){
@@ -1075,7 +1066,6 @@ function spreadClearBoard(count){
   state.isGameOver=false;state.currentChain=0;
   ensureHelpfulFrontMove();
   hideEndOverlay();
-  updateChainIndicator('Ready');
   renderAll();
 }
 function findHelpfulFrontColor(){
@@ -1110,7 +1100,6 @@ function ensureHelpfulFrontMove(){
 function shuffleQueue(){
   const helpful=findHelpfulFrontColor();
   state.queue=JPH.usefulFrontQueue({candidates:helpful!==null?[helpful]:[],makeFront:(v)=>v,drawNext:()=>drawColor()});
-  updateChainIndicator(helpful!==null?'Helpful NOW ready':'Queue shuffled',helpful!==null);
   renderQueue(true);updatePowerupButtons();renderBoard();
 }
 function isPowerupActionAvailable(action){

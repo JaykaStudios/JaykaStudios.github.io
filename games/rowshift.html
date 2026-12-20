@@ -75,8 +75,7 @@
       <span class="jph-queue-label">Next</span>
       <div id="queue-container" aria-label="Spawn queue: NOW, NEXT, NEXT"></div>
     </section>
-    <div class="jph-queue-status-hidden hidden" aria-hidden="true"><span id="chain-live-indicator" class="chain-live">Ready</span></div>
-    <div class="shift-actions">
+        <div class="shift-actions">
                               <button id="btn-cancel" type="button" class="hidden" aria-label="Cancel selection">&#215;</button>
         </div>
 
@@ -862,11 +861,6 @@ function renderHUD(){
   const lv=state.levelData||{targetScore:computeTargetScore(1)};
   JPH.updateHUD({level: state.level, score: state.score, target: lv.targetScore, placements: state.shifts});
 }
-function updateChainIndicator(text,forceHot){
-  const el=document.getElementById('chain-live-indicator');if(!el)return;
-  el.textContent=text;
-  el.classList.toggle('hot',!!forceHot||state.currentChain>1);
-}
 function updateShiftBar(){
   const cancelBtn=document.getElementById('btn-cancel');
   const seg=state.selected?segmentAt(state.grid,state.selected.r,state.selected.c):null;
@@ -881,7 +875,7 @@ function renderAll(){
 function spawnScorePopup(coords,points,wave){
   JPH.spawnScorePopup({
     cells: coords, points,
-    chipText: wave > 1 ? wave + '\u00d7 CHAIN' : null,
+    chipText: wave > 1 ? JPH.chainMultiplier(wave)+'\u00d7 CHAIN' : null,
     rows: state.grid.length, cols: state.grid[0] ? state.grid[0].length : 0
   });
 }
@@ -923,7 +917,6 @@ function startLevel(requestedLevel){
   state.isResolving=false;state.isGameOver=false;state.levelCompletedBannerShown=false;
   state.selected=null;state.preview=null;state.previewDir=null;state.previewHoverDir=null;
   hideEndOverlay();
-  updateChainIndicator(state.bestChain>1?('Best '+state.bestChain+'\u00D7'):'Ready');
   announce('Level '+state.level+' started. Target '+data.targetScore+' points.');
   renderAll();
   trackEvent('level_start',{level:state.level});
@@ -949,7 +942,6 @@ function cancelSelection(){
   if(!state.selected)return;
   state.selected=null;state.preview=null;state.previewDir=null;state.previewHoverDir=null;
   clearPreviewLayer();
-  updateChainIndicator(state.currentChain>1?('Last: '+state.currentChain+'\u00D7'):(state.bestChain>1?('Best '+state.bestChain+'\u00D7'):'Ready'));
   renderBoard();updateShiftBar();
 }
 function setPreviewDir(dir,fromHover){
@@ -964,8 +956,8 @@ function setPreviewDir(dir,fromHover){
   refreshPreview();
   renderBoard();updateShiftBar();
   const sim=state.preview;
-  if(sim)updateChainIndicator('Ready');
-  else updateChainIndicator(state.bestChain>1?('Best '+state.bestChain+'\u00D7'):'Ready');
+  
+  
 }
 function clearHoverDir(){
   if(state.previewHoverDir===null)return;
@@ -1013,7 +1005,6 @@ async function playResolvedWaves(waves,seq){
     state.currentChain=w.wave;
     addScore(w.score);
     sound.playClearWave(w.wave-1);
-    updateChainIndicator(w.wave>1?(JPH.chainMultiplier(w.wave)+'\u00D7 CHAIN'):'Cleared +'+w.score,true);
     for(const pt of w.clearedCoords){const t=state.grid[pt.r]&&state.grid[pt.r][pt.c];if(isTile(t))t.anim='clear';}
     renderHUD();renderBoard();
     spawnScorePopup(w.clearedCoords,w.score,w.wave);
@@ -1091,7 +1082,6 @@ async function executeShift(dir){
     JPH.shiftAndSpawn(state.queue, 1, () => drawColor());
     renderQueue(true);
     state.currentChain=res.waves.length;
-    updateChainIndicator(state.currentChain>0?('Last: '+state.currentChain+'\u00D7'):(state.bestChain>1?('Best '+state.bestChain+'\u00D7'):'Ready'));
     announce('Shifted '+ (dir<0?'left':'right') +'. '+(res.totalScore>0?('Scored '+res.totalScore+' points'+(res.waves.length>1?(' across '+res.waves.length+' waves'):'')+'.'):'No triple cleared.'));
     if(state.tutorialActive)advanceTutorial();
   }finally{
@@ -1232,7 +1222,6 @@ function spreadClearBoard(count){
   state.isGameOver=false;state.currentChain=0;state.selected=null;state.preview=null;state.previewDir=null;state.previewHoverDir=null;
   clearPreviewLayer();
   hideEndOverlay();
-  updateChainIndicator('Ready');
   renderAll();
 }
 function findHelpfulFrontColor(){
@@ -1268,7 +1257,6 @@ function shuffleQueue(){
     drawNext: () => drawColor(),
     length: 3
   });
-  updateChainIndicator(helpful!==null?'Helpful colour ready':'Queue shuffled', helpful!==null);
   renderQueue(true);updatePowerupButtons();
 }
 function isPowerupActionAvailable(action){

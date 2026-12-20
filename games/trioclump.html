@@ -44,7 +44,7 @@
     </div>
     <span class="jph-game-title-wrap"><button class="jph-game-icon-btn" data-jph-icon-download="trioclump.svg" title="Download Trioclump icon (SVG)" aria-label="Download Trioclump icon as SVG"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>Trioclump — three rounded-square tiles in an L sparking into the empty cell</title><rect x="0" y="0" width="64" height="64" rx="12" fill="#e6e1d6"/><rect x="8" y="8" width="24" height="24" rx="5" fill="#316c78"/><rect x="32" y="8" width="24" height="24" rx="5" fill="#316c78"/><rect x="8" y="32" width="24" height="24" rx="5" fill="#316c78"/><rect x="32" y="32" width="24" height="24" rx="5" fill="#efeae0" stroke="#ddd6c8" stroke-width="1"/><path d="M32 14v12M14 32h12" fill="none" stroke="#e6e1d6" stroke-width="1.8" stroke-linecap="round"/><circle cx="20" cy="20" r="6.2" fill="none" stroke="#fbf9f5" stroke-width="2.4"/><circle cx="20" cy="20" r="2" fill="#fbf9f5"/><circle cx="44" cy="20" r="6.2" fill="none" stroke="#fbf9f5" stroke-width="2.4"/><circle cx="44" cy="20" r="2" fill="#fbf9f5"/><circle cx="20" cy="44" r="6.2" fill="none" stroke="#fbf9f5" stroke-width="2.4"/><circle cx="20" cy="44" r="2" fill="#fbf9f5"/><polygon points="35,29.8 36.3,33.7 40.2,35 36.3,36.3 35,40.2 33.7,36.3 29.8,35 33.7,33.7" fill="#bc8828"/><path d="M42 35h5M35 42v5M39.9 39.9l3.6 3.6" fill="none" stroke="#bc8828" stroke-width="2.4" stroke-linecap="round"/></svg></button><h1 class="jph-title">Trioclump</h1></span>
     <div class="jph-header-side jph-header-side--right">
-      
+
       <button id="level-pill-btn" type="button" class="level-pill" title="Select Level" aria-label="Select Level">
         <span class="lab">Level</span><span id="hud-level" class="val">1</span>
       </button>
@@ -76,8 +76,8 @@
     <section class="card jph-queue-section" aria-label="Next tiles">
       <span class="jph-queue-label">Next</span>
       <div id="queue-container" aria-label="Spawn queue: NOW, NEXT, NEXT"></div>
+      <div class="cycle-hint" role="img" aria-label="Shape cycle: circle, square, triangle, back to circle"><span class="cycle-hint-swatch" style="background:var(--tile1-fill)" aria-hidden="true"><span class="cycle-hint-glyph" style="color:#fbf9f5">●</span></span><span class="cycle-hint-arrow" aria-hidden="true">→</span><span class="cycle-hint-swatch" style="background:var(--tile2-fill)" aria-hidden="true"><span class="cycle-hint-glyph" style="color:#fbf9f5">■</span></span><span class="cycle-hint-arrow" aria-hidden="true">→</span><span class="cycle-hint-swatch" style="background:var(--tile3-fill)" aria-hidden="true"><span class="cycle-hint-glyph" style="color:#fbf9f5">▲</span></span><span class="cycle-hint-arrow cycle-hint-loop" aria-hidden="true">↺</span></div>
     </section>
-    <div class="jph-queue-status-hidden hidden" aria-hidden="true"><span id="chain-live-indicator" class="chain-live">Ready</span></div>
 
     <div id="powerup-feedback" class="powerup-feedback hidden" role="status" aria-live="polite"></div>
 
@@ -979,11 +979,6 @@ function renderHUD(){
   const lv=state.levelData||{targetScore:computeTarget(1)};
   JPH.updateHUD({level: state.level, score: state.score, target: lv.targetScore, placements: state.taps});
 }
-function updateChainIndicator(text,forceHot){
-  const el=document.getElementById('chain-live-indicator');if(!el)return;
-  el.textContent=text;
-  el.classList.toggle('is-hot',!!forceHot||state.currentChain>1);
-}
 function clearTransientAnimations(){
   for(const row of state.grid)for(const cell of row)if(isTileCell(cell))delete cell.anim;
 }
@@ -993,7 +988,7 @@ function renderAll(){
 function spawnScorePopup(coords,points,wave){
   JPH.spawnScorePopup({
     cells: coords, points,
-    chipText: wave > 1 ? wave + '\u00d7 CHAIN' : null,
+    chipText: wave > 1 ? JPH.chainMultiplier(wave)+'\u00d7 CHAIN' : null,
     rows: state.grid.length, cols: state.grid[0] ? state.grid[0].length : 0
   });
 }
@@ -1042,7 +1037,6 @@ function startLevel(requestedLevel){
   state.isResolving=false;state.isGameOver=false;state.levelCompletedBannerShown=false;
   state.previewCell=null;
   hideEndOverlay();
-  updateChainIndicator(state.bestChain>1?('Best '+state.bestChain+'×'):'Ready');
   renderAll();
   trackEvent('level_start',{level:state.level});
 }
@@ -1104,7 +1098,6 @@ async function executeTap(r,c){
     if(sim.action==='turn'){
       sound.playTurn();
       for(const cell of sim.turnedCells){const t=state.grid[cell.r][cell.c];if(isTileCell(t))t.anim='turn';}
-      updateChainIndicator('Turning +1');
       renderBoard();
       await JPH.sleepFor('upgradeHold');if(seq!==resolveSequence)return;
       for(const turn of sim.turnedCells){
@@ -1121,9 +1114,8 @@ async function executeTap(r,c){
         state.currentChain=waveObj.wave;
         addScore(waveObj.score);
         sound.playChainStep(waveObj.wave-1);
-        if(waveObj.wave>1)updateChainIndicator(JPH.chainMultiplier(waveObj.wave)+'× CHAIN',true);
-        else if(sim.tappedCells.length===3)updateChainIndicator('Cleared +'+waveObj.score+' · trio spark',true);
-        else updateChainIndicator('Cleared +'+waveObj.score);
+        
+        
         for(const cell of waveObj.clearedCells){const t=state.grid[cell.r][cell.c];if(isTileCell(t))t.anim='clear';}
         renderHUD();renderBoard();
         spawnScorePopup(waveObj.clearedCells,waveObj.score,waveObj.wave);
@@ -1167,7 +1159,6 @@ async function executeTap(r,c){
     }
     shutterTickAfterTap();
     if(state.tutorialActive)advanceTutorial();
-    updateChainIndicator(state.levelMaxChain>1?('Last: '+state.levelMaxChain+'×'):(state.bestChain>1?('Best '+state.bestChain+'×'):'Ready'),state.levelMaxChain>1);
   }finally{
     if(seq===resolveSequence){
       state.isResolving=false;
@@ -1297,13 +1288,11 @@ function spreadClearBoard(count){
   state.grid=chosenGrid;
   state.isGameOver=false;state.currentChain=0;state.previewCell=null;
   hideEndOverlay();
-  updateChainIndicator('Ready');
   renderAll();
 }
 function shuffleQueue(){
   const helpful=findHelpfulFrontShape(state.grid,simOpts());
   state.queue=JPH.usefulFrontQueue({candidates:helpful!==null?[helpful]:[],makeFront:(v)=>v,drawNext:()=>drawShape()});
-  updateChainIndicator(helpful!==null?'Helpful NOW ready':'Queue shuffled',helpful!==null);
   state.previewCell=null;
   renderQueue(true);renderBoard();updatePowerupButtons();
 }

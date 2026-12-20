@@ -82,9 +82,10 @@
     <section class="card jph-queue-section" aria-label="Next tiles">
       <span class="jph-queue-label">Next</span>
       <div id="queue-container" aria-label="Placement queue: NOW tile first, then NEXT, NEXT."></div>
+      <div class="cycle-hint" role="img" aria-label="Colour cycle: coral, amber, teal, back to coral"><span class="cycle-hint-swatch" style="background:var(--tile1-fill)" aria-hidden="true"></span><span class="cycle-hint-arrow" aria-hidden="true">→</span><span class="cycle-hint-swatch" style="background:var(--tile2-fill)" aria-hidden="true"></span><span class="cycle-hint-arrow" aria-hidden="true">→</span><span class="cycle-hint-swatch" style="background:var(--tile3-fill)" aria-hidden="true"></span><span class="cycle-hint-arrow cycle-hint-loop" aria-hidden="true">↺</span></div>
     </section>
     <button id="btn-cancel-preview" type="button" class="preview-btn btn-cancel hidden" aria-label="Cancel preview">Cancel</button>
-    <div class="jph-queue-status-hidden hidden" aria-hidden="true"><span id="chain-live-indicator" class="chain-live">Ready</span><span id="queue-subhint" class="queue-subhint">Tap an empty cell to place</span></div>
+    <div class="jph-queue-status-hidden hidden" aria-hidden="true"><span id="queue-subhint" class="queue-subhint">Tap an empty cell to place</span></div>
 
     <div id="powerup-feedback" class="powerup-feedback hidden" role="status" aria-live="polite"></div>
 
@@ -93,7 +94,7 @@
     <section id="board-section" class="jph-board-section">
       <div id="board-frame" class="jph-board-frame board-well">
         <div role="grid" id="board-grid"></div>
-        
+
         <div id="popup-layer" aria-hidden="true"></div>
         <div id="end-overlay" class="hidden" role="dialog" aria-modal="false" aria-labelledby="overlay-title">
           <div class="overlay-card">
@@ -1000,7 +1001,6 @@ function startLevel(requestedLevel) {
   state.cellAnims = {};
   state.charges = {};
   hideEndOverlay();
-  updateChainIndicator(state.bestChain > 1 ? 'Best ' + state.bestChain + '-wave chain' : 'Ready');
   renderAll();
   trackEvent('level_start', { level: state.level });
 }
@@ -1118,12 +1118,6 @@ function makeTutorialHandCue() {
 // =========================================================================
 // RENDERING
 // =========================================================================
-function updateChainIndicator(text, forceHot) {
-  const el = document.getElementById('chain-live-indicator');
-  if (!el) return;
-  el.textContent = text;
-  el.className = 'chain-live' + (forceHot ? ' is-hot' : '');
-}
 
 function showPowerupFeedback(message) { JPH.showPowerupFeedback(message); }
 function clearPowerupFeedback() { JPH.clearPowerupFeedback(); }
@@ -1404,33 +1398,6 @@ function renderBoard() {
   const cancelBtn = document.getElementById('btn-cancel-preview');
   if (cancelBtn) cancelBtn.classList.toggle('hidden', !state.previewCell || state.isResolving);
 
-  if (!state.isResolving && !state.levelCompletedBannerShown && !state.isGameOver) {
-    if (pvCell && previewSim) {
-      const total = previewSim.totalScore;
-      const advCount = previewSim.waves.reduce((n, w) => n + w.advances.length, 0);
-      if (total > 0) {
-        let txt = 'Preview +' + total;
-        const labels = [];
-        previewSim.waves.forEach((w) => {
-          w.frames.forEach((f, fi) => {
-            const sides = (w.closingSides[fi] || []).join('/');
-            labels.push(f.width + '×' + f.height + (sides ? ' ' + sides : ''));
-          });
-        });
-        if (labels.length) txt += ' · ' + labels.join('+');
-        if (advCount > 0) txt += ' · +' + advCount + ' advancing';
-        if (previewSim.maxWave > 1) txt += ' · ' + previewSim.maxWave + '-wave chain';
-        if (threatened.length > 0) txt += ' · blocks a hollow frame';
-        updateChainIndicator(txt, true);
-      } else if (threatened.length > 0) {
-        updateChainIndicator('Blocks a hollow frame — keep interior empty', true);
-      } else {
-        updateChainIndicator(colorName(frontColor) + ' ready — tap to place', false);
-      }
-    } else if (!state.previewCell && !state.hoverCell) {
-      updateChainIndicator(state.bestChain > 1 ? 'Best ' + state.bestChain + '-wave chain' : 'Ready');
-    }
-  }
 }
 function renderAll() {
   renderLevelTabs();
@@ -1580,7 +1547,6 @@ async function commitMove(cellArg) {
   state.cellAnims = {};
   state.cellAnims[cellKey(pv.r, pv.c)] = 'is-flight';
   state.grid[pv.r][pv.c] = color;
-  updateChainIndicator('Placing ' + colorName(color).toLowerCase(), true);
   renderBoard(); renderHUD();
   try {
     await queueFlight();
@@ -1626,7 +1592,6 @@ async function commitMove(cellArg) {
     const sideSet = {};
     step.closingSides.forEach((sides) => sides.forEach((s) => { sideSet[s] = true; }));
     const sideLabel = SIDE_ORDER.filter((s) => sideSet[s]).join('/');
-    updateChainIndicator('Wave ' + wave + ' · ' + frameLabel + (sideLabel ? ' · ' + sideLabel : '') + ' · +' + points, true);
     announce('Wave ' + wave + ': ' + step.frames.length + (step.frames.length === 1 ? ' frame' : ' frames') +
       ' clear for ' + points + ' points.' +
       (step.advances.length ? ' ' + step.advances.length + ' closing-side tile' + (step.advances.length === 1 ? '' : 's') + ' advance.' : ''));
@@ -1659,10 +1624,7 @@ async function commitMove(cellArg) {
   state.hoverCell = null;
   state.cellAnims = {};
   renderAll();
-  if (gainedThisTurn > 0) {
-    updateChainIndicator(
-      wave > 1 ? wave + '-wave chain · +' + gainedThisTurn : '+' + gainedThisTurn, true);
-  }
+  
 
   // A rewarded power-up requested mid-move applies now (any-callback rule).
   if (state.rewardedPendingReady && state.score < getCurrentLevel().targetScore) {
@@ -1701,7 +1663,6 @@ function doShuffleQueue() {
   renderQueue(false);
   renderBoard();
   updatePowerupButtons();
-  updateChainIndicator(maxBest > 0 ? 'Completing colour offered' : 'Queue shuffled', maxBest > 0);
   sound.playSelect();
   return maxBest > 0;
 }
@@ -1773,7 +1734,6 @@ function reviveBoard() {
   state.hoverCell = null;
   state.cellAnims = {};
   hideEndOverlay();
-  updateChainIndicator(state.bestChain > 1 ? 'Best ' + state.bestChain + '-wave chain' : 'Ready');
   renderAll();
 }
 function applyReadyRewardedPowerup() {
@@ -1954,7 +1914,6 @@ function showLevelCompleteOverlay() {
   updatePowerupButtons();
   syncOverlayCompact();
   renderLevelTabs();
-  updateChainIndicator('Target reached', true);
   // Interstitial only AFTER the complete overlay is shown.
   JPH.bridge.interstitial('emptyframe_level_complete');
   trackEvent('level_complete', { level: state.level, score: state.score });

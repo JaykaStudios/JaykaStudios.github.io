@@ -53,7 +53,7 @@
     </div>
     <span class="jph-game-title-wrap"><button class="jph-game-icon-btn" data-jph-icon-download="embrace.svg" title="Download Embrace icon (SVG)" aria-label="Download Embrace icon as SVG"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>Embrace — circle U embracing an entering square centre tile</title><rect x="0" y="0" width="64" height="64" rx="12" fill="#e6e1d6"/><rect x="24" y="27" width="16" height="16" rx="4" fill="#efeae0" stroke="#316c78" stroke-width="1.6" stroke-dasharray="3 2"/><rect x="6" y="27" width="16" height="16" rx="4" fill="#cb3c8f"/><rect x="42" y="27" width="16" height="16" rx="4" fill="#cb3c8f"/><rect x="6" y="45" width="16" height="16" rx="4" fill="#cb3c8f"/><rect x="24" y="45" width="16" height="16" rx="4" fill="#cb3c8f"/><rect x="42" y="45" width="16" height="16" rx="4" fill="#cb3c8f"/><circle cx="14" cy="35" r="5.3" fill="#fbf9f5"/><circle cx="14" cy="35" r="2.2" fill="#cb3c8f"/><circle cx="50" cy="35" r="5.3" fill="#fbf9f5"/><circle cx="50" cy="35" r="2.2" fill="#cb3c8f"/><circle cx="14" cy="53" r="5.3" fill="#fbf9f5"/><circle cx="14" cy="53" r="2.2" fill="#cb3c8f"/><circle cx="32" cy="53" r="5.3" fill="#fbf9f5"/><circle cx="32" cy="53" r="2.2" fill="#cb3c8f"/><circle cx="50" cy="53" r="5.3" fill="#fbf9f5"/><circle cx="50" cy="53" r="2.2" fill="#cb3c8f"/><rect x="24" y="4" width="16" height="16" rx="4" fill="#4049b8"/><rect x="27" y="7" width="10" height="10" rx="2.5" fill="#fbf9f5"/><rect x="29.5" y="9.5" width="5" height="5" rx="1.2" fill="#4049b8"/><path d="M32 21.5v4M28.8 23.2l3.2 3.2 3.2-3.2" fill="none" stroke="#1f2421" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h1 class="jph-title">Embrace</h1></span>
     <div class="jph-header-side jph-header-side--right">
-      
+
       <button id="level-pill-btn" type="button" class="level-pill" title="Select Level" aria-label="Select Level">
         <span class="lab">Level</span><span id="hud-level" class="val">1</span>
       </button>
@@ -85,6 +85,7 @@
     <section class="card jph-queue-section" aria-label="Next tiles">
       <span class="jph-queue-label">Next</span>
       <div id="queue-container" aria-label="Shape queue: NOW, NEXT, NEXT"></div>
+      <div class="cycle-hint" role="img" aria-label="Shape cycle: circle, square, triangle, back to circle"><span class="cycle-hint-swatch" style="background:var(--tile1-fill)" aria-hidden="true"><span class="cycle-hint-glyph" style="color:#fbf9f5">●</span></span><span class="cycle-hint-arrow" aria-hidden="true">→</span><span class="cycle-hint-swatch" style="background:var(--tile2-fill)" aria-hidden="true"><span class="cycle-hint-glyph" style="color:#fbf9f5">■</span></span><span class="cycle-hint-arrow" aria-hidden="true">→</span><span class="cycle-hint-swatch" style="background:var(--tile3-fill)" aria-hidden="true"><span class="cycle-hint-glyph" style="color:#fbf9f5">▲</span></span><span class="cycle-hint-arrow cycle-hint-loop" aria-hidden="true">↺</span></div>
     </section>
 
     <div id="powerup-feedback" class="powerup-feedback hidden" role="status" aria-live="polite"></div>
@@ -840,7 +841,6 @@ function startLevel(requestedLevel) {
   state.levelCompletedBannerShown = false;
   state.previewCell = null; state.pendingCell = null; state.previewResult = null;
   hideEndOverlay();
-  updateChainIndicator(state.bestChain > 1 ? 'Best ' + state.bestChain + '\u00D7' : 'Ready');
   renderAll();
   trackEvent('level_start', { level: state.level });
 }
@@ -910,7 +910,6 @@ async function executePlacement(r, c) {
       recordChainBest(w.wave);
       addScore(w.waveScore);
       sound.playClearWave(w.wave - 1);
-      updateChainIndicator(w.wave > 1 ? JPH.chainMultiplier(w.wave)+'\u00D7 CHAIN' : 'Cleared +' + w.waveScore);
       for (const cell of w.clearedCoords) {
         if (isTileCell(state.grid[cell.r][cell.c])) state.grid[cell.r][cell.c].anim = 'clear';
       }
@@ -940,10 +939,6 @@ async function executePlacement(r, c) {
     JPH.shiftAndSpawn(state.queue, 1, () => drawRawShape());
     renderQueue(true);
     state.insertionsCount += 1;
-    updateChainIndicator(
-      state.currentChain > 1 ? 'Last: ' + state.currentChain + '\u00D7'
-        : state.bestChain > 1 ? 'Best ' + state.bestChain + '\u00D7' : 'Ready'
-    );
     if (state.tutorialActive) advanceTutorial();
   } finally {
     if (seq === resolveSequence) {
@@ -998,7 +993,6 @@ function findShuffleHelpfulShapes() {
 function shuffleQueue() {
   const helpful = findShuffleHelpfulShapes();
   state.queue = JPH.usefulFrontQueue({ candidates: helpful, rng: state.rng, makeFront: (s) => s, drawNext: () => drawRawShape(), length: 3 });
-  updateChainIndicator(helpful.length > 0 ? 'Match ready' : 'Queue shuffled');
   state.pendingCell = null; state.previewCell = null; state.previewResult = null;
   renderQueue(true);
   updatePowerupButtons();
@@ -1135,7 +1129,6 @@ function reviveBoard() {
   state.previewCell = null; state.pendingCell = null; state.previewResult = null;
   clearTransientAnimations();
   hideEndOverlay();
-  updateChainIndicator('Ready');
   renderAll();
 }
 
@@ -1505,7 +1498,6 @@ function applyPlacementPreview(r, c) {
   const sim = simulatePlacement(state.grid, r, c, shape);
   state.previewResult = sim;
   if (!sim) {
-    updateChainIndicator(state.bestChain > 1 ? 'Best ' + state.bestChain + '\u00D7' : 'Ready');
     return;
   }
   const cellBtn = (cell) => boardGridEl.querySelector('.board-cell[data-row="' + cell.r + '"][data-col="' + cell.c + '"]');
@@ -1560,13 +1552,7 @@ function applyPlacementPreview(r, c) {
     }
   }
 
-  if (sim.totalScore > 0) {
-    updateChainIndicator('Ready');
-  } else if (state.pendingCell && state.pendingCell.r === r && state.pendingCell.c === c) {
-    updateChainIndicator(state.pocketMarks.has(keyOf(r, c)) ? 'Pocket: triple-turn if U fires' : 'Tap to place', true);
-  } else {
-    updateChainIndicator(state.bestChain > 1 ? 'Best ' + state.bestChain + '\u00D7' : 'Ready');
-  }
+   
 }
 
 function fitBoardToViewport() {
@@ -1574,13 +1560,6 @@ function fitBoardToViewport() {
   JPH.fitBoard(state.grid.length, state.grid[0].length);
 }
 
-function updateChainIndicator(text, forceHot = false) {
-  const el = document.getElementById('hud-chain');
-  if (!el) return;
-  el.textContent = text;
-  el.className = 'v' + (state.currentChain > 1 || forceHot ? ' hot' : '');
-  el.style.color = state.currentChain > 1 || forceHot ? '' : 'var(--muted)';
-}
 
 function showPowerupFeedback(message) { JPH.showPowerupFeedback(message); }
 function clearPowerupFeedback() { JPH.clearPowerupFeedback(); }
@@ -1842,7 +1821,6 @@ function updateHoverPreviewCoords(coords) {
     state.previewCell = null;
     state.previewResult = null;
     clearPreviewLayer();
-    updateChainIndicator(state.bestChain > 1 ? 'Best ' + state.bestChain + '\u00D7' : 'Ready');
   }
 }
 function dragCommit(info) {
@@ -1929,7 +1907,6 @@ document.addEventListener('keydown', (event) => {
     state.previewCell = null;
     state.previewResult = null;
     if (state.grid.length) renderBoard();
-    updateChainIndicator(state.bestChain > 1 ? 'Best ' + state.bestChain + '\u00D7' : 'Ready');
   }
 });
 document.getElementById('overlay-continue-btn').addEventListener('click', () => { hideEndOverlay(); });

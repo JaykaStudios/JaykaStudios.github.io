@@ -79,6 +79,7 @@
     <section class="card jph-queue-section" aria-label="Next tiles">
       <span class="jph-queue-label">Next</span>
       <div id="queue-container" aria-label="Spawn queue: NOW, NEXT, NEXT"></div>
+      <div class="cycle-hint" role="img" aria-label="Colour cycle: red, amber, teal, back to red"><span class="cycle-hint-swatch" style="background:var(--tile1-fill)" aria-hidden="true"></span><span class="cycle-hint-arrow" aria-hidden="true">→</span><span class="cycle-hint-swatch" style="background:var(--tile2-fill)" aria-hidden="true"></span><span class="cycle-hint-arrow" aria-hidden="true">→</span><span class="cycle-hint-swatch" style="background:var(--tile3-fill)" aria-hidden="true"></span><span class="cycle-hint-arrow cycle-hint-loop" aria-hidden="true">↺</span></div>
     </section>
 
     <div id="powerup-feedback" class="powerup-feedback hidden" role="status" aria-live="polite"></div>
@@ -88,7 +89,7 @@
     <section id="board-section" class="jph-board-section">
       <div id="board-frame" class="jph-board-frame board-well">
         <div id="board-grid" role="group" aria-label="Honeycomb board"></div>
-        
+
         <div id="popup-layer" aria-hidden="true"></div>
         <div id="end-overlay" class="hidden" role="dialog" aria-modal="false" aria-labelledby="overlay-title">
           <div class="overlay-card">
@@ -1201,7 +1202,6 @@ function startLevel(requestedLevel) {
   state.keystoneDone = false;
   state.hexW = 0; state.hexH = 0;
   hideEndOverlay();
-  updateChainIndicator('Ready');
   announce('Level ' + level + ' started. Target ' + data.targetScore + ' points. Slide a hex along a honeycomb axis.');
   renderAll();
   trackEvent('level_start', { level: state.level });
@@ -1283,7 +1283,6 @@ async function resolveChainWavesLive(sessionId) {
       const t = state.grid[r][c];
       if (t) t.anim = 'clear';
     }
-    updateChainIndicator('Wave ' + wave + (wave > 1 ? ' ×' + wave : '') + ' · +' + wavePoints);
     announce(flowers.length + (flowers.length === 1 ? ' flower' : ' flowers') +
       ' cleared for ' + points + ' points at wave ' + wave +
       (bonusPoints ? ', plus ' + bonusPoints + ' bonus.' : '.'));
@@ -1399,7 +1398,6 @@ async function commitSlide(from, to) {
   state.grid[to.r][to.c] = tile;
   bumpBoardVersion();
   sound.playSlide(landing.dist);
-  updateChainIndicator('Sliding');
   renderHUD();
   renderBoard();
   await JPH.sleepFor('slide');
@@ -1447,7 +1445,6 @@ async function commitSlide(from, to) {
   applyShutterAfterMove();
   state.isResolving = false;
   state.currentChain = Math.max(chain.waves, spawnChainWaves);
-  updateChainIndicator(state.currentChain >= 2 ? 'Last chain ×' + state.currentChain : 'Ready');
   if (state.tutorialActive) advanceTutorialStep();
   applyReadyRewardedPowerup();
   checkEndConditions();
@@ -1597,7 +1594,6 @@ function reviveBoard() {
   state.selected = null;
   state.previewLanding = null;
   hideEndOverlay();
-  updateChainIndicator('Ready');
   announce('Board revived. Open slides are available again.');
   renderAll();
   checkEndConditions();
@@ -1674,7 +1670,6 @@ function doShuffleQueue() {
   }
   state.queue = [bestColor, nextQueueColor(), nextQueueColor()];
   renderQueue(true);
-  updateChainIndicator(slides.length && bestScore >= 70 ? 'Flower ready' : 'Ready');
   return slides.length ? 'Queue shuffled. NOW is set up for a flower.' : 'Queue rerolled.';
 }
 
@@ -1851,12 +1846,6 @@ function renderHUD() {
   const level = getCurrentLevel();
   if (!level) return;
   JPH.updateHUD({ level: state.level, score: state.score, target: level.targetScore, placements: state.moves });
-}
-function updateChainIndicator(text) {
-  const el = document.getElementById('chain-live-indicator');
-  if (!el) return;
-  el.textContent = text;
-  el.className = 'chain-live' + (state.currentChain > 1 ? ' is-hot' : '');
 }
 JPH.registerBoard({ densityClass: 'dense', blockerClass: 'standard' });
   JPH.registerTiles({
@@ -2161,7 +2150,7 @@ function renderBoard() {
 function spawnScorePopup(clearedCells, points, wave, flowerCount, tag) {
   const chips = [];
   if (tag) chips.push({ text: tag, bg: '#316678' });
-  if (wave > 1) chips.push({ text: '\u00d7' + wave + ' CHAIN', bg: '#d57647' });
+  if (wave > 1) chips.push({ text: JPH.chainMultiplier(wave)+'\u00d7 CHAIN', bg: '#d57647' });
   if (flowerCount > 1) chips.push({ text: flowerCount + ' FLOWERS', bg: '#316678' });
   JPH.spawnScorePopup({
     cells: clearedCells, points: points, chips: chips,

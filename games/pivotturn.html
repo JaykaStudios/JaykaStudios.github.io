@@ -80,7 +80,6 @@
       <span class="jph-queue-label">Next</span>
       <div id="queue-container" aria-label="Spawn queue: NOW, NEXT, NEXT"></div>
     </section>
-    <div class="jph-queue-status-hidden hidden" aria-hidden="true"><span id="chain-live-indicator" class="chain-live">Ready</span></div>
 
     <div id="powerup-feedback" class="powerup-feedback hidden" role="status" aria-live="polite"></div>
 
@@ -114,7 +113,7 @@
           <svg class="queue-powerup-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 4.5 5 5-9.5 9.5H5l-3-3 9.5-9.5a2.1 2.1 0 0 1 3 0Z"/><path d="m7 12 5.5 5.5"/><path d="M13 20h8"/></svg>
           <span class="queue-powerup-video-badge" aria-hidden="true"><svg viewBox="0 0 20 16" fill="none"><rect x="1" y="1" width="18" height="14" rx="3" stroke="currentColor" stroke-width="2"/><path d="m8 4.5 5 3.5-5 3.5z" fill="currentColor"/></svg></span>
         </button>
-      
+
       </div>
     </section>
   </main>
@@ -943,11 +942,6 @@ function renderHUD(){
   const data = state.levelData; if (!data) return;
   JPH.updateHUD({ level: state.level, score: state.score, target: data.targetScore, placements: state.turns });
 }
-function updateChainIndicator(text, hot){
-  const el = $('chain-live-indicator'); if (!el) return;
-  el.textContent = text;
-  el.classList.toggle('is-hot', !!hot);
-}
 function renderQueue(animateShift){
   const container = $('queue-container'); if (!container) return;
   const labels = state.queue.map((color, idx) => {
@@ -1174,7 +1168,7 @@ function clearPowerupFeedback(){ JPH.clearPowerupFeedback(); }
 function spawnScorePopup(cells, points, wave){
   JPH.spawnScorePopup({
     cells, points,
-    chips: [wave > 1 ? { text: wave + '\u00d7 CHAIN', bg: '#c06139' } : null],
+    chips: [wave > 1 ? { text: JPH.chainMultiplier(wave)+'\u00d7 CHAIN', bg: '#c06139' } : null],
     rows: state.grid.length, cols: state.grid[0] ? state.grid[0].length : 0
   });
 }
@@ -1255,7 +1249,6 @@ async function resolveChainWavesLive(){
     const points = 50 * found.windows.length * JPH.chainMultiplier(wave);
     addScore(points);
     for (const cell of clearedCells){ const t = state.grid[cell.r][cell.c]; if (t){ t.anim = 'clear'; delete t.animFrom; } }
-    updateChainIndicator(wave > 1 ? (JPH.chainMultiplier(wave)+'× CHAIN +' + points) : ('Five +' + points), wave > 1);
     sound.playChainStep(wave - 1);
     renderHUD(); renderBoard();
     spawnScorePopup(clearedCells, points, wave);
@@ -1278,7 +1271,7 @@ async function resolveChainWavesLive(){
 }
 async function spawnFrontCardAndResolve(){
   const empties = emptyPlayableCells(state.grid, state.terrain);
-  if (!empties.length){ updateChainIndicator('No empty cell for spawn'); return; }
+  if (!empties.length){  return; }
   const cell = empties[nextInt(state.rng, empties.length)];
   const color = state.queue[0];
   const tile = makeTile(color); tile.anim = 'place';
@@ -1286,13 +1279,11 @@ async function spawnFrontCardAndResolve(){
   state.grid[cell.r][cell.c] = tile;
   JPH.shiftAndSpawn(state.queue, 1, () => nextInt(state.rng, 3));
   const pal = COLORS[color];
-  updateChainIndicator('Spawned ' + pal.name + ' ' + pal.symbol);
   sound.playPlace();
   renderQueue(true); renderBoard();
   await queueFlight();
   clearTransientAnimations();
   if (findFives(state.grid, state.terrain).windows.length > 0){
-    updateChainIndicator('Spawn five!');
     renderBoard();
     await resolveChainWavesLive();
   }
@@ -1304,14 +1295,12 @@ function checkEndConditions(){
     const k = 'level-' + state.level;
     if (state.score > (state.bestScores[k] || 0)){ state.bestScores[k] = state.score; saveBestScores(state.bestScores); }
     if (state.level + 1 > state.unlockedLevel){ state.unlockedLevel = state.level + 1; saveProgress(state.unlockedLevel); }
-    updateChainIndicator('Target reached!', true);
     sound.playLevelWin();
     showLevelCompleteOverlay();
     return true;
   }
   if (!state.completed && emptyPlayableCells(state.grid, state.terrain).length === 0){
     state.isGameOver = true;
-    updateChainIndicator('Board locked');
     sound.playLoss();
     showGameOverOverlay();
     return true;
@@ -1323,7 +1312,6 @@ async function executeRotation(plan, anchor){
   state.selectedAnchor = null; state.previewPlan = null;
   state.turns += 1; state.currentChain = 0;
   clearTransientAnimations();
-  updateChainIndicator('Swinging ↻');
   renderHUD(); renderControls(); renderBoard();
   try {
     // Phase 1: swing (anchor stays put).
@@ -1350,7 +1338,7 @@ async function executeRotation(plan, anchor){
     clearTransientAnimations();
     // Charged cells touched by the action.
     const chargedPoints = applyChargedCells(plan);
-    if (chargedPoints > 0) updateChainIndicator('Charged cell +' + chargedPoints, true);
+    
     // Phase 3: clear waves with end slide-ins (no spawn mid-chain).
     await resolveChainWavesLive();
     // Phase 4: front card spawns in a random empty cell; a spawn-made five resolves.
@@ -1360,8 +1348,8 @@ async function executeRotation(plan, anchor){
   }
   state.isResolving = false;
   if (state.tutorialActive) advanceTutorial();
-  if (state.currentChain > 1) updateChainIndicator('Last: ' + state.currentChain + '× chain', true);
-  else if (!state.completed && !state.isGameOver) updateChainIndicator('Ready');
+  
+  
   checkEndConditions();
   applyReadyRewardedPowerup();
   state.selectedAnchor = null; state.previewPlan = null;
@@ -1430,7 +1418,6 @@ function shuffleQueue(){
     drawNext: () => nextInt(state.rng, 3),
     length: state.queue.length
   });
-  updateChainIndicator(front !== null ? 'Match ready' : 'Queue shuffled', front !== null);
   renderQueue(true); updatePowerupButtons();
 }
 function pickSpreadClearCandidates(){
@@ -1475,7 +1462,6 @@ function reviveBoard(){
   state.isGameOver = false; state.completed = false;
   state.selectedAnchor = null; state.previewPlan = null; state.currentChain = 0;
   hideEndOverlay();
-  updateChainIndicator('Ready');
   renderAll();
   return removed.length > 0;
 }
@@ -1586,7 +1572,6 @@ function startLevel(requestedLevel){
   state.tutorialActive = !!data.isTutorial; state.tutorialStep = 0; state.tutorialCueCell = null;
   if (state.tutorialActive) resolveTutorialCue();
   hideEndOverlay();
-  updateChainIndicator('Ready');
   renderAll();
   trackEvent('level_start', { level: state.level });
 }
