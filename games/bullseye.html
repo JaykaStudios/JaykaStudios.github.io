@@ -54,7 +54,7 @@
     <section class="card jph-hud" aria-label="Score and target">
       <div class="hud-row">
         <div class="hud-metric"><span class="k">Score</span><span id="hud-score" class="v">0</span></div>
-        <div class="jph-hud-c"><span class="jph-hud-i"><span class="k">Moves</span><span class="v" id="hud-placements">0</span></span></div>
+        <div class="jph-hud-c"><span class="jph-hud-i"><span class="k">Moves Left</span><span class="v" id="hud-placements">0</span></span></div>
         <div class="hud-metric target"><span class="k">Target</span><span id="hud-target" class="v">1650</span></div>
       </div>
       <div class="progress-track"><div id="hud-progress-bar" style="width: 0%"></div></div>
@@ -75,7 +75,6 @@
     <section class="card jph-queue-section" aria-label="Next tiles">
       <span class="jph-queue-label">Next</span>
       <div id="queue-container" aria-label="Tile queue"></div>
-      <div class="cycle-hint" role="img" aria-label="Colour cycle: coral, amber, teal, back to coral"><span class="cycle-hint-swatch" style="background:var(--tile1-fill)" aria-hidden="true"><span class="cycle-hint-glyph" style="color:#fbf9f5">●</span></span><span class="cycle-hint-arrow" aria-hidden="true">→</span><span class="cycle-hint-swatch" style="background:var(--tile2-fill)" aria-hidden="true"><span class="cycle-hint-glyph" style="color:#fbf9f5">▲</span></span><span class="cycle-hint-arrow" aria-hidden="true">→</span><span class="cycle-hint-swatch" style="background:var(--tile3-fill)" aria-hidden="true"><span class="cycle-hint-glyph" style="color:#fbf9f5">■</span></span><span class="cycle-hint-arrow cycle-hint-loop" aria-hidden="true">↺</span></div>
     </section>
 
     <div id="powerup-feedback" class="powerup-feedback hidden" role="status" aria-live="polite"></div>
@@ -90,10 +89,10 @@
             <h2 id="overlay-title">Target Reached!</h2>
             <p id="overlay-desc" class="overlay-desc">You hit the level score goal.</p>
             <div class="overlay-btns">
+              <button id="overlay-revive-btn" type="button" class="obtn obtn--revive hidden">Revive<span class="queue-powerup-video-badge" aria-hidden="true"><svg viewBox="0 0 20 16" fill="none"><rect x="1" y="1" width="18" height="14" rx="3" stroke="currentColor" stroke-width="2"/><path d="m8 4.5 5 3.5-5 3.5z" fill="currentColor"/></svg></span></button>
               <button id="overlay-continue-btn" type="button" class="obtn obtn--cont hidden">Continue</button>
               <button id="overlay-next-btn" type="button" class="obtn obtn--next">Next Level</button>
               <button id="overlay-restart-btn" type="button" class="obtn obtn--main">Replay</button>
-              <button id="overlay-revive-btn" type="button" class="obtn obtn--revive hidden">Revive</button>
             </div>
           </div>
         </div>
@@ -120,23 +119,17 @@
 <script src="jph-shell.js"></script>
 <script>
 /**
- * BULLSEYE — Forge & Shatter.
- * Tap an empty playable cell to place the front (NOW) tile. A 3-tile line
- * X–(X+1)–X Forges its centre into a Heart cycled one colour forward
- * (coral ● → amber ▲ → teal ■ → coral ●); a centre that is already a Heart
- * is dormant and inert. 5-tile + / X crosses, 5-tile lines, Double Crosses
- * and 3×3 Bullseyes Shatter every tile inside them and fire Piercing Rays.
- * Forges fire a Crosshair Pulse (immediate 4 cells). Wave score is
- * (base + per-pattern Heart bonuses) × wave multiplier (×1..×5, Heart
- * bonuses doubled on wave 2+). Pulses cycle a tile at most once per wave;
- * Anchored tiles and the wave-1 placed tile are pulse-immune; an Anchored
- * tile absorbs a ray. Nothing spawns mid-chain; the queue advances only
- * after every wave resolves. Colours are never colour-only.
- * Locked interpretation decisions (see GDD pass): highest tier per centre,
- * Heart bonus per pattern, fragile Hearts shatter silently on later-wave
- * orthogonal adjacent clears, repeating shutters, Stones from L30,
- * charged-glyph burst = adjacent pulse at +250 × wave, relays echo on
- * path contact in the same directions.
+ * BULLSEYE — Forge & Fall.
+ * Tap a cell: the front (NOW) tile drops to the lowest empty cell of
+ * that column segment (Fourcorners model; stone/brittle split segments).
+ * A straight horizontal/vertical run of 3+ of one colour forges its
+ * centre tile(s) into a colourless Heart wildcard (run-3: centre;
+ * run-4: the two middles; run-5+: middle/two middles); a run containing
+ * a Heart clears entirely and scores a Heart bonus per Heart. Gravity
+ * compacts every segment after each wave; cascades rescan. Unlocks one
+ * per 15th level: L15 Stones, L30 Brittle, L45 Blight, L60 Fuse,
+ * L75 Bomb, L90 Rocket. Colours are never colour-only. No outcome
+ * forecast is shown — only the ghost of the tile about to land.
  */
 const mulberry32 = function (seed) { return JPH.mulberry32(seed); };
 function randFloat(rng) { return typeof rng === 'function' ? rng() : rng.next(); }
@@ -145,7 +138,9 @@ const nextIntRange = (rng, min, max) => min + Math.floor(randFloat(rng) * (max -
 
 /*PURE_START*/
 // =========================================================================
-// PURE LOGIC (no DOM / state) — Forge/Shatter patterns, pulses, waves.
+// PURE LOGIC (no DOM / state) — straight H/V match-3 forge, colourless
+// wildcard Hearts, segment gravity (Fourcorners model), blasts, end-of-
+// placement hazards (Fuse countdown, Blight spread), cascades.
 // =========================================================================
 const ORTHO = [[-1, 0], [1, 0], [0, -1], [0, 1]];
 const DIAG = [[-1, -1], [-1, 1], [1, -1], [1, 1]];
@@ -155,35 +150,47 @@ const COLOUR_META = [
   { name: 'amber', symbol: '▲', symbolName: 'triangle', fill: '#d09a2e', stroke: '#fffaf0' },
   { name: 'teal', symbol: '■', symbolName: 'square', fill: '#317678', stroke: '#eef7f6' }
 ];
+const HEART_META = { name: 'Heart', symbol: '♥', symbolName: 'heart', fill: '#fbf3ee', stroke: '#d5475f' };
+const SPECIAL_META = {
+  bomb: { name: 'Bomb', symbol: 'bomb' },
+  rocket: { name: 'Rocket', symbol: 'rocket' },
+  blight: { name: 'Blight', symbol: 'blight' },
+  fuse: { name: 'Fuse tile', symbol: 'fuse' }
+};
 function normColour(c) { return ((Math.floor(Number(c) || 0) % 3) + 3) % 3; }
 function nextColour(c) { return (normColour(c) + 1) % 3; }
 function prevColour(c) { return (normColour(c) + 2) % 3; }
 function colourName(c) { return COLOUR_META[normColour(c)].name; }
 function cellKey(r, c) { return r + ',' + c; }
 function inBoundsG(grid, r, c) { return grid.length > 0 && r >= 0 && r < grid.length && c >= 0 && c < grid[0].length; }
-function isPlayableTerrain(cell) {
-  if (!cell) return false;
-  if (cell.type === 'floor') return true;
-  if (cell.type === 'shutter') return cell.phase === 'open';
-  return false;
+function isPlayableTerrain(cell) { return !!cell && cell.type === 'floor'; }
+function heartTile() { return { color: null, heart: true, special: null, dir: null, turns: null }; }
+function makeSpecialTile(special, flags) {
+  const f = flags || {};
+  return {
+    color: null, heart: false, special: special || null,
+    dir: f.dir || null, turns: f.turns == null ? null : f.turns
+  };
 }
 function cloneGridPure(grid) {
-  return grid.map((row) => row.map((t) => (t ? { color: t.color, heart: !!t.heart, fragile: !!t.fragile, anchored: !!t.anchored } : null)));
+  return grid.map((row) => row.map((t) => (t ? {
+    color: t.color == null ? null : t.color, heart: !!t.heart,
+    special: t.special || null, dir: t.dir || null, turns: t.turns == null ? null : t.turns
+  } : null)));
 }
 function cloneTerrainPure(terrain) {
   return terrain.map((row) => row.map((cell) => ({
-    type: cell.type,
-    hp: cell.hp == null ? null : cell.hp,
-    turns: cell.turns == null ? null : cell.turns,
-    phase: cell.phase || null,
-    charged: cell.charged == null ? null : cell.charged,
-    relay: cell.relay == null ? null : cell.relay
+    type: cell.type, hp: cell.hp == null ? null : cell.hp
   })));
 }
 function makeTile(color, flags) {
   const f = flags || {};
-  return { color: normColour(color), heart: !!f.heart, fragile: !!f.fragile, anchored: !!f.anchored };
+  if (f.special) return makeSpecialTile(f.special, f);
+  if (f.heart) return heartTile();
+  return { color: normColour(color), heart: false, special: null, dir: null, turns: null };
 }
+function isSpecialTile(t) { return !!t && !!t.special; }
+function isMatchableTile(t) { return !!t && !t.special && (t.heart || t.color != null); }
 function countEmptyPlayable(grid, terrain) {
   let n = 0;
   for (let r = 0; r < grid.length; r++) for (let c = 0; c < grid[0].length; c++) {
@@ -199,462 +206,471 @@ function getEmptyPlayableCells(grid, terrain) {
   return list;
 }
 function waveMultiplier(wave) { return JPH.chainMultiplier(wave); }
-const PATTERN_DEFS = {
-  forge: { base: 20, heartRate: 0, label: 'FORGE' },
-  t2: { base: 150, heartRate: 50, label: 'SHATTER' },
-  double: { base: 360, heartRate: 75, label: 'DOUBLE CROSS' },
-  bullseye: { base: 600, heartRate: 120, label: 'BULLSEYE' }
-};
-// Maximal patterns, highest tier per centre. Forge: X–(X+1)–X with a
-// non-Heart centre. Shatters: all cells colour-checked by role.
-function findPatterns(grid, terrain) {
+const SCORE_PER_CLEARED_TILE = 10;
+const SCORE_PER_MATCH_RUN = 25;
+const SCORE_PER_FORGE = 15;
+const SCORE_PER_HEART_CONSUMED = 60;
+// Maximal straight H/V runs of >=3 matchable tiles: normal tiles share one
+// colour, Hearts are colourless wildcards, special tiles break runs.
+function findRuns(grid, terrain) {
   const out = [];
   const rows = grid.length; const cols = rows && grid[0] ? grid[0].length : 0;
-  const tileAt = (r, c) => {
-    if (r < 0 || r >= rows || c < 0 || c >= cols) return null;
-    if (!isPlayableTerrain(terrain[r][c])) return null;
-    return grid[r][c];
-  };
-  const collectRing = (r, c, dirs, colourWanted) => {
-    const cells = [];
-    for (const [dr, dc] of dirs) {
-      const t = tileAt(r + dr, c + dc);
-      if (!t || t.color !== colourWanted) return null;
-      cells.push({ r: r + dr, c: c + dc, role: 'arm', color: t.color });
-    }
-    return cells;
-  };
-  for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < cols; c++) {
-      const centre = tileAt(r, c);
-      if (!centre) continue;
-      const Y = centre.color; const X = prevColour(Y); const Z = nextColour(Y);
-      const centreCell = { r, c, role: 'centre', color: Y };
-      // Tier 3 — Bullseye: edges X, corners Z.
-      const edges = collectRing(r, c, ORTHO, X);
-      const corners = collectRing(r, c, DIAG, Z);
-      if (edges && corners) {
-        out.push({
-          tier: 'bullseye', r, c, X, Y,
-          cells: [centreCell].concat(edges.map((x) => Object.assign({}, x, { role: 'edge' })), corners.map((x) => Object.assign({}, x, { role: 'corner' }))),
-          rayDirs: ALL8.map((d) => d.slice())
-        });
-        continue;
-      }
-      // Tier 2 — plus / X / 5-lines (unioned at the centre, one base).
-      const plus = collectRing(r, c, ORTHO, X);
-      const xCross = collectRing(r, c, DIAG, X);
-      const lineH = (() => {
-        const cells = [];
-        for (const dc of [-2, -1, 1, 2]) {
-          const t = tileAt(r, c + dc);
-          if (!t || t.color !== X) return null;
-          cells.push({ r, c: c + dc, role: 'arm', color: X });
-        }
-        return cells;
-      })();
-      const lineV = (() => {
-        const cells = [];
-        for (const dr of [-2, -1, 1, 2]) {
-          const t = tileAt(r + dr, c);
-          if (!t || t.color !== X) return null;
-          cells.push({ r: r + dr, c, role: 'arm', color: X });
-        }
-        return cells;
-      })();
-      const subtypes = [];
-      if (plus) subtypes.push('plus');
-      if (xCross) subtypes.push('x');
-      if (lineH) subtypes.push('lineH');
-      if (lineV) subtypes.push('lineV');
-      if (subtypes.length > 0) {
-        const seen = {}; const cells = [centreCell];
-        const addCells = (list) => { if (list) for (const cell of list) { const k = cellKey(cell.r, cell.c); if (!seen[k]) { seen[k] = true; cells.push(cell); } } };
-        addCells(plus); addCells(xCross); addCells(lineH); addCells(lineV);
-        const isDouble = !!(plus && xCross);
-        const rayDirs = [];
-        const addDirs = (dirs) => { for (const d of dirs) { const dk = d[0] + ',' + d[1]; if (!rayDirs.some((x) => x[0] === d[0] && x[1] === d[1])) rayDirs.push(d.slice()); } };
-        if (plus || lineH || lineV) addDirs(ORTHO);
-        if (xCross) addDirs(DIAG);
-        out.push({ tier: isDouble ? 'double' : 't2', subtypes, r, c, X, Y, cells, rayDirs });
-        continue;
-      }
-      // Tier 1 — Forge (non-Heart centre only; Heart centre = dormant).
-      if (!centre.heart) {
-        const left = tileAt(r, c - 1); const right = tileAt(r, c + 1);
-        const up = tileAt(r - 1, c); const down = tileAt(r + 1, c);
-        if (left && right && left.color === X && right.color === X) {
-          out.push({
-            tier: 'forge', dir: 'H', r, c, X, Y,
-            cells: [{ r, c: c - 1, role: 'arm', color: X }, centreCell, { r, c: c + 1, role: 'arm', color: X }],
-            rayDirs: []
-          });
-        } else if (up && down && up.color === X && down.color === X) {
-          out.push({
-            tier: 'forge', dir: 'V', r, c, X, Y,
-            cells: [{ r: r - 1, c, role: 'arm', color: X }, centreCell, { r: r + 1, c, role: 'arm', color: X }],
-            rayDirs: []
-          });
-        }
-      }
-    }
-  }
-  return out;
-}
-// Every complete pattern template (any centre/assignment/subtype) with the
-// colour each cell must hold. Used for repair, shuffles and generation.
-function enumeratePatternTemplates(rows, cols) {
-  const out = [];
-  const inB = (r, c) => r >= 0 && r < rows && c >= 0 && c < cols;
-  for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < cols; c++) {
-      for (let Y = 0; Y < 3; Y++) {
-        const X = prevColour(Y); const Z = nextColour(Y);
-        const mk = (tier, subtype, spec) => {
-          const cells = [];
-          for (const [dr, dc, colour, role] of spec) {
-            const rr = r + dr; const cc = c + dc;
-            if (!inB(rr, cc)) return;
-            cells.push({ r: rr, c: cc, color: colour, role });
-          }
-          out.push({ tier, subtype, r, c, X, Y, cells });
-        };
-        mk('forge', 'H', [[0, -1, X, 'arm'], [0, 0, Y, 'centre'], [0, 1, X, 'arm']]);
-        mk('forge', 'V', [[-1, 0, X, 'arm'], [0, 0, Y, 'centre'], [1, 0, X, 'arm']]);
-        mk('t2', 'plus', [[0, 0, Y, 'centre'], [-1, 0, X, 'arm'], [1, 0, X, 'arm'], [0, -1, X, 'arm'], [0, 1, X, 'arm']]);
-        mk('t2', 'x', [[0, 0, Y, 'centre'], [-1, -1, X, 'arm'], [-1, 1, X, 'arm'], [1, -1, X, 'arm'], [1, 1, X, 'arm']]);
-        mk('t2', 'lineH', [[0, -2, X, 'arm'], [0, -1, X, 'arm'], [0, 0, Y, 'centre'], [0, 1, X, 'arm'], [0, 2, X, 'arm']]);
-        mk('t2', 'lineV', [[-2, 0, X, 'arm'], [-1, 0, X, 'arm'], [0, 0, Y, 'centre'], [1, 0, X, 'arm'], [2, 0, X, 'arm']]);
-        mk('double', 'double', [[0, 0, Y, 'centre'], [-1, 0, X, 'arm'], [1, 0, X, 'arm'], [0, -1, X, 'arm'], [0, 1, X, 'arm'], [-1, -1, X, 'arm'], [-1, 1, X, 'arm'], [1, -1, X, 'arm'], [1, 1, X, 'arm']]);
-        mk('bullseye', 'bullseye', [[0, 0, Y, 'centre'], [-1, 0, X, 'edge'], [1, 0, X, 'edge'], [0, -1, X, 'edge'], [0, 1, X, 'edge'], [-1, -1, Z, 'corner'], [-1, 1, Z, 'corner'], [1, -1, Z, 'corner'], [1, 1, Z, 'corner']]);
-      }
-    }
-  }
-  return out;
-}
-// Partial templates fitting the board (no mismatched occupied cell).
-function findPartialTemplates(grid, terrain, opts) {
-  const o = opts || {};
-  const rows = grid.length; const cols = rows && grid[0] ? grid[0].length : 0;
-  const out = [];
-  for (const tpl of enumeratePatternTemplates(rows, cols)) {
-    let ok = true; let matching = 0; let centreHeart = false;
-    const empties = [];
-    for (const cell of tpl.cells) {
-      if (!isPlayableTerrain(terrain[cell.r][cell.c])) { ok = false; break; }
+  const pushIfRun = (cells, dir) => {
+    if (cells.length < 3) return;
+    let colour = null; let hasHeart = false;
+    for (const cell of cells) {
       const t = grid[cell.r][cell.c];
-      if (cell.role === 'centre' && t && t.heart) centreHeart = true;
-      if (t) {
-        if (t.color === cell.color) matching++;
-        else { ok = false; break; }
-      } else empties.push({ r: cell.r, c: cell.c, color: cell.color, role: cell.role });
+      if (t.heart) hasHeart = true;
+      else if (colour === null) colour = t.color;
     }
-    if (!ok) continue;
-    const threshold = tpl.tier === 'forge' ? (o.forgeMin != null ? o.forgeMin : 2)
-      : (tpl.tier === 'double' || tpl.tier === 'bullseye') ? (o.bigMin != null ? o.bigMin : 6)
-      : (o.t2Min != null ? o.t2Min : 4);
-    if (matching < threshold) continue;
-    if (!o.includeDormant && tpl.tier === 'forge' && centreHeart) continue;
-    out.push({ tier: tpl.tier, subtype: tpl.subtype, r: tpl.r, c: tpl.c, X: tpl.X, Y: tpl.Y, matching, empties, cells: tpl.cells, centreHeart });
+    out.push({ dir, cells: cells.map((x) => ({ r: x.r, c: x.c })), colour, hasHeart });
+  };
+  for (let r = 0; r < rows; r++) {
+    let c = 0;
+    while (c < cols) {
+      const t0 = grid[r][c];
+      if (!isPlayableTerrain(terrain[r][c]) || !isMatchableTile(t0)) { c++; continue; }
+      const cells = []; let colour = null;
+      while (c < cols && isPlayableTerrain(terrain[r][c]) && isMatchableTile(grid[r][c])) {
+        const t = grid[r][c];
+        if (!t.heart) {
+          if (colour === null) colour = t.color;
+          else if (t.color !== colour) break;
+        }
+        cells.push({ r, c }); c++;
+      }
+      pushIfRun(cells, 'H');
+    }
+  }
+  for (let c = 0; c < cols; c++) {
+    let r = 0;
+    while (r < rows) {
+      const t0 = grid[r][c];
+      if (!isPlayableTerrain(terrain[r][c]) || !isMatchableTile(t0)) { r++; continue; }
+      const cells = []; let colour = null;
+      while (r < rows && isPlayableTerrain(terrain[r][c]) && isMatchableTile(grid[r][c])) {
+        const t = grid[r][c];
+        if (!t.heart) {
+          if (colour === null) colour = t.color;
+          else if (t.color !== colour) break;
+        }
+        cells.push({ r, c }); r++;
+      }
+      pushIfRun(cells, 'V');
+    }
   }
   return out;
 }
-// One simultaneous wave. Pulses: Crosshair (immediate 4) from Forges,
-// Piercing Rays from Shatters (first occupied tile, jumping empties and
-// closed shutters, stopping at stone/brittle; Anchored absorbs).
-// Protection: Anchored + wave-1 placed tile only. Fragile Hearts forged
-// before this wave shatter silently if a pattern-cleared tile is
-// orthogonally adjacent. Charged glyphs gain on clear-or-pulse, burst at
-// 3 for +250 × wave with an adjacent pulse. Relays echo path contact
-// once per pair per wave, same directions.
-function computeWaveStep(grid, terrain, patterns, waveNum, placedCell) {
+// Forge centres of a run: middle tile (odd length) or two middle tiles
+// (even length). Heart-containing runs forge nothing — they clear instead.
+function forgeCentreCells(run) {
+  if (run.hasHeart) return [];
+  const n = run.cells.length;
+  const idx = n % 2 === 1 ? [Math.floor(n / 2)] : [n / 2 - 1, n / 2];
+  return idx.map((i) => run.cells[i]);
+}
+// One simultaneous wave. Clear priority: a forge centre clears instead of
+// Heart-ing when another run (or a blast) also clears it; Heart runs clear
+// all of their cells. Bomb/Rocket specials fire when an orthogonally
+// neighbouring tile clears (or they are caught in a blast) and chain;
+// Blight adjacent to a clear burns off. Brittle walls chip once per wave
+// per orthogonal cleared neighbour.
+function computeWaveStep(grid, terrain, waveNum) {
+  const runs = findRuns(grid, terrain);
+  if (runs.length === 0) return null;
   const mult = waveMultiplier(waveNum);
-  const sympathetic = waveNum >= 2 ? 2 : 1;
-  const placedKey = (waveNum === 1 && placedCell) ? cellKey(placedCell.r, placedCell.c) : null;
-  const clearedSet = {}; const clearedCells = [];
+  const rows = grid.length; const cols = grid[0].length;
+  const clearedByKey = {}; const clearedCells = [];
   const addCleared = (r, c) => {
     const k = cellKey(r, c);
-    if (!clearedSet[k]) { clearedSet[k] = true; clearedCells.push({ r, c }); }
+    if (!clearedByKey[k]) { clearedByKey[k] = { r, c }; clearedCells.push(clearedByKey[k]); }
+    return !clearedByKey[k] ? false : true;
   };
-  let patternScore = 0;
-  const patternSummaries = [];
-  // A Forge whose centre is Shattered this wave is absorbed by that
-  // Shatter (its centre is destroyed, so it cannot forge or score). This
-  // also keeps a true Bullseye at its tabled 600: its perimeter triples
-  // are incidental Forges centred on the Bullseye's own edge tiles.
-  const shatterClearedSet = {};
-  for (const p of patterns) {
-    if (p.tier === 'forge') continue;
-    for (const cell of p.cells) shatterClearedSet[cellKey(cell.r, cell.c)] = true;
-  }
-  const activePatterns = patterns.filter((p) => p.tier !== 'forge' || !shatterClearedSet[cellKey(p.r, p.c)]);
-  for (const p of activePatterns) {
-    const def = PATTERN_DEFS[p.tier];
-    let heartRaw = 0;
-    for (const cell of p.cells) {
-      const t = grid[cell.r] && grid[cell.r][cell.c];
-      if (t && t.heart) heartRaw += def.heartRate;
-      if (p.tier !== 'forge' || cell.role !== 'centre') addCleared(cell.r, cell.c);
+  const forgeKeptByKey = {};
+  {
+    const allRunByKey = {}; const heartRunByKey = {}; const forgeCandByKey = {}; const nonCentreByKey = {};
+    for (const run of runs) {
+      const centres = forgeCentreCells(run);
+      const centreKeys = {};
+      for (const cell of centres) { const k = cellKey(cell.r, cell.c); centreKeys[k] = true; forgeCandByKey[k] = { r: cell.r, c: cell.c }; }
+      for (const cell of run.cells) {
+        const k = cellKey(cell.r, cell.c);
+        allRunByKey[k] = { r: cell.r, c: cell.c };
+        if (run.hasHeart) heartRunByKey[k] = true;
+        if (!centreKeys[k]) nonCentreByKey[k] = true;
+      }
     }
-    const heartBonus = heartRaw * sympathetic;
-    const score = (def.base + heartBonus) * mult;
-    patternScore += score;
-    patternSummaries.push({ tier: p.tier, subtype: p.subtypes ? p.subtypes.join('+') : (p.dir || ''), r: p.r, c: p.c, X: p.X, Y: p.Y, base: def.base, hearts: heartRaw ? Math.round(heartRaw / (def.heartRate || 1)) : 0, heartBonus, score, cells: p.cells.map((x) => ({ r: x.r, c: x.c, role: x.role, color: x.color })) });
+    for (const k of Object.keys(forgeCandByKey)) {
+      if (!heartRunByKey[k] && !nonCentreByKey[k]) forgeKeptByKey[k] = forgeCandByKey[k];
+    }
+    for (const k of Object.keys(allRunByKey)) {
+      if (!forgeKeptByKey[k]) addCleared(allRunByKey[k].r, allRunByKey[k].c);
+    }
   }
-  const patternClearedSnapshot = Object.assign({}, clearedSet);
-  // Forges: surviving centres become Hearts (Fragile on wave 2+).
-  const forgeByKey = {};
-  for (const p of activePatterns) {
-    if (p.tier !== 'forge') continue;
-    const k = cellKey(p.r, p.c);
-    if (!clearedSet[k]) forgeByKey[k] = { r: p.r, c: p.c, from: p.Y, to: nextColour(p.Y), fragile: waveNum >= 2 };
-  }
-  // Pulse bookkeeping.
-  const pulseKeys = {};
-  const immuneByKey = {};
-  const brittleByKey = {};
-  const markBrittle = (r, c) => {
+  const firedByKey = {}; const detonatedSpecials = []; const specialQueue = [];
+  const enqueueSpecial = (r, c) => {
     const k = cellKey(r, c);
-    const terr = terrain[r] && terrain[r][c];
-    if (terr && terr.type === 'brittle' && !brittleByKey[k]) brittleByKey[k] = { r, c, hpFrom: terr.hp, hpTo: terr.hp - 1, removed: terr.hp - 1 <= 0 };
+    if (firedByKey[k]) return;
+    firedByKey[k] = true;
+    specialQueue.push({ r, c });
   };
-  const relayFired = {};
-  const relayQueue = [];
-  const scheduleRelay = (pairId, dir, kind, fromR, fromC) => {
-    if (pairId == null || relayFired[pairId]) return;
-    relayQueue.push({ pairId, dir: dir.slice(), kind, fromR, fromC });
-  };
-  const otherRelayCell = (pairId, fromR, fromC) => {
-    for (let r = 0; r < terrain.length; r++) for (let c = 0; c < terrain[r].length; c++) {
-      if (terrain[r][c].relay === pairId && !(r === fromR && c === fromC)) return { r, c };
-    }
-    return null;
-  };
-  const addPulseTarget = (r, c) => {
-    if (!inBoundsG(grid, r, c)) return;
+  const addBlastCell = (r, c, newly) => {
+    if (r < 0 || r >= rows || c < 0 || c >= cols) return;
+    if (!isPlayableTerrain(terrain[r][c]) || !grid[r][c]) return;
     const k = cellKey(r, c);
-    if (clearedSet[k]) return;
-    const tile = grid[r][c];
-    if (!tile) return;
-    if (tile.anchored) { if (!immuneByKey[k]) immuneByKey[k] = { r, c, from: tile.color, reason: 'anchored' }; return; }
-    if (k === placedKey) { if (!immuneByKey[k]) immuneByKey[k] = { r, c, from: tile.color, reason: 'placed' }; return; }
-    pulseKeys[k] = { r, c };
+    if (forgeKeptByKey[k]) delete forgeKeptByKey[k];
+    if (!clearedByKey[k]) newly.push({ r, c });
+    addCleared(r, c);
+    if (isSpecialTile(grid[r][c]) && grid[r][c].special !== 'blight') enqueueSpecial(r, c);
   };
-  const scanRay = (orR, orC, dr, dc) => {
-    const rows = grid.length; const cols = grid[0].length;
-    let r = orR + dr; let c = orC + dc;
-    while (r >= 0 && r < rows && c >= 0 && c < cols) {
-      const terr = terrain[r][c];
-      scheduleRelay(terr.relay, [dr, dc], 'ray', r, c);
-      if (terr.type === 'stone') break;
-      if (terr.type === 'brittle') { markBrittle(r, c); break; }
-      const k = cellKey(r, c);
-      if (clearedSet[k]) { r += dr; c += dc; continue; }
-      const tile = grid[r][c];
-      if (!tile) { r += dr; c += dc; continue; }
-      if (tile.anchored) { if (!immuneByKey[k]) immuneByKey[k] = { r, c, from: tile.color, reason: 'anchored' }; break; }
-      if (k === placedKey) { if (!immuneByKey[k]) immuneByKey[k] = { r, c, from: tile.color, reason: 'placed' }; break; }
-      pulseKeys[k] = { r, c };
-      break;
-    }
-  };
-  const immediateStep = (fromR, fromC, dr, dc, dist) => {
-    const r = fromR + dr * (dist || 1); const c = fromC + dc * (dist || 1);
-    if (!inBoundsG(grid, r, c)) return;
-    scheduleRelay(terrain[r][c].relay, [dr, dc], 'step', r, c);
-    addPulseTarget(r, c);
-  };
-  const drainRelays = () => {
-    let guard = 0;
-    while (relayQueue.length && guard++ < 64) {
-      const enc = relayQueue.shift();
-      if (relayFired[enc.pairId]) continue;
-      relayFired[enc.pairId] = true;
-      const twin = otherRelayCell(enc.pairId, enc.fromR, enc.fromC);
-      if (!twin) continue;
-      if (enc.kind === 'ray') scanRay(twin.r, twin.c, enc.dir[0], enc.dir[1]);
-      else immediateStep(twin.r, twin.c, enc.dir[0], enc.dir[1], 1);
-    }
-  };
-  for (const p of activePatterns) {
-    if (p.tier === 'forge') {
-      const axis = p.dir === 'H' ? [0, 1] : [1, 0];
-      const perp = p.dir === 'H' ? [1, 0] : [0, 1];
-      immediateStep(p.r, p.c, axis[0], axis[1], 2);
-      immediateStep(p.r, p.c, -axis[0], -axis[1], 2);
-      immediateStep(p.r, p.c, perp[0], perp[1], 1);
-      immediateStep(p.r, p.c, -perp[0], -perp[1], 1);
-    } else {
-      for (const d of p.rayDirs) scanRay(p.r, p.c, d[0], d[1]);
-    }
-  }
-  drainRelays();
-  // Fragile Hearts forged before this wave shatter silently.
-  for (let r = 0; r < grid.length; r++) {
-    for (let c = 0; c < grid[0].length; c++) {
-      const t = grid[r][c];
-      if (!t || !t.heart || !t.fragile) continue;
-      const k = cellKey(r, c);
-      if (clearedSet[k] || forgeByKey[k]) continue;
+  const scanTriggers = (cellsList, newly) => {
+    for (const cell of cellsList) {
       for (const [dr, dc] of ORTHO) {
-        if (patternClearedSnapshot[cellKey(r + dr, c + dc)]) { addCleared(r, c); break; }
+        const nr = cell.r + dr; const nc = cell.c + dc;
+        if (nr < 0 || nr >= rows || nc < 0 || nc >= cols) continue;
+        const t = grid[nr][nc];
+        if (!t || !t.special) continue;
+        const nk = cellKey(nr, nc);
+        if (t.special === 'blight') {
+          if (!clearedByKey[nk]) {
+            if (forgeKeptByKey[nk]) delete forgeKeptByKey[nk];
+            addCleared(nr, nc); newly.push({ r: nr, c: nc });
+          }
+        } else if (t.special === 'bomb' || t.special === 'rocket') {
+          enqueueSpecial(nr, nc);
+        }
       }
     }
-  }
-  // Charged glyphs: cleared or pulsed → +1 (once per cell per wave);
-  // at 3 burst for 250 × wave with an adjacent pulse.
-  const countedCharge = {};
-  const chargeByKey = {};
-  let chargedBonus = 0; const bursts = [];
-  let chargeGuard = 0;
-  while (chargeGuard++ < 12) {
-    const fresh = [];
-    for (const k of Object.keys(clearedSet)) {
-      if (countedCharge[k]) continue;
-      const [r, c] = k.split(',').map(Number);
-      if (terrain[r][c].charged != null) fresh.push({ r, c, k });
+  };
+  {
+    // Neighbouring-match triggers scan every run participant, including a
+    // forge centre that itself stays on the board as a Heart.
+    let frontier = [];
+    for (const run of runs) for (const cell of run.cells) frontier.push(cell);
+    let frontierGuard = 0;
+    while (frontier.length && frontierGuard++ < 8) {
+      const nextFrontier = [];
+      scanTriggers(frontier, nextFrontier);
+      frontier = nextFrontier;
     }
-    for (const k of Object.keys(pulseKeys)) {
-      if (countedCharge[k] || clearedSet[k]) continue;
-      const p = pulseKeys[k];
-      if (terrain[p.r][p.c].charged != null) fresh.push({ r: p.r, c: p.c, k });
-    }
-    if (fresh.length === 0) break;
-    for (const cell of fresh) {
-      countedCharge[cell.k] = true;
-      const terr = terrain[cell.r][cell.c];
-      const from = terr.charged;
-      let to = from + 1; let bonus = 0;
-      if (to >= 3) { bonus = 250 * mult; to -= 3; chargedBonus += bonus; bursts.push({ r: cell.r, c: cell.c }); }
-      chargeByKey[cell.k] = { r: cell.r, c: cell.c, from, chargeTo: to, bonus };
-      if (bonus > 0) {
-        for (const [dr, dc] of ORTHO) immediateStep(cell.r, cell.c, dr, dc, 1);
+    let guard = 0;
+    while (specialQueue.length && guard++ < 64) {
+      const sp = specialQueue.shift();
+      const tile = grid[sp.r][sp.c];
+      if (!tile || !tile.special) continue;
+      detonatedSpecials.push({ r: sp.r, c: sp.c, special: tile.special });
+      const newly2 = [];
+      if (tile.special === 'bomb' || tile.special === 'fuse') {
+        for (let r = Math.max(0, sp.r - 1); r <= Math.min(rows - 1, sp.r + 1); r++)
+          for (let c = Math.max(0, sp.c - 1); c <= Math.min(cols - 1, sp.c + 1); c++) addBlastCell(r, c, newly2);
+      } else if (tile.special === 'rocket') {
+        if (tile.dir === 'V') { for (let r = 0; r < rows; r++) addBlastCell(r, sp.c, newly2); }
+        else { for (let c = 0; c < cols; c++) addBlastCell(sp.r, c, newly2); }
       }
+      scanTriggers(newly2, newly2);
     }
-    drainRelays();
   }
-  // Brittle chips from every cleared tile's orthogonal neighbours.
+  let heartsConsumed = 0;
+  for (const p of clearedCells) { const t = grid[p.r][p.c]; if (t && t.heart) heartsConsumed++; }
+  const forgedHearts = Object.keys(forgeKeptByKey).map((k) => forgeKeptByKey[k]);
+  const scoreBase = SCORE_PER_CLEARED_TILE * clearedCells.length
+    + SCORE_PER_MATCH_RUN * runs.length
+    + SCORE_PER_FORGE * forgedHearts.length
+    + SCORE_PER_HEART_CONSUMED * heartsConsumed;
+  const brittleByKey = {};
   for (const p of clearedCells) {
     for (const [dr, dc] of ORTHO) {
       const nr = p.r + dr; const nc = p.c + dc;
-      if (!inBoundsG(grid, nr, nc)) continue;
-      if (terrain[nr][nc].type === 'brittle') markBrittle(nr, nc);
+      if (nr < 0 || nr >= rows || nc < 0 || nc >= cols) continue;
+      const terr = terrain[nr][nc];
+      if (terr.type === 'brittle') {
+        const k = cellKey(nr, nc);
+        if (!brittleByKey[k]) brittleByKey[k] = { r: nr, c: nc, hpFrom: terr.hp, hpTo: terr.hp - 1, removed: terr.hp - 1 <= 0 };
+      }
     }
   }
-  // Final cycles: pulses merge with Forge-centre cycles (one +1 per wave).
-  const cycleByKey = {};
-  for (const k of Object.keys(pulseKeys)) {
-    if (clearedSet[k]) continue;
-    const p = pulseKeys[k]; const tile = grid[p.r][p.c];
-    if (!tile) continue;
-    cycleByKey[k] = { r: p.r, c: p.c, from: tile.color, to: nextColour(tile.color), viaPulse: true, viaCentre: false, newHeart: false, fragile: false };
-  }
-  for (const k of Object.keys(forgeByKey)) {
-    if (clearedSet[k]) continue;
-    const f = forgeByKey[k];
-    if (cycleByKey[k]) {
-      cycleByKey[k].viaCentre = true; cycleByKey[k].newHeart = true; cycleByKey[k].fragile = f.fragile;
-    } else {
-      cycleByKey[k] = { r: f.r, c: f.c, from: f.from, to: f.to, viaPulse: false, viaCentre: true, newHeart: true, fragile: f.fragile };
-    }
-  }
-  for (const k of Object.keys(cycleByKey)) delete immuneByKey[k];
   return {
-    wave: waveNum,
-    patterns: patternSummaries,
-    clearedCells,
-    cycles: Object.keys(cycleByKey).map((k) => cycleByKey[k]),
-    immune: Object.keys(immuneByKey).map((k) => immuneByKey[k]),
-    brittleHits: Object.keys(brittleByKey).map((k) => brittleByKey[k]),
-    chargeUpdates: Object.keys(chargeByKey).map((k) => chargeByKey[k]),
-    bursts,
-    chargedBonus,
-    score: patternScore + chargedBonus
+    wave: waveNum, mult, runs, clearedCells, forgedHearts, heartsConsumed,
+    detonatedSpecials, brittleHits: Object.keys(brittleByKey).map((k) => brittleByKey[k]),
+    score: Math.round(scoreBase * mult)
   };
 }
 function applyWaveStep(grid, terrain, step) {
   for (const p of step.clearedCells) grid[p.r][p.c] = null;
-  for (const t of step.cycles) {
-    const tile = grid[t.r] && grid[t.r][t.c];
-    if (tile) {
-      tile.color = t.to;
-      if (t.newHeart) { tile.heart = true; tile.fragile = !!t.fragile; }
-    }
-  }
+  for (const p of step.forgedHearts) grid[p.r][p.c] = heartTile();
   for (const h of step.brittleHits) {
     const terr = terrain[h.r] && terrain[h.r][h.c];
     if (terr && terr.type === 'brittle') {
       terr.hp = h.hpTo;
-      if (terr.hp <= 0) { terr.type = 'floor'; terr.hp = null; terr.turns = null; terr.phase = null; }
+      if (terr.hp <= 0) { terr.type = 'floor'; terr.hp = null; }
     }
   }
-  for (const u of step.chargeUpdates) {
-    const terr = terrain[u.r] && terrain[u.r][u.c];
-    if (terr && terr.charged != null) terr.charged = u.chargeTo;
-  }
 }
-// Resolve every wave after a placement. No spawns mid-chain.
-function simulateResolution(gridIn, terrainIn, placedCell) {
-  const grid = cloneGridPure(gridIn);
-  const terrain = cloneTerrainPure(terrainIn);
-  const waves = [];
-  let totalScore = 0;
-  let guard = 0;
-  while (guard++ < 32) {
-    const found = findPatterns(grid, terrain);
-    if (found.length === 0) break;
-    const step = computeWaveStep(grid, terrain, found, waves.length + 1, placedCell);
-    waves.push(step);
-    totalScore += step.score;
-    applyWaveStep(grid, terrain, step);
+// Column gravity segments: non-playable terrain (stone, unbroken brittle)
+// splits a column into independent segments. Tiles keep top-to-bottom
+// order and compact onto the segment bottom.
+function getColumnSegments(grid, terrain, c) {
+  const rows = grid.length;
+  const segments = [];
+  let start = null;
+  for (let r = 0; r <= rows; r++) {
+    const fixed = r === rows || !isPlayableTerrain(terrain[r][c]);
+    if (fixed) {
+      if (start !== null) segments.push({ top: start, bottom: r - 1 });
+      start = null;
+    } else if (start === null) start = r;
   }
-  return { waves, totalScore, maxWave: waves.length, finalGrid: grid, finalTerrain: terrain };
+  return segments;
 }
-function simulateAlign(grid, terrain, r, c, color) {
+function segmentDestR(grid, terrain, c, seg) {
+  for (let r = seg.bottom; r >= seg.top; r--) {
+    if (isPlayableTerrain(terrain[r][c]) && grid[r][c] === null) return r;
+  }
+  return null;
+}
+// The segment a tap belongs to: the segment containing the tapped row, or
+// the segment above a tapped fixed cell. Null when none exists.
+function getTapSegment(grid, terrain, r, c) {
   if (!inBoundsG(grid, r, c)) return null;
-  if (!isPlayableTerrain(terrain[r][c]) || grid[r][c] !== null) return null;
+  const segments = getColumnSegments(grid, terrain, c);
+  if (!isPlayableTerrain(terrain[r][c])) {
+    return segments.find((s) => s.bottom === r - 1) || null;
+  }
+  return segments.find((s) => r >= s.top && r <= s.bottom) || null;
+}
+function applyGravity(grid, terrain) {
+  const moves = [];
+  for (let c = 0; c < grid[0].length; c++) {
+    for (const seg of getColumnSegments(grid, terrain, c)) {
+      const stack = [];
+      for (let r = seg.top; r <= seg.bottom; r++) {
+        if (grid[r][c]) stack.push({ tile: grid[r][c], fromR: r });
+        grid[r][c] = null;
+      }
+      for (let i = 0; i < stack.length; i++) {
+        const destR = seg.bottom - (stack.length - 1 - i);
+        grid[destR][c] = stack[i].tile;
+        if (stack[i].fromR !== destR) moves.push({ fromR: stack[i].fromR, toR: destR, c, tile: stack[i].tile });
+      }
+    }
+  }
+  return moves;
+}
+// Every legal drop: one per open segment. destR is its settling row.
+function getDropMoves(grid, terrain) {
+  const list = [];
+  if (!grid.length) return list;
+  for (let c = 0; c < grid[0].length; c++) {
+    for (const seg of getColumnSegments(grid, terrain, c)) {
+      const destR = segmentDestR(grid, terrain, c, seg);
+      if (destR !== null) list.push({ c, r: destR, segTop: seg.top, segBottom: seg.bottom });
+    }
+  }
+  return list;
+}
+// Apply a drop to a clone: the tile settles on the lowest empty cell of
+// the tapped cell's segment (tapR undefined = top segment). Null if full.
+function applyDropMove(grid, terrain, color, c, tapR) {
+  const seg = tapR === undefined
+    ? (getColumnSegments(grid, terrain, c)[0] || null)
+    : getTapSegment(grid, terrain, tapR, c);
+  if (!seg) return null;
+  const r = segmentDestR(grid, terrain, c, seg);
+  if (r === null) return null;
   const clone = cloneGridPure(grid);
   clone[r][c] = makeTile(color);
-  const sim = simulateResolution(clone, terrain, { r, c });
+  return clone;
+}
+// End-of-placement hazards, applied once per placement after all run
+// waves settle: Fuse tiles count down and detonate (3x3, no score);
+// Blight tiles each rot one orthogonally neighbouring normal tile, once
+// in their lifetime (turns 1 = active, 0 = spent/inert).
+function computeEndStep(grid, terrain) {
+  const rows = grid.length; const cols = grid[0].length;
+  const fuseUpdates = []; const expired = [];
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const t = grid[r][c];
+    if (t && t.special === 'fuse') {
+      const from = t.turns == null ? 3 : t.turns;
+      const to = from - 1;
+      if (to <= 0) expired.push({ r, c });
+      else fuseUpdates.push({ r, c, from, to });
+    }
+  }
+  const clearedByKey = {}; const fuseClearedCells = [];
+  const addCleared = (r, c) => {
+    const k = cellKey(r, c);
+    if (!clearedByKey[k]) { clearedByKey[k] = { r, c }; fuseClearedCells.push(clearedByKey[k]); }
+  };
+  const firedByKey = {}; const queue = [];
+  const enqueue = (r, c) => {
+    const k = cellKey(r, c);
+    if (firedByKey[k]) return;
+    firedByKey[k] = true;
+    queue.push({ r, c });
+  };
+  const blastAdd = (r, c) => {
+    if (r < 0 || r >= rows || c < 0 || c >= cols) return;
+    if (!isPlayableTerrain(terrain[r][c]) || !grid[r][c]) return;
+    addCleared(r, c);
+    const t = grid[r][c];
+    if (t.special && t.special !== 'blight') enqueue(r, c);
+  };
+  for (const p of expired) { addCleared(p.r, p.c); enqueue(p.r, p.c); }
+  let guard = 0;
+  while (queue.length && guard++ < 64) {
+    const sp = queue.shift();
+    const tile = grid[sp.r][sp.c];
+    if (!tile || !tile.special) continue;
+    if (tile.special === 'bomb' || tile.special === 'fuse') {
+      for (let r = Math.max(0, sp.r - 1); r <= Math.min(rows - 1, sp.r + 1); r++)
+        for (let c = Math.max(0, sp.c - 1); c <= Math.min(cols - 1, sp.c + 1); c++) blastAdd(r, c);
+    } else if (tile.special === 'rocket') {
+      if (tile.dir === 'V') { for (let r = 0; r < rows; r++) blastAdd(r, sp.c); }
+      else { for (let c = 0; c < cols; c++) blastAdd(sp.r, c); }
+    }
+  }
+  const blightSpreads = []; const targeted = {}; const blightExhausted = [];
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const t = grid[r][c];
+    if (!t || t.special !== 'blight' || clearedByKey[cellKey(r, c)]) continue;
+    if (t.turns != null && t.turns <= 0) continue;
+    for (const [dr, dc] of [[1, 0], [0, 1], [0, -1], [-1, 0]]) {
+      const nr = r + dr; const nc = c + dc;
+      if (nr < 0 || nr >= rows || nc < 0 || nc >= cols) continue;
+      const nk = cellKey(nr, nc);
+      if (targeted[nk] || clearedByKey[nk]) continue;
+      const nt = grid[nr][nc];
+      if (nt && !nt.heart && !nt.special && nt.color != null) {
+        blightSpreads.push({ r: nr, c: nc, fromR: r, fromC: c });
+        blightExhausted.push({ r, c });
+        targeted[nk] = true;
+        break;
+      }
+    }
+  }
+  return {
+    fuseUpdates, fuseClearedCells, blightSpreads, blightExhausted,
+    hasEffect: fuseUpdates.length > 0 || fuseClearedCells.length > 0 || blightSpreads.length > 0 || blightExhausted.length > 0
+  };
+}
+function applyEndStep(grid, terrain, step) {
+  for (const u of step.fuseUpdates) {
+    const t = grid[u.r] && grid[u.r][u.c];
+    if (t && t.special === 'fuse') t.turns = u.to;
+  }
+  for (const p of step.fuseClearedCells) grid[p.r][p.c] = null;
+  for (const u of step.blightExhausted || []) {
+    const t = grid[u.r] && grid[u.r][u.c];
+    if (t && t.special === 'blight') t.turns = 0;
+  }
+  for (const s of step.blightSpreads) grid[s.r][s.c] = makeSpecialTile('blight', { turns: 0 });
+}
+// Resolve every wave after a drop. No spawns mid-chain; the queue
+// advances only after this returns. End-of-placement hazards apply once,
+// then a Fuse blast (if any) can re-trigger run waves.
+function simulateResolution(gridIn, terrainIn) {
+  const grid = cloneGridPure(gridIn);
+  const terrain = cloneTerrainPure(terrainIn);
+  const waves = []; const endSteps = [];
+  let totalScore = 0;
+  let endApplied = false;
+  let guard = 0;
+  while (guard++ < 48) {
+    const step = computeWaveStep(grid, terrain, waves.length + 1);
+    if (step) {
+      applyWaveStep(grid, terrain, step);
+      waves.push(step);
+      totalScore += step.score;
+      let lastStep = step;
+      if (step.forgedHearts.length) {
+        // A just-forged Heart matches immediately on the unsettled
+        // board (before gravity can move it away from its pair).
+        const imm = computeWaveStep(grid, terrain, waves.length + 1);
+        if (imm) {
+          applyWaveStep(grid, terrain, imm);
+          waves.push(imm);
+          totalScore += imm.score;
+          lastStep = imm;
+        }
+      }
+      lastStep.fallMoves = applyGravity(grid, terrain);
+      if (lastStep !== step) step.fallMoves = [];
+      continue;
+    }
+    if (endApplied) break;
+    endApplied = true;
+    const endStep = computeEndStep(grid, terrain);
+    endSteps.push(endStep);
+    if (!endStep.hasEffect) break;
+    applyEndStep(grid, terrain, endStep);
+    endStep.fallMoves = applyGravity(grid, terrain);
+    if (!endStep.fuseClearedCells.length) break;
+  }
+  return { waves, totalScore, maxWave: waves.length, finalGrid: grid, finalTerrain: terrain, endSteps };
+}
+function simulateDrop(grid, terrain, color, c, tapR) {
+  const seg = tapR === undefined
+    ? (getColumnSegments(grid, terrain, c)[0] || null)
+    : getTapSegment(grid, terrain, tapR, c);
+  if (!seg) return null;
+  const r = segmentDestR(grid, terrain, c, seg);
+  if (r === null) return null;
+  const clone = cloneGridPure(grid);
+  clone[r][c] = makeTile(color);
+  const sim = simulateResolution(clone, terrain);
   sim.placed = { r, c, color: normColour(color) };
   return sim;
+}
+function hasScoringDrop(grid, terrain, color) {
+  return getDropMoves(grid, terrain).some((m) => {
+    const sim = simulateDrop(grid, terrain, color, m.c, m.r);
+    return sim && sim.waves.length > 0 && sim.totalScore > 0;
+  });
 }
 /*PURE_END*/
 
 /*GEN_START*/
 // =========================================================================
-// LEVEL GENERATION — seeded boards: 15–25% populated, zero live patterns,
-// staged partials planted, front tile has a completing placement.
-// Unlocks: L10 shutters, L20 anchored, L30 stones+brittle, L40 charged
-// glyphs, L50 relays; 51+ seeded combos (2–3 overlays). Hearts are earned
-// in play only (except the scripted Level 1 board).
+// LEVEL GENERATION — seeded, gravity-settled segment stacks, rejects live
+// runs, planted pair setups, front tile has a scoring drop.
+// Unlocks one per 15th level (cumulative): L15 Stones (blocker), L30
+// Brittle walls (blocker), L45 Blight (hazard), L60 Fuse tiles (hazard),
+// L75 Bomb tiles (helpful), L90 Rocket tiles (helpful); counts ramp every
+// 15 levels after each debut (capped). Hearts are earned in play only
+// (except the scripted Level 1 board).
 // =========================================================================
+const MECHANIC_TABLE = [
+  { level: 15, key: 'stones', label: 'Stones', category: 'blocker' },
+  { level: 30, key: 'brittle', label: 'Brittle walls', category: 'blocker' },
+  { level: 45, key: 'blight', label: 'Blight', category: 'hazard' },
+  { level: 60, key: 'fuse', label: 'Fuse tiles', category: 'hazard' },
+  { level: 75, key: 'bomb', label: 'Bomb tiles', category: 'helpful' },
+  { level: 90, key: 'rocket', label: 'Rocket tiles', category: 'helpful' }
+];
 function getLevelMechanics(level) {
   const lv = Math.max(1, Math.floor(Number(level) || 1));
-  if (lv < 10) return [];
-  if (lv < 20) return ['shutter'];
-  if (lv < 30) return ['anchored'];
-  if (lv < 40) return ['stones', 'brittle'];
-  if (lv < 50) return ['charged'];
-  if (lv === 50) return ['relay'];
-  const pool = ['shutter', 'anchored', 'stones', 'brittle', 'charged', 'relay'];
-  const rng = mulberry32((Math.imul(lv, 2654435761) ^ 0x51ab) >>> 0);
-  const shuffled = shuffledCopy(pool, rng);
-  return shuffled.slice(0, 2 + nextInt(rng, 2)).slice();
+  const out = [];
+  for (const m of MECHANIC_TABLE) if (lv >= m.level) out.push(m.key);
+  return out;
 }
-const AVG_POINTS_PER_PLACEMENT = 55;
-function targetMultiplierForLevelBase(level) {
-  const lv = Math.max(1, Math.floor(Number(level) || 1));
-  if (lv <= 30) return 15 + 2 * (lv - 1) - 4 * Math.floor((lv - 1) / 5);
-  const rng = mulberry32((Math.imul(lv, 2654435761) ^ 0x9e3779b9) >>> 0);
-  return 50 + Math.floor(rng() * 36);
-}
-    function targetMultiplierForLevel(...args) { return JPH.applyTargetFactor(args[0], targetMultiplierForLevelBase(...args)); }
+function stoneCountForLevel(level) { return level < 15 ? 0 : Math.min(5, 2 + Math.floor((level - 15) / 15)); }
+function brittleCountForLevel(level) { return level < 30 ? 0 : Math.min(4, 1 + Math.floor((level - 30) / 15)); }
+function blightCountForLevel(level) { return level < 45 ? 0 : Math.min(3, 1 + Math.floor((level - 45) / 15)); }
+function fuseCountForLevel(level) { return level < 60 ? 0 : Math.min(3, 1 + Math.floor((level - 60) / 15)); }
+function bombCountForLevel(level) { return level < 75 ? 0 : Math.min(3, 1 + Math.floor((level - 75) / 15)); }
+function rocketCountForLevel(level) { return level < 90 ? 0 : Math.min(2, 1 + Math.floor((level - 90) / 15)); }
+// 1 placement = 1 committed drop. Retuned by greedy-bot simulation on
+// L25/L59: N=100 seeded greedy runs per level, median final scores
+// 103.1% / 101.8% of target at AVG 40 (budget-end ratios 1.19 / 1.08).
+const AVG_POINTS_PER_PLACEMENT = 40;
+function targetMultiplierForLevelBase(level) { return JPH.targetMultiplierBase(level); }
+function targetMultiplierForLevel(...args) { return JPH.applyTargetFactor(args[0], targetMultiplierForLevelBase(...args)); }
 function computeTargetScore(level) {
   return Math.ceil(targetMultiplierForLevel(level) * AVG_POINTS_PER_PLACEMENT / 10) * 10;
 }
 function boardDimsForLevel(level) { return JPH.boardDims(level); }
-function floorCell() { return { type: 'floor', hp: null, turns: null, phase: null, charged: null, relay: null }; }
+function floorCell() { return { type: 'floor', hp: null }; }
 function floorTerrain(rows, cols) {
   return Array.from({ length: rows }, () => Array.from({ length: cols }, floorCell));
 }
@@ -668,87 +684,97 @@ function shuffledCopy(arr, rng) {
 }
 function applyTerrainSpecials(terrain, mechanics, rng, level) {
   const rows = terrain.length; const cols = terrain[0].length;
-  const all = [];
-  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) all.push({ r, c });
-  const order = shuffledCopy(all, rng);
-  let cur = 0;
-  const take = () => order[cur++];
   const has = (k) => mechanics.indexOf(k) !== -1;
   if (has('stones')) {
-    const count = 3 + nextInt(rng, 3) + (rows >= 9 ? 1 : 0);
-    for (let i = 0; i < count; i++) { const p = take(); terrain[p.r][p.c] = Object.assign(floorCell(), { type: 'stone' }); }
+    const target = stoneCountForLevel(level);
+    const colOrder = shuffledCopy(Array.from({ length: cols }, (_, i) => i), rng);
+    let placedStones = 0;
+    for (const c of colOrder) {
+      if (placedStones >= target) break;
+      for (let tries = 0; tries < 12; tries++) {
+        const r = nextIntRange(rng, 1, rows - 2);
+        let adjStone = false;
+        for (const [dr, dc] of ORTHO) {
+          const nr = r + dr; const nc = c + dc;
+          if (nr >= 0 && nr < rows && nc >= 0 && nc < cols && terrain[nr][nc].type === 'stone') adjStone = true;
+        }
+        if (adjStone) continue;
+        terrain[r][c] = { type: 'stone', hp: null };
+        placedStones++;
+        break;
+      }
+    }
   }
   if (has('brittle')) {
-    const count = 2 + (rows >= 8 ? 1 : 0);
-    for (let i = 0; i < count; i++) { const p = take(); terrain[p.r][p.c] = Object.assign(floorCell(), { type: 'brittle', hp: 2 }); }
-  }
-  if (has('shutter')) {
-    const count = rows >= 8 ? 3 : 2;
-    for (let i = 0; i < count; i++) {
-      const p = take();
-      terrain[p.r][p.c] = Object.assign(floorCell(), { type: 'shutter', phase: 'open', turns: 2 + nextInt(rng, 2) });
-    }
-  }
-  if (has('charged')) {
-    for (let i = 0; i < 2; i++) {
-      const p = take();
-      if (p) terrain[p.r][p.c].charged = 0;
-    }
-  }
-  if (has('relay')) {
-    const pairs = level >= 51 ? 1 + nextInt(rng, 2) : 1;
-    for (let pair = 1; pair <= pairs; pair++) {
-      const a = take(); const b = take();
-      if (a) terrain[a.r][a.c].relay = pair;
-      if (b) terrain[b.r][b.c].relay = pair;
+    const target = brittleCountForLevel(level);
+    const colOrder = shuffledCopy(Array.from({ length: cols }, (_, i) => i), rng);
+    let placedBrittle = 0;
+    for (const c of colOrder) {
+      if (placedBrittle >= target) break;
+      for (let tries = 0; tries < 12; tries++) {
+        const r = nextIntRange(rng, 1, rows - 2);
+        if (terrain[r][c].type !== 'floor') continue;
+        let adjBrittle = false;
+        for (const [dr, dc] of ORTHO) {
+          const nr = r + dr; const nc = c + dc;
+          if (nr >= 0 && nr < rows && nc >= 0 && nc < cols && terrain[nr][nc].type === 'brittle') adjBrittle = true;
+        }
+        if (adjBrittle) continue;
+        terrain[r][c] = { type: 'brittle', hp: 2 };
+        placedBrittle++;
+        break;
+      }
     }
   }
 }
-// Level 1 scripted board. Step 1: place coral (NOW) at (0,2) to Forge row 0.
-// Step 2: place amber (NEXT→NOW) at (3,2) to Shatter the dormant T Heart
-// at (2,2) with a + Cross; the south ray cycles (4,2) C→A for a wave-2 Forge.
+// Level 1 scripted board (settled stacks). Soft tutorial: cue the scripted
+// column, else the best scoring drop for the front tile, else any drop.
+// Step 1 (any placement advances): coral Now (queue 0) tapped in column 0
+// falls onto the coral pair and forges a Heart. Later steps advance on a
+// scoring placement when one is cued.
+const TUTORIAL_STEPS = [
+  { c: 0, text: 'Tap column 1 — the falling tile matches three corals and forges a Heart!' },
+  { c: 2, text: 'Match three of a colour — the centre becomes a Heart!' },
+  { c: 4, text: 'A Heart is a wildcard — match it with any pair to clear it for bonus points!' }
+];
 function buildTutorialLevel(level) {
   const terrain = floorTerrain(5, 5);
-  const T = (r, c, color, heart) => ({ r, c, color, heart: !!heart, fragile: false, anchored: false });
-  const initialTiles = [
-    T(0, 0, 0), T(0, 1, 1), T(0, 4, 2),
-    T(1, 2, 1),
-    T(2, 0, 1), T(2, 1, 1), T(2, 2, 2, true), T(2, 3, 1), T(2, 4, 0),
-    T(3, 0, 0), T(3, 4, 1),
-    T(4, 0, 1), T(4, 1, 0), T(4, 2, 0), T(4, 3, 0)
+  // bottom-up stacks per column: [bottom, ..., top]
+  const stacks = [
+    [0, 0],
+    [1, 2],
+    [1, 1],
+    [2, 0],
+    [0]
   ];
+  const initialTiles = [];
+  stacks.forEach((stack, c) => {
+    stack.forEach((color, i) => {
+      initialTiles.push({ r: 4 - i, c, color, heart: false, special: null, dir: null, turns: null });
+    });
+  });
   return {
     level, rows: 5, cols: 5, terrain, initialTiles,
     initialQueue: [0, 1, 2], mechanics: [],
     targetScore: computeTargetScore(level), seed: 0xb0115e9e, isTutorial: true
   };
 }
-const TUTORIAL_STEPS = [{ r: 0, c: 2 }, { r: 3, c: 2 }];
 function buildFallbackLevel(level) {
   const dims = boardDimsForLevel(level);
   const rows = dims.rows; const cols = dims.cols;
   const terrain = floorTerrain(rows, cols);
   const mechanics = getLevelMechanics(level);
-  const rng = mulberry32((Math.imul(level, 2654435761) ^ 0xfa11) >>> 0);
-  applyTerrainSpecials(terrain, mechanics, rng, level);
-  const grid = Array.from({ length: rows }, () => Array(cols).fill(null));
-  const seedTiles = [
-    { r: 0, c: 0, color: 0 }, { r: 0, c: 1, color: 1 },
-    { r: 2, c: 0, color: 2 }, { r: 1, c: cols - 1, color: 1 }, { r: rows - 1, c: 1, color: 2 }
-  ];
   const initialTiles = [];
-  for (const t of seedTiles) {
-    if (!isPlayableTerrain(terrain[t.r][t.c]) || grid[t.r][t.c]) continue;
-    grid[t.r][t.c] = makeTile(t.color);
-    if (findPatterns(grid, terrain).length > 0) { grid[t.r][t.c] = null; continue; }
-    initialTiles.push({ r: t.r, c: t.c, color: t.color, heart: false, fragile: false, anchored: false });
+  for (let c = 0; c < cols; c++) {
+    const height = c < 2 ? 2 : 1;
+    for (let i = 0; i < height; i++) {
+      initialTiles.push({ r: rows - 1 - i, c, color: (c + i) % 3, heart: false, special: null, dir: null, turns: null });
+    }
   }
-  const anchored = mechanics.indexOf('anchored') !== -1 && initialTiles.length > 1;
-  if (anchored) { initialTiles[1].anchored = true; grid[initialTiles[1].r][initialTiles[1].c].anchored = true; }
   return {
     level, rows, cols, terrain, initialTiles,
-    initialQueue: [0, nextInt(rng, 3), nextInt(rng, 3)],
-    mechanics, targetScore: computeTargetScore(level),
+    initialQueue: [0, 1, 2], mechanics,
+    targetScore: computeTargetScore(level),
     seed: (Math.imul(level, 2654435761) ^ 0xf1b1) >>> 0, isTutorial: false
   };
 }
@@ -763,75 +789,107 @@ function generateLevel(requestedLevel) {
     const rows = dims.rows; const cols = dims.cols;
     const terrain = floorTerrain(rows, cols);
     applyTerrainSpecials(terrain, mechanics, rng, level);
+    let playableCount = 0;
+    for (const row of terrain) for (const cell of row) if (isPlayableTerrain(cell)) playableCount++;
+    if (playableCount < Math.ceil(rows * cols * 0.55)) continue;
+    const starterTarget = JPH.tileCount('sparse', level, playableCount, rng);
+    const specialCounts = {
+      blight: blightCountForLevel(level),
+      fuse: fuseCountForLevel(level),
+      bomb: bombCountForLevel(level),
+      rocket: rocketCountForLevel(level)
+    };
+    const specialTotal = specialCounts.blight + specialCounts.fuse + specialCounts.bomb + specialCounts.rocket;
+    const normalTarget = Math.max(0, starterTarget - specialTotal);
     let grid = Array.from({ length: rows }, () => Array(cols).fill(null));
-    const playable = [];
-    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) if (isPlayableTerrain(terrain[r][c])) playable.push({ r, c });
-    const targetOcc = Math.max(3, Math.min(playable.length - 3, JPH.tileCount('sparse', level, playable.length, rng)));
-    // Plant 1–2 partial pattern setups (missing 1–3 cells).
-    const templates = shuffledCopy(enumeratePatternTemplates(rows, cols), rng);
-    const plantGoal = 1 + nextInt(rng, 2);
-    let planted = 0;
-    for (const tpl of templates) {
-      if (planted >= plantGoal) break;
-      if (tpl.cells.some((cell) => !isPlayableTerrain(terrain[cell.r][cell.c]))) continue;
-      const missingCount = tpl.tier === 'forge' ? 1 : tpl.tier === 'bullseye' ? 2 + nextInt(rng, 2) : tpl.tier === 'double' ? 2 + nextInt(rng, 2) : 1 + nextInt(rng, 2);
-      const missingIdx = shuffledCopy(tpl.cells.map((_, i) => i), rng).slice(0, missingCount);
-      const trial = cloneGridPure(grid);
-      let ok = true;
-      for (let i = 0; i < tpl.cells.length && ok; i++) {
-        const cell = tpl.cells[i];
-        if (missingIdx.indexOf(i) !== -1) {
-          if (trial[cell.r][cell.c] && trial[cell.r][cell.c].color === cell.color) { ok = false; break; }
-          continue;
+    // Fill gravity-settled segment stacks: each new tile goes on a segment
+    // stack top (its lowest empty cell), rejecting live runs.
+    let placedCount = 0;
+    let guard = 0;
+    while (placedCount < normalTarget && guard++ < 600) {
+      const moves = shuffledCopy(getDropMoves(grid, terrain), rng);
+      if (moves.length === 0) break;
+      let placed = false;
+      for (const mv of moves) {
+        for (const color of shuffledCopy([0, 1, 2], rng)) {
+          grid[mv.r][mv.c] = makeTile(color);
+          if (findRuns(grid, terrain).length === 0) { placed = true; break; }
+          grid[mv.r][mv.c] = null;
         }
-        const t = trial[cell.r][cell.c];
-        if (t && t.color !== cell.color) { ok = false; break; }
-        trial[cell.r][cell.c] = makeTile(cell.color);
+        if (placed) break;
       }
-      if (!ok) continue;
-      if (findPatterns(trial, terrain).length > 0) continue;
+      if (!placed) break;
+      placedCount++;
+    }
+    if (placedCount < Math.floor(normalTarget * 0.85)) continue;
+    if (findRuns(grid, terrain).length > 0) continue;
+    // Preplaced specials into segment stacks, same live-run rejection.
+    let specialFailed = false;
+    const tryPlaceSpecial = (make) => {
+      for (const mv of shuffledCopy(getDropMoves(grid, terrain), rng)) {
+        grid[mv.r][mv.c] = make();
+        if (findRuns(grid, terrain).length === 0) return true;
+        grid[mv.r][mv.c] = null;
+      }
+      return false;
+    };
+    for (let i = 0; i < specialCounts.blight; i++) {
+      if (!tryPlaceSpecial(() => makeSpecialTile('blight', { turns: 1 }))) specialFailed = true;
+    }
+    for (let i = 0; i < specialCounts.fuse; i++) {
+      if (!tryPlaceSpecial(() => makeSpecialTile('fuse', { turns: 3 }))) specialFailed = true;
+    }
+    for (let i = 0; i < specialCounts.bomb; i++) {
+      if (!tryPlaceSpecial(() => makeSpecialTile('bomb'))) specialFailed = true;
+    }
+    for (let i = 0; i < specialCounts.rocket; i++) {
+      if (!tryPlaceSpecial(() => makeSpecialTile('rocket', { dir: nextInt(rng, 2) ? 'V' : 'H' }))) specialFailed = true;
+    }
+    if (specialFailed) continue;
+    // Plant pair setups: a length-3 window whose two occupied normal tiles
+    // share a colour and whose empty cell is exactly a segment's settling
+    // cell, so the opening offers a completable run.
+    const plantGoal = 2;
+    let planted = 0;
+    let plantTries = 0;
+    while (planted < plantGoal && plantTries++ < 80) {
+      const horizontal = nextInt(rng, 2) === 0;
+      const sr = horizontal ? nextInt(rng, rows) : nextIntRange(rng, 0, rows - 2);
+      const sc = horizontal ? nextIntRange(rng, 0, cols - 2) : nextInt(rng, cols);
+      const cells = horizontal
+        ? [{ r: sr, c: sc }, { r: sr, c: sc + 1 }, { r: sr, c: sc + 2 }]
+        : [{ r: sr, c: sc }, { r: sr + 1, c: sc }, { r: sr + 2, c: sc }];
+      if (cells.some((cell) => !isPlayableTerrain(terrain[cell.r][cell.c]))) continue;
+      const empties = cells.filter((cell) => !grid[cell.r][cell.c]);
+      if (empties.length !== 1) continue;
+      const dest = empties[0];
+      const destKeys = new Set(getDropMoves(grid, terrain).map((m) => cellKey(m.r, m.c)));
+      if (!destKeys.has(cellKey(dest.r, dest.c))) continue;
+      const occupied = cells.filter((cell) => grid[cell.r][cell.c]);
+      if (occupied.some((cell) => {
+        const t = grid[cell.r][cell.c];
+        return !t || t.heart || t.special || t.color == null;
+      })) continue;
+      const setupColour = nextInt(rng, 3);
+      const trial = cloneGridPure(grid);
+      for (const cell of occupied) trial[cell.r][cell.c] = makeTile(setupColour);
+      if (findRuns(trial, terrain).length > 0) continue;
       grid = trial;
       planted++;
-      if (planted >= 40) break;
     }
-    // Random inert scatter to density, never creating a live pattern.
-    let occupied = 0;
-    for (const row of grid) for (const t of row) if (t) occupied++;
-    const spots = shuffledCopy(playable.filter((p) => !grid[p.r][p.c]), rng);
-    for (const spot of spots) {
-      if (occupied >= targetOcc) break;
-      grid[spot.r][spot.c] = makeTile(nextInt(rng, 3));
-      if (findPatterns(grid, terrain).length > 0) { grid[spot.r][spot.c] = null; continue; }
-      occupied++;
-    }
-    if (findPatterns(grid, terrain).length > 0) continue;
-    const empties = getEmptyPlayableCells(grid, terrain);
-    if (empties.length < 3) continue;
-    // Front tile must complete a pattern right now (exact simulation).
-    const completersFor = (color) => empties.filter((p) => {
-      const sim = simulateAlign(grid, terrain, p.r, p.c, color);
-      return sim && sim.waves.length > 0;
-    });
+    if (countEmptyPlayable(grid, terrain) < Math.ceil(playableCount * 0.30)) continue;
+    if (getDropMoves(grid, terrain).length < Math.max(2, Math.ceil(cols / 3))) continue;
+    if (findRuns(grid, terrain).length > 0) continue;
+    // Front tile must have a scoring drop right now (exact simulation).
     let front = -1;
     for (const color of shuffledCopy([0, 1, 2], rng)) {
-      if (completersFor(color).length > 0) { front = color; break; }
+      if (hasScoringDrop(grid, terrain, color)) { front = color; break; }
     }
     if (front < 0) continue;
-    // Anchored landmarks, keeping the completer alive.
-    if (mechanics.indexOf('anchored') !== -1) {
-      const spotsA = [];
-      for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) if (grid[r][c]) spotsA.push({ r, c });
-      const picks = shuffledCopy(spotsA, rng).slice(0, 2 + nextInt(rng, 2));
-      for (const p of picks) grid[p.r][p.c].anchored = true;
-      const still = getEmptyPlayableCells(grid, terrain).some((p) => {
-        const sim = simulateAlign(grid, terrain, p.r, p.c, front);
-        return sim && sim.waves.length > 0;
-      });
-      if (!still) continue;
-    }
     const initialTiles = [];
     for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
-      if (grid[r][c]) initialTiles.push({ r, c, color: grid[r][c].color, heart: !!grid[r][c].heart, fragile: !!grid[r][c].fragile, anchored: !!grid[r][c].anchored });
+      const t = grid[r][c];
+      if (t) initialTiles.push({ r, c, color: t.color, heart: !!t.heart, special: t.special || null, dir: t.dir || null, turns: t.turns == null ? null : t.turns });
     }
     return {
       level, rows, cols, terrain, initialTiles,
@@ -1017,9 +1075,9 @@ const sound = new SoundEngine();
 // =========================================================================
 // PERSISTENCE (v2 keys — full reset from the window-scoring game)
 // =========================================================================
-const STORAGE_BEST_KEY = 'bullseye_best_scores_v2';
-const STORAGE_PROGRESS_KEY = 'bullseye_progress_v2';
-const STORAGE_CHAIN_KEY = 'bullseye_best_chain_v2';
+const STORAGE_BEST_KEY = 'bullseye_best_scores_v3';
+const STORAGE_PROGRESS_KEY = 'bullseye_progress_v3';
+const STORAGE_CHAIN_KEY = 'bullseye_best_chain_v3';
 function loadBestScores() {
   try {
     const v = JSON.parse(localStorage.getItem(STORAGE_BEST_KEY));
@@ -1050,7 +1108,7 @@ const state = {
   currentChain: 0, turnsPlayed: 0,
   isResolving: false, isGameOver: false, levelCompletedBannerShown: false,
   tutorialActive: false, tutorialStep: 0, tutorialFallback: null,
-  cellAnims: {}, hoverCellEl: null, pointerGesture: false,
+  cellAnims: {}, _animFromByKey: null, hoverCellEl: null, pointerGesture: false,
   rewardedPending: null, rewardedPendingId: null, rewardedPendingReady: false,
   rewardedPendingSessionId: null, rewardedPendingLevel: null, rewardRequestSequence: 0,
   revivePendingId: null, revivePendingSessionId: null, revivePendingLevel: null, reviveRequestSequence: 0,
@@ -1070,51 +1128,35 @@ function hasAnyTile() {
   return false;
 }
 function isInactive() { return state.isResolving || state.isGameOver || state.levelCompletedBannerShown; }
-// Soft tutorial: scripted cell first when usable, else a completing cell
-// for the front tile, else any empty playable cell. Every placement advances.
+// Soft tutorial, max 3 steps: the hand cue marks one column (cached per
+// step so it never jumps between renders). Scripted column first when it
+// has a legal drop, else the best scoring drop (deterministic tie-break),
+// else the first legal column. Every committed placement advances a step;
+// the tutorial always ends after the 3rd placement.
 function getTutorialCueTarget() {
   if (!state.tutorialActive) return null;
-  const empties = getEmptyPlayableCells(state.grid, state.terrain);
-  if (empties.length === 0) return null;
-  const completes = empties.filter((p) => {
-    const sim = simulateAlign(state.grid, state.terrain, p.r, p.c, state.queue[0]);
-    return sim && sim.waves.length > 0;
-  });
-  const scripted = TUTORIAL_STEPS[state.tutorialStep];
-  if (scripted && isPlayableTerrain(state.terrain[scripted.r][scripted.c]) && !state.grid[scripted.r][scripted.c]) {
-    const scriptedSim = simulateAlign(state.grid, state.terrain, scripted.r, scripted.c, state.queue[0]);
-    if (!scriptedSim || scriptedSim.waves.length > 0 || completes.length === 0) {
-      state.tutorialFallback = null;
-      return { r: scripted.r, c: scripted.c };
-    }
-  }
+  if (state.tutorialStep >= TUTORIAL_STEPS.length) return null;
+  const moves = getDropMoves(state.grid, state.terrain);
+  if (moves.length === 0) return null;
   const fb = state.tutorialFallback;
-  if (fb && fb.step === state.tutorialStep && isPlayableTerrain(state.terrain[fb.r][fb.c]) && !state.grid[fb.r][fb.c]) {
-    return { r: fb.r, c: fb.c };
+  if (fb && fb.step === state.tutorialStep && moves.some((m) => m.c === fb.c)) return { c: fb.c };
+  let bestMove = null; let bestScore = 0;
+  for (const m of moves) {
+    const sim = simulateDrop(state.grid, state.terrain, state.queue[0], m.c, m.r);
+    if (sim && sim.totalScore > bestScore) { bestScore = sim.totalScore; bestMove = m; }
   }
-  let pick = null;
-  if (completes.length > 0) pick = completes[nextInt(Math.random, completes.length)];
-  else pick = empties[nextInt(Math.random, empties.length)];
-  state.tutorialFallback = { step: state.tutorialStep, r: pick.r, c: pick.c };
-  return { r: pick.r, c: pick.c };
+  const scripted = TUTORIAL_STEPS[state.tutorialStep];
+  let pickCol = null;
+  if (scripted && moves.some((m) => m.c === scripted.c)) pickCol = scripted.c;
+  else if (bestMove) pickCol = bestMove.c;
+  else pickCol = moves[0].c;
+  state.tutorialFallback = { step: state.tutorialStep, c: pickCol };
+  return { c: pickCol };
 }
 function advanceTutorial() {
-  state.tutorialStep += 1;
+  state.tutorialStep = Math.min(state.tutorialStep + 1, TUTORIAL_STEPS.length);
   state.tutorialFallback = null;
   if (state.tutorialStep >= TUTORIAL_STEPS.length) state.tutorialActive = false;
-}
-// Dormant Heart affordance: a Heart whose Shatter colour (prev of its own)
-// already arms ≥2 orthogonal or ≥2 diagonal neighbours.
-function isDormantHeartCell(r, c) {
-  const t = state.grid[r] && state.grid[r][c];
-  if (!t || !t.heart) return false;
-  const X = prevColour(t.color);
-  const countFor = (dirs) => dirs.reduce((n, [dr, dc]) => {
-    const nr = r + dr; const nc = c + dc;
-    const nt = state.grid[nr] && state.grid[nr][nc];
-    return n + (nt && nt.color === X ? 1 : 0);
-  }, 0);
-  return countFor(ORTHO) >= 2 || countFor(DIAG) >= 2;
 }
 
 function startLevel(requestedLevel) {
@@ -1141,7 +1183,7 @@ function startLevel(requestedLevel) {
   state.tutorialFallback = null;
   state.queue = data.initialQueue && data.initialQueue.length === 3
     ? data.initialQueue.slice() : [drawNextColor(), drawNextColor(), drawNextColor()];
-  state.score = 0;
+  state.score = 0; state.actionBonus = 0;
   state.currentChain = 0;
   state.turnsPlayed = 0;
   state.isResolving = false;
@@ -1168,12 +1210,20 @@ function tileColourOf(tile) {
   if (typeof tile === 'object') return normColour(tile.color);
   return normColour(tile);
 }
+function tileColourOf(tile) {
+  if (tile == null) return 0;
+  if (typeof tile === 'object') {
+    if (tile.heart || tile.special) return 0;
+    return normColour(tile.color);
+  }
+  return normColour(tile);
+}
 function createTileSVG(tile, options) {
   const opts = options || {};
   const isTileObj = tile && typeof tile === 'object';
-  const anchored = isTileObj ? !!tile.anchored : !!opts.anchored;
   const heart = isTileObj ? !!tile.heart : !!opts.heart;
-  const fragile = isTileObj ? !!tile.fragile : !!opts.fragile;
+  const special = isTileObj ? (tile.special || null) : (opts.special || null);
+  const dir = isTileObj ? (tile.dir || null) : null;
   const idx = tileColourOf(tile);
   const metaBase = COLOUR_META[idx];
   const meta = opts.palette ? Object.assign({}, metaBase, { fill: opts.palette['--tile' + (idx + 1) + '-fill'] || metaBase.fill, stroke: opts.palette['--tile' + (idx + 1) + '-stroke'] || metaBase.stroke }) : metaBase;
@@ -1182,71 +1232,62 @@ function createTileSVG(tile, options) {
   svg.setAttribute('viewBox', '0 0 64 64');
   svg.setAttribute('class', 'tile-solid');
   svg.setAttribute('aria-hidden', 'true');
-  const addSymbol = (fill, strokeW) => {
-    const g = document.createElementNS(ns, 'g');
-    g.setAttribute('fill', fill);
+  const el = (tag, attrs) => {
+    const n = document.createElementNS(ns, tag);
+    for (const k of Object.keys(attrs || {})) n.setAttribute(k, String(attrs[k]));
+    svg.appendChild(n);
+    return n;
+  };
+  const addSymbol = (fill) => {
     if (idx === 0) {
-      const disc = document.createElementNS(ns, 'circle');
-      disc.setAttribute('cx', '32'); disc.setAttribute('cy', heart ? '37' : '32'); disc.setAttribute('r', heart ? '6' : '10');
-      g.appendChild(disc);
+      el('circle', { cx: '32', cy: '32', r: '10', fill });
     } else if (idx === 1) {
-      const tri = document.createElementNS(ns, 'polygon');
-      tri.setAttribute('points', heart ? '32,29 41.5,44 22.5,44' : '32,20 46,44 18,44');
-      g.appendChild(tri);
+      el('polygon', { points: '32,20 46,44 18,44', fill });
     } else {
-      const sq = document.createElementNS(ns, 'rect');
-      if (heart) { sq.setAttribute('x', '26'); sq.setAttribute('y', '30'); sq.setAttribute('width', '12'); sq.setAttribute('height', '12'); }
-      else { sq.setAttribute('x', '22'); sq.setAttribute('y', '22'); sq.setAttribute('width', '20'); sq.setAttribute('height', '20'); }
-      sq.setAttribute('rx', '3');
-      g.appendChild(sq);
+      el('rect', { x: '22', y: '22', width: '20', height: '20', rx: '3', fill });
     }
-    if (strokeW) g.setAttribute('stroke-width', String(strokeW));
-    svg.appendChild(g);
   };
   if (opts.ghost) {
-    const rect = document.createElementNS(ns, 'rect');
-    rect.setAttribute('x', '4'); rect.setAttribute('y', '4');
-    rect.setAttribute('width', '56'); rect.setAttribute('height', '56'); rect.setAttribute('rx', '14');
-    rect.setAttribute('fill', meta.fill); rect.setAttribute('fill-opacity', '0.18');
-    rect.setAttribute('stroke', meta.fill); rect.setAttribute('stroke-width', '3'); rect.setAttribute('stroke-dasharray', '6 4');
-    svg.appendChild(rect);
+    el('rect', { x: '4', y: '4', width: '56', height: '56', rx: '14', fill: meta.fill, 'fill-opacity': '0.18', stroke: meta.fill, 'stroke-width': '3', 'stroke-dasharray': '6 4' });
     svg.style.opacity = '0.8';
     addSymbol(meta.fill);
     return svg;
   }
-  const rect = document.createElementNS(ns, 'rect');
-  rect.setAttribute('x', '3'); rect.setAttribute('y', '3');
-  rect.setAttribute('width', '58'); rect.setAttribute('height', '58'); rect.setAttribute('rx', '14');
-  rect.setAttribute('fill', meta.fill);
-  svg.appendChild(rect);
-  const rim = document.createElementNS(ns, 'path');
-  rim.setAttribute('d', 'M3,17 Q3,3 17,3 L47,3 Q61,3 61,17 L61,21 Q32,11 3,21 Z');
-  rim.setAttribute('fill', '#ffffff'); rim.setAttribute('opacity', '0.22');
-  svg.appendChild(rim);
+  if (special === 'bomb' || special === 'fuse') {
+    const body = special === 'bomb' ? '#3a3f4a' : '#b3541e';
+    el('rect', { x: '3', y: '3', width: '58', height: '58', rx: '14', fill: body, stroke: '#fbf9f5', 'stroke-width': '2' });
+    el('circle', { cx: '31', cy: '38', r: '12', fill: '#22252d', stroke: '#f5f5f5', 'stroke-width': '2' });
+    el('path', { d: 'M36 29 Q42 18 50 17', fill: 'none', stroke: '#d9b04a', 'stroke-width': '3', 'stroke-linecap': 'round' });
+    el('circle', { cx: '52', cy: '16', r: '3.5', fill: '#d9b04a' });
+    return svg;
+  }
+  if (special === 'rocket') {
+    el('rect', { x: '3', y: '3', width: '58', height: '58', rx: '14', fill: '#5e3178', stroke: '#fbf9f5', 'stroke-width': '2' });
+    if (dir === 'V') {
+      el('polygon', { points: '32,48 22,30 42,30', fill: '#fbf9f5' });
+      el('rect', { x: '28', y: '16', width: '8', height: '12', fill: '#fbf9f5' });
+    } else {
+      el('polygon', { points: '48,32 30,22 30,42', fill: '#fbf9f5' });
+      el('rect', { x: '16', y: '28', width: '12', height: '8', fill: '#fbf9f5' });
+    }
+    return svg;
+  }
+  if (special === 'blight') {
+    el('rect', { x: '3', y: '3', width: '58', height: '58', rx: '14', fill: '#75813d', stroke: '#fbf9f5', 'stroke-width': '2' });
+    el('circle', { cx: '22', cy: '24', r: '7', fill: '#4c5a24' });
+    el('circle', { cx: '42', cy: '38', r: '9', fill: '#4c5a24' });
+    el('circle', { cx: '30', cy: '46', r: '5', fill: '#39461a' });
+    el('path', { d: 'M24 24 L40 40 M40 24 L24 40', stroke: '#eef3d8', 'stroke-width': '3.5', 'stroke-linecap': 'round' });
+    return svg;
+  }
   if (heart) {
-    if (!fragile) {
-      const glow = document.createElementNS(ns, 'path');
-      glow.setAttribute('d', 'M32 54 C14 38 14 24 23 24 C28 24 32 28 32 33 C32 28 36 24 41 24 C50 24 50 38 32 54 Z');
-      glow.setAttribute('fill', 'none'); glow.setAttribute('stroke', meta.stroke);
-      glow.setAttribute('stroke-width', '8'); glow.setAttribute('opacity', '0.28'); glow.setAttribute('stroke-linejoin', 'round');
-      svg.appendChild(glow);
-    }
-    const heartPath = document.createElementNS(ns, 'path');
-    heartPath.setAttribute('d', 'M32 54 C14 38 14 24 23 24 C28 24 32 28 32 33 C32 28 36 24 41 24 C50 24 50 38 32 54 Z');
-    heartPath.setAttribute('fill', 'none'); heartPath.setAttribute('stroke', meta.stroke);
-    heartPath.setAttribute('stroke-width', '3.4'); heartPath.setAttribute('stroke-linejoin', 'round');
-    if (fragile) { heartPath.setAttribute('stroke-dasharray', '5 4'); heartPath.setAttribute('opacity', '0.9'); }
-    svg.appendChild(heartPath);
+    el('rect', { x: '3', y: '3', width: '58', height: '58', rx: '14', fill: HEART_META.fill, stroke: HEART_META.stroke, 'stroke-width': '3' });
+    el('path', { d: 'M32 54 C14 38 14 24 23 24 C28 24 32 28 32 33 C32 28 36 24 41 24 C50 24 50 38 32 54 Z', fill: HEART_META.stroke });
+    return svg;
   }
+  el('rect', { x: '3', y: '3', width: '58', height: '58', rx: '14', fill: meta.fill });
+  el('path', { d: 'M3,17 Q3,3 17,3 L47,3 Q61,3 61,17 L61,21 Q32,11 3,21 Z', fill: '#ffffff', opacity: '0.22' });
   addSymbol(meta.stroke);
-  if (anchored) {
-    for (const [x, y] of [[11, 11], [53, 11], [11, 53], [53, 53]]) {
-      const rivet = document.createElementNS(ns, 'circle');
-      rivet.setAttribute('cx', String(x)); rivet.setAttribute('cy', String(y)); rivet.setAttribute('r', '3');
-      rivet.setAttribute('fill', meta.stroke); rivet.setAttribute('stroke', 'rgba(31,36,33,0.35)'); rivet.setAttribute('stroke-width', '1');
-      svg.appendChild(rivet);
-    }
-  }
   return svg;
 }
 function createStoneSVG(hp) {
@@ -1319,8 +1360,12 @@ function clearFootprint() {
 function showFootprint(r, c) {
   clearFootprint();
   if (isInactive()) return;
-  if (!state.grid.length || !isPlayableTerrain(state.terrain[r][c]) || state.grid[r][c]) return;
-  const el = cellElement(r, c);
+  if (!state.grid.length) return;
+  const seg = getTapSegment(state.grid, state.terrain, r, c);
+  if (!seg) return;
+  const destR = segmentDestR(state.grid, state.terrain, c, seg);
+  if (destR === null) return;
+  const el = cellElement(destR, c);
   if (!el) return;
   const span = document.createElement('span');
   span.className = 'ghost-footprint';
@@ -1329,7 +1374,6 @@ function showFootprint(r, c) {
   el.appendChild(span);
   state.hoverCellEl = el;
 }
-
 // =========================================================================
 // RENDERING
 // =========================================================================
@@ -1339,7 +1383,7 @@ function clearPowerupFeedback() { JPH.clearPowerupFeedback(); }
 function renderHUD() {
   const level = getCurrentLevel();
   if (!level) return;
-  JPH.updateHUD({ level: state.level, score: state.score, target: level.targetScore, placements: state.turnsPlayed });
+  JPH.updateHUD({ level: state.level, score: state.score, target: level.targetScore, placements: state.turnsPlayed, actionsLeft: JPH.actionsLeftFor(state.level, level.targetScore, AVG_POINTS_PER_PLACEMENT, state.turnsPlayed, state.actionBonus || 0) });
 }
 function renderQueue() {
   const container = document.getElementById('queue-container');
@@ -1350,7 +1394,7 @@ function renderQueue() {
     consumed: 1,
     label: (color, i) => labels[i].toLowerCase() + ' ' + COLOUR_META[normColour(color)].name + ' ' + COLOUR_META[normColour(color)].symbolName,
     tag: (value, i) => labels[i],
-    ariaLabel: state.queue.length + '-tile queue: ' + state.queue.map((color, i) => labels[i].toLowerCase() + ' ' + COLOUR_META[normColour(color)].name + ' ' + COLOUR_META[normColour(color)].symbolName).join(', ') + '. Tap an empty cell to place the NOW tile there.'
+    ariaLabel: state.queue.length + '-tile queue: ' + state.queue.map((color, i) => labels[i].toLowerCase() + ' ' + COLOUR_META[normColour(color)].name + ' ' + COLOUR_META[normColour(color)].symbolName).join(', ') + '. Tap a column — the NOW tile falls to the lowest empty cell.'
   });
 }
 function renderBoard() {
@@ -1374,6 +1418,17 @@ function renderBoard() {
   const frontMeta = COLOUR_META[normColour(front)] || COLOUR_META[0];
   const inactive = isInactive();
 
+  // Landing cell of every cell's segment (for legal targets / aria only;
+  // no outcome preview is shown).
+  const segDestByKey = {};
+  for (let c = 0; c < cols; c++) {
+    for (const seg of getColumnSegments(state.grid, state.terrain, c)) {
+      const destR = segmentDestR(state.grid, state.terrain, c, seg);
+      if (destR === null) continue;
+      for (let r = seg.top; r <= seg.bottom; r++) segDestByKey[cellKey(r, c)] = { r: destR, c };
+    }
+  }
+
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
       const k = cellKey(r, c);
@@ -1389,15 +1444,12 @@ function renderBoard() {
       let cls = 'board-cell';
       const isStone = terrainCell.type === 'stone';
       const isBrittle = terrainCell.type === 'brittle';
-      const isShutter = terrainCell.type === 'shutter';
-      const shutterOpen = isShutter && terrainCell.phase === 'open';
       if (isStone) cls += ' cell-stone';
       if (isBrittle) cls += ' cell-brittle';
-      if (isShutter) cls += ' cell-shutter' + (shutterOpen ? ' is-open' : '');
-      const isLegalTarget = !inactive && isPlayableTerrain(terrainCell) && !tile;
+      const dest = segDestByKey[k] || null;
+      const isLegalTarget = !inactive && !!dest;
+      const isCueHand = !!(cueTarget && cueTarget.c === c && r === 0);
       if (isLegalTarget) cls += ' is-legal';
-      const isCue = !!(cueTarget && cueTarget.r === r && cueTarget.c === c);
-      if (isCue) cls += ' tutorial-hint';
       cell.className = cls;
       cell.setAttribute('aria-disabled', String(!isLegalTarget));
 
@@ -1405,63 +1457,55 @@ function renderBoard() {
       wrap.className = 'cell-tile-wrap';
       const anim = state.cellAnims[k];
       if (anim) {
-        wrap.classList.add(anim.cls);
-        if (anim.delay) wrap.style.animationDelay = anim.delay + 'ms';
+        wrap.classList.add(typeof anim === 'string' ? anim : anim.cls);
+        if (anim && anim.delay) wrap.style.animationDelay = anim.delay + 'ms';
+      }
+      const animFrom = state._animFromByKey && state._animFromByKey[k];
+      if (animFrom) {
+        wrap.style.setProperty('--slide-from-x', animFrom.dx + 'px');
+        wrap.style.setProperty('--slide-from-y', animFrom.dy + 'px');
       }
       tc.appendChild(wrap);
 
       let aria = 'Row ' + (r + 1) + ', column ' + (c + 1);
       if (isStone) {
         wrap.appendChild(createStoneSVG(null));
-        aria += ', stone blocker. Stones hold no tile and stop pulses';
+        aria += ', stone blocker. Stones hold no tile and split the column; tap the segment above to drop there';
       } else if (isBrittle) {
         wrap.appendChild(createStoneSVG(terrainCell.hp));
-        aria += ', brittle wall with ' + terrainCell.hp + ' chip' + (terrainCell.hp === 1 ? '' : 's') + ' left. Adjacent clears and rays chip it; at zero it opens';
-      } else if (isShutter) {
-        wrap.appendChild(createShutterSVG(terrainCell.phase));
-        aria += terrainCell.phase === 'open'
-          ? ', open shutter, closes in ' + terrainCell.turns + ' placement' + (terrainCell.turns === 1 ? '' : 's')
-          : ', closed shutter, opens in ' + terrainCell.turns + ' placement' + (terrainCell.turns === 1 ? '' : 's');
-        if (tile) aria += '. Tile on the shutter cell';
+        aria += ', brittle wall with ' + terrainCell.hp + ' chip' + (terrainCell.hp === 1 ? '' : 's') + ' left. Adjacent clears chip it; at zero it opens and the column segments merge';
       } else if (tile) {
-        const meta = COLOUR_META[tile.color];
         wrap.appendChild(createTileSVG(tile));
-        aria += ', ' + meta.name + ' ' + meta.symbolName + ' tile';
-        if (tile.heart && tile.fragile) aria += '. Fragile Heart: an adjacent clear will shatter it';
-        else if (tile.heart) aria += isDormantHeartCell(r, c) ? '. Dormant Heart waiting for more arms to shatter' : '. Heart tile forged in play';
-        if (tile.anchored) aria += '. Anchored: pulses will not recolour it, but it clears normally';
-        if (terrainCell.charged != null) aria += '. Charged glyph cell with ' + terrainCell.charged + ' of 3 charges';
-        if (terrainCell.relay != null) aria += '. Pulse relay ' + terrainCell.relay;
-        aria += '. Tap an empty cell to place the front ' + frontMeta.name + ' ' + frontMeta.symbolName + ' tile';
+        if (tile.heart) {
+          aria += ', Heart wildcard tile. Match it with any pair in a line to clear it for bonus points';
+        } else if (tile.special === 'bomb') {
+          aria += ', Bomb tile. A neighbouring match sets it off, clearing 3 by 3';
+        } else if (tile.special === 'rocket') {
+          aria += ', Rocket tile. A neighbouring match fires it along its ' + (tile.dir === 'V' ? 'column' : 'row');
+        } else if (tile.special === 'blight') {
+          aria += ', Blight hazard. It rots a neighbouring tile each placement; clear it with a neighbouring match or a blast';
+        } else if (tile.special === 'fuse') {
+          aria += ', Fuse hazard with ' + tile.turns + ' placements left. At zero it detonates 3 by 3 with no score';
+        } else {
+          const meta = COLOUR_META[normColour(tile.color)];
+          aria += ', ' + meta.name + ' ' + meta.symbolName + ' tile';
+        }
       } else {
         aria += ', empty playable cell';
-        if (terrainCell.charged != null) aria += '. Charged glyph cell with ' + terrainCell.charged + ' of 3 charges';
-        if (terrainCell.relay != null) aria += '. Pulse relay ' + terrainCell.relay;
-        if (isLegalTarget) {
-          aria += '. Legal target: place NOW ' + frontMeta.name + ' ' + frontMeta.symbolName + ' tile here';
-          if (isCue) aria += '. Tutorial suggestion: tap here';
-        }
       }
+      if (dest && dest.r === r && dest.c === c && !isStone && !isBrittle) {
+        aria += '. The Now ' + frontMeta.name + ' ' + frontMeta.symbolName + ' tile settles here after gravity';
+      }
+      if (isCueHand) aria += '. Tutorial suggestion: tap this column';
       cell.setAttribute('aria-label', aria);
 
-      if (tile && isDormantHeartCell(r, c)) {
-        const br = document.createElement('span');
-        br.className = 'dormant-bracket';
-        br.setAttribute('aria-hidden', 'true');
-        nc.appendChild(br);
-      }
-      if (terrainCell.charged != null) {
-        nc.appendChild(makeBadge('charge-marker', '\u26a1' + (terrainCell.charged > 0 ? terrainCell.charged : '')));
-      }
-      if (terrainCell.relay != null) {
-        nc.appendChild(makeBadge('relay-marker', '\u25ce' + terrainCell.relay));
-      }
-      if (isShutter) {
-        nc.appendChild(makeBadge('terrain-pips-badge', String(terrainCell.turns)));
-      } else if (isBrittle) {
+      if (isBrittle) {
         nc.appendChild(makeBadge('terrain-pips-badge', String(terrainCell.hp)));
       }
-      if (isCue) uc.appendChild(makeTutorialHandCue());
+      if (tile && tile.special === 'fuse') {
+        nc.appendChild(makeBadge('terrain-pips-badge', String(tile.turns)));
+      }
+      if (isCueHand) uc.appendChild(makeTutorialHandCue());
       gridEl.appendChild(cell);
     }
   }
@@ -1535,9 +1579,9 @@ function closeLevelModal() {
 }
 
 // =========================================================================
-// TURN EXECUTION — place front tile (queue flight) → simultaneous waves
-// (Forge/Shatter, pulses, bursts, relays) → shutter tick → queue advances
-// ONLY after waves end → checks. isResolving reset in finally.
+// TURN EXECUTION — tap a cell -> place tile there -> gravity to lowest
+// empty cell of its segment -> run waves (forge/clear) -> gravity ->
+// end-of-placement hazards -> queue advances ONLY after all waves end.
 // =========================================================================
 function pulseInvalidCell(r, c) {
   const el = cellElement(r, c);
@@ -1548,150 +1592,208 @@ function pulseInvalidCell(r, c) {
 function handleCellTap(r, c) {
   if (isInactive()) return;
   sound.ensureContext();
-  const terrainCell = state.terrain[r] && state.terrain[r][c];
-  if (!terrainCell) return;
-  if (terrainCell.type === 'stone') {
-    sound.playBlocked(); pulseInvalidCell(r, c);
-    showPowerupFeedback('Stone holds no tile.');
-    return;
-  }
-  if (terrainCell.type === 'brittle') {
-    sound.playBlocked(); pulseInvalidCell(r, c);
-    showPowerupFeedback('Brittle wall: chip it with neighbouring clears and rays.');
-    return;
-  }
-  if (terrainCell.type === 'shutter' && terrainCell.phase !== 'open') {
-    sound.playBlocked(); pulseInvalidCell(r, c);
-    showPowerupFeedback('That shutter is still closed.');
-    return;
-  }
-  if (state.grid[r][c]) {
-    sound.playBlocked(); pulseInvalidCell(r, c);
-    showPowerupFeedback('Tiles stay put — tap an empty cell to place the front tile.');
-    return;
-  }
-  commitAlign(r, c);
+  commitDropMove(r, c);
 }
-function tierRankOf(patterns) {
-  let rank = 0;
-  for (const p of patterns) {
-    if (p.tier === 't2') rank = Math.max(rank, 1);
-    else if (p.tier === 'double') rank = Math.max(rank, 2);
-    else if (p.tier === 'bullseye') rank = Math.max(rank, 3);
-  }
-  return rank;
-}
-async function commitAlign(r, c) {
+async function commitDropMove(r, c) {
   if (state.isResolving) return;
   const front = state.queue[0];
-  if (!simulateAlign(state.grid, state.terrain, r, c, front)) {
+  const seg = getTapSegment(state.grid, state.terrain, r, c);
+  const destR = seg ? segmentDestR(state.grid, state.terrain, c, seg) : null;
+  if (destR === null) {
     sound.playBlocked();
     pulseInvalidCell(r, c);
+    showPowerupFeedback('That column segment is full — choose an open column.');
     return;
   }
   const sessionId = state.levelSessionId;
-  const placedCell = { r, c };
   state.isResolving = true;
   state.pointerGesture = false;
   clearFootprint();
   state.cellAnims = {};
+  state._animFromByKey = null;
   sound.playPlace();
-  // Queue→cell flight: prepare before commit renders detach the nodes.
-  let runFlight = function () { return Promise.resolve(); };
-  try {
-    const qc = document.getElementById('queue-container');
-    runFlight = JPH.prepareFlight(JPH.queueFrontEl(qc), cellElement(r, c));
-  } catch (e) { /* flight is cosmetic */ }
-  try {
-    state.grid[r][c] = makeTile(front);
-    renderBoard(); renderHUD();
-    await runFlight();
-    if (sessionId !== state.levelSessionId) return;
-    // Landing pop.
-    state.cellAnims[cellKey(r, c)] = { cls: 'animate-place', delay: 0 };
-    renderBoard();
-    await JPH.sleepFor('place');
-    if (sessionId !== state.levelSessionId) return;
+
+  const setFallAnims = (moves, unlockRefs) => {
     state.cellAnims = {};
-
-    // Simultaneous waves.
-    let wave = 0;
-    let guard = 0;
-    while (guard++ < 32) {
-      const found = findPatterns(state.grid, state.terrain);
-      if (found.length === 0) break;
-      wave += 1;
-      const step = computeWaveStep(state.grid, state.terrain, found, wave, placedCell);
-      state.score += step.score;
-      const rank = tierRankOf(step.patterns);
-      const label = rank === 3 ? 'BULLSEYE' : rank === 2 ? 'DOUBLE CROSS' : rank === 1 ? 'SHATTER' : 'FORGE';
-      spawnScorePopup(step.clearedCells.length ? step.clearedCells : [{ r: placedCell.r, c: placedCell.c }], step.score, wave, label);
-      // Clear choreography: stagger outward from the wave centroid.
-      let sumR = 0; let sumC = 0;
-      for (const p of step.clearedCells) { sumR += p.r; sumC += p.c; }
-      const cenR = step.clearedCells.length ? sumR / step.clearedCells.length : placedCell.r;
-      const cenC = step.clearedCells.length ? sumC / step.clearedCells.length : placedCell.c;
-      const sortedClear = step.clearedCells.slice().sort((a, b) =>
-        (Math.abs(a.r - cenR) + Math.abs(a.c - cenC)) - (Math.abs(b.r - cenR) + Math.abs(b.c - cenC)));
-      sortedClear.forEach((p, i) => {
-        state.cellAnims[cellKey(p.r, p.c)] = { cls: 'animate-clear', delay: Math.min(i * 22, 180) };
-      });
-      for (const t of step.cycles) {
-        state.cellAnims[cellKey(t.r, t.c)] = { cls: t.newHeart ? 'animate-unlock' : 'animate-cycle', delay: 0 };
-      }
-      if (rank > 0) sound.playShatter(wave, rank);
-      else sound.playForge(wave);
-      if (step.bursts && step.bursts.length) sound.playBurst();
-      renderBoard(); renderHUD();
-      await JPH.sleepFor('clearHold');
-      if (sessionId !== state.levelSessionId) return;
-      applyWaveStep(state.grid, state.terrain, step);
-      state.cellAnims = {};
-      for (const t of step.cycles) {
-        state.cellAnims[cellKey(t.r, t.c)] = { cls: t.newHeart ? 'animate-unlock' : 'animate-cycle', delay: 0 };
-      }
-      sound.playCycle();
-      renderBoard();
-      await JPH.sleepFor('upgradeHold');
-      if (sessionId !== state.levelSessionId) return;
-      state.cellAnims = {};
+    state._animFromByKey = {};
+    const probe = cellElement(0, 0);
+    const cellPx = probe ? probe.getBoundingClientRect().height : 48;
+    for (const mv of moves || []) {
+      const dk = cellKey(mv.toR, mv.c);
+      state.cellAnims[dk] = { cls: 'animate-slide', delay: 0 };
+      state._animFromByKey[dk] = { dx: 0, dy: (mv.fromR - mv.toR) * cellPx };
     }
-    const maxWave = wave;
-    if (maxWave > state.bestChain) { state.bestChain = maxWave; saveBestChain(maxWave); }
-    state.currentChain = maxWave;
-    state.turnsPlayed += 1;
-
-    // Shutter clocks tick once per committed placement (paused under tiles).
-    for (let sr = 0; sr < state.terrain.length; sr++) {
-      for (let sc = 0; sc < state.terrain[sr].length; sc++) {
-        const terr = state.terrain[sr][sc];
-        if (terr.type === 'shutter' && terr.turns != null && !state.grid[sr][sc]) {
-          terr.turns -= 1;
-          if (terr.turns <= 0) {
-            terr.phase = terr.phase === 'open' ? 'closed' : 'open';
-            terr.turns = 3;
+    if (unlockRefs && unlockRefs.length) {
+      for (let rr = 0; rr < state.grid.length; rr++) {
+        for (let cc = 0; cc < state.grid[0].length; cc++) {
+          if (unlockRefs.indexOf(state.grid[rr][cc]) !== -1) {
+            const dk = cellKey(rr, cc);
+            state.cellAnims[dk] = { cls: 'animate-unlock', delay: 0 };
+            delete state._animFromByKey[dk];
           }
         }
       }
     }
+  };
+
+  // Queue->cell flight: prepare before commit renders detach the nodes.
+  let runFlight = function () { return Promise.resolve(); };
+  try {
+    const qc = document.getElementById('queue-container');
+    const tappedEmpty = state.grid[r][c] === null && isPlayableTerrain(state.terrain[r][c]);
+    const flightTarget = (tappedEmpty && r !== destR) ? cellElement(r, c) : cellElement(destR, c);
+    runFlight = JPH.prepareFlight(JPH.queueFrontEl(qc), flightTarget);
+  } catch (e) { /* flight is cosmetic */ }
+
+  try {
+    const tappedEmpty = state.grid[r][c] === null && isPlayableTerrain(state.terrain[r][c]);
+    if (tappedEmpty && r !== destR) {
+      // Animation 1 — placing: tile appears in the tapped cell.
+      state.grid[r][c] = makeTile(front);
+      state.cellAnims[cellKey(r, c)] = { cls: 'animate-place', delay: 0 };
+      renderBoard();
+      await runFlight();
+      if (sessionId !== state.levelSessionId) return;
+      // Animation 2 — gravity: falls to the lowest empty cell.
+      const moves = applyGravity(state.grid, state.terrain);
+      setFallAnims(moves, null);
+      renderBoard();
+      await JPH.sleepFor('slideHold');
+      if (sessionId !== state.levelSessionId) return;
+      state.cellAnims = {}; state._animFromByKey = null;
+    } else {
+      const moved = applyDropMove(state.grid, state.terrain, front, c, r);
+      if (!moved) return;
+      state.grid = moved;
+      state.cellAnims[cellKey(destR, c)] = { cls: 'animate-place', delay: 0 };
+      renderBoard();
+      await runFlight();
+      if (sessionId !== state.levelSessionId) return;
+      state.cellAnims = {};
+    }
+
+    // Simultaneous run waves -> gravity -> rescan; then end-of-placement
+    // hazards once (Fuse/Blight); a Fuse blast re-enters run waves.
+    let wave = 0;
+    let endApplied = false;
+    let guard = 0;
+    while (guard++ < 48) {
+      const step = computeWaveStep(state.grid, state.terrain, wave + 1);
+      if (step) {
+        wave += 1;
+        state.score += step.score;
+        const label = step.heartsConsumed > 0 ? 'HEART BONUS' : (step.forgedHearts.length ? 'FORGE' : 'MATCH');
+        spawnScorePopup(step.clearedCells.length ? step.clearedCells : [{ r: destR, c }], step.score, wave, label);
+        let sumR = 0; let sumC = 0;
+        for (const p of step.clearedCells) { sumR += p.r; sumC += p.c; }
+        const cenR = step.clearedCells.length ? sumR / step.clearedCells.length : destR;
+        const cenC = step.clearedCells.length ? sumC / step.clearedCells.length : c;
+        const sortedClear = step.clearedCells.slice().sort((a, b) =>
+          (Math.abs(a.r - cenR) + Math.abs(a.c - cenC)) - (Math.abs(b.r - cenR) + Math.abs(b.c - cenC)));
+        sortedClear.forEach((p, i) => {
+          state.cellAnims[cellKey(p.r, p.c)] = { cls: 'animate-clear', delay: Math.min(i * 22, 180) };
+        });
+        for (const t of step.forgedHearts) {
+          state.cellAnims[cellKey(t.r, t.c)] = { cls: 'animate-unlock', delay: 0 };
+        }
+        if (step.detonatedSpecials && step.detonatedSpecials.length) sound.playBurst();
+        else if (step.forgedHearts.length) sound.playForge(wave);
+        else sound.playClear(wave);
+        renderBoard(); renderHUD();
+        await JPH.sleepFor('clearHold');
+        if (sessionId !== state.levelSessionId) return;
+        applyWaveStep(state.grid, state.terrain, step);
+        const forgedRefs = step.forgedHearts.map((p) => state.grid[p.r][p.c]).filter(Boolean);
+        let immStep = null;
+        if (step.forgedHearts.length) {
+          // A just-forged Heart matches immediately on the unsettled
+          // board, before gravity seats it (mirrors simulateResolution).
+          immStep = computeWaveStep(state.grid, state.terrain, wave + 1);
+        }
+        if (immStep) {
+          sound.playCycle();
+          renderBoard(); renderHUD();
+          await JPH.sleepFor('upgradeHold');
+          if (sessionId !== state.levelSessionId) return;
+          wave += 1;
+          state.score += immStep.score;
+          spawnScorePopup(immStep.clearedCells.length ? immStep.clearedCells : [{ r: destR, c }], immStep.score, wave, 'HEART BONUS');
+          state.cellAnims = {};
+          immStep.clearedCells.forEach((p, i) => {
+            state.cellAnims[cellKey(p.r, p.c)] = { cls: 'animate-clear', delay: Math.min(i * 22, 180) };
+          });
+          if (immStep.detonatedSpecials && immStep.detonatedSpecials.length) sound.playBurst();
+          else sound.playClear(wave);
+          renderBoard(); renderHUD();
+          await JPH.sleepFor('clearHold');
+          if (sessionId !== state.levelSessionId) return;
+          applyWaveStep(state.grid, state.terrain, immStep);
+          for (const p of immStep.forgedHearts) {
+            const ref = state.grid[p.r][p.c];
+            if (ref) forgedRefs.push(ref);
+          }
+        }
+        const moves = applyGravity(state.grid, state.terrain);
+        setFallAnims(moves, forgedRefs);
+        if (!immStep && step.forgedHearts.length) sound.playCycle();
+        renderBoard(); renderHUD();
+        await JPH.sleepFor(moves.length ? 'slideHold' : 'upgradeHold');
+        if (sessionId !== state.levelSessionId) return;
+        state.cellAnims = {}; state._animFromByKey = null;
+        continue;
+      }
+      if (endApplied) break;
+      endApplied = true;
+      const endStep = computeEndStep(state.grid, state.terrain);
+      if (!endStep.hasEffect) break;
+      if (endStep.fuseClearedCells.length) {
+        for (const p of endStep.fuseClearedCells) {
+          state.cellAnims[cellKey(p.r, p.c)] = { cls: 'animate-clear', delay: 0 };
+        }
+        sound.playBurst();
+        renderBoard();
+        await JPH.sleepFor('clearHold');
+        if (sessionId !== state.levelSessionId) return;
+      }
+      applyEndStep(state.grid, state.terrain, endStep);
+      const spreadRefs = endStep.blightSpreads.map((s) => state.grid[s.r][s.c]).filter(Boolean);
+      const endMoves = applyGravity(state.grid, state.terrain);
+      setFallAnims(endMoves, spreadRefs);
+      renderBoard();
+      await JPH.sleepFor(endMoves.length || endStep.blightSpreads.length ? 'slideHold' : 'noopHold');
+      if (sessionId !== state.levelSessionId) return;
+      state.cellAnims = {}; state._animFromByKey = null;
+      if (!endStep.fuseClearedCells.length) break;
+    }
+    if (wave > state.bestChain) { state.bestChain = wave; saveBestChain(wave); }
+    state.currentChain = wave;
+    state.turnsPlayed += 1;
+
     // Queue advances (FLIP + spawn) only after every wave resolved.
     JPH.shiftAndSpawn(state.queue, 1, () => drawNextColor());
 
     state.isResolving = false;
     if (state.tutorialActive) advanceTutorial();
     state.cellAnims = {};
+    state._animFromByKey = null;
     clearFootprint();
     renderAll();
     if (state.rewardedPendingReady && state.score < getCurrentLevel().targetScore &&
-        (countEmptyPlayable(state.grid, state.terrain) > 0 ||
-         findPatterns(state.grid, state.terrain).length > 0 ||
+        (getDropMoves(state.grid, state.terrain).length > 0 ||
          state.rewardedPending === 'clear')) {
       applyReadyRewardedPowerup();
       if (state.isResolving) return;
     }
     if (state.score >= getCurrentLevel().targetScore) { onLevelComplete(); return; }
-    if (countEmptyPlayable(state.grid, state.terrain) === 0 &&
-        findPatterns(state.grid, state.terrain).length === 0) { onGameOver(); return; }
+    if (state.score < getCurrentLevel().targetScore && !state.isGameOver && JPH.actionsExhausted(state.level, getCurrentLevel().targetScore, AVG_POINTS_PER_PLACEMENT, state.turnsPlayed, state.actionBonus || 0)) {
+      state.isGameOver = true;
+      state.isResolving = false;
+      try { sound.playLoss(); } catch (e) {}
+      showGameOverOverlay();
+      JPH.markActionsOutOverlay(state.score, getCurrentLevel().targetScore, 'Placements');
+      return;
+    }
+    if (getDropMoves(state.grid, state.terrain).length === 0) { onGameOver(); return; }
   } finally {
     if (sessionId === state.levelSessionId) {
       const wasResolving = state.isResolving;
@@ -1705,47 +1807,38 @@ async function commitAlign(r, c) {
     }
   }
 }
-
 // =========================================================================
 // REWARDED POWER-UPS (shuffle + clear, Level 2+) & REVIVE — session-guarded.
 // Shuffle/clear apply after ANY ad callback; revive only on callback true;
 // without a bridge both apply immediately. Buttons are never disabled.
 // =========================================================================
 function isPowerupActionAvailable(action) {
-  if (action === 'shuffle') return countEmptyPlayable(state.grid, state.terrain) > 0;
+  if (action === 'shuffle') return getDropMoves(state.grid, state.terrain).length > 0;
   if (action === 'clear') return hasAnyTile();
   return false;
 }
 function getPowerupUnavailableMessage(action) {
-  return action === 'shuffle' ? 'No open cell to place into right now.' : 'There are no tiles to clear.';
+  return action === 'shuffle' ? 'No open column segment to drop into right now.' : 'There are no tiles to clear.';
 }
-function bestPlacementForColour(color) {
+function bestDropForColour(color) {
   let bestScore = 0; let bestWaves = 0;
-  for (const p of getEmptyPlayableCells(state.grid, state.terrain)) {
-    const sim = simulateAlign(state.grid, state.terrain, p.r, p.c, color);
+  for (const m of getDropMoves(state.grid, state.terrain)) {
+    const sim = simulateDrop(state.grid, state.terrain, color, m.c, m.r);
     if (!sim) continue;
     if (sim.waves.length > 0 && sim.totalScore > bestScore) bestScore = sim.totalScore;
     if (sim.waves.length > bestWaves) bestWaves = sim.waves.length;
   }
   return { bestScore, bestWaves };
 }
-function templateFitCountForColour(color, partials) {
-  let count = 0;
-  for (const p of getEmptyPlayableCells(state.grid, state.terrain)) {
-    const fits = partials.some((tpl) => tpl.empties.some((e) => e.r === p.r && e.c === p.c && e.color === color));
-    if (fits) count++;
-  }
-  return count;
-}
 function doShuffleQueue() {
-  const empties = getEmptyPlayableCells(state.grid, state.terrain);
+  const moves = getDropMoves(state.grid, state.terrain);
   let helpful = false;
   let candidates = [];
   let fixedFront = null;
-  if (empties.length > 0) {
+  if (moves.length > 0) {
     const scored = [0, 1, 2].map((color) => {
-      const best = bestPlacementForColour(color);
-      return { color, score: best.bestScore, waves: best.bestWaves, fits: 0 };
+      const best = bestDropForColour(color);
+      return { color, score: best.bestScore, waves: best.bestWaves };
     });
     scored.sort((a, b) => (b.score - a.score) || (b.waves - a.waves));
     const top = scored[0];
@@ -1753,21 +1846,13 @@ function doShuffleQueue() {
       candidates = scored.filter((s) => s.score === top.score && s.waves === top.waves);
       helpful = true;
     } else {
-      const partials = findPartialTemplates(state.grid, state.terrain, {});
-      for (const s of scored) s.fits = templateFitCountForColour(s.color, partials);
-      scored.sort((a, b) => b.fits - a.fits);
-      if (scored[0].fits > 0) {
-        candidates = scored.filter((s) => s.fits === scored[0].fits);
-        helpful = true;
-      } else {
-        fixedFront = nextColour(state.queue[0]);
-      }
+      fixedFront = nextColour(state.queue[0]);
     }
   }
   if (fixedFront !== null) {
     state.queue = JPH.usefulFrontQueue({
       candidates: [fixedFront],
-      makeFront: (c) => c,
+      makeFront: (col) => col,
       drawNext: () => drawNextColor(),
       length: 3
     });
@@ -1782,7 +1867,7 @@ function doShuffleQueue() {
   } else {
     state.queue = JPH.usefulFrontQueue({
       candidates: [],
-      makeFront: (c) => c,
+      makeFront: (col) => col,
       drawNext: () => drawNextColor(),
       length: 3
     });
@@ -1793,13 +1878,25 @@ function doShuffleQueue() {
   sound.playSelect();
   return helpful;
 }
+// Tiles worth preserving through revive/clear: Hearts, Bomb/Rocket
+// specials, and any tile in a contiguous same-colour (or wildcard) pair.
 function preservedTemplateCells() {
   const set = {};
-  const partials = findPartialTemplates(state.grid, state.terrain, { includeDormant: true, forgeMin: 3, t2Min: 5, bigMin: 7 });
-  for (const tpl of partials) {
-    for (const cell of tpl.cells) {
-      const t = state.grid[cell.r][cell.c];
-      if (t && t.color === cell.color) set[cellKey(cell.r, cell.c)] = true;
+  const grid = state.grid; const terrain = state.terrain;
+  const rows = grid.length; const cols = grid[0] ? grid[0].length : 0;
+  const pairOk = (a, b) => {
+    if (!isMatchableTile(a) || !isMatchableTile(b)) return false;
+    return a.heart || b.heart || a.color === b.color;
+  };
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    if (!isPlayableTerrain(terrain[r][c])) continue;
+    const t = grid[r][c];
+    if (!t) continue;
+    if (c + 1 < cols && isPlayableTerrain(terrain[r][c + 1]) && pairOk(t, grid[r][c + 1])) {
+      set[cellKey(r, c)] = true; set[cellKey(r, c + 1)] = true;
+    }
+    if (r + 1 < rows && isPlayableTerrain(terrain[r + 1][c]) && pairOk(t, grid[r + 1][c])) {
+      set[cellKey(r, c)] = true; set[cellKey(r + 1, c)] = true;
     }
   }
   return set;
@@ -1808,6 +1905,7 @@ function isPreservedCell(r, c, preservedSet) {
   const tile = state.grid[r] && state.grid[r][c];
   if (!tile) return false;
   if (tile.heart) return true;
+  if (tile.special === 'bomb' || tile.special === 'rocket') return true;
   return !!(preservedSet && preservedSet[cellKey(r, c)]);
 }
 function pickSpreadClearCells(count, preservedSet) {
@@ -1825,10 +1923,10 @@ function pickSpreadClearCells(count, preservedSet) {
         const nr = r + dr; const nc = c + dc;
         if (inBoundsG(state.grid, nr, nc) && state.grid[nr][nc]) adjCount++;
       }
-      buckets[bucketRow * 3 + bucketCol].push({ r, c, anchored: tile.anchored ? 1 : 0, adjCount });
+      buckets[bucketRow * 3 + bucketCol].push({ r, c, adjCount });
     }
   }
-  const cmp = (a, b) => a.anchored - b.anchored || a.adjCount - b.adjCount || a.r - b.r || a.c - b.c;
+  const cmp = (a, b) => a.adjCount - b.adjCount || a.r - b.r || a.c - b.c;
   const selected = [];
   let cursor = ((state.level - 1) % 9 + 9) % 9;
   while (selected.length < count) {
@@ -1856,63 +1954,84 @@ function removeSpreadTiles(count, preservedSet) {
   return removed;
 }
 function reviveBoard() {
-  // Spread-clear preserving Hearts and near-complete shapes; guarantee
-  // open cells, then guarantee the front tile has a scoring placement.
+  // Spread-clear preserving Hearts/specials/pairs; settle by gravity;
+  // guarantee open segments, then a scoring front-tile drop.
   const preserved = preservedTemplateCells();
   removeSpreadTiles(6, preserved);
   let guard = 0;
   while (countEmptyPlayable(state.grid, state.terrain) < 4 && guard++ < 60) {
     if (removeSpreadTiles(1, preserved) === 0) break;
   }
+  applyGravity(state.grid, state.terrain);
   guard = 0;
-  while (countEmptyPlayable(state.grid, state.terrain) < 4 && guard++ < 60) {
-    let removedAny = false;
-    for (let r = state.grid.length - 1; r >= 0 && countEmptyPlayable(state.grid, state.terrain) < 4; r--) {
-      for (let c = state.grid[0].length - 1; c >= 0; c--) {
-        if (state.grid[r][c] && isPlayableTerrain(state.terrain[r][c])) {
-          state.grid[r][c] = null;
-          removedAny = true;
-          break;
-        }
-      }
-    }
-    if (!removedAny) break;
+  while (getDropMoves(state.grid, state.terrain).length === 0 && guard++ < 60) {
+    if (removeSpreadTiles(1, preserved) === 0) break;
+    applyGravity(state.grid, state.terrain);
   }
   state.isGameOver = false;
   state.levelCompletedBannerShown = false;
   state.currentChain = 0;
   state.cellAnims = {};
+  state._animFromByKey = null;
   hideEndOverlay();
   ensureScoringFrontMove(null);
   renderAll();
 }
-function scoringCellsForColour(colour) {
-  return getEmptyPlayableCells(state.grid, state.terrain).filter((p) => {
-    const sim = simulateAlign(state.grid, state.terrain, p.r, p.c, colour);
-    return sim && sim.waves.length > 0;
+function scoringDropsForColour(colour) {
+  return getDropMoves(state.grid, state.terrain).filter((m) => {
+    const sim = simulateDrop(state.grid, state.terrain, colour, m.c, m.r);
+    return sim && sim.waves.length > 0 && sim.totalScore > 0;
   });
 }
+// Smallest change (recolour/plant with segment supports) that makes
+// colourToPlace score from some settling cell. Trial-validated with the
+// exact simulation; applied, then gravity settles the board.
 function findSupportRepair(colourToPlace, protectedPos) {
   const rows = state.grid.length; const cols = state.grid[0].length;
   let best = null;
-  for (const tpl of enumeratePatternTemplates(rows, cols)) {
-    if (tpl.cells.some((cell) => !isPlayableTerrain(state.terrain[cell.r][cell.c]))) continue;
-    for (const dest of tpl.cells) {
-      if (dest.color !== colourToPlace) continue;
-      if (state.grid[dest.r][dest.c] !== null) continue;
-      if (protectedPos && dest.r === protectedPos.r && dest.c === protectedPos.c) continue;
-      const changes = []; let valid = true;
-      for (const cell of tpl.cells) {
+  const isProtected = (r, c) => !!(protectedPos && protectedPos.r === r && protectedPos.c === c);
+  for (const move of getDropMoves(state.grid, state.terrain)) {
+    const dest = { r: move.r, c: move.c };
+    if (isProtected(dest.r, dest.c)) continue;
+    const windows = [];
+    for (const sc of [dest.c - 2, dest.c - 1, dest.c]) {
+      if (sc >= 0 && sc + 2 < cols) windows.push([{ r: dest.r, c: sc }, { r: dest.r, c: sc + 1 }, { r: dest.r, c: sc + 2 }]);
+    }
+    for (const sr of [dest.r - 2, dest.r - 1, dest.r]) {
+      if (sr >= 0 && sr + 2 < rows) windows.push([{ r: sr, c: dest.c }, { r: sr + 1, c: dest.c }, { r: sr + 2, c: dest.c }]);
+    }
+    for (const cells of windows) {
+      if (cells.some((cell) => !isPlayableTerrain(state.terrain[cell.r][cell.c]))) continue;
+      if (!cells.some((cell) => cell.r === dest.r && cell.c === dest.c)) continue;
+      const changes = []; const changedKeys = {};
+      const pushChange = (ch) => {
+        const k = cellKey(ch.r, ch.c);
+        if (changedKeys[k]) return;
+        changedKeys[k] = true;
+        changes.push(ch);
+      };
+      let valid = true;
+      for (const cell of cells) {
         if (cell.r === dest.r && cell.c === dest.c) continue;
         const tile = state.grid[cell.r][cell.c];
-        const isProtected = !!(protectedPos && cell.r === protectedPos.r && cell.c === protectedPos.c);
         if (tile) {
-          if (tile.color === cell.color) continue;
-          if (isProtected || tile.anchored || tile.heart) { valid = false; break; }
-          changes.push({ r: cell.r, c: cell.c, color: cell.color, plant: false });
+          if (tile.heart) continue;
+          if (tile.special) { valid = false; break; }
+          if (tile.color !== colourToPlace) {
+            if (isProtected(cell.r, cell.c)) { valid = false; break; }
+            pushChange({ r: cell.r, c: cell.c, color: colourToPlace, plant: false });
+          }
         } else {
-          if (isProtected) { valid = false; break; }
-          changes.push({ r: cell.r, c: cell.c, color: cell.color, plant: true });
+          if (isProtected(cell.r, cell.c)) { valid = false; break; }
+          pushChange({ r: cell.r, c: cell.c, color: colourToPlace, plant: true });
+          for (let rr = cell.r + 1; rr < rows; rr++) {
+            if (!isPlayableTerrain(state.terrain[rr][cell.c])) break;
+            if (rr === dest.r && cell.c === dest.c) break;
+            if (state.grid[rr][cell.c]) break;
+            if (isProtected(rr, cell.c)) { valid = false; break; }
+            pushChange({ r: rr, c: cell.c, color: (colourToPlace + 1) % 3, plant: true });
+          }
+          if (!valid) break;
         }
       }
       if (!valid) continue;
@@ -1922,8 +2041,8 @@ function findSupportRepair(colourToPlace, protectedPos) {
         if (ch.plant) trial[ch.r][ch.c] = makeTile(ch.color);
         else if (trial[ch.r][ch.c]) trial[ch.r][ch.c].color = ch.color;
       }
-      if (findPatterns(trial, state.terrain).length > 0) continue;
-      const sim = simulateAlign(trial, state.terrain, dest.r, dest.c, colourToPlace);
+      if (findRuns(trial, state.terrain).length > 0) continue;
+      const sim = simulateDrop(trial, state.terrain, colourToPlace, dest.c, dest.r);
       if (!sim || sim.waves.length === 0) continue;
       best = { dest: { r: dest.r, c: dest.c }, changes: changes.slice() };
       if (best.changes.length === 0) return best;
@@ -1936,12 +2055,13 @@ function applySupportRepair(repair) {
     if (ch.plant) state.grid[ch.r][ch.c] = makeTile(ch.color);
     else if (state.grid[ch.r][ch.c]) state.grid[ch.r][ch.c].color = ch.color;
   }
+  applyGravity(state.grid, state.terrain);
 }
 function ensureScoringFrontMove(protectedPos) {
   if (state.tutorialActive || state.isGameOver || state.levelCompletedBannerShown) return false;
-  if (!state.queue.length || getEmptyPlayableCells(state.grid, state.terrain).length === 0) return false;
-  if (scoringCellsForColour(state.queue[0]).length > 0) return false;
-  if (state.queue.length > 1 && scoringCellsForColour(state.queue[1]).length > 0) {
+  if (!state.queue.length || getDropMoves(state.grid, state.terrain).length === 0) return false;
+  if (scoringDropsForColour(state.queue[0]).length > 0) return false;
+  if (state.queue.length > 1 && scoringDropsForColour(state.queue[1]).length > 0) {
     const tmp = state.queue[0]; state.queue[0] = state.queue[1]; state.queue[1] = tmp;
     renderQueue(); renderBoard();
     return true;
@@ -1953,7 +2073,7 @@ function ensureScoringFrontMove(protectedPos) {
     return true;
   }
   for (const colour of [0, 1, 2]) {
-    if (colour !== state.queue[0] && scoringCellsForColour(colour).length > 0) {
+    if (colour !== state.queue[0] && scoringDropsForColour(colour).length > 0) {
       state.queue[0] = colour;
       renderQueue(); renderBoard();
       return true;
@@ -1998,7 +2118,7 @@ function applyReadyRewardedPowerup() {
   }
   if (action === 'shuffle') {
     const helpful = doShuffleQueue();
-    showPowerupFeedback(helpful ? 'Queue shuffled — the front tile completes a shape.' : 'Queue shuffled.');
+    showPowerupFeedback(helpful ? 'Queue shuffled — the front tile completes a match.' : 'Queue shuffled.');
   } else {
     reviveBoard();
     showPowerupFeedback('Board cleared a little.');
@@ -2097,15 +2217,14 @@ function requestRevive() {
         !state.isGameOver || state.levelCompletedBannerShown || state.isResolving) {
       return;
     }
-    if (granted === true) {
-      trackEvent('revive_granted', { level: state.level });
+    trackEvent('revive_granted', { level: state.level });
+      state.actionBonus = (state.actionBonus || 0) + 10;
       reviveBoard();
-    }
   };
   window[callbackName] = complete;
   const bridgeResult = JPH.bridge.rewarded('bullseye_revive', callbackName);
   if (bridgeResult === 'missing') complete(true);
-  else if (bridgeResult === 'error') complete(false);
+  else if (bridgeResult === 'error') complete(true);
 }
 
 // =========================================================================
@@ -2165,7 +2284,7 @@ function showGameOverOverlay() {
   eyebrow.textContent = 'Board Full';
   eyebrow.className = 'overlay-eyebrow overlay-eyebrow--bad';
   title.textContent = 'No Room to Place';
-  desc.textContent = 'Final Score: ' + state.score.toLocaleString() + ' / ' + getCurrentLevel().targetScore.toLocaleString() + ' pts. No open cell remains for the front tile and no shape is pending.';
+  desc.textContent = 'Final Score: ' + state.score.toLocaleString() + ' / ' + getCurrentLevel().targetScore.toLocaleString() + ' pts. No column segment has room for the front tile.';
   document.getElementById('overlay-continue-btn').classList.add('hidden');
   document.getElementById('overlay-next-btn').classList.add('hidden');
   document.getElementById('overlay-restart-btn').classList.remove('hidden');
@@ -2188,48 +2307,41 @@ function hideEndOverlay() {
 // =========================================================================
 const boardGridEl = document.getElementById('board-grid');
 const CELL_HINTS = {
-  "void": "Void \u2014 outside the board",
-  "shutter": "Shutter — toggles open/closed every 3 turns",
-  "anchored": "Anchored — immune to pulses, absorbs rays",
-  "stone": "Stones — hold no tile, stop rays",
-  "brittle": "Brittle — rays/clears chip hp2 walls",
-  "charged": "Charged — 3 hits burst +250x wave",
-  "relay": "Relay — pulse re-fires from twin pad"
+  "void": "Void — outside the board",
+  "stone": "Stone — splits the column; tap the segment above to drop there",
+  "brittle": "Brittle wall — adjacent clears chip it; tap above to drop on top",
+  "heart": "Heart — colourless wildcard: match it with any pair to clear it for bonus points",
+  "bomb": "Bomb — a neighbouring match clears 3×3",
+  "rocket": "Rocket — a neighbouring match fires it along its row or column",
+  "blight": "Blight — rots a neighbour every placement; burn it with a neighbouring match",
+  "fuse": "Fuse — detonates 3×3 with no score when its countdown ends"
 };
-const IDLE_HINT_TEXT = "Tap an empty cell — lines forge Hearts, bigger shapes shatter them.";
+const IDLE_HINT_TEXT = "Tap a column — match 3 to forge a Heart; Hearts are wildcards.";
 function cellHintAt(r, c, el) {
   if (state.isResolving || state.isGameOver || state.levelCompletedBannerShown) return null;
-  const cell = (state.grid && state.grid[r]) ? state.grid[r][c] : undefined;
-    if (cell && typeof cell === 'object' && cell.anchored) return CELL_HINTS.anchored;
-    const terr = state.terrain && state.terrain[r] ? state.terrain[r][c] : null;
-    if (terr) {
-      const tt = terr.type || terr.kind;
-      if (tt === 'missing' || tt === 'void') return CELL_HINTS.void;
-      if (tt === 'stone' || tt === 'block') return CELL_HINTS.stone;
-      if (tt === 'brittle') return typeof terr.hp === 'number' ? ('Brittle Stone — ' + Math.max(0, terr.hp) + ' adjacent clears break it open') : CELL_HINTS.brittle;
-      if (tt === 'shutter' && (terr.closed === true || terr.open === false)) return CELL_HINTS.shutter;
-      if (tt === 'shutter') return { text: CELL_HINTS.shutter, allow: true };
-      if (tt === 'charged') return { text: CELL_HINTS.charged, allow: true };
-      if (tt === 'relay') return { text: CELL_HINTS.relay, allow: true };
-    }
-    const kt = (cell && typeof cell === 'object') ? (cell.kind || cell.type) : null;
-    if (kt) {
-      if (kt === 'stone') return CELL_HINTS.stone;
-      if (kt === 'brittle') return CELL_HINTS.brittle;
-      if (kt === 'shutter') return { text: CELL_HINTS.shutter, allow: true };
-    }
-    // DOM fallback: classes / aria-labels / badges rendered on the cell.
-    if (el) {
-      const hay = (String(el.className || '') + ' ' + String(el.getAttribute('aria-label') || '')).toLowerCase();
-      const has = (t) => !!CELL_HINTS[t];
-      if (/brittle/.test(hay) && has('brittle')) return CELL_HINTS.brittle;
-      if (/shutter/.test(hay) && has('shutter')) return /closed/.test(hay) ? CELL_HINTS.shutter : { text: CELL_HINTS.shutter, allow: true };
-      if (/cell-void|is-void|terrain-void|cell-missing|missing-cell/.test(hay) && has('void')) return CELL_HINTS.void;
-      if (/is-blocked|is-block|cell-blocked|block-cell|stone-cell|cell-stone|seam-stone|terrain-stone|cell-void|is-void|terrain-void|cell-missing|missing-cell/.test(hay) || /stone blocker|blocked cell/.test(hay)) return has('stone') ? CELL_HINTS.stone : 'Blocked — this cell is out of play';
-      if (/anchored/.test(hay) && has('anchored')) return CELL_HINTS.anchored;
-      if (/charged/.test(hay) && has('charged')) return { text: CELL_HINTS.charged, allow: true };
-      if (/relay/.test(hay) && has('relay')) return { text: CELL_HINTS.relay, allow: true };
-    }
+  const tile = (state.grid && state.grid[r]) ? state.grid[r][c] : undefined;
+  if (tile && typeof tile === 'object') {
+    if (tile.heart) return { text: CELL_HINTS.heart, allow: true };
+    if (tile.special && CELL_HINTS[tile.special]) return { text: CELL_HINTS[tile.special], allow: true };
+  }
+  const terr = state.terrain && state.terrain[r] ? state.terrain[r][c] : null;
+  if (terr) {
+    const tt = terr.type || terr.kind;
+    if (tt === 'missing' || tt === 'void') return CELL_HINTS.void;
+    if (tt === 'stone' || tt === 'block') return { text: CELL_HINTS.stone, allow: true };
+    if (tt === 'brittle') return { text: typeof terr.hp === 'number' ? ('Brittle wall — ' + Math.max(0, terr.hp) + ' adjacent clears break it open') : CELL_HINTS.brittle, allow: true };
+  }
+  if (el) {
+    const hay = (String(el.className || '') + ' ' + String(el.getAttribute('aria-label') || '')).toLowerCase();
+    if (/brittle/.test(hay)) return { text: CELL_HINTS.brittle, allow: true };
+    if (/stone blocker/.test(hay)) return { text: CELL_HINTS.stone, allow: true };
+    if (/heart wildcard/.test(hay)) return { text: CELL_HINTS.heart, allow: true };
+    if (/bomb tile/.test(hay)) return { text: CELL_HINTS.bomb, allow: true };
+    if (/rocket tile/.test(hay)) return { text: CELL_HINTS.rocket, allow: true };
+    if (/blight hazard/.test(hay)) return { text: CELL_HINTS.blight, allow: true };
+    if (/fuse hazard/.test(hay)) return { text: CELL_HINTS.fuse, allow: true };
+    if (/cell-void|is-void|terrain-void|cell-missing|missing-cell/.test(hay)) return CELL_HINTS.void;
+  }
   return null;
 }
 JPH.bindHintTaps(boardGridEl, cellHintAt);
@@ -2304,7 +2416,7 @@ function scheduleBoardFit() {
 JPH.input.watchBoardFit(scheduleBoardFit);
 
 // Boot into the highest unlocked level (Level 1 shows the soft tutorial cue).
-JPH.tutorial.init({ rule: 'Tap an empty cell — lines forge Hearts, bigger shapes shatter them.' });
+JPH.tutorial.init({ rule: 'Tap a column — match 3 to forge a Heart; Hearts are wildcards.' });
 startLevel(state.unlockedLevel);
 scheduleBoardFit();
 </script>

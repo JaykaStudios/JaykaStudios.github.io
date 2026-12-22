@@ -3,30 +3,27 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>Fourcorners 2 — Span-Turn Rectangle Puzzle</title>
+<title>Fourcorners-2 — Four-Corner Drop Puzzle</title>
 <link rel="stylesheet" href="jph-common.css" />
 <style>
   :root {
-    --accent: #316378; --accent-light: #3d86a5;
-    --power-shuffle: #5e3178; --power-shuffle-hover: #502966;
-    --power-clear: #d5476a; --power-clear-hover: #be4060;
-    --gold: #d9b04a; --gold-hover: #c69a2a;
-    --tile1-fill: #cb4365; --tile1-stroke: #fff7f2;
+    --accent: #316f78; --accent-light: #3d97a5;
+    --power-shuffle: #603178; --power-shuffle-hover: #522966;
+    --power-clear: #d54763; --power-clear-hover: #be4059;
+    --gold: #d9ae4a; --gold-hover: #c6972a;
+    --tile1-fill: #cb3c58; --tile1-stroke: #fff7f2;
     --tile2-fill: #4049b8; --tile2-stroke: #f2f5fc;
-    --tile3-fill: #cd9f2b; --tile3-stroke: #fffaf0;
-    --tile4-fill: #9db32d; --tile4-stroke: #f4faef;
+    --tile3-fill: #b18726; --tile3-stroke: #fffaf0;
+    --tile4-fill: #2f9e44; --tile4-stroke: #f4faef;
+    --tile5-fill: #8e44ad; --tile5-stroke: #faf0ff;
+    --tile6-fill: #3a3f4a; --tile6-stroke: #f5f5f5;
   }
-#queue-container .jph-qslot { cursor: pointer; }
-.jph-qslot.is-chosen .jph-qtile { border-color: var(--accent); box-shadow: 0 0 0 2.5px var(--accent), 0 3px 6px rgba(31,36,33,0.18); background: #eef3f1; }
-.board-cell.is-empty.charged::after { background: rgba(47,122,120,0.55); }
-.preview-clear { box-shadow: inset 0 0 0 3px #316378, 0 0 0 2px rgba(47,122,120,0.30) !important; }
-.preview-advance { box-shadow: inset 0 0 0 2px rgba(210,154,38,0.95), inset 0 0 0 4px rgba(210,154,38,0.22) !important; }
-.preview-clear.preview-advance, .preview-chain.preview-advance { box-shadow: inset 0 0 0 3px #316378, 0 0 0 2px rgba(47,122,120,0.30) !important; }
-.step-badge {
-    position: absolute; top: -6px; right: -6px; z-index: 12; min-width: 20px; height: 18px; padding: 0 4px;
-    border-radius: 9999px; font-size: 10px; font-weight: 800; line-height: 18px; text-align: center; pointer-events: none;
-    background: #1f2421; color: #f0e1bb; box-shadow: 0 1px 2px rgba(31,36,33,0.28);
-  }
+.preview-set-ring { box-shadow: inset 0 0 0 3px #316f78, 0 0 0 2px rgba(47,122,120,0.30) !important; }
+.preview-rect { box-shadow: inset 0 0 0 2px rgba(49,111,120,0.55) !important; }
+.preview-corner { box-shadow: inset 0 0 0 3px #316f78, 0 0 0 2px rgba(47,122,120,0.35) !important; z-index: 4; }
+.tutorial-landing { box-shadow: inset 0 0 0 2.5px rgba(49,111,120,0.7) !important; }
+/* Tap, don't drag: never run the shell's hand-slide animation here. */
+#board-grid .tutorial-hand-cue.tutorial-hand-slide { animation: tutorialHandBob 1.15s ease-in-out infinite !important; }
 </style>
 </head>
 <body>
@@ -37,7 +34,7 @@
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
       </button>
     </div>
-    <span class="jph-game-title-wrap"><button type="button" class="jph-game-icon-btn" data-jph-icon-download="fourcorners-2.svg" title="Download Fourcorners 2 icon (SVG)" aria-label="Download Fourcorners 2 icon as SVG"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>Fourcorners 2 — red circle entering the fourth corner of a span rectangle, interior tile turning</title><rect x="0" y="0" width="64" height="64" rx="12" fill="#e6e1d6"/><rect x="14" y="14" width="36" height="36" fill="none" stroke="#316378" stroke-width="1.6" stroke-dasharray="4 3" opacity="0.45"/><rect x="5" y="5" width="18" height="18" rx="4.5" fill="#efeae0" stroke="#ddd6c8"/><circle cx="14" cy="14" r="5.7" fill="#cb4365" stroke="rgba(31,36,33,0.28)" stroke-width="1.3"/><rect x="41" y="5" width="18" height="18" rx="4.5" fill="#efeae0" stroke="#ddd6c8"/><circle cx="50" cy="14" r="5.7" fill="#cb4365" stroke="rgba(31,36,33,0.28)" stroke-width="1.3"/><rect x="5" y="41" width="18" height="18" rx="4.5" fill="#efeae0" stroke="#ddd6c8"/><circle cx="14" cy="50" r="5.7" fill="#cb4365" stroke="rgba(31,36,33,0.28)" stroke-width="1.3"/><rect x="41" y="41" width="18" height="18" rx="4.5" fill="#efeae0" stroke="#316378" stroke-width="2" stroke-dasharray="3.5 2.5"/><circle cx="50" cy="50" r="5.7" fill="#cb4365" fill-opacity="0.35" stroke="#cb4365" stroke-width="1.3" stroke-dasharray="3 2"/><path d="M40 14H24M27 11.2L24 14l3 2.8M37 11.2L40 14l-3 2.8" fill="none" stroke="#316378" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 40V24M11.2 27L14 24l2.8 3M11.2 37L14 40l2.8-3" fill="none" stroke="#316378" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><rect x="27.8" y="27.8" width="8.4" height="8.4" rx="2" fill="#4049b8" stroke="rgba(31,36,33,0.28)" stroke-width="1.1" transform="rotate(-12 32 32)"/><path d="M25.8 38.2A8.8 8.8 0 1 1 40.6 33M37.6 28.8L40.6 33l3-4.2" fill="none" stroke="#1f2421" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="50" cy="31" r="5.7" fill="#cb4365" stroke="rgba(31,36,33,0.28)" stroke-width="1.3"/><path d="M50 37.5V43M47.4 40.8L50 43.6l2.6-2.8" fill="none" stroke="#316378" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h1 class="jph-title">Fourcorners 2</h1></span>
+    <span class="jph-game-title-wrap"><button type="button" class="jph-game-icon-btn" data-jph-icon-download="fourcorners-2.svg" title="Download Fourcorners-2 icon (SVG)" aria-label="Download Fourcorners-2 icon as SVG"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>Fourcorners-2 — four same-number corner tiles</title><rect x="0" y="0" width="64" height="64" rx="12" fill="#e6e1d6"/><rect x="24" y="5" width="17" height="17" rx="4.5" fill="#efeae0"/><rect x="5" y="24" width="17" height="17" rx="4.5" fill="#efeae0"/><rect x="24" y="24" width="17" height="17" rx="4.5" fill="#efeae0"/><rect x="43" y="24" width="17" height="17" rx="4.5" fill="#efeae0"/><rect x="24" y="43" width="17" height="17" rx="4.5" fill="#efeae0"/><rect x="43" y="43" width="17" height="17" rx="4.5" fill="#efeae0" stroke="#316f78" stroke-width="1.8" stroke-dasharray="3 2.2"/><path d="M22 27l4 4M27 32l5 5M32 27l5 5" fill="none" stroke="#1f2421" stroke-width="2" stroke-linecap="round" opacity="0.45"/><rect x="5" y="5" width="17" height="17" rx="4.5" fill="#cb3c58"/><path d="M5 8.5Q5 5 8.5 5L18.5 5Q22 5 22 8.5L22 9.5Q13.5 7 5 9.5Z" fill="#ffffff" opacity="0.22"/><text x="13.5" y="13.5" font-size="9" font-weight="bold" fill="#fff7f2" text-anchor="middle" dominant-baseline="central" font-family="Arial,sans-serif">20</text><rect x="43" y="5" width="17" height="17" rx="4.5" fill="#cb3c58"/><path d="M43 8.5Q43 5 46.5 5L56.5 5Q60 5 60 8.5L60 9.5Q51.5 7 43 9.5Z" fill="#ffffff" opacity="0.22"/><text x="51.5" y="13.5" font-size="9" font-weight="bold" fill="#fff7f2" text-anchor="middle" dominant-baseline="central" font-family="Arial,sans-serif">20</text><rect x="5" y="43" width="17" height="17" rx="4.5" fill="#cb3c58"/><path d="M5 46.5Q5 43 8.5 43L18.5 43Q22 43 22 46.5L22 47.5Q13.5 45 5 47.5Z" fill="#ffffff" opacity="0.22"/><text x="13.5" y="51.5" font-size="9" font-weight="bold" fill="#fff7f2" text-anchor="middle" dominant-baseline="central" font-family="Arial,sans-serif">20</text><rect x="38" y="38" width="17" height="17" rx="4.5" fill="#cb3c58"/><path d="M38 41.5Q38 38 41.5 38L51.5 38Q55 38 55 41.5L55 42.5Q46.5 40 38 42.5Z" fill="#ffffff" opacity="0.22"/><text x="46.5" y="46.5" font-size="9" font-weight="bold" fill="#fff7f2" text-anchor="middle" dominant-baseline="central" font-family="Arial,sans-serif">20</text></svg></button><h1 class="jph-title">Fourcorners-2</h1></span>
     <div class="jph-header-side jph-header-side--right">
       <button id="level-pill-btn" type="button" class="level-pill" title="Select Level" aria-label="Select Level" aria-haspopup="dialog">
         <span class="lab">Level</span><span id="hud-level" class="val">1</span>
@@ -49,8 +46,8 @@
     <section class="card jph-hud" aria-label="Score and target">
       <div class="hud-row">
         <div class="hud-metric"><span class="k">Score</span><span id="hud-score" class="v">0</span></div>
-        <div class="jph-hud-c"><span class="jph-hud-i"><span class="k">Moves</span><span class="v" id="hud-placements">0</span></span></div>
-        <div class="hud-metric target"><span class="k">Target</span><span id="hud-target" class="v">150</span></div>
+        <div class="jph-hud-c"><span class="jph-hud-i"><span class="k">Moves Left</span><span class="v" id="hud-placements">0</span></span></div>
+        <div class="hud-metric target"><span class="k">Target</span><span id="hud-target" class="v">80</span></div>
       </div>
       <div class="progress-track"><div id="hud-progress-bar" style="width: 0%"></div></div>
     </section>
@@ -68,20 +65,18 @@
     </div>
     <section class="card jph-queue-section" aria-label="Next tiles">
       <span class="jph-queue-label">Next</span>
-      <div id="queue-container" aria-label="Three live shape choices. Choose one, then align it into an empty square."></div>
-      <div class="cycle-hint" role="img" aria-label="Shape cycle: circle, square, triangle, diamond, back to circle"><span class="cycle-hint-swatch" style="background:var(--tile1-fill)" aria-hidden="true"><span class="cycle-hint-glyph" style="color:#fbf9f5">●</span></span><span class="cycle-hint-arrow" aria-hidden="true">→</span><span class="cycle-hint-swatch" style="background:var(--tile2-fill)" aria-hidden="true"><span class="cycle-hint-glyph" style="color:#fbf9f5">■</span></span><span class="cycle-hint-arrow" aria-hidden="true">→</span><span class="cycle-hint-swatch" style="background:var(--tile3-fill)" aria-hidden="true"><span class="cycle-hint-glyph" style="color:#fbf9f5">▲</span></span><span class="cycle-hint-arrow" aria-hidden="true">→</span><span class="cycle-hint-swatch" style="background:var(--tile4-fill)" aria-hidden="true"><span class="cycle-hint-glyph" style="color:#fbf9f5">◆</span></span><span class="cycle-hint-arrow cycle-hint-loop" aria-hidden="true">↺</span></div>
+      <div id="queue-container" aria-label="Tile queue"></div>
     </section>
     <button id="btn-cancel-preview" type="button" class="preview-btn btn-cancel hidden" aria-label="Cancel preview">Cancel</button>
-    <div class="jph-queue-status-hidden hidden" aria-hidden="true"><span id="queue-subhint" class="queue-subhint">Pick a shape · tap an empty square</span></div>
+    <div class="jph-queue-status-hidden hidden" aria-hidden="true"><span id="queue-subhint" class="queue-subhint">Tap a cell to drop the Now tile</span></div>
 
     <div id="powerup-feedback" class="powerup-feedback hidden" role="status" aria-live="polite"></div>
 
-    <div id="live-announcer" class="hidden" role="status" aria-live="polite"></div>
 
     <section id="board-section" class="jph-board-section">
       <div id="board-frame" class="jph-board-frame board-well">
         <div role="grid" id="board-grid"></div>
-
+        <svg id="preview-layer" class="preview-layer" aria-hidden="true"></svg>
         <div id="popup-layer" aria-hidden="true"></div>
         <div id="end-overlay" class="hidden" role="dialog" aria-modal="false" aria-labelledby="overlay-title">
           <div class="overlay-card">
@@ -89,21 +84,21 @@
             <h2 id="overlay-title">Target Reached!</h2>
             <p id="overlay-desc" class="overlay-desc">You hit the level score goal.</p>
             <div class="overlay-btns">
+              <button id="overlay-revive-btn" type="button" class="obtn obtn--revive hidden">Revive<span class="queue-powerup-video-badge" aria-hidden="true"><svg viewBox="0 0 20 16" fill="none"><rect x="1" y="1" width="18" height="14" rx="3" stroke="currentColor" stroke-width="2"/><path d="m8 4.5 5 3.5-5 3.5z" fill="currentColor"/></svg></span></button>
               <button id="overlay-continue-btn" type="button" class="obtn obtn--cont hidden">Continue</button>
               <button id="overlay-next-btn" type="button" class="obtn obtn--next">Next Level</button>
               <button id="overlay-restart-btn" type="button" class="obtn obtn--main">Replay</button>
-              <button id="overlay-revive-btn" type="button" class="obtn obtn--revive hidden">Revive</button>
             </div>
           </div>
         </div>
       </div>
 
       <div id="powerup-bar" class="card powerup-bar powerup-bar-hidden" role="group" aria-label="Rewarded power-ups" aria-hidden="true">
-        <button id="btn-shuffle" type="button" class="queue-powerup-button queue-powerup-shuffle" aria-label="Shuffle the three shapes with a rewarded ad">
+        <button id="btn-shuffle" type="button" class="queue-powerup-button queue-powerup-shuffle" aria-label="Shuffle queue with a rewarded ad">
           <svg class="queue-powerup-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h2.5c5.5 0 7.5 12 13 12H22"/><path d="m18 14 4 4-4 4"/><path d="M3 18h2.5c5.5 0 7.5-12 13-12H22"/><path d="m18 2 4 4-4 4"/></svg>
           <span class="queue-powerup-video-badge" aria-hidden="true"><svg viewBox="0 0 20 16" fill="none"><rect x="1" y="1" width="18" height="14" rx="3" stroke="currentColor" stroke-width="2"/><path d="m8 4.5 5 3.5-5 3.5z" fill="currentColor"/></svg></span>
         </button>
-        <button id="btn-clear" type="button" class="queue-powerup-button queue-powerup-clear" aria-label="Clear spread tiles with a rewarded ad">
+        <button id="btn-clear" type="button" class="queue-powerup-button queue-powerup-clear" aria-label="Clear tiles with a rewarded ad">
           <svg class="queue-powerup-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 4.5 5 5-9.5 9.5H5l-3-3 9.5-9.5a2.1 2.1 0 0 1 3 0Z"/><path d="m7 12 5.5 5.5"/><path d="M13 20h8"/></svg>
           <span class="queue-powerup-video-badge" aria-hidden="true"><svg viewBox="0 0 20 16" fill="none"><rect x="1" y="1" width="18" height="14" rx="3" stroke="currentColor" stroke-width="2"/><path d="m8 4.5 5 3.5-5 3.5z" fill="currentColor"/></svg></span>
         </button>
@@ -114,132 +109,252 @@
 <script src="jph-shell.js"></script>
 <script>
 /**
- * FOURCORNERS 2 (GDD 027) — align-any-of-3 + span turn.
- * Shapes (cycle order): 0 circle -> 1 square -> 2 triangle -> 3 diamond -> circle.
- * Action: align ANY ONE of the three shown shapes into an empty square; that
- * slot is then replaced by a fresh random shape (other two stay) AFTER the
- * full clear/chain resolution. No order, no hold, no discard.
- * Match: four tiles of one shape on the four corners of an axis-aligned
- * rectangle with row span AND column span each >= 3 squares (span = corner
- * distance + 1, so at least one square between corners each way). Edges and
- * interior are irrelevant to qualification. Only the four corners clear;
- * every qualifying rectangle clears in the same wave, a shared corner is
- * removed once but each rectangle scores 10 x (rowSpan+colSpan) x wave.
- * Span turn: after corners are removed, every tile STRICTLY INSIDE a cleared
- * rectangle advances 1 step (span sum 6), 2 steps (7), 3 steps (>=8). A tile
- * inside several simultaneous rectangles advances ONCE by the largest span
- * sum; a tile that is a corner of any cleared rectangle clears instead.
- * Chains: rescan after each wave. Win at target; lose only when the target
- * is unmet and the board has no empty square.
+ * FOURCORNERS-2 — drop the Now tile into a column, match rectangle corners.
+ * Turn: tap a cell -> the Now tile is placed in that cell, gravity pulls
+ * it down to the lowest empty cell of the column ->
+ * every rectangle (>=2x2 cells) whose 4 corners show the SAME NUMBER clears
+ * entirely (all tiles inside its bounds), tiles above fall, and the board
+ * rescans for cascades -> queue advances by 1.
+ * Numbers: colour indices 0-3 show 10/20/30/40. Wave score is the SUM of
+ * the values of all uniquely cleared tiles, times the chain multiplier.
+ * Wild "?" corners count as the matched corner number (fixed 20 otherwise);
+ * bomb tiles score 0 themselves (their 3x3 blast tiles score normally).
+ * Win at target; lose when moves run out or no empty space remains.
  */
 
+// =========================================================================
+// PURE LOGIC (no DOM / state) — core rules, used by preview + execution.
+// =========================================================================
 /*PURE_START*/
 const mulberry32 = JPH.mulberry32;
 const nextInt = JPH.nextInt;
 const nextIntRange = JPH.nextIntRange;
-const SHAPE_META = [
-  { name: 'Circle',   fill: '#cb4365' },
-  { name: 'Square',   fill: '#4049b8' },
-  { name: 'Triangle', fill: '#cd9f2b' },
-  { name: 'Diamond',  fill: '#9db32d' }
+const ORTHO = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+// Internal colour indices 0-3 are the four base numbers. Queue draws only
+// these; Wild (4) and Bomb (5) are preplaced specials only.
+const TILE_VALUES = [10, 20, 30, 40];
+const WILD_FIXED_VALUE = 20; // Wild cleared as non-corner / all-Wild corner.
+const BOMB_VALUE = 0; // Bomb tile itself; blast-cleared tiles score normally.
+const COLOR_META = [
+  { name: '10', symbol: '10', value: 10, fill: '#cb3c58', stroke: '#fff7f2' },
+  { name: '20', symbol: '20', value: 20, fill: '#4049b8', stroke: '#f2f5fc' },
+  { name: '30', symbol: '30', value: 30, fill: '#b18726', stroke: '#fffaf0' },
+  { name: '40', symbol: '40', value: 40, fill: '#2f9e44', stroke: '#f4faef' },
+  { name: 'Wild', symbol: '?', value: WILD_FIXED_VALUE, fill: '#8e44ad', stroke: '#faf0ff' },
+  { name: 'Bomb', symbol: 'bomb', value: BOMB_VALUE, fill: '#3a3f4a', stroke: '#f5f5f5' }
 ];
-function shapeName(s) { return SHAPE_META[((s % 4) + 4) % 4].name; }
-function cellKey(r, c) { return r + ',' + c; }
-function isPlayableTerrain(cell) {
-  if (cell === null || cell === undefined) return true;
-  if (cell === 'stone') return false;
-  return cell.type !== 'stone' && cell.type !== 'void';
+function tileNumberLabel(color) {
+  if (color === 4) return '?';
+  if (color === 5) return 'bomb';
+  return String(TILE_VALUES[color]);
 }
-function cloneGridPure(grid) { return grid.map((row) => row.slice()); }
+function tileAriaLabel(color) {
+  if (color === 4) return 'wild ? tile';
+  if (color === 5) return 'bomb tile';
+  return String(TILE_VALUES[color]) + ' tile';
+}
+// Score value of one uniquely cleared tile. wildCornerValueByKey maps a
+// Wild corner cell to the matched rectangle's number (max if several).
+function clearedTileValue(tile, r, c, wildCornerValueByKey) {
+  if (!tile) return 0;
+  if (tile.bomb || tile.color === 5) return BOMB_VALUE;
+  if (tile.color === 4) {
+    const cv = wildCornerValueByKey ? wildCornerValueByKey[cellKey(r, c)] : null;
+    return cv != null ? cv : WILD_FIXED_VALUE;
+  }
+  return TILE_VALUES[tile.color] || TILE_VALUES[0];
+}
+function cellKey(r, c) { return r + ',' + c; }
+function inBoundsG(grid, r, c) { return grid.length > 0 && r >= 0 && r < grid.length && c >= 0 && c < grid[0].length; }
+function isPlayableTerrain(cell) { return !!cell && cell.type !== 'stone' && cell.type !== 'void'; }
+function cloneGridPure(grid) { return grid.map((row) => row.map((t) => (t ? { color: t.color, anchored: !!t.anchored, bomb: !!t.bomb } : null))); }
 function countEmptyPlayable(grid, terrain) {
   let n = 0;
   for (let r = 0; r < grid.length; r++) for (let c = 0; c < grid[0].length; c++) {
-    if (isPlayableTerrain(terrain ? terrain[r][c] : null) && grid[r][c] === null) n++;
+    if (isPlayableTerrain(terrain[r][c]) && grid[r][c] === null) n++;
   }
   return n;
 }
 function getEmptyPlayableCells(grid, terrain) {
   const list = [];
   for (let r = 0; r < grid.length; r++) for (let c = 0; c < grid[0].length; c++) {
-    if (isPlayableTerrain(terrain ? terrain[r][c] : null) && grid[r][c] === null) list.push({ r, c });
+    if (isPlayableTerrain(terrain[r][c]) && grid[r][c] === null) list.push({ r, c });
   }
   return list;
 }
-function hasAnyTilePure(grid) {
-  for (const row of grid) for (const t of row) if (t !== null) return true;
-  return false;
-}
-// All qualifying rectangles: same shape at all four corners, rowSpan>=3 and
-// colSpan>=3 (span counts corner rows/cols inclusive). Edges/inside ignored.
+// Every axis-aligned rectangle at least 2x2 cells whose four corners match:
+// all corners the same number (same internal colour index 0-3), or any mix
+// with Wild tiles (colour 4, which counts as any number). Bomb tiles
+// (colour 5) never match as corners.
+// Interior/border contents are irrelevant to matching.
 function findRectangles(grid) {
   const rows = grid.length; const cols = grid[0].length;
   const rects = [];
-  for (let r1 = 0; r1 < rows; r1++) {
-    for (let r2 = r1 + 2; r2 < rows; r2++) {
-      for (let c1 = 0; c1 < cols; c1++) {
-        const v = grid[r1][c1];
-        if (v === null || v === undefined) continue;
-        for (let c2 = c1 + 2; c2 < cols; c2++) {
-          if (grid[r1][c2] === v && grid[r2][c1] === v && grid[r2][c2] === v) {
-            const rowSpan = r2 - r1 + 1;
-            const colSpan = c2 - c1 + 1;
-            const spanSum = rowSpan + colSpan;
-            rects.push({ r1, c1, r2, c2, rowSpan, colSpan, spanSum, shape: v, scoreBase: 10 * spanSum });
+  for (let top = 0; top + 1 < rows; top++) {
+    for (let bottom = top + 1; bottom < rows; bottom++) {
+      for (let left = 0; left + 1 < cols; left++) {
+        for (let right = left + 1; right < cols; right++) {
+          const cornersTiles = [grid[top][left], grid[top][right], grid[bottom][left], grid[bottom][right]];
+          if (cornersTiles.some((t) => !t || t.bomb || t.color === 5)) continue;
+          let col = -1;
+          let ok = true;
+          for (const t of cornersTiles) {
+            if (t.color === 4) continue; // Wild: any colour
+            if (col === -1) col = t.color;
+            else if (t.color !== col) { ok = false; break; }
           }
+          if (!ok) continue;
+          if (col === -1) col = 4; // all-Wild corners
+          const tl = cornersTiles[0];
+          rects.push({
+            color: col, top, bottom, left, right,
+            width: right - left + 1, height: bottom - top + 1,
+            corners: [
+              { r: top, c: left }, { r: top, c: right },
+              { r: bottom, c: left }, { r: bottom, c: right }
+            ]
+          });
         }
       }
     }
   }
   return rects;
 }
-function stepsForSpanSum(spanSum) {
-  if (spanSum >= 8) return 3;
-  if (spanSum === 7) return 2;
-  return 1;
-}
-// One simultaneous wave. Shared corners cleared once; each rectangle scores.
-// Interior advances use the LARGEST span sum among rectangles containing the
-// tile; corners of any cleared rectangle clear instead of advancing.
+// One simultaneous wave: the entire bounds of every matching rectangle
+// clear (a shared tile clears/scores once). Wave scoreBase = sum of the
+// values of all uniquely cleared tiles (base numbers 10/20/30/40; Wild
+// corner = matched number, Wild otherwise = 20; Bomb = 0). bonusTiles is
+// kept as an informational non-corner cleared count only.
 function waveStep(grid) {
   const rects = findRectangles(grid);
   if (rects.length === 0) return null;
+  const cornerByKey = {};
   const clearedByKey = {};
   const clearedCells = [];
   for (const rc of rects) {
-    const corners = [{ r: rc.r1, c: rc.c1 }, { r: rc.r1, c: rc.c2 }, { r: rc.r2, c: rc.c1 }, { r: rc.r2, c: rc.c2 }];
-    for (const pt of corners) {
-      const k = cellKey(pt.r, pt.c);
-      if (!clearedByKey[k]) { clearedByKey[k] = { r: pt.r, c: pt.c }; clearedCells.push(clearedByKey[k]); }
-    }
-  }
-  const advances = [];
-  for (let r = 0; r < grid.length; r++) {
-    for (let c = 0; c < grid[0].length; c++) {
-      const tile = grid[r][c];
-      if (tile === null || tile === undefined) continue;
-      if (clearedByKey[cellKey(r, c)]) continue; // corner clears, never advances
-      let bestSum = 0;
-      for (const rc of rects) {
-        if (r > rc.r1 && r < rc.r2 && c > rc.c1 && c < rc.c2 && rc.spanSum > bestSum) bestSum = rc.spanSum;
-      }
-      if (bestSum > 0) {
-        const steps = stepsForSpanSum(bestSum);
-        advances.push({ r, c, from: tile, to: (tile + steps) % 4, steps, spanSum: bestSum });
+    for (const pt of rc.corners) cornerByKey[cellKey(pt.r, pt.c)] = true;
+    for (let r = rc.top; r <= rc.bottom; r++) {
+      for (let c = rc.left; c <= rc.right; c++) {
+        if (!grid[r][c]) continue;
+        const k = cellKey(r, c);
+        if (!clearedByKey[k]) { clearedByKey[k] = { r, c }; clearedCells.push(clearedByKey[k]); }
       }
     }
   }
-  let scoreBase = 0;
-  for (const rc of rects) scoreBase += rc.scoreBase;
-  return { rects, clearedCells, advances, scoreBase };
+  // Bombs caught in a clearing rectangle detonate: their 3x3 neighbourhood
+  // also clears, chaining any further bombs. Stones hold no tiles, so they
+  // are naturally immune; anchored tiles in the blast do clear.
+  const bombQueue = clearedCells.filter((p) => grid[p.r][p.c] && grid[p.r][p.c].bomb);
+  const detonated = {};
+  while (bombQueue.length > 0) {
+    const b = bombQueue.shift();
+    const bk = cellKey(b.r, b.c);
+    if (detonated[bk]) continue;
+    detonated[bk] = true;
+    for (let r = Math.max(0, b.r - 1); r <= Math.min(grid.length - 1, b.r + 1); r++) {
+      for (let c = Math.max(0, b.c - 1); c <= Math.min(grid[0].length - 1, b.c + 1); c++) {
+        if (!grid[r][c]) continue;
+        const k = cellKey(r, c);
+        if (!clearedByKey[k]) {
+          clearedByKey[k] = { r, c };
+          clearedCells.push(clearedByKey[k]);
+          if (grid[r][c].bomb) bombQueue.push(clearedByKey[k]);
+        }
+      }
+    }
+  }
+  // Wild corners score as the number they matched (max across rectangles
+  // they corner); an all-Wild rectangle and non-corner Wilds use the fixed 20.
+  const wildCornerValueByKey = {};
+  for (const rc of rects) {
+    const cv = rc.color < 4 ? TILE_VALUES[rc.color] : WILD_FIXED_VALUE;
+    for (const pt of rc.corners) {
+      const t = grid[pt.r][pt.c];
+      if (t && t.color === 4 && !t.bomb) {
+        const k = cellKey(pt.r, pt.c);
+        if (wildCornerValueByKey[k] == null || cv > wildCornerValueByKey[k]) wildCornerValueByKey[k] = cv;
+      }
+    }
+  }
+  let bonusTiles = 0;
+  let valueSum = 0;
+  for (const p of clearedCells) {
+    if (!cornerByKey[cellKey(p.r, p.c)]) bonusTiles++;
+    valueSum += clearedTileValue(grid[p.r][p.c], p.r, p.c, wildCornerValueByKey);
+  }
+  return {
+    rects, clearedCells, bonusTiles, valueSum,
+    scoreBase: valueSum
+  };
 }
-function applyWaveToGrid(grid, step) {
+// Fixed cells split a column into independent gravity segments: stone
+// terrain and anchored tiles never move, and tiles only settle within the
+// segment between two fixed cells (or a board edge).
+function allFloorTerrain(rows, cols) {
+  return Array.from({ length: rows }, () => Array.from({ length: cols }, () => ({ type: 'floor', pairR: null, pairC: null })));
+}
+function isFixedCell(grid, terrain, r, c) {
+  return !isPlayableTerrain(terrain[r][c]) || (grid[r][c] && grid[r][c].anchored);
+}
+function getColumnSegments(grid, terrain, c) {
+  const rows = grid.length;
+  const segments = [];
+  let start = null;
+  for (let r = 0; r <= rows; r++) {
+    const fixed = r === rows || isFixedCell(grid, terrain, r, c);
+    if (fixed) {
+      if (start !== null) segments.push({ top: start, bottom: r - 1 });
+      start = null;
+    } else if (start === null) {
+      start = r;
+    }
+  }
+  return segments;
+}
+function segmentDestR(grid, terrain, c, seg) {
+  for (let r = seg.bottom; r >= seg.top; r--) {
+    if (isPlayableTerrain(terrain[r][c]) && grid[r][c] === null) return r;
+  }
+  return null;
+}
+// The segment a tap belongs to: the segment containing the tapped row, or
+// the segment above a tapped stone / anchored tile. Null when none exists.
+function getTapSegment(grid, terrain, r, c) {
+  if (!inBoundsG(grid, r, c)) return null;
+  const segments = getColumnSegments(grid, terrain, c);
+  if (!isPlayableTerrain(terrain[r][c]) || (grid[r][c] && grid[r][c].anchored)) {
+    return segments.find((s) => s.bottom === r - 1) || null;
+  }
+  return segments.find((s) => r >= s.top && r <= s.bottom) || null;
+}
+// Gravity within each segment: tiles keep top-to-bottom order and compact
+// onto the segment bottom. Returns the moves made (for fall animation).
+function applyGravity(grid, terrain) {
+  const terr = terrain || allFloorTerrain(grid.length, grid[0].length);
+  const moves = [];
+  for (let c = 0; c < grid[0].length; c++) {
+    for (const seg of getColumnSegments(grid, terr, c)) {
+      const stack = [];
+      for (let r = seg.top; r <= seg.bottom; r++) {
+        if (grid[r][c]) stack.push({ tile: grid[r][c], fromR: r });
+        grid[r][c] = null;
+      }
+      for (let i = 0; i < stack.length; i++) {
+        const destR = seg.bottom - (stack.length - 1 - i);
+        grid[destR][c] = stack[i].tile;
+        if (stack[i].fromR !== destR) moves.push({ fromR: stack[i].fromR, toR: destR, c, color: stack[i].tile.color });
+      }
+    }
+  }
+  return moves;
+}
+function applyWaveToGrid(grid, step, terrain) {
   for (const p of step.clearedCells) grid[p.r][p.c] = null;
-  for (const a of step.advances) {
-    if (grid[a.r] && grid[a.r][a.c] !== null && grid[a.r][a.c] !== undefined) grid[a.r][a.c] = a.to;
-  }
+  return applyGravity(grid, terrain);
 }
-function simulateResolution(gridIn) {
+function simulateResolution(gridIn, terrainIn) {
   const grid = cloneGridPure(gridIn);
+  const terrain = terrainIn || allFloorTerrain(grid.length, grid[0].length);
   const waves = [];
   let totalScore = 0;
   let guard = 0;
@@ -248,235 +363,340 @@ function simulateResolution(gridIn) {
     if (!step) break;
     const wave = waves.length + 1;
     const score = step.scoreBase * JPH.chainMultiplier(wave);
-    waves.push({ wave, rects: step.rects, setCount: step.rects.length, clearedCells: step.clearedCells, advances: step.advances, score, scoreBase: step.scoreBase });
+    const fallMoves = applyWaveToGrid(grid, step, terrain);
+    waves.push({ wave, rects: step.rects, rectCount: step.rects.length, clearedCells: step.clearedCells, bonusTiles: step.bonusTiles, valueSum: step.valueSum, fallMoves, score });
     totalScore += score;
-    applyWaveToGrid(grid, step);
   }
   return { waves, totalScore, maxWave: waves.length, finalGrid: grid };
 }
-// Three-corner setups: 3 corners of one shape, 4th corner empty + playable.
-function findThreeCornerSetups(grid, terrain) {
-  const rows = grid.length; const cols = grid[0].length;
-  const setups = [];
-  for (let r1 = 0; r1 < rows; r1++) for (let r2 = r1 + 2; r2 < rows; r2++) {
-    for (let c1 = 0; c1 < cols; c1++) for (let c2 = c1 + 2; c2 < cols; c2++) {
-      const corners = [[r1, c1], [r1, c2], [r2, c1], [r2, c2]];
-      for (let shape = 0; shape < 4; shape++) {
-        let same = 0; let missing = null; let ok = true;
-        for (const [cr, cc] of corners) {
-          const t = grid[cr][cc];
-          if (t === shape) same++;
-          else if (t === null && isPlayableTerrain(terrain ? terrain[cr][cc] : null)) missing = { r: cr, c: cc };
-          else { ok = false; break; }
-        }
-        if (ok && same === 3 && missing) {
-          setups.push({ shape, r1, c1, r2, c2, rowSpan: r2 - r1 + 1, colSpan: c2 - c1 + 1, spanSum: (r2 - r1 + 1) + (c2 - c1 + 1), missing });
-        }
-      }
+// The row a tile dropped into the TOP segment of column c settles on: the
+// lowest empty playable cell of that segment, or null when it is full.
+function findDropRow(grid, terrain, c) {
+  if (!grid.length || c < 0 || c >= grid[0].length) return null;
+  const segments = getColumnSegments(grid, terrain, c);
+  if (segments.length === 0) return null;
+  return segmentDestR(grid, terrain, c, segments[0]);
+}
+// Every legal drop: one per open segment (tapping any cell of the segment
+// drops onto its stack). destR is the lowest empty cell of the segment.
+function getDropMoves(grid, terrain) {
+  const list = [];
+  if (!grid.length) return list;
+  for (let c = 0; c < grid[0].length; c++) {
+    for (const seg of getColumnSegments(grid, terrain, c)) {
+      const destR = segmentDestR(grid, terrain, c, seg);
+      if (destR !== null) list.push({ c, r: destR, segTop: seg.top, segBottom: seg.bottom });
     }
   }
-  return setups;
+  return list;
 }
-// Best exact-sim score reachable by aligning `shape` into any empty square.
-function bestAlignForShape(grid, terrain, shape) {
-  let best = 0; let bestCell = null;
-  const empties = getEmptyPlayableCells(grid, terrain);
-  for (const e of empties) {
-    const clone = cloneGridPure(grid);
-    clone[e.r][e.c] = shape;
-    const sim = simulateResolution(clone);
-    if (sim.totalScore > best) { best = sim.totalScore; bestCell = e; }
+function getLegalDropColumns(grid, terrain) {
+  const seen = {};
+  const list = [];
+  for (const m of getDropMoves(grid, terrain)) {
+    if (!seen[m.c]) { seen[m.c] = true; list.push({ c: m.c, r: m.r }); }
   }
-  return { score: best, cell: bestCell };
+  return list;
+}
+// Apply a drop to a clone: the tile settles on the lowest empty cell of the
+// tapped cell's segment (tapR undefined = top segment). Null when full.
+function applyDropMove(grid, terrain, color, c, tapR) {
+  const seg = tapR === undefined
+    ? (getColumnSegments(grid, terrain, c)[0] || null)
+    : getTapSegment(grid, terrain, tapR, c);
+  if (!seg) return null;
+  const r = segmentDestR(grid, terrain, c, seg);
+  if (r === null) return null;
+  const clone = cloneGridPure(grid);
+  clone[r][c] = { color, anchored: false, bomb: false };
+  return clone;
+}
+// Best-scoring drop of `color` in any segment (exact resolution simulation).
+// Returns {c, r (settling row), segTop, segBottom, score, sim} or null.
+function findBestDropColumn(grid, terrain, color) {
+  let best = null;
+  for (const move of getDropMoves(grid, terrain)) {
+    const moved = applyDropMove(grid, terrain, color, move.c, move.segBottom);
+    if (!moved) continue;
+    const sim = simulateResolution(moved, terrain);
+    if (!best || sim.totalScore > best.score) {
+      best = { c: move.c, r: move.r, segTop: move.segTop, segBottom: move.segBottom, score: sim.totalScore, sim };
+    }
+  }
+  return best;
+}
+// True when some single drop (any segment, any colour) completes a rectangle.
+function hasCompletableRectangle(grid, terrain) {
+  for (const move of getDropMoves(grid, terrain)) {
+    for (let color = 0; color < 4; color++) {
+      const moved = applyDropMove(grid, terrain, color, move.c, move.segBottom);
+      if (moved && findRectangles(moved).length > 0) return true;
+    }
+  }
+  return false;
 }
 
-/* ---- Level generation (seeded, rejects live-rectangle / full starts) ---- */
-// 1 placement = one committed turn aligning any one of the 3 queue shapes into
-// an empty playable square (the aligned slot is then replaced). P: rectangle
-// scores 10*spanSum, typical spanSum 7 => 70 pts; with any-of-3 queue, planted
-// 3-corner setups and exact preview a competent player scores on ~35% of
-// placements, ~1.05 rectangles per scoring turn, wave/chain factor ~1.15
-// => 70*0.35*1.05*1.15 ~= 29.6, so P=30 (rare charged +30 ignored as immaterial).
-const AVG_POINTS_PER_PLACEMENT = 30;
-function targetMultiplierBase(level) {
-  const lv = Math.max(1, Math.floor(level) || 1);
-  if (lv <= 30) return 15 + 2 * (lv - 1) - 4 * Math.floor((lv - 1) / 5);
-  const rng = mulberry32((Math.imul(lv, 2654435761) ^ 0x9e3779b9) >>> 0);
-  return 50 + Math.floor(rng() * 36);
-}
-    function targetMultiplier(...args) { return JPH.applyTargetFactor(args[0], targetMultiplierBase(...args)); }
-function computeTargetScore(level) {
-  return Math.ceil(targetMultiplier(level) * AVG_POINTS_PER_PLACEMENT / 10) * 10;
-}
+/*PURE_END*/
+
+// =========================================================================
+// LEVEL GENERATION — seeded, gravity-settled segment stacks, rejects live
+// rectangles / no completable opening. Unlocks every 15 levels:
+// L15 Stones, L30 Anchored, L45 Wild (preplaced), L60 Bomb (preplaced);
+// counts ramp every 15 levels after each unlock (capped).
+// =========================================================================
 const MECHANIC_TABLE = [
-  { level: 5, key: 'stones', label: 'Stones' },
-  { level: 10, key: 'charged', label: 'Charged cells' }
+  { level: 15, key: 'stones', label: 'Stones' },
+  { level: 30, key: 'anchored', label: 'Anchored' },
+  { level: 45, key: 'wild', label: 'Wild tiles' },
+  { level: 60, key: 'bombs', label: 'Bomb tiles' }
 ];
-function getLevelMechanics(level) {
-  if (level < 5) return [];
-  if (level < 10) return ['stones'];
-  return ['stones', 'charged']; // at most two active modifiers, later simplified
+function getLevelMechanics(level, rng) {
+  const out = [];
+  for (const m of MECHANIC_TABLE) if (level >= m.level) out.push(m.key);
+  return out;
 }
-function boardDims(level) { return JPH.boardDims(level); }
+function stoneCountForLevel(level) {
+  return level < 15 ? 0 : Math.min(6, 2 + Math.floor((level - 15) / 15));
+}
+function anchoredCountForLevel(level) {
+  return level < 30 ? 0 : Math.min(4, 1 + Math.floor((level - 30) / 15));
+}
+function wildCountForLevel(level) {
+  return level < 45 ? 0 : Math.min(4, 1 + Math.floor((level - 45) / 15));
+}
+function bombCountForLevel(level) {
+  return level < 60 ? 0 : Math.min(3, 1 + Math.floor((level - 60) / 15));
+}
+// 1 placement = 1 committed turn: consume the NOW tile only; the queue then
+// advances by 1. Retuned by bot simulation on L24/L54 for the numbers
+// economy: at epp 50 medians were 57.7% / 54.0% of target; at epp 28 they
+// are 97.6% / 100.6% (greedy bot + 10% random, 120 seeded trials/level).
+const AVG_POINTS_PER_PLACEMENT = 28;
+function targetMultiplierForLevelBase(level) { return JPH.targetMultiplierBase(level); }
+    function targetMultiplierForLevel(...args) { return JPH.applyTargetFactor(args[0], targetMultiplierForLevelBase(...args)); }
+function computeTargetScore(level) {
+  const m = targetMultiplierForLevel(level);
+  return Math.ceil(m * AVG_POINTS_PER_PLACEMENT / 10) * 10;
+}
+function boardDimsForLevel(level) { return JPH.boardDims(level); }
+// SCRIPTED tutorial (Level 1): three beats on a settled board.
+// Step 1 (any placement advances): tap a cell in the cued column — the Now
+// tile is placed there, then gravity pulls it to the lowest empty cell.
+// Step 2: complete a small rectangle - the whole block clears and tiles
+// above fall. Step 3: a bigger, fuller rectangle scores the sum of every
+// tile inside it. Steps 2-3 advance on a clear; the cue falls back to the
+// best completing column if the player deviates.
+const TUTORIAL_STEPS = [
+  { c: 2, text: 'Match 4 same numbers to clear the whole rectangle.' },
+  { c: 1, text: 'Match 4 same-number corners — the whole rectangle clears!' },
+  { c: 4, text: 'Tiles above fall after a clear. Every tile inside scores its number!' }
+];
 function floorTerrain(rows, cols) {
-  return Array.from({ length: rows }, () => Array.from({ length: cols }, () => ({ type: 'floor', charged: false })));
+  return Array.from({ length: rows }, () => Array.from({ length: cols }, () => ({ type: 'floor', pairR: null, pairC: null })));
 }
 function countPlayableTerrain(terrain) {
   let n = 0;
   for (const row of terrain) for (const cell of row) if (isPlayableTerrain(cell)) n++;
   return n;
 }
-function plantSetup(tempGrid, terrain, rng) {
-  const rows = tempGrid.length; const cols = tempGrid[0].length;
-  for (let tries = 0; tries < 40; tries++) {
-    const dR = 2 + nextInt(rng, rows - 2);
-    const dC = 2 + nextInt(rng, cols - 2);
-    const r1 = nextInt(rng, rows - dR);
-    const c1 = nextInt(rng, cols - dC);
-    const r2 = r1 + dR; const c2 = c1 + dC;
-    const corners = [[r1, c1], [r1, c2], [r2, c1], [r2, c2]];
-    if (corners.some(([cr, cc]) => !isPlayableTerrain(terrain[cr][cc]))) continue;
-    const missing = corners[nextInt(rng, 4)];
-    const shape = nextInt(rng, 4);
-    const trial = cloneGridPure(tempGrid);
-    for (const [cr, cc] of corners) {
-      trial[cr][cc] = (cr === missing[0] && cc === missing[1]) ? null : shape;
-    }
-    if (findRectangles(trial).length > 0) continue;
-    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) tempGrid[r][c] = trial[r][c];
-    return true;
-  }
-  return false;
-}
 function buildFallbackLevel(level) {
-  const dims = boardDims(level);
-  const terrain = floorTerrain(dims.rows, dims.cols);
-  const mechanics = getLevelMechanics(level);
-  if (mechanics.includes('stones')) {
-    terrain[1][dims.cols - 2] = { type: 'stone', charged: false };
-    terrain[dims.rows - 2][1] = { type: 'stone', charged: false };
+  const { rows, cols } = boardDimsForLevel(level);
+  const terrain = floorTerrain(rows, cols);
+  // Sparse settled stacks, one solid colour per column. Columns past the
+  // first two repeat colours but are only 1 high, so no same-colour column
+  // pair shares the two rows a live rectangle would need.
+  const initialTiles = [];
+  for (let c = 0; c < cols; c++) {
+    const height = c < 2 ? 2 : 1;
+    for (let i = 0; i < height; i++) {
+      initialTiles.push({ r: rows - 1 - i, c, color: c % 4, anchored: false });
+    }
   }
-  if (mechanics.includes('charged')) {
-    terrain[3][3].charged = true;
-    if (dims.rows > 5 && dims.cols > 5) terrain[5][5].charged = true;
-  }
-  const raw = [
-    [0, 0, 0], [0, 2, 0], [2, 0, 0],
-    [1, 1, 3], [0, 4, 1], [1, 3, 2], [2, 5, 2],
-    [3, 1, 2], [4, 3, 3], [5, 0, 1], [5, 4, 0],
-    [3, 4, 1], [4, 1, 3], [0, 5, 3], [5, 2, 2],
-    [4, dims.cols - 3, 1], [dims.rows - 3, dims.cols - 1, 2]
-  ];
-  const initialTiles = raw
-    .filter(([r, c]) => r >= 0 && r < dims.rows && c >= 0 && c < dims.cols && isPlayableTerrain(terrain[r][c]))
-    .map(([r, c, shape]) => ({ r, c, shape }));
   return {
-    level, rows: dims.rows, cols: dims.cols, terrain, initialTiles,
-    initialQueue: [0, 1, 2], mechanics,
+    level, rows, cols, terrain, initialTiles,
+    initialQueue: [0, 1, 2], scriptedDraws: [], mechanics: [],
     targetScore: computeTargetScore(level), seed: (Math.imul(level, 2654435761) ^ 0x51ab) >>> 0, isTutorial: false
   };
 }
-const TUTORIAL_STEPS = [
-  { r: 2, c: 2 }, { r: 4, c: 4 }, { r: 0, c: 3 }
-];
 function generateLevel(requestedLevel) {
   const level = Math.max(1, Math.floor(requestedLevel));
   if (level === 1) {
-    const dims = boardDims(level);
-    const rows = dims.rows; const cols = dims.cols;
-    // 5x5 subset of the former 6x6 layout (OOB tiles dropped); hero move,
-    // circle at (2,2) completing corners (0,0),(0,2),(2,0), is unchanged.
+    const { rows, cols } = boardDimsForLevel(level);
+    // Settled stacks only (no floating tiles, no live rectangle).
+    // Lesson (internal colours 0-3 = numbers 10/20/30/40):
+    // 1) 40 Now dropped in col 2 lands on row 0 (no clear, score 0);
+    // 2) 10 Now dropped in col 1 lands row 2, completing the 10 rectangle
+    //    cols0-1 x rows2-4: cleared tiles 10+10+30+40+10+10 = 110 (score 110);
+    //    the 20 tile above in col 0 falls;
+    // 3) 20 Now dropped in col 4 lands row 1, completing the 20 rectangle
+    //    cols2-4 x rows1-4 with 12 cleared tiles summing to 290 (score 290;
+    //    cumulative tutorial score 400).
     const raw = [
-      [0, 0, 0], [0, 2, 0], [2, 0, 0],
-      [1, 1, 3], [0, 4, 1], [1, 3, 2],
-      [3, 1, 2], [4, 3, 3],
-      [3, 4, 1], [4, 1, 3]
+      [1, 0, 1],
+      [2, 0, 0], [3, 0, 2], [4, 0, 0],
+      [3, 1, 3], [4, 1, 0],
+      [1, 2, 1], [2, 2, 3], [3, 2, 2], [4, 2, 1],
+      [1, 3, 3], [2, 3, 2], [3, 3, 1], [4, 3, 0],
+      [2, 4, 2], [3, 4, 0], [4, 4, 1]
     ];
     return {
       level, rows, cols, terrain: floorTerrain(rows, cols),
-      initialTiles: raw.map(([r, c, shape]) => ({ r, c, shape })),
-      initialQueue: [0, 2, 1],
-      mechanics: [], targetScore: computeTargetScore(1),
-      seed: 0x5eed0027, isTutorial: true
+      initialTiles: raw.map(([r, c, color]) => ({ r, c, color, anchored: false })),
+      initialQueue: [3, 0, 1],
+      scriptedDraws: [2, 3, 0, 1, 3, 0, 2, 1, 0, 3, 1, 2],
+      mechanics: [], targetScore: computeTargetScore(level), seed: 0x5eed0006, isTutorial: true
     };
   }
-  const mechanics = getLevelMechanics(level);
-  for (let attempt = 0; attempt < 48; attempt++) {
-    const seed = (Math.imul(level, 2654435761) ^ Math.imul(attempt + 1, 1597334677) ^ 0x027) >>> 0;
+  for (let attempt = 0; attempt < 36; attempt++) {
+    const seed = (Math.imul(level, 2654435761) ^ Math.imul(attempt + 1, 1597334677)) >>> 0;
     const rng = mulberry32(seed);
-    const dims = boardDims(level);
-    const rows = dims.rows; const cols = dims.cols;
+    const mechanics = getLevelMechanics(level, rng);
+    const { rows, cols } = boardDimsForLevel(level);
     const terrain = floorTerrain(rows, cols);
-
+    // Stones (L15+): at most one per column, never orthogonally adjacent,
+    // never on the top/bottom row, so every segment stays usable.
     if (mechanics.includes('stones')) {
-      const stoneTarget = Math.min(5, 2 + Math.floor(level / 12));
-      let placed = 0; let tries = 0;
-      while (placed < stoneTarget && tries++ < 90) {
-        const r = nextIntRange(rng, 1, rows - 1);
-        const c = nextIntRange(rng, 1, cols - 1);
-        if (terrain[r][c].type !== 'floor') continue;
-        let adjStone = false;
-        for (const [dr, dc] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
-          const nr = r + dr; const nc = c + dc;
-          if (nr >= 0 && nr < rows && nc >= 0 && nc < cols && terrain[nr][nc].type === 'stone') adjStone = true;
-        }
-        if (adjStone) continue;
-        terrain[r][c] = { type: 'stone', charged: false };
-        placed++;
+      const stoneTarget = stoneCountForLevel(level);
+      const colOrder = [];
+      for (let c = 0; c < cols; c++) colOrder.push(c);
+      for (let i = colOrder.length - 1; i > 0; i--) {
+        const j = nextInt(rng, i + 1);
+        const tmp = colOrder[i]; colOrder[i] = colOrder[j]; colOrder[j] = tmp;
       }
-    }
-    if (mechanics.includes('charged')) {
-      let placed = 0; let tries = 0;
-      while (placed < 2 && tries++ < 60) {
-        const r = nextInt(rng, rows); const c = nextInt(rng, cols);
-        if (terrain[r][c].type !== 'floor' || terrain[r][c].charged) continue;
-        terrain[r][c].charged = true;
-        placed++;
+      let placedStones = 0;
+      for (const c of colOrder) {
+        if (placedStones >= stoneTarget) break;
+        for (let tries = 0; tries < 12; tries++) {
+          const r = nextIntRange(rng, 1, rows - 2);
+          let adjStone = false;
+          for (const [dr, dc] of ORTHO) {
+            const nr = r + dr; const nc = c + dc;
+            if (nr >= 0 && nr < rows && nc >= 0 && nc < cols && terrain[nr][nc].type === 'stone') adjStone = true;
+          }
+          if (adjStone) continue;
+          terrain[r][c] = { type: 'stone', pairR: null, pairC: null };
+          placedStones++;
+          break;
+        }
       }
     }
     const playableCount = countPlayableTerrain(terrain);
-    if (playableCount < Math.ceil(rows * cols * 0.6)) continue;
-    const density = JPH.densityFraction('standard', level, rng);
+    if (playableCount < Math.ceil((rows * cols * 30) / 49)) continue;
+    const density = JPH.densityFraction('sparse', level, rng);
     const starterCount = Math.floor(playableCount * density);
+    const wildTarget = wildCountForLevel(level);
+    const bombTarget = bombCountForLevel(level);
+    const normalTarget = Math.max(0, starterCount - wildTarget - bombTarget);
     const tempGrid = Array.from({ length: rows }, () => Array(cols).fill(null));
-    let placedCount = 0; let tries = 0;
-    while (placedCount < starterCount && tries++ < 520) {
-      const r = nextInt(rng, rows); const c = nextInt(rng, cols);
-      if (!isPlayableTerrain(terrain[r][c]) || tempGrid[r][c] !== null) continue;
-      const shape = nextInt(rng, 4);
-      tempGrid[r][c] = shape;
-      if (findRectangles(tempGrid).length > 0) { tempGrid[r][c] = null; continue; }
-      placedCount++;
+    const shuffled = (arr) => {
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = nextInt(rng, i + 1);
+        const tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp;
+      }
+      return arr;
+    };
+    // Fill gravity-settled segment stacks: each new tile goes on a segment
+    // stack top (its lowest empty cell), rejecting live rectangles.
+    let placedCount = 0;
+    let guard = 0;
+    while (placedCount < normalTarget && guard++ < 600) {
+      const moves = shuffled(getDropMoves(tempGrid, terrain));
+      if (moves.length === 0) break;
+      let placed = false;
+      for (const mv of moves) {
+        for (const color of shuffled([0, 1, 2, 3])) {
+          tempGrid[mv.r][mv.c] = { color, anchored: false, bomb: false };
+          if (findRectangles(tempGrid).length === 0) break;
+          tempGrid[mv.r][mv.c] = null;
+        }
+        if (tempGrid[mv.r][mv.c]) { placedCount++; placed = true; break; }
+      }
+      if (!placed) break;
     }
-    if (placedCount < Math.floor(starterCount * 0.85)) continue;
+    if (placedCount < Math.floor(normalTarget * 0.85)) continue;
     if (findRectangles(tempGrid).length > 0) continue;
+    // Preplaced specials: Wild tiles (L45+) and Bomb tiles (L60+), seeded
+    // into segment stacks with the same no-live-rectangle rejection.
+    function tryPlaceSpecial(makeTile) {
+      for (const mv of shuffled(getDropMoves(tempGrid, terrain))) {
+        tempGrid[mv.r][mv.c] = makeTile();
+        if (findRectangles(tempGrid).length === 0) return true;
+        tempGrid[mv.r][mv.c] = null;
+      }
+      return false;
+    }
+    let specialFailed = false;
+    for (let i = 0; i < wildTarget; i++) {
+      if (!tryPlaceSpecial(() => ({ color: 4, anchored: false, bomb: false }))) specialFailed = true;
+    }
+    for (let i = 0; i < bombTarget; i++) {
+      if (!tryPlaceSpecial(() => ({ color: 5, anchored: false, bomb: true }))) specialFailed = true;
+    }
+    if (specialFailed) continue;
+    // Anchored tiles (L30+): pin some normal stack tiles in place. Marking
+    // a settled stack tile anchored keeps every segment settled.
+    if (mechanics.includes('anchored')) {
+      const anchorTarget = anchoredCountForLevel(level);
+      const candidates = [];
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const t = tempGrid[r][c];
+          if (t && t.color < 4 && !t.bomb) candidates.push(t);
+        }
+      }
+      shuffled(candidates);
+      for (let i = 0; i < anchorTarget && i < candidates.length; i++) candidates[i].anchored = true;
+    }
 
-    let planted = 0;
-    for (let i = 0; i < 3; i++) { if (plantSetup(tempGrid, terrain, rng)) planted++; }
+    // Plant three-corner setups whose fourth corner is exactly the settling
+    // cell of its segment, so the opening offers a completable rectangle.
+    // Present corners must be normal tiles; reject live-rectangle plants.
+    const setupPlants = level <= 4 ? 3 : 2;
+    let plantedSetups = 0;
+    let setupTries = 0;
+    while (plantedSetups < setupPlants && setupTries++ < 80) {
+      const top = nextIntRange(rng, 0, rows - 2);
+      const bottom = nextIntRange(rng, top + 1, rows - 1);
+      const left = nextIntRange(rng, 0, cols - 2);
+      const right = nextIntRange(rng, left + 1, cols - 1);
+      const corners = [[top, left], [top, right], [bottom, left], [bottom, right]];
+      const missing = corners[nextInt(rng, 4)];
+      const seg = getTapSegment(tempGrid, terrain, missing[0], missing[1]);
+      if (!seg || segmentDestR(tempGrid, terrain, missing[1], seg) !== missing[0]) continue;
+      if (corners.some(([cr, cc]) => {
+        if (cr === missing[0] && cc === missing[1]) return false;
+        const t = tempGrid[cr][cc];
+        return !t || t.bomb || t.color >= 4;
+      })) continue;
+      const setupColor = nextInt(rng, 4);
+      const trial = tempGrid.map((row) => row.map((t) => (t ? { color: t.color, anchored: !!t.anchored, bomb: !!t.bomb } : null)));
+      for (const [cr, cc] of corners) {
+        if (!(cr === missing[0] && cc === missing[1])) trial[cr][cc].color = setupColor;
+      }
+      if (findRectangles(trial).length > 0) continue;
+      for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) tempGrid[r][c] = trial[r][c];
+      plantedSetups++;
+    }
+
     const empties = countEmptyPlayable(tempGrid, terrain);
-    if (empties < Math.ceil(playableCount * 0.30) || empties > Math.ceil(playableCount * 0.68)) continue;
-    if (findRectangles(tempGrid).length > 0) continue;
-    const setups = findThreeCornerSetups(tempGrid, terrain);
-    const minSetups = rows * cols <= 30 ? 1 : 2;
-    if (setups.length < minSetups && planted < minSetups) continue;
-    if (empties < Math.max(3, Math.ceil(playableCount * 0.12))) continue;
+    if (empties < Math.ceil(playableCount * 0.32)) continue;
+    if (getDropMoves(tempGrid, terrain).length < Math.max(2, Math.ceil(cols / 3))) continue;
+    if (!hasCompletableRectangle(tempGrid, terrain)) continue;
 
     const initialTiles = [];
     for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
-      if (tempGrid[r][c] !== null) initialTiles.push({ r, c, shape: tempGrid[r][c] });
-    }
-    const initialQueue = [nextInt(rng, 4), nextInt(rng, 4), nextInt(rng, 4)];
-    if (setups.length > 0 && !setups.some((s) => initialQueue.includes(s.shape))) {
-      initialQueue[0] = setups[nextInt(rng, setups.length)].shape;
+      const t = tempGrid[r][c];
+      if (t) initialTiles.push({ r, c, color: t.color, anchored: !!t.anchored, bomb: !!t.bomb });
     }
     return {
-      level, rows, cols, terrain, initialTiles, initialQueue, mechanics,
+      level, rows, cols, terrain, initialTiles,
+      initialQueue: [nextInt(rng, 4), nextInt(rng, 4), nextInt(rng, 4)],
+      scriptedDraws: [], mechanics,
       targetScore: computeTargetScore(level), seed, isTutorial: false
     };
   }
   return buildFallbackLevel(level);
 }
-/*PURE_END*/
 
 // =========================================================================
 // AUDIO — WebAudio synth + MP3 overlay (synth fallback), gesture-only init.
@@ -507,7 +727,6 @@ class SoundEngine {
   }
   playSelect() { this.tone(520, 640, 0.06, 'sine', 0.07, 0); }
   playPlace() { this.tone(300, 190, 0.1, 'triangle', 0.16, 0); this.tone(520, 700, 0.07, 'sine', 0.06, 0.012); }
-  playAdvance() { this.tone(440, 660, 0.12, 'sine', 0.08, 0); }
   playClear(wave) {
     const step = Math.min((wave || 1) - 1, 7);
     const base = [392, 440, 523.25, 587.33, 659.25, 783.99, 880, 1046.5][step];
@@ -600,8 +819,7 @@ const sound = new SoundEngine();
       try {
         const ctx = ctxOf(); const b = buffers[key];
         if (!ctx || !b) return false;
-        const src = ctx.createBufferSource();
-        src.buffer = b;
+        const src = ctx.createBufferSource(); src.buffer = b;
         const g = ctx.createGain(); g.gain.value = vol || 0.8;
         src.connect(g); g.connect(ctx.destination);
         try { src.start(0); } catch (e) { src.start(); }
@@ -636,9 +854,9 @@ const sound = new SoundEngine();
 // =========================================================================
 // PERSISTENCE (try/catch guarded; corrupt storage -> defaults)
 // =========================================================================
-const STORAGE_BEST_KEY = 'fourcorners-2_best_scores_v1';
-const STORAGE_PROGRESS_KEY = 'fourcorners-2_progress_v1';
-const STORAGE_CHAIN_KEY = 'fourcorners-2_best_chain_v1';
+const STORAGE_BEST_KEY = 'fourcorners2_best_scores_v1';
+const STORAGE_PROGRESS_KEY = 'fourcorners2_progress_v1';
+const STORAGE_CHAIN_KEY = 'fourcorners2_best_chain_v1';
 function loadBestScores() {
   try {
     const v = JSON.parse(localStorage.getItem(STORAGE_BEST_KEY));
@@ -665,16 +883,16 @@ function trackEvent(name, obj) { JPH.bridge.track(name, obj); }
 
 const state = {
   level: 1, levelData: null, terrain: [], grid: [], queue: [],
-  rng: null, score: 0,
+  scriptedDraws: [], rng: null, score: 0,
   bestScores: loadBestScores(), unlockedLevel: loadProgress(), bestChain: loadBestChain(),
   currentChain: 0, turnsPlayed: 0,
   isResolving: false, isGameOver: false, levelCompletedBannerShown: false,
   tutorialActive: false, tutorialStep: 0, tutorialFallback: null,
-  selectedSlot: 0, previewCell: null, hoverCell: null, cellAnims: {}, charges: {},
+  hoverCell: null, cellAnims: {}, _animFromByKey: null,
   rewardedPending: null, rewardedPendingId: null, rewardedPendingReady: false,
   rewardedPendingSessionId: null, rewardedPendingLevel: null, rewardRequestSequence: 0,
   revivePendingId: null, revivePendingSessionId: null, revivePendingLevel: null, reviveRequestSequence: 0,
-  levelSessionId: 0, queueSlotEls: []
+  levelSessionId: 0
 };
 function getCurrentLevel() { return state.levelData; }
 function clearPendingRewardedPowerup() {
@@ -684,33 +902,57 @@ function clearPendingRewardedPowerup() {
 function clearPendingRevive() {
   state.revivePendingId = null; state.revivePendingSessionId = null; state.revivePendingLevel = null;
 }
-function drawShape() { return state.rng ? nextInt(state.rng, 4) : nextInt(Math.random, 4); }
-function selectedShape() { return state.queue[state.selectedSlot] || 0; }
-function announce(text) {
-  const el = document.getElementById('live-announcer');
-  if (el) el.textContent = text;
+function drawRawColor() { return nextInt(state.rng, 4); }
+function drawNextColor() {
+  if (state.scriptedDraws && state.scriptedDraws.length > 0) return state.scriptedDraws.shift();
+  return drawRawColor();
+}
+function hasAnyTile() {
+  for (const row of state.grid) for (const t of row) if (t) return true;
+  return false;
 }
 function getTutorialCueTarget() {
   if (!state.tutorialActive) return null;
-  const legal = getEmptyPlayableCells(state.grid, state.terrain);
+  const legal = getLegalDropColumns(state.grid, state.terrain);
   if (legal.length === 0) return null;
   const scripted = TUTORIAL_STEPS[state.tutorialStep];
-  if (scripted && legal.some((x) => x.r === scripted.r && x.c === scripted.c)) {
+  // Cue target: tap cell {r,c} the player should hit (top cell of the cue
+  // column); destR is the lowest empty cell the tile settles into.
+  const cueFor = (c) => ({ r: 0, c, destR: findDropRow(state.grid, state.terrain, c) });
+  // Steps 2-3: cue the best completing column for the Now tile when one
+  // exists, else the scripted column, else any open column (soft fallback,
+  // never a dead tutorial).
+  if (state.tutorialStep > 0 && state.queue.length) {
+    const nowColor = state.queue[0];
+    const best = findBestDropColumn(state.grid, state.terrain, nowColor);
+    if (best && best.score > 0) {
+      if (scripted && best.c === scripted.c) state.tutorialFallback = null;
+      return { r: 0, c: best.c, destR: best.r };
+    }
+  }
+  if (scripted && legal.some((x) => x.c === scripted.c)) {
     state.tutorialFallback = null;
-    return { r: scripted.r, c: scripted.c };
+    return cueFor(scripted.c);
   }
   if (state.tutorialFallback && state.tutorialFallback.step === state.tutorialStep &&
-      legal.some((x) => x.r === state.tutorialFallback.r && x.c === state.tutorialFallback.c)) {
-    return { r: state.tutorialFallback.r, c: state.tutorialFallback.c };
+      legal.some((x) => x.c === state.tutorialFallback.c)) {
+    return cueFor(state.tutorialFallback.c);
   }
-  const pick = legal[Math.floor(Math.random() * legal.length)];
-  state.tutorialFallback = { step: state.tutorialStep, r: pick.r, c: pick.c };
-  return { r: pick.r, c: pick.c };
+  const pick = legal[0];
+  state.tutorialFallback = { step: state.tutorialStep, c: pick.c };
+  return cueFor(pick.c);
 }
-function advanceTutorial() {
+function advanceTutorial(cleared) {
+  // Step 1 teaches the drop itself (any committed drop advances); steps 2-3
+  // advance only when a rectangle cleared.
+  if (state.tutorialStep > 0 && !cleared) return;
   state.tutorialStep += 1;
   state.tutorialFallback = null;
-  if (state.tutorialStep >= TUTORIAL_STEPS.length) state.tutorialActive = false;
+  if (state.tutorialStep >= TUTORIAL_STEPS.length) {
+    state.tutorialActive = false;
+  } else {
+    JPH.tutorial.init({ rule: TUTORIAL_STEPS[state.tutorialStep].text });
+  }
 }
 
 function startLevel(requestedLevel) {
@@ -721,75 +963,103 @@ function startLevel(requestedLevel) {
   state.level = Math.max(1, Math.floor(requestedLevel));
   const data = generateLevel(state.level);
   state.levelData = data;
-  state.terrain = data.terrain.map((row) => row.map((cell) => ({ type: cell.type || 'floor', charged: !!cell.charged })));
+  state.terrain = data.terrain.map((row) => row.map((cell) => ({ ...cell })));
   state.rng = mulberry32(((data.seed || 1) ^ 0x9e3779b9) >>> 0);
   const grid = Array.from({ length: data.rows }, () => Array(data.cols).fill(null));
   for (const t of data.initialTiles) {
     if (t.r >= 0 && t.r < data.rows && t.c >= 0 && t.c < data.cols &&
         isPlayableTerrain(state.terrain[t.r][t.c]) && grid[t.r][t.c] === null) {
-      grid[t.r][t.c] = t.shape;
+      grid[t.r][t.c] = { color: t.color, anchored: !!t.anchored, bomb: !!t.bomb };
     }
   }
   state.grid = grid;
   state.tutorialActive = !!data.isTutorial;
   state.tutorialStep = 0;
   state.tutorialFallback = null;
+  state.scriptedDraws = data.scriptedDraws ? data.scriptedDraws.slice() : [];
   state.queue = data.initialQueue && data.initialQueue.length === 3
-    ? data.initialQueue.slice() : [drawShape(), drawShape(), drawShape()];
-  state.score = 0;
+    ? data.initialQueue.slice() : [drawRawColor(), drawRawColor(), drawRawColor()];
+  state.score = 0; state.actionBonus = 0;
   state.currentChain = 0;
   state.turnsPlayed = 0;
   state.isResolving = false;
   state.isGameOver = false;
   state.levelCompletedBannerShown = false;
-  state.selectedSlot = 0;
-  state.previewCell = null;
   state.hoverCell = null;
   state.cellAnims = {};
-  state.charges = {};
+  state._animFromByKey = null;
   hideEndOverlay();
   renderAll();
   trackEvent('level_start', { level: state.level });
 }
 
 // =========================================================================
-// TILE ART — distinct silhouettes only (circle / square / triangle / diamond)
+// TILE ART — bold number + distinct colour fill per value (never
+// colour-only): 10/20/30/40, Wild = "?", Bomb keeps its bomb drawing.
 // =========================================================================
-function createShapeSVG(shapeVal, options) {
+function createTileSVG(colorVal, options) {
   const opts = options || {};
   const ghost = !!opts.ghost;
-  const idx = Math.max(0, Math.min(3, Number(shapeVal) || 0));
-  const baseMeta = SHAPE_META[idx];
-  const meta = opts.palette ? { ...baseMeta, fill: opts.palette['--tile' + (idx + 1) + '-fill'] || baseMeta.fill } : baseMeta;
+  const anchored = !!opts.anchored;
+  const idx = Math.max(0, Math.min(5, Number(colorVal) || 0));
+  const baseMeta = COLOR_META[idx];
+  const meta = opts.palette ? { ...baseMeta, fill: opts.palette['--tile' + (idx + 1) + '-fill'] || baseMeta.fill, stroke: opts.palette['--tile' + (idx + 1) + '-stroke'] || baseMeta.stroke } : baseMeta;
   const ns = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(ns, 'svg');
   svg.setAttribute('viewBox', '0 0 64 64');
   svg.setAttribute('class', 'jph-tilepaint ' + (ghost ? 'is-ghost' : 'tile-solid'));
   svg.setAttribute('aria-hidden', 'true');
-  const fill = meta.fill;
-  const stroke = ghost ? meta.fill : 'rgba(31,36,33,0.28)';
-  let el = null;
-  if (idx === 0) {
-    el = document.createElementNS(ns, 'circle');
-    el.setAttribute('cx', '32'); el.setAttribute('cy', '32'); el.setAttribute('r', '20');
-  } else if (idx === 1) {
-    el = document.createElementNS(ns, 'rect');
-    el.setAttribute('x', '13'); el.setAttribute('y', '13');
-    el.setAttribute('width', '38'); el.setAttribute('height', '38'); el.setAttribute('rx', '7');
-  } else if (idx === 2) {
-    el = document.createElementNS(ns, 'polygon');
-    el.setAttribute('points', '32,12 52,50 12,50');
-  } else {
-    el = document.createElementNS(ns, 'polygon');
-    el.setAttribute('points', '32,10 52,32 32,54 12,32');
+  const rect = document.createElementNS(ns, 'rect');
+  rect.setAttribute('x', '3'); rect.setAttribute('y', '3');
+  rect.setAttribute('width', '58'); rect.setAttribute('height', '58'); rect.setAttribute('rx', '14');
+  rect.setAttribute('fill', meta.fill);
+  if (ghost) {
+    rect.setAttribute('stroke', meta.stroke); rect.setAttribute('stroke-width', '2.5');
+    rect.setAttribute('stroke-dasharray', '4 3');
   }
-  el.setAttribute('fill', fill);
-  el.setAttribute('fill-opacity', ghost ? '0.35' : '1');
-  el.setAttribute('stroke', stroke);
-  el.setAttribute('stroke-width', ghost ? '3' : '2.5');
-  el.setAttribute('stroke-linejoin', 'round');
-  if (ghost) el.setAttribute('stroke-dasharray', '5 3');
-  svg.appendChild(el);
+  svg.appendChild(rect);
+  if (!ghost) {
+    const rim = document.createElementNS(ns, 'path');
+    rim.setAttribute('d', 'M3,17 Q3,3 17,3 L47,3 Q61,3 61,17 L61,21 Q32,11 3,21 Z');
+    rim.setAttribute('fill', '#ffffff'); rim.setAttribute('opacity', '0.22');
+    svg.appendChild(rim);
+  }
+  if (anchored && !ghost) {
+    const inner = document.createElementNS(ns, 'rect');
+    inner.setAttribute('x', '8'); inner.setAttribute('y', '8');
+    inner.setAttribute('width', '48'); inner.setAttribute('height', '48'); inner.setAttribute('rx', '10');
+    inner.setAttribute('fill', 'none'); inner.setAttribute('stroke', meta.stroke);
+    inner.setAttribute('stroke-width', '1.8'); inner.setAttribute('stroke-dasharray', '4 2');
+    svg.appendChild(inner);
+  }
+  const g = document.createElementNS(ns, 'g');
+  g.setAttribute('stroke', meta.stroke); g.setAttribute('fill', 'none');
+  g.setAttribute('stroke-width', '5'); g.setAttribute('stroke-linecap', 'round'); g.setAttribute('stroke-linejoin', 'round');
+  if (idx <= 4) {
+    const txt = document.createElementNS(ns, 'text');
+    txt.setAttribute('x', '32'); txt.setAttribute('y', '32');
+    txt.setAttribute('text-anchor', 'middle');
+    txt.setAttribute('dominant-baseline', 'central');
+    txt.setAttribute('fill', meta.stroke);
+    txt.setAttribute('stroke', 'none');
+    txt.setAttribute('font-family', 'Arial, Helvetica, sans-serif');
+    txt.setAttribute('font-weight', '800');
+    txt.setAttribute('font-size', idx === 4 ? '36' : '27');
+    txt.textContent = tileNumberLabel(idx);
+    g.appendChild(txt);
+  } else {
+    const body = document.createElementNS(ns, 'circle');
+    body.setAttribute('cx', '30'); body.setAttribute('cy', '38'); body.setAttribute('r', '15');
+    g.appendChild(body);
+    const fuse = document.createElementNS(ns, 'path');
+    fuse.setAttribute('d', 'M38 27 Q46 16 53 18');
+    g.appendChild(fuse);
+    const spark = document.createElementNS(ns, 'circle');
+    spark.setAttribute('cx', '54'); spark.setAttribute('cy', '18'); spark.setAttribute('r', '3.5');
+    spark.setAttribute('fill', meta.stroke); spark.setAttribute('stroke', 'none');
+    g.appendChild(spark);
+  }
+  svg.appendChild(g);
   return svg;
 }
 function createStoneSVG() {
@@ -827,36 +1097,30 @@ function clearPowerupFeedback() { JPH.clearPowerupFeedback(); }
 function renderHUD() {
   const level = getCurrentLevel();
   if (!level) return;
-  JPH.updateHUD({ level: state.level, score: state.score, target: level.targetScore, placements: state.turnsPlayed });
+  JPH.updateHUD({ level: state.level, score: state.score, target: level.targetScore, placements: state.turnsPlayed, actionsLeft: JPH.actionsLeftFor(state.level, level.targetScore, AVG_POINTS_PER_PLACEMENT, state.turnsPlayed, state.actionBonus || 0) });
 }
-
-JPH.registerBoard({ densityClass: 'standard', blockerClass: 'standard' });
+JPH.registerBoard({ densityClass: 'sparse', blockerClass: 'standard' });
   JPH.registerTiles({
-  paletteVars: ['--tile1-fill', '--tile1-stroke', '--tile2-fill', '--tile2-stroke', '--tile3-fill', '--tile3-stroke', '--tile4-fill', '--tile4-stroke'],
-  paint: (shape, ctx) => createShapeSVG(shape, { ghost: !!ctx.ghost, palette: ctx.palette })
+  paletteVars: ['--tile1-fill', '--tile1-stroke', '--tile2-fill', '--tile2-stroke', '--tile3-fill', '--tile3-stroke', '--tile4-fill', '--tile4-stroke', '--tile5-fill', '--tile5-stroke', '--tile6-fill', '--tile6-stroke'],
+  paint: (color, ctx) => createTileSVG(color, { ghost: !!ctx.ghost, palette: ctx.palette })
 });
 function renderQueue() {
   const container = document.getElementById('queue-container');
   if (!container) return;
-  const ariaParts = state.queue.map((shape, i) => 'choice ' + (i + 1) + ' ' + SHAPE_META[shape].name.toLowerCase() + (state.selectedSlot === i ? ' (selected)' : ''));
-  JPH.renderQueue(container, state.queue, {
-    largeCount: 0,
-    tag: () => '',
-    ariaLabel: 'Three live shape choices. ' + ariaParts.join(', ') + '. The aligned slot is replaced by a fresh random shape after the move resolves.'
+  const labels = ['Now', 'Next', 'Next'];
+  const ariaParts = state.queue.map((color, i) => {
+    return labels[i].toLowerCase() + ' ' + tileAriaLabel(color);
   });
-  const slotEl = container.children[state.selectedSlot];
-  if (slotEl) slotEl.classList.add('is-chosen');
+  JPH.renderQueue(container, state.queue, {
+    tag: (tile, idx) => labels[idx],
+    ariaLabel: 'Tile queue: ' + ariaParts.join(', ') + '. Tap a cell — the Now tile is placed there, then gravity pulls it to the lowest empty space.'
+  });
 }
+
 function renderBoard() {
   const gridEl = document.getElementById('board-grid');
   if (!gridEl || !state.grid.length) return;
   const rows = state.grid.length; const cols = state.grid[0].length;
-  // preserve keyboard focus across rebuilds so single-tap commit works by keyboard
-  let focusCell = null;
-  const ae = document.activeElement;
-  if (ae && gridEl.contains(ae) && ae.dataset && ae.dataset.row !== undefined) {
-    focusCell = { r: Number(ae.dataset.row), c: Number(ae.dataset.col) };
-  }
   gridEl.style.gridTemplateColumns = 'repeat(' + cols + ', minmax(0, 1fr))';
   gridEl.style.gridTemplateRows = 'repeat(' + rows + ', minmax(0, 1fr))';
   gridEl.innerHTML = '';
@@ -864,46 +1128,43 @@ function renderBoard() {
   const notesEl = JPH.makeLayer(gridEl, 'notes', rows, cols);
   const tutEl = JPH.makeLayer(gridEl, 'tutorial', rows, cols);
 
-  const selShape = selectedShape();
-  let pvCell = null;
-  if (!state.isResolving && !state.isGameOver && !state.levelCompletedBannerShown) {
-    pvCell = state.previewCell || state.hoverCell;
-    if (pvCell) {
-      const terr = state.terrain[pvCell.r] && state.terrain[pvCell.r][pvCell.c];
-      if (!terr || !isPlayableTerrain(terr) || state.grid[pvCell.r][pvCell.c] !== null) pvCell = null;
-    }
-  }
-  let previewSim = null;
-  let previewCharge = 0;
-  if (pvCell) {
-    const clone = cloneGridPure(state.grid);
-    clone[pvCell.r][pvCell.c] = selShape;
-    previewSim = simulateResolution(clone);
-    const terr = state.terrain[pvCell.r][pvCell.c];
-    if (terr && terr.charged && (state.charges[cellKey(pvCell.r, pvCell.c)] || 0) === 2) previewCharge = 30;
-  }
-  const wave1RectByKey = {};
-  const laterRectByKey = {};
-  const advanceInfo = {};
-  let previewMaxAdvanceSteps = 0;
-  if (previewSim) {
-    for (const w of previewSim.waves) {
-      const target = w.wave === 1 ? wave1RectByKey : laterRectByKey;
-      for (const rc of w.rects) {
-        const corners = [[rc.r1, rc.c1], [rc.r1, rc.c2], [rc.r2, rc.c1], [rc.r2, rc.c2]];
-        for (const [cr, cc] of corners) {
-          const k = cellKey(cr, cc);
-          if (!target[k] || rc.spanSum > target[k].spanSum) target[k] = { rect: rc, wave: w.wave };
-        }
-      }
-      for (const a of w.advances) {
-        const k = cellKey(a.r, a.c);
-        if (!advanceInfo[k]) advanceInfo[k] = { steps: a.steps, to: a.to, wave: w.wave, spanSum: a.spanSum };
-        if (a.steps > previewMaxAdvanceSteps) previewMaxAdvanceSteps = a.steps;
-      }
-    }
-  }
+  const nowColor = state.queue.length ? state.queue[0] : 0;
+  const nowMeta = COLOR_META[nowColor];
   const cueTarget = state.tutorialActive && !state.isResolving ? getTutorialCueTarget() : null;
+
+  // --- drop preview (mouse hover column, or the tutorial cue column on
+  // touch). No ghost tile and no ring on the settling cell: only any
+  // rectangle this drop would clear is outlined. ---
+  let previewCol = null;
+  let previewTapR = 0;
+  if (!state.isResolving) {
+    if (state.hoverCell) { previewCol = state.hoverCell.c; previewTapR = state.hoverCell.r; }
+    else if (cueTarget) { previewCol = cueTarget.c; previewTapR = cueTarget.r; }
+  }
+  const previewSeg = previewCol !== null ? getTapSegment(state.grid, state.terrain, previewTapR, previewCol) : null;
+  const previewRow = previewSeg ? segmentDestR(state.grid, state.terrain, previewCol, previewSeg) : null;
+  if (previewRow === null) previewCol = null;
+  const previewDestKey = previewCol !== null ? cellKey(previewRow, previewCol) : null;
+  let previewSim = null;
+  const rectBoundKeys = new Set();
+  const cornerKeys = new Set();
+  const laterClearedKeys = new Set();
+  if (previewCol !== null) {
+    const moved = applyDropMove(state.grid, state.terrain, nowColor, previewCol, previewTapR);
+    if (moved) previewSim = simulateResolution(moved, state.terrain);
+  }
+  if (previewSim && previewSim.waves.length > 0) {
+    const w1 = previewSim.waves[0];
+    for (const rc of w1.rects) {
+      for (const pt of rc.corners) cornerKeys.add(cellKey(pt.r, pt.c));
+      for (let r = rc.top; r <= rc.bottom; r++) {
+        for (let c = rc.left; c <= rc.right; c++) rectBoundKeys.add(cellKey(r, c));
+      }
+    }
+    for (let wi = 1; wi < previewSim.waves.length; wi++) {
+      for (const p of previewSim.waves[wi].clearedCells) laterClearedKeys.add(cellKey(p.r, p.c));
+    }
+  }
 
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
@@ -918,113 +1179,67 @@ function renderBoard() {
       const nc = JPH.layerCell(notesEl, r, c);
       const uc = JPH.layerCell(tutEl, r, c);
       let cls = 'board-cell';
-      const isStone = !isPlayableTerrain(terrainCell);
+      const isStone = terrainCell.type === 'stone';
       if (isStone) cls += ' terrain-stone';
-      else if (tile === null) cls += ' is-empty' + (terrainCell.charged ? ' charged' : '');
-      const isPvDest = pvCell && pvCell.r === r && pvCell.c === c;
-      if (isPvDest) cls += ' cell-preview-landing';
-      const w1 = wave1RectByKey[k];
-      const wl = laterRectByKey[k];
-      const isCorner = !!(w1 || wl);
-      if (w1) cls += ' preview-clear';
-      else if (wl) cls += ' preview-chain';
-      const adv = advanceInfo[k];
-      if (adv && tile !== null && !isCorner) cls += ' preview-advance';
-      const isCue = cueTarget && cueTarget.r === r && cueTarget.c === c;
-      if (isCue) cls += ' tutorial-hint';
+      const isLanding = previewDestKey === k;
+      const inRect = rectBoundKeys.has(k);
+      const isCorner = cornerKeys.has(k);
+      const inLater = laterClearedKeys.has(k);
+      const isCueLanding = cueTarget && cueTarget.c === c && cueTarget.r === r;
+      const isCueHand = cueTarget && cueTarget.c === c && r === 0;
+      if (inRect) cls += ' preview-rect';
+      if (isCorner) cls += ' preview-corner';
+      if (inLater) cls += ' preview-chain-ring';
+      // No 'tutorial-landing' class: the shell would slide the hand down to
+      // it (a drag cue). This game is tap-to-drop, so the hand stays put.
+      if (isCueLanding) cls += ' tutorial-hint';
       btn.className = cls;
 
       const wrap = document.createElement('span');
       wrap.className = 'tile-wrap';
       const animCls = state.cellAnims[k];
       if (animCls) wrap.classList.add(animCls);
+      // fall/slide origin for an animated tile arriving at this cell
+      const animFrom = state._animFromByKey && state._animFromByKey[k];
+      if (animFrom) {
+        wrap.style.setProperty('--slide-from-x', animFrom.dx + 'px');
+        wrap.style.setProperty('--slide-from-y', animFrom.dy + 'px');
+      }
+
       let aria = 'Row ' + (r + 1) + ', column ' + (c + 1);
       if (isStone) {
         btn.appendChild(createStoneSVG());
-        aria += ', stone blocker. Cannot hold a tile, but it does not affect rectangles passing inside or along edges';
-      } else if (tile !== null) {
-        wrap.appendChild(createShapeSVG(tile, {}));
+        aria += ', stone blocker';
+      } else if (tile) {
+        const meta = COLOR_META[tile.color];
+        wrap.appendChild(createTileSVG(tile.color, { anchored: tile.anchored }));
         tc.appendChild(wrap);
-        aria += ', ' + shapeName(tile).toLowerCase() + ' tile';
-      } else if (isPvDest) {
-        aria += ', empty square. Align ' + shapeName(selShape).toLowerCase() + ' here';
+        aria += ', ' + tileAriaLabel(tile.color);
+        if (tile.bomb) aria += ' (bomb — explodes when its rectangle clears)';
+        else if (tile.anchored) aria += ' (anchored — does not fall)';
       } else {
-        aria += ', empty square';
+        aria += ', empty';
       }
-      if (terrainCell.charged) {
-        const cnt = state.charges[k] || 0;
-        aria += ', charged cell ' + cnt + ' of 3 charges';
-        if (isPvDest && cnt === 2) aria += '. Aligning here completes the charge for +30';
+      if (terrainCell.type === 'portal') aria += ', portal mouth';
+      if (isLanding) {
+        aria += '. The Now ' + tileAriaLabel(nowColor) + ' settles here after gravity';
       }
-      if (isPvDest && previewSim) {
-        if (previewSim.totalScore + previewCharge > 0) {
-          const rectTexts = previewSim.waves[0] ? previewSim.waves[0].rects.map((rc) => rc.rowSpan + ' by ' + rc.colSpan + ' rectangle') : [];
-          aria += '. Scores ' + (previewSim.totalScore + previewCharge) + ' points';
-          if (rectTexts.length) aria += ' from ' + rectTexts.join(', ');
-          if (previewSim.maxWave > 1) aria += ' and chains to wave ' + previewSim.maxWave;
-          if (previewMaxAdvanceSteps > 0) aria += '. Interior tiles advance up to ' + previewMaxAdvanceSteps + (previewMaxAdvanceSteps === 1 ? ' step' : ' steps');
-          aria += '. Tap to align';
-        } else {
-          aria += '. No rectangle completes. Tap to align';
-        }
-      }
-      if (w1) aria += '. Corner of a ' + w1.rect.rowSpan + ' by ' + w1.rect.colSpan + ' rectangle (span sum ' + w1.rect.spanSum + ') that will clear in wave 1';
-      else if (wl) aria += '. Corner of a ' + wl.rect.rowSpan + ' by ' + wl.rect.colSpan + ' rectangle (span sum ' + wl.rect.spanSum + ') that will clear in chain wave ' + wl.wave;
-      if (adv && tile !== null && !isCorner) {
-        aria += '. Will advance ' + adv.steps + (adv.steps === 1 ? ' step' : ' steps') + ' to ' + shapeName(adv.to).toLowerCase() + ' in wave ' + adv.wave;
-      }
+      if (isCueLanding) aria += '. Tutorial cell — tap here';
+      if (isCorner) aria += '. Corner of a rectangle that will clear';
+      else if (inRect) aria += '. Inside a rectangle that will clear';
+      else if (inLater) aria += '. Part of a later cascade that will clear';
       btn.setAttribute('aria-label', aria);
 
-      const cornerInfo = w1 || wl;
-      if (cornerInfo) {
-        const badge = document.createElement('span');
-        badge.className = 'preview-badge' + (w1 ? '' : ' preview-badge-chain');
-        badge.setAttribute('aria-hidden', 'true');
-        badge.textContent = cornerInfo.rect.rowSpan + '×' + cornerInfo.rect.colSpan;
-        nc.appendChild(badge);
-      }
-      if (adv && tile !== null && !isCorner) {
-        const badge = document.createElement('span');
-        badge.className = 'step-badge';
-        badge.setAttribute('aria-hidden', 'true');
-        badge.textContent = '+' + adv.steps;
-        nc.appendChild(badge);
-      }
-      if (terrainCell.charged && !isStone) {
-        const cnt = state.charges[k] || 0;
-        const badge = document.createElement('span');
-        badge.className = 'charge-badge';
-        badge.setAttribute('aria-hidden', 'true');
-        badge.textContent = '●'.repeat(cnt) + '○'.repeat(Math.max(0, 3 - cnt));
-        nc.appendChild(badge);
-      }
-      if (isCue) uc.appendChild(makeTutorialHandCue());
+      if (!state.isResolving && isCueHand) uc.appendChild(makeTutorialHandCue());
       gridEl.appendChild(btn);
     }
   }
 
-  if (focusCell && focusCell.r >= 0 && focusCell.r < rows && focusCell.c >= 0 && focusCell.c < cols) {
-    const el = gridEl.querySelector('.board-cell[data-row="' + focusCell.r + '"][data-col="' + focusCell.c + '"]');
-    if (el) { try { el.focus({ preventScroll: true }); } catch (e) { el.focus(); } }
-  }
-
+  // No select-then-confirm step any more: tapping a column drops at once.
   const cancelBtn = document.getElementById('btn-cancel-preview');
-  if (cancelBtn) cancelBtn.classList.toggle('hidden', !state.previewCell || state.isResolving);
-
-  if (!state.isResolving && !state.levelCompletedBannerShown && !state.isGameOver) {
-    if (pvCell && previewSim) {
-      const total = previewSim.totalScore + previewCharge;
-      if (total > 0) {
-        let txt = 'Preview +' + total;
-        if (previewSim.waves[0] && previewSim.waves[0].rects.length) {
-          txt += ' · ' + previewSim.waves[0].rects.map((rc) => rc.rowSpan + '×' + rc.colSpan).join('+');
-        }
-        if (previewMaxAdvanceSteps > 0) txt += ' · inside +' + previewMaxAdvanceSteps;
-        if (previewSim.maxWave > 1) txt += ' · ' + previewSim.maxWave + '-wave chain';
-        if (previewCharge > 0) txt += ' · charge +30';
-      } 
-    } 
-  }
+  if (cancelBtn) cancelBtn.classList.add('hidden');
+  const svg = document.getElementById('preview-layer');
+  if (svg) svg.innerHTML = '';
 }
 function renderAll() {
   renderLevelTabs();
@@ -1039,11 +1254,10 @@ function fitBoardToViewport() {
   JPH.fitBoard(state.grid.length, state.grid[0].length);
 }
 function syncOverlayCompact() { JPH.syncOverlayCompact(); }
-function spawnScorePopup(cells, points, wave, label) {
+function spawnScorePopup(clearedCells, points, wave) {
   JPH.spawnScorePopup({
-    cells: cells, points: points,
-    mainText: '+' + points + (label ? ' ' + label : ''),
-    chipText: wave > 1 ? 'WAVE ' + wave : null,
+    cells: clearedCells, points: points,
+    chipText: wave > 1 ? JPH.chainMultiplier(wave)+'\u00d7 CHAIN' : null,
     rows: state.grid.length, cols: state.grid[0] ? state.grid[0].length : 0
   });
 }
@@ -1092,9 +1306,8 @@ function closeLevelModal() {
 }
 
 // =========================================================================
-// TURN EXECUTION — align chosen slot -> simultaneous waves (clear corners,
-// then span-turn advances) -> rescan chains -> replace aligned slot.
-// No new alignment until the full resolution ends.
+// TURN EXECUTION — tap a cell -> place tile there -> gravity to lowest
+// empty cell -> rectangle waves.
 // =========================================================================
 function pulseInvalidCell(r, c) {
   const btn = document.querySelector('#board-grid .board-cell[data-row="' + r + '"][data-col="' + c + '"]');
@@ -1106,74 +1319,88 @@ function handleCellTap(r, c) {
   if (state.isResolving || state.isGameOver || state.levelCompletedBannerShown) return;
   sound.ensureContext();
   const terrainCell = state.terrain[r] && state.terrain[r][c];
-  if (!terrainCell || !isPlayableTerrain(terrainCell)) {
+  if (!terrainCell || terrainCell.type === 'void') {
     sound.playBlocked();
     pulseInvalidCell(r, c);
-    showPowerupFeedback('Stone cannot hold a tile.');
+    showPowerupFeedback('Blocked cells cannot hold a tile.');
     return;
   }
-  const tile = state.grid[r][c];
-  if (tile !== null) {
-    sound.playBlocked();
-    pulseInvalidCell(r, c);
-    showPowerupFeedback(shapeName(tile) + ' tile — align into an empty square.');
-    if (state.previewCell) { state.previewCell = null; renderAll(); }
-    return;
-  }
-  // empty playable square: set the exact preview, then commit in this same tap
-  state.previewCell = { r, c };
-  state.hoverCell = null;
-  sound.playSelect();
-  commitMove();
+  // The tapped cell is where the tile is placed; gravity then pulls it
+  // down to the lowest empty cell of that cell's segment. Tapping a stone
+  // (or an anchored tile) selects the segment above it.
+  commitDropMove(r, c);
 }
-async function commitMove() {
-  const pv = state.previewCell;
-  if (!pv || state.isResolving) return;
+async function commitDropMove(r, c) {
+  if (state.isResolving) return;
   const sessionId = state.levelSessionId;
-  const slot = state.selectedSlot;
-  const shape = selectedShape();
-  const terr = state.terrain[pv.r] && state.terrain[pv.r][pv.c];
-  if (!terr || !isPlayableTerrain(terr) || state.grid[pv.r][pv.c] !== null) {
-    state.previewCell = null;
+  const seg = getTapSegment(state.grid, state.terrain, r, c);
+  const destR = seg ? segmentDestR(state.grid, state.terrain, c, seg) : null;
+  if (destR === null) {
     sound.playBlocked();
-    renderAll();
+    pulseInvalidCell(r, c);
+    showPowerupFeedback('Column ' + (c + 1) + ' is full — choose an open column.');
     return;
   }
-  const runFlight = JPH.prepareFlight(
-    JPH.queueSlotEl(document.getElementById('queue-container'), slot),
-    JPH.cellEl(pv.r, pv.c)
-  );
+  const nowColor = state.queue[0];
+  if (nowColor === undefined) return;
+  const tappedEmpty = state.grid[r][c] === null;
   state.isResolving = true;
-  state.previewCell = null;
   state.hoverCell = null;
+  state._animFromByKey = null;
   state.cellAnims = {};
-  state.grid[pv.r][pv.c] = shape;
-  state.cellAnims[cellKey(pv.r, pv.c)] = 'animate-place';
-  renderBoard(); renderHUD();
-  sound.playPlace();
-  await runFlight();
-  if (sessionId !== state.levelSessionId) return;
 
-  // Charged cell (L10+ simplified unlock): aligning here adds a charge;
-  // the third charge awards a small +30 burst.
-  if (terr.charged) {
-    const k = cellKey(pv.r, pv.c);
-    const cnt = (state.charges[k] || 0) + 1;
-    if (cnt >= 3) {
-      state.charges[k] = 0;
-      state.score += 30;
-      spawnScorePopup([{ r: pv.r, c: pv.c }], 30, 1, 'charge');
-      sound.playAdvance();
-    } else {
-      state.charges[k] = cnt;
+  if (tappedEmpty && r !== destR) {
+    // Animation 1 — placing: the tile appears in the tapped cell.
+    const placeFlight = JPH.prepareFlight(
+      JPH.queueFrontEl(document.getElementById('queue-container')),
+      JPH.cellEl(r, c)
+    );
+    const placed = cloneGridPure(state.grid);
+    placed[r][c] = { color: nowColor, anchored: false };
+    state.grid = placed;
+    state.cellAnims[cellKey(r, c)] = 'animate-place';
+    renderBoard();
+    sound.playPlace();
+    await placeFlight();
+    if (sessionId !== state.levelSessionId) return;
+    // Animation 2 — gravity: the tile falls to the lowest empty cell.
+    const probe = document.querySelector('#board-grid .board-cell[data-row="' + destR + '"][data-col="' + c + '"]');
+    const cellPx = probe ? probe.getBoundingClientRect().height : 48;
+    const fallMoves = applyGravity(state.grid, state.terrain);
+    state.cellAnims = {};
+    state._animFromByKey = {};
+    for (const mv of fallMoves) {
+      const destKey = cellKey(mv.toR, mv.c);
+      state._animFromByKey[destKey] = { dx: 0, dy: (mv.fromR - mv.toR) * cellPx };
+      state.cellAnims[destKey] = 'animate-slide';
     }
-    renderHUD();
+    renderBoard();
+    await JPH.sleepFor('slideHold');
+    if (sessionId !== state.levelSessionId) return;
+    state.cellAnims = {};
+    state._animFromByKey = null;
+  } else {
+    // Tapped the settling cell itself (or an occupied cell in this column):
+    // placing and gravity land in the same spot — one animation.
+    const moved = applyDropMove(state.grid, state.terrain, nowColor, c, r);
+    if (!moved) { state.isResolving = false; return; }
+    const dropFlight = JPH.prepareFlight(
+      JPH.queueFrontEl(document.getElementById('queue-container')),
+      JPH.cellEl(destR, c)
+    );
+    state.cellAnims[cellKey(destR, c)] = 'animate-place';
+    state.grid = moved;
+    renderBoard();
+    sound.playPlace();
+    await dropFlight();
+    if (sessionId !== state.levelSessionId) return;
+    state.cellAnims = {};
   }
 
-  // Simultaneous waves with chains, in exact resolution order.
-  state.cellAnims = {};
+  // Simultaneous rectangle clears: clear the whole bounds, tiles fall, rescan.
   let wave = 0;
   let gainedThisTurn = 0;
+  let bonusTilesThisTurn = 0;
   while (wave < 24) {
     const step = waveStep(state.grid);
     if (!step) break;
@@ -1181,127 +1408,149 @@ async function commitMove() {
     const points = step.scoreBase * JPH.chainMultiplier(wave);
     state.score += points;
     gainedThisTurn += points;
-    const rectLabel = step.rects.map((rc) => rc.rowSpan + '×' + rc.colSpan).join('+');
-    announce('Wave ' + wave + ': ' + step.rects.length + (step.rects.length === 1 ? ' rectangle' : ' rectangles') + ' clear for ' + points + ' points.' +
-      (step.advances.length ? ' ' + step.advances.length + ' interior tile' + (step.advances.length === 1 ? '' : 's') + ' advance.' : ''));
+    bonusTilesThisTurn += step.bonusTiles;
     spawnScorePopup(step.clearedCells, points, wave);
     for (const p of step.clearedCells) state.cellAnims[cellKey(p.r, p.c)] = 'animate-clear';
     sound.playClear(wave);
     renderBoard(); renderHUD();
     await JPH.sleepFor('clearHold');
     if (sessionId !== state.levelSessionId) return;
-    applyWaveToGrid(state.grid, step);
+    const fallMoves = applyWaveToGrid(state.grid, step, state.terrain);
     state.cellAnims = {};
-    for (const a of step.advances) state.cellAnims[cellKey(a.r, a.c)] = 'animate-advance';
-    if (step.advances.length) sound.playAdvance();
+    state._animFromByKey = {};
+    if (fallMoves.length > 0) {
+      const probe = document.querySelector('#board-grid .board-cell[data-row="' + destR + '"][data-col="' + c + '"]');
+      const cellPx = probe ? probe.getBoundingClientRect().height : 48;
+      for (const mv of fallMoves) {
+        const destKey = cellKey(mv.toR, mv.c);
+        state._animFromByKey[destKey] = { dx: 0, dy: (mv.fromR - mv.toR) * cellPx };
+        state.cellAnims[destKey] = 'animate-slide';
+      }
+    }
     renderBoard();
-    await JPH.sleepFor('upgradeHold');
+    await JPH.sleepFor('slideHold');
     if (sessionId !== state.levelSessionId) return;
     state.cellAnims = {};
+    state._animFromByKey = null;
   }
   state.currentChain = wave;
   if (wave > state.bestChain) { state.bestChain = wave; saveBestChain(wave); }
   state.turnsPlayed += 1;
   state.isResolving = false;
 
-  // After alignment and all clears, the aligned slot (only that slot) is
-  // replaced by a fresh random shape; the other two stay.
-  state.queue[slot] = drawShape();
-  if (state.tutorialActive) advanceTutorial();
-  state.previewCell = null;
+  // The Now tile is consumed; the queue advances by one.
+  JPH.shiftAndSpawn(state.queue, 1, () => drawNextColor());
+  if (state.tutorialActive) advanceTutorial(wave > 0);
   state.hoverCell = null;
   state.cellAnims = {};
+  state._animFromByKey = null;
   renderAll();
-  
 
   // A rewarded power-up requested mid-move applies now (any-callback rule).
-  if (state.rewardedPendingReady && state.score < getCurrentLevel().targetScore) {
+  if (state.rewardedPendingReady && state.score < getCurrentLevel().targetScore &&
+      countEmptyPlayable(state.grid, state.terrain) > 0) {
     applyReadyRewardedPowerup();
     if (state.isResolving) return;
   }
 
   if (state.score >= getCurrentLevel().targetScore) { onLevelComplete(); return; }
-  if (countEmptyPlayable(state.grid, state.terrain) === 0) { onGameOver(); return; }
+  if (state.score < getCurrentLevel().targetScore && !state.isGameOver && JPH.actionsExhausted(state.level, getCurrentLevel().targetScore, AVG_POINTS_PER_PLACEMENT, state.turnsPlayed, state.actionBonus || 0)) {
+    state.isGameOver = true;
+    state.isResolving = false;
+    try { sound.playLoss(); } catch (e) {}
+    showGameOverOverlay();
+    JPH.markActionsOutOverlay(state.score, getCurrentLevel().targetScore, 'Moves');
+    return;
+  }
+  if (getLegalDropColumns(state.grid, state.terrain).length === 0) { onGameOver(); return; }
 }
 
-// =========================================================================
-// REWARDED POWER-UPS (shuffle + clear, Level 2+) & REVIVE — session-guarded.
-// Shuffle/clear apply after ANY ad callback; revive only on callback true;
-// without a bridge both apply immediately. Buttons never disabled.
-// =========================================================================
 function isPowerupActionAvailable(action) {
   if (action === 'shuffle') return countEmptyPlayable(state.grid, state.terrain) > 0;
-  if (action === 'clear') return hasAnyTilePure(state.grid);
+  if (action === 'clear') return hasAnyTile();
   return false;
 }
 function getPowerupUnavailableMessage(action) {
-  return action === 'shuffle' ? 'No empty square to align into right now.' : 'There are no tiles to clear.';
+  return action === 'shuffle' ? 'No open cell to shuffle toward right now.' : 'There are no tiles to clear.';
+}
+function bestPreviewScoreForColor(color) {
+  const best = findBestDropColumn(state.grid, state.terrain, color);
+  return best ? best.score : 0;
 }
 function doShuffleQueue() {
-  // Reroll ALL THREE choices, helpful via exact-sim over alignments/shapes.
-  const bestByShape = [0, 1, 2, 3].map((s) => bestAlignForShape(state.grid, state.terrain, s).score);
-  const maxBest = Math.max.apply(null, bestByShape);
-  const argmaxShape = bestByShape.indexOf(maxBest);
-  const setups = findThreeCornerSetups(state.grid, state.terrain);
-  let bestTriple = null; let bestVal = -Infinity;
-  for (let t = 0; t < 28; t++) {
-    const triple = [drawShape(), drawShape(), drawShape()];
-    let val = 0;
-    const seen = {};
-    for (const s of triple) {
-      const w = seen[s] ? 0.35 : 1;
-      seen[s] = true;
-      val += bestByShape[s] * w;
-    }
-    if (maxBest > 0 && triple.includes(argmaxShape)) val += 500;
-    for (const st of setups) { if (triple.includes(st.shape)) val += 15; }
-    if (val > bestVal) { bestVal = val; bestTriple = triple; }
+  // Exact-sim search: reroll Now to a colour that completes a rectangle.
+  const scores = [0, 1, 2, 3].map((col) => bestPreviewScoreForColor(col));
+  const maxScore = Math.max.apply(null, scores);
+  let front;
+  let helpful = false;
+  if (maxScore > 0) {
+    const candidates = scores.map((s, i) => (s === maxScore ? i : -1)).filter((i) => i >= 0);
+    front = candidates[nextInt(state.rng, candidates.length)];
+    helpful = true;
+  } else {
+    const opts = [0, 1, 2, 3].filter((col) => col !== state.queue[0]);
+    front = opts[nextInt(state.rng, opts.length)];
   }
-  if (!bestTriple) bestTriple = [drawShape(), drawShape(), drawShape()];
-  // Keep the board playable: if a completing align exists, guarantee it is offered.
-  if (maxBest > 0 && !bestTriple.includes(argmaxShape)) bestTriple[0] = argmaxShape;
-  state.queue = bestTriple;
-  state.previewCell = null;
+  state.queue = [front, drawNextColor(), drawNextColor()];
   state.hoverCell = null;
   renderQueue();
   renderBoard();
   updatePowerupButtons();
-  const helpful = maxBest > 0;
   sound.playSelect();
   return helpful;
 }
-function setupCriticalKeys() {
-  const keys = {};
-  for (const st of findThreeCornerSetups(state.grid, state.terrain)) {
-    for (const [cr, cc] of [[st.r1, st.c1], [st.r1, st.c2], [st.r2, st.c1], [st.r2, st.c2]]) {
-      keys[cellKey(cr, cc)] = true;
+// A tile is "critical" when it is one of three matching corners of some
+// rectangle whose fourth corner is a column's drop landing cell.
+function isSetupCritical(r, c) {
+  const grid = state.grid;
+  const tile = grid[r][c];
+  if (!tile) return false;
+  const rows = grid.length; const cols = grid[0].length;
+  for (let top = 0; top < rows; top++) {
+    for (let bottom = top + 1; bottom < rows; bottom++) {
+      if (r !== top && r !== bottom) continue;
+      for (let left = 0; left < cols; left++) {
+        for (let right = left + 1; right < cols; right++) {
+          if (c !== left && c !== right) continue;
+          const corners = [[top, left], [top, right], [bottom, left], [bottom, right]];
+          let sameOthers = 0; let missing = null;
+          for (const [cr, cc] of corners) {
+            if (cr === r && cc === c) continue;
+            const t = grid[cr][cc];
+            if (t && t.color === tile.color) sameOthers++;
+            else if (!t) missing = [cr, cc];
+          }
+          const missSeg = missing ? getTapSegment(grid, state.terrain, missing[0], missing[1]) : null;
+          if (sameOthers === 3 && missing && missSeg && segmentDestR(grid, state.terrain, missing[1], missSeg) === missing[0]) return true;
+        }
+      }
     }
   }
-  return keys;
+  return false;
 }
 function pickSpreadClearCells(count) {
   const rows = state.grid.length; const cols = state.grid[0].length;
-  const critical = setupCriticalKeys();
   const buckets = Array.from({ length: 9 }, () => []);
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
       const tile = state.grid[r][c];
-      if (tile === null) continue;
+      if (!tile) continue;
       const bucketRow = Math.min(2, Math.floor((r * 3) / rows));
       const bucketCol = Math.min(2, Math.floor((c * 3) / cols));
       let adjCount = 0;
-      for (const [dr, dc] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+      for (const [dr, dc] of ORTHO) {
         const nr = r + dr; const nc = c + dc;
-        if (nr >= 0 && nr < rows && nc >= 0 && nc < cols && state.grid[nr][nc] !== null) adjCount++;
+        if (inBoundsG(state.grid, nr, nc) && state.grid[nr][nc]) adjCount++;
       }
       buckets[bucketRow * 3 + bucketCol].push({
         r, c,
-        critical: critical[cellKey(r, c)] ? 1 : 0,
+        anchored: tile.anchored ? 1 : 0,
+        critical: isSetupCritical(r, c) ? 1 : 0,
         adjCount
       });
     }
   }
-  const cmp = (a, b) => a.critical - b.critical || a.adjCount - b.adjCount || a.r - b.r || a.c - b.c;
+  const cmp = (a, b) => a.anchored - b.anchored || a.critical - b.critical || a.adjCount - b.adjCount || a.r - b.r || a.c - b.c;
   const selected = [];
   let cursor = ((state.level - 1) % 9 + 9) % 9;
   while (selected.length < count) {
@@ -1324,21 +1573,21 @@ function pickSpreadClearCells(count) {
 function removeSpreadTiles(count) {
   let removed = 0;
   for (const [r, c] of pickSpreadClearCells(count)) {
-    if (state.grid[r][c] !== null) { state.grid[r][c] = null; removed++; }
+    if (state.grid[r][c]) { state.grid[r][c] = null; removed++; }
   }
   return removed;
 }
 function reviveBoard() {
-  // Spread-clear preserving three-corner setups; guarantee room to play again.
-  removeSpreadTiles(8);
+  removeSpreadTiles(6);
   let guard = 0;
-  while (countEmptyPlayable(state.grid, state.terrain) < 6 && guard++ < 40) {
+  while ((countEmptyPlayable(state.grid, state.terrain) < 4 ||
+          getLegalDropColumns(state.grid, state.terrain).length === 0) && guard++ < 40) {
     if (removeSpreadTiles(1) === 0) break;
   }
+  applyGravity(state.grid, state.terrain);
   state.isGameOver = false;
   state.levelCompletedBannerShown = false;
   state.currentChain = 0;
-  state.previewCell = null;
   state.hoverCell = null;
   state.cellAnims = {};
   hideEndOverlay();
@@ -1359,6 +1608,11 @@ function applyReadyRewardedPowerup() {
     updatePowerupButtons();
     return;
   }
+  if (state.isGameOver && action !== 'clear') {
+    showPowerupFeedback('The board is locked. Clear can reopen it.');
+    updatePowerupButtons();
+    return;
+  }
   if (!isPowerupActionAvailable(action)) {
     showPowerupFeedback(getPowerupUnavailableMessage(action));
     updatePowerupButtons();
@@ -1366,12 +1620,10 @@ function applyReadyRewardedPowerup() {
   }
   if (action === 'shuffle') {
     const helpful = doShuffleQueue();
-    showPowerupFeedback(helpful ? 'Shapes shuffled — a completing align is offered.' : 'Shapes shuffled.');
+    showPowerupFeedback(helpful ? 'Queue shuffled — a rectangle is ready to complete.' : 'Queue shuffled.');
   } else {
-    const before = countEmptyPlayable(state.grid, state.terrain);
     reviveBoard();
-    const opened = countEmptyPlayable(state.grid, state.terrain) - before;
-    showPowerupFeedback(opened > 0 ? 'Cleared spread tiles, preserving setups.' : 'Board cleared a little.');
+    showPowerupFeedback('Board cleared a little.');
   }
   trackEvent(action + '_granted', { level: state.level });
   updatePowerupButtons();
@@ -1405,6 +1657,10 @@ function requestRewardedPowerup(action) {
     return;
   }
   if (!state.isResolving) {
+    if (state.isGameOver && action !== 'clear') {
+      showPowerupFeedback('The board is locked. Clear can reopen it.');
+      return;
+    }
     if (!isPowerupActionAvailable(action)) {
       showPowerupFeedback(getPowerupUnavailableMessage(action));
       return;
@@ -1436,7 +1692,7 @@ function requestRewardedPowerup(action) {
     applyReadyRewardedPowerup();
   };
   window[callbackName] = complete;
-  const bridgeState = JPH.bridge.rewarded('fourcorners-2_' + action, callbackName);
+  const bridgeState = JPH.bridge.rewarded('fourcorners2_' + action, callbackName);
   if (bridgeState === 'missing') complete(true); else if (bridgeState === 'error') complete(false);
 }
 function requestRevive() {
@@ -1464,16 +1720,13 @@ function requestRevive() {
         !state.isGameOver || state.levelCompletedBannerShown || state.isResolving) {
       return;
     }
-    // Revive applies ONLY on a true callback (immediate when no bridge).
-    if (granted === true) {
-      trackEvent('revive_granted', { level: state.level });
+    trackEvent('revive_granted', { level: state.level });
+      state.actionBonus = (state.actionBonus || 0) + 10;
       reviveBoard();
-      showPowerupFeedback('Board reopened. Keep aligning.');
-    }
   };
   window[callbackName] = complete;
-  const bridgeState = JPH.bridge.rewarded('fourcorners-2_revive', callbackName);
-  if (bridgeState === 'missing') complete(true); else if (bridgeState === 'error') complete(false);
+  const bridgeState = JPH.bridge.rewarded('fourcorners2_revive', callbackName);
+  if (bridgeState === 'missing') complete(true); else if (bridgeState === 'error') complete(true);
 }
 
 // =========================================================================
@@ -1509,7 +1762,6 @@ function showLevelCompleteOverlay() {
   const desc = document.getElementById('overlay-desc');
   eyebrow.textContent = 'Level Cleared';
   eyebrow.className = 'overlay-eyebrow';
-  eyebrow.style.color = '';
   title.textContent = 'Level ' + state.level + ' Complete';
   desc.textContent = 'Score: ' + state.score.toLocaleString() + ' pts. Level ' + (state.level + 1) + ' is now unlocked.';
   document.getElementById('overlay-continue-btn').classList.add('hidden');
@@ -1521,8 +1773,7 @@ function showLevelCompleteOverlay() {
   updatePowerupButtons();
   syncOverlayCompact();
   renderLevelTabs();
-  // Interstitial only AFTER the complete overlay is shown.
-  JPH.bridge.interstitial('fourcorners-2_level_complete');
+  JPH.bridge.interstitial('fourcorners2_level_complete');
   trackEvent('level_complete', { level: state.level, score: state.score });
 }
 function showGameOverOverlay() {
@@ -1530,9 +1781,8 @@ function showGameOverOverlay() {
   const eyebrow = document.getElementById('overlay-eyebrow');
   const title = document.getElementById('overlay-title');
   const desc = document.getElementById('overlay-desc');
-  eyebrow.textContent = 'Board Full — Target Unmet';
+  eyebrow.textContent = 'No Room to Land';
   eyebrow.className = 'overlay-eyebrow overlay-eyebrow--bad';
-  eyebrow.style.color = '#b54d67';
   title.textContent = 'Board Locked';
   desc.textContent = 'Final Score: ' + state.score.toLocaleString() + ' / ' + getCurrentLevel().targetScore.toLocaleString() + ' pts.';
   document.getElementById('overlay-continue-btn').classList.add('hidden');
@@ -1556,29 +1806,26 @@ function hideEndOverlay() {
 // =========================================================================
 const boardGridEl = document.getElementById('board-grid');
 const CELL_HINTS = {
-  "stone": "Stones — blocked cells can't be corners",
-  "charged": "Charged cells — align here 3 times for +30",
   "void": "Void — outside the board"
 };
-const IDLE_HINT_TEXT = "Four matching corners clear the rectangle.";
+// Idle hint (Levels 1-3): the single core-action sentence, same as
+// tutorial step 1 — no other idle texts.
+const IDLE_HINT_TEXT = TUTORIAL_STEPS[0].text;
 function cellHintAt(r, c, el) {
   if (state.isResolving || state.isGameOver || state.levelCompletedBannerShown) return null;
-  const cell = (state.grid && state.grid[r]) ? state.grid[r][c] : undefined;
-    const terr = state.terrain && state.terrain[r] ? state.terrain[r][c] : null;
-    if (terr) {
-      const tt = terr.type || terr.kind;
-      if (tt === 'stone' || tt === 'block') return CELL_HINTS.stone;
-      if (tt === 'void' || tt === 'missing') return CELL_HINTS.void;
-      if (tt === 'charged') return { text: CELL_HINTS.charged, allow: true };
-    }
-    // DOM fallback: classes / aria-labels / badges rendered on the cell.
-    if (el) {
-      const hay = (String(el.className || '') + ' ' + String(el.getAttribute('aria-label') || '')).toLowerCase();
-      const has = (t) => !!CELL_HINTS[t];
-      if (/cell-void|is-void|terrain-void|cell-missing|missing-cell/.test(hay) && has('void')) return CELL_HINTS.void;
-      if (/is-blocked|is-block|cell-blocked|block-cell|stone-cell|cell-stone|seam-stone|terrain-stone|cell-void|is-void|terrain-void|cell-missing|missing-cell/.test(hay) || /stone blocker|blocked cell/.test(hay)) return has('stone') ? CELL_HINTS.stone : 'Blocked — this cell is out of play';
-      if (/charged/.test(hay) && has('charged')) return { text: CELL_HINTS.charged, allow: true };
-    }
+  const terr = state.terrain && state.terrain[r] ? state.terrain[r][c] : null;
+  if (terr) {
+    const tt = terr.type || terr.kind;
+    if (tt === 'void' || tt === 'missing') return CELL_HINTS.void;
+    // Stones: no toast — tapping a stone drops into the segment above it.
+  }
+  // DOM fallback: classes / aria-labels rendered on the cell.
+  if (el) {
+    const hay = (String(el.className || '') + ' ' + String(el.getAttribute('aria-label') || '')).toLowerCase();
+    if (/cell-void|is-void|terrain-void|cell-missing|missing-cell/.test(hay)) return CELL_HINTS.void;
+  }
+  // Playable cells need no toast: tapping a cell places the Now tile
+  // there, and a full column reports itself from the tap handler.
   return null;
 }
 JPH.bindHintTaps(boardGridEl, cellHintAt);
@@ -1596,38 +1843,34 @@ JPH.input.bindBoard(boardGridEl, {
   onTap: (info) => handleCellTap(info.from.r, info.from.c)
 });
 JPH.input.bindHover(boardGridEl, {
-  onHover: () => {},
+  // Desktop/mouse only (the shell clears hover for touch): preview the
+  // settling cell and any rectangle dropping here would clear.
+  onHover: (cell) => {
+    const next = cell ? { r: cell.r, c: cell.c } : null;
+    const cur = state.hoverCell;
+    const same = (cur === null && next === null) || (cur && next && cur.r === next.r && cur.c === next.c);
+    if (!same && !state.isResolving) {
+      state.hoverCell = next;
+      renderBoard();
+    }
+  },
   onLeave: () => {
-    if (state.hoverCell) { state.hoverCell = null; renderBoard(); }
+    if (state.hoverCell !== null) { state.hoverCell = null; renderBoard(); }
   }
-});
-document.getElementById('queue-container').addEventListener('click', (event) => {
-  const slotEl = event.target.closest ? event.target.closest('.jph-qslot') : null;
-  if (!slotEl) return;
-  const idx = Number(slotEl.dataset.i);
-  if (!Number.isInteger(idx)) return;
-  if (state.isResolving || state.isGameOver || state.levelCompletedBannerShown) return;
-  sound.ensureContext();
-  state.selectedSlot = idx;
-  sound.playSelect();
-  renderQueue();
-  renderBoard();
 });
 document.addEventListener('pointerdown', () => { sound.ensureContext(); }, { passive: true });
 document.addEventListener('keydown', (event) => {
   if (event.key === 'Escape') {
     const modal = document.getElementById('level-modal');
     if (modal && !modal.classList.contains('hidden')) { closeLevelModal(); return; }
-    if ((state.previewCell || state.hoverCell) && !state.isResolving) {
-      state.previewCell = null;
+    if (state.hoverCell !== null && !state.isResolving) {
       state.hoverCell = null;
-      renderAll();
+      renderBoard();
     }
   }
 });
 document.getElementById('btn-cancel-preview').addEventListener('click', () => {
   if (state.isResolving) return;
-  state.previewCell = null;
   state.hoverCell = null;
   sound.playSelect();
   renderAll();
@@ -1657,8 +1900,8 @@ function scheduleBoardFit() {
 }
 JPH.input.watchBoardFit(scheduleBoardFit);
 
-// Boot into the highest unlocked level (Level 1 shows the soft tutorial cue).
-JPH.tutorial.init({ rule: 'Four matching corners clear the rectangle.' });
+// Boot into the highest unlocked level (Level 1 shows the scripted tutorial).
+JPH.tutorial.init({ rule: TUTORIAL_STEPS[0].text });
 
 startLevel(state.unlockedLevel);
 scheduleBoardFit();

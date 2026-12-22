@@ -21,24 +21,13 @@
     --tile2-fill: #c07f29;
     --tile3-fill: #317865;
   }
-  .board-cell.preview-ghostcell{background:#d3e6df;border:2px dashed var(--teal);box-shadow:inset 0 0 0 2px rgba(47,122,120,.4)}
-  .board-cell.preview-brick{box-shadow:inset 0 0 0 3px rgba(47,122,120,.85),inset 0 1px 3px rgba(31,36,33,.12);border-color:var(--teal)}
-  .board-cell.preview-fallfrom{border-color:var(--ink);border-style:dotted;box-shadow:inset 0 0 0 2px rgba(31,36,33,.3)}
-  .board-cell.preview-fallto{background:#ddd6c8}
-  .board-cell.preview-leanto{background:#e8e0cd}
-  .badge-lean{bottom:-4px;left:-4px;width:18px;height:18px;border-radius:50%;background:var(--amber);color:#fff;font-size:10px}
+  /* Pair footprint ghost (drag/hover only; no outcome forecast). */
+  .board-cell.pair-ghost-valid{background:#d3e6df;border:2px dashed var(--teal);box-shadow:inset 0 0 0 2px rgba(47,122,120,.4)}
+  .board-cell.pair-ghost-invalid{background:#f3d9d7;border:2px dashed var(--coral);box-shadow:inset 0 0 0 2px rgba(203,60,65,.4)}
   .board-cell.legal-target{border-color:rgba(49,120,101,.58);box-shadow:inset 0 0 0 1px rgba(49,120,101,.3),inset 0 1px 3px rgba(31,36,33,.12)}
-  /* terrain silhouettes (common classes reused where they exist) */
-  .board-cell.seam-top{box-shadow:inset 0 3px 0 #b54d55,inset 0 1px 3px rgba(31,36,33,.14)}
-  .board-cell.seam-bottom{box-shadow:inset 0 -3px 0 #b54d55,inset 0 1px 3px rgba(31,36,33,.14)}
-  .board-cell.lane-ice{background-color:#dcebe8;background-image:repeating-linear-gradient(45deg,rgba(49,120,101,.18) 0 4px,transparent 4px 9px)}
-  .board-cell.lane-frozen{background-color:#d7e6ee;box-shadow:inset 0 0 0 3px rgba(49,105,135,.8),inset 0 1px 3px rgba(31,36,33,.14)}
-  .board-cell.lane-frozen-next{border-style:dashed;border-color:rgba(49,105,135,.85)}
-  .board-cell.preview-brittle-hit{border-color:#b54d55!important;border-style:dashed!important;box-shadow:inset 0 0 0 2px rgba(181,77,85,.65)}
-  .hollow-ring{position:absolute;inset:7%;border:2px dashed rgba(31,36,33,.55);border-radius:9999px;pointer-events:none;z-index:6}
-  .gate-arrow{position:absolute;top:0;right:5px;z-index:12;font-size:13px;font-weight:800;line-height:1.2;color:#316678;pointer-events:none;text-shadow:0 1px 0 rgba(251,249,245,.85)}
-  .terrain-glyph{position:absolute;bottom:1px;left:4px;z-index:12;font-size:10px;font-weight:800;line-height:1;color:#316678;pointer-events:none;text-shadow:0 1px 0 rgba(251,249,245,.85)}
-  .seam-badge{top:-5px;left:50%;transform:translateX(-50%);background:#b54d55;color:#fff}
+  /* Paired queue tiles are shell-supported (renderQueue pairOf +
+     .jph-qpair in jph-common.css at original slot size, no border);
+     Brickoff keeps no local queue-pair sizing CSS. */
   </style>
 </head>
 <body>
@@ -49,7 +38,7 @@
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
       </button>
     </div>
-    <span class="jph-game-title-wrap"><button type="button" class="jph-game-icon-btn" data-jph-icon-download="brickoff.svg" title="Download Brickoff icon (SVG)" aria-label="Download Brickoff icon as SVG"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>Brickoff — coral tile sliding sideways into the offset top row</title><rect x="0" y="0" width="64" height="64" rx="12" fill="#e6e1d6"/><rect x="2" y="16" width="60" height="47" rx="6" fill="#efeae0"/><rect x="3" y="41" width="19" height="19" rx="4.5" fill="#cb3c41"/><polygon points="12.5,44 19.5,56.5 5.5,56.5" fill="#fbf9f5" stroke="#1f2421" stroke-opacity="0.35" stroke-width="3.5" stroke-linejoin="round"/><rect x="24" y="41" width="19" height="19" rx="4.5" fill="#cb3c41"/><polygon points="33,44 40,56.5 26,56.5" fill="#fbf9f5" stroke="#1f2421" stroke-opacity="0.35" stroke-width="3.5" stroke-linejoin="round"/><rect x="24" y="19" width="19" height="19" rx="4.5" fill="#cb3c41"/><polygon points="33,22 40,34.5 26,34.5" fill="#fbf9f5" stroke="#1f2421" stroke-opacity="0.35" stroke-width="3.5" stroke-linejoin="round"/><rect x="45" y="19" width="19" height="19" rx="4.5" fill="#cb3c41"/><polygon points="54.5,22 61.5,34.5 47.5,34.5" fill="#fbf9f5" stroke="#1f2421" stroke-opacity="0.35" stroke-width="3.5" stroke-linejoin="round"/><path d="M50 11h11M55 6.5L61 11l-6 4.5" fill="none" stroke="#1f2421" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h1 class="jph-title">Brickoff</h1></span>
+    <span class="jph-game-title-wrap"><button type="button" class="jph-game-icon-btn" data-jph-icon-download="brickoff.svg" title="Download Brickoff icon (SVG)" aria-label="Download Brickoff icon as SVG"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>Brickoff — two coral pairs offset by one column; gravity pulls tiles down</title><rect x="0" y="0" width="64" height="64" rx="12" fill="#e6e1d6"/><rect x="2" y="16" width="60" height="47" rx="6" fill="#efeae0"/><rect x="3" y="41" width="19" height="19" rx="4.5" fill="#cb3c41"/><polygon points="12.5,44 19.5,56.5 5.5,56.5" fill="#fbf9f5" stroke="#1f2421" stroke-opacity="0.35" stroke-width="3.5" stroke-linejoin="round"/><rect x="24" y="41" width="19" height="19" rx="4.5" fill="#cb3c41"/><polygon points="33,44 40,56.5 26,56.5" fill="#fbf9f5" stroke="#1f2421" stroke-opacity="0.35" stroke-width="3.5" stroke-linejoin="round"/><rect x="24" y="19" width="19" height="19" rx="4.5" fill="#cb3c41"/><polygon points="33,22 40,34.5 26,34.5" fill="#fbf9f5" stroke="#1f2421" stroke-opacity="0.35" stroke-width="3.5" stroke-linejoin="round"/><rect x="45" y="19" width="19" height="19" rx="4.5" fill="#cb3c41"/><polygon points="54.5,22 61.5,34.5 47.5,34.5" fill="#fbf9f5" stroke="#1f2421" stroke-opacity="0.35" stroke-width="3.5" stroke-linejoin="round"/><path d="M50 11h11M55 6.5L61 11l-6 4.5" fill="none" stroke="#1f2421" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h1 class="jph-title">Brickoff</h1></span>
     <div class="jph-header-side jph-header-side--right">
       <button id="level-pill-btn" type="button" class="level-pill" title="Select Level" aria-label="Select Level">
         <span class="lab">Level</span><span id="hud-level" class="val">1</span>
@@ -61,7 +50,7 @@
     <section class="card jph-hud" aria-label="Score and target">
       <div class="hud-row">
         <div class="hud-metric"><span class="k">Score</span><span id="hud-score" class="v">0</span></div>
-        <div class="jph-hud-c"><span class="jph-hud-i"><span class="k">Placements</span><span class="v" id="hud-placements">0</span></span></div>
+        <div class="jph-hud-c"><span class="jph-hud-i"><span class="k">Placements Left</span><span class="v" id="hud-placements">0</span></span></div>
         <div class="hud-metric target"><span class="k">Target</span><span id="hud-target" class="v">80</span></div>
       </div>
       <div class="progress-track"><div id="hud-progress-bar"></div></div>
@@ -81,7 +70,7 @@
 
     <section class="card jph-queue-section" aria-label="Next tiles">
       <span class="jph-queue-label">Next</span>
-      <div id="queue-container" aria-label="Placement queue: NOW, NEXT, NEXT"></div>
+      <div id="queue-container" aria-label="Placement queue: NOW pair and NEXT pair. Drag the NOW pair onto the board or tap a cell to place it there."></div>
     </section>
 
     <div id="powerup-feedback" class="powerup-feedback hidden" role="status" aria-live="polite"></div>
@@ -89,7 +78,7 @@
 
     <section id="board-section" class="jph-board-section">
       <div id="board-frame" class="jph-board-frame board-well">
-        <div id="board-grid" role="group" aria-label="Brickoff board. Tap an empty cell to place the NOW colour tile there."></div>
+        <div id="board-grid" role="group" aria-label="Brickoff board. Tap a cell to place the NOW pair with that cell as its anchor (left tile for a horizontal pair, bottom tile for a vertical pair), or drag the NOW pair from the queue onto the board."></div>
         <svg id="preview-layer" aria-hidden="true"></svg>
         <div id="popup-layer" aria-hidden="true"></div>
         <div id="end-overlay" class="hidden" role="dialog" aria-modal="false" aria-labelledby="overlay-title">
@@ -98,9 +87,9 @@
             <h2 id="overlay-title">Target Reached!</h2>
             <p id="overlay-desc" class="overlay-desc">You hit the level score goal.</p>
             <div class="overlay-btns">
+              <button id="overlay-revive-btn" type="button" class="obtn obtn--revive hidden">Revive<span class="queue-powerup-video-badge" aria-hidden="true"><svg viewBox="0 0 20 16" fill="none"><rect x="1" y="1" width="18" height="14" rx="3" stroke="currentColor" stroke-width="2"/><path d="m8 4.5 5 3.5-5 3.5z" fill="currentColor"/></svg></span></button>
               <button id="overlay-next-btn" type="button" class="obtn obtn--next">Next Level</button>
               <button id="overlay-restart-btn" type="button" class="obtn obtn--main">Replay</button>
-              <button id="overlay-revive-btn" type="button" class="obtn obtn--revive hidden">Revive</button>
             </div>
           </div>
         </div>
@@ -123,38 +112,48 @@
 <script src="jph-shell.js"></script>
 <script>
 /**
- * BRICKOFF — place the front (NOW) colour tile into any empty playable cell.
+ * BRICKOFF — place the front (NOW) PAIR as one game object.
  *
- * Canonical rules (GDD 079):
- *   - Queue NOW/NEXT/NEXT advances only after placement + full chain resolve;
- *     a random colour then joins the back of the queue.
+ * Canonical rules:
+ *   - The queue holds NOW + NEXT pair items only. Each item is a
+ *     same-colour horizontal or vertical pair (orientation fixed when
+ *     drawn, never rotated by the player). Tap/drag places it by its
+ *     anchor: the LEFT tile (horizontal) or BOTTOM tile (vertical) on
+ *     the tapped/dropped cell. If the partner cell is outside the
+ *     board, blocked or occupied the placement is rejected and the
+ *     queue does not advance. After the turn fully settles the queue
+ *     advances and a newly drawn pair joins the back. Ordinary pairs
+ *     use only the 3 level colours (coral/amber/teal).
  *   - A BRICK is 4 tiles of one colour in either orientation:
  *     horizontal — a bottom pair in columns c..c+1 on row r and a top
  *     pair on row r-1 shifted exactly one column (c-1..c left, or
  *     c+1..c+2 right); or vertical — a left pair in rows r, r+1 on
  *     column c and a right pair on column c+1 shifted exactly one row
  *     (r-1..r up, or r+1..r+2 down). Aligned pairs never count.
- *     All four cells must be playable and occupied.
- *   - All qualifying bricks clear simultaneously; a shared tile clears once
- *     but scores in each brick. Score = 60 x bricks x wave number (plus a
- *     flat 60 when a hollow cell completes its third charge).
- *   - Turn axis: the first wave-1 brick involving the placed tile fixes the
- *     slide axis and direction for the whole turn (H brick = horizontal,
- *     V brick = vertical; later waves slide the same way whatever they
- *     clear). After each wave clears, EVERY surviving tile slides along
- *     that axis — there is no downward fall. Contiguous runs translate
- *     simultaneously by the empty cells beyond their leading tile
- *     (snapshot distances, gaps between runs preserved), except on ice
- *     lanes, where runs pack front-to-back. Stones, brittle stones,
- *     anchored tiles, frozen-lane tiles, closed seams and mismatched
- *     gates bound slide segments (see applyAxisSlide).
- *   - Brittle stones adjacent (orthogonally) to a cleared tile take 1
- *     damage per wave; a stone broken by that damage opens only after
- *     the slide, before the next wave rescans. A hollow cell whose tile
- *     is in a cleared brick gains 1 charge per wave; at 3 it pays +60
- *     and resets. Seam/frozen-lane clocks tick only between placements.
- *   - Nothing spawns mid-chain. Win at the score target after chains settle.
- *     Lose only when no empty playable cell remains.
+ *     All four cells must be brickable tiles (normal, or wild matching
+ *     any colour). Tiles are indistinguishable by origin once placed:
+ *     prepopulated singles and placed pair halves count identically —
+ *     two pair objects form a brick when offset by exactly one row/
+ *     column as above. All qualifying bricks clear simultaneously; a
+ *     shared tile clears once but scores in each brick. Score =
+ *     60 x bricks x JPH.chainMultiplier(wave).
+ *   - GRAVITY IS VERTICAL AND ALWAYS APPLIES after every placement
+ *     (scoring or not) and after every clearing wave: tiles pack
+ *     straight down per column, segmented by bedrock/scaffolds/rust.
+ *     There is no horizontal movement. Turn loop: scan bricks, clear
+ *     + score, gravity, rescan — until no bricks and nothing falls.
+ *     Rubble/rust tiles and scaffold groups orthogonally adjacent to a
+ *     cleared tile are removed/broken in the same wave.
+ *   - Special pairs enter via the queue: WILD (L45+) counts as any
+ *     colour; BLAST (L90+) detonates on placement, destroying its two
+ *     cells and orthogonal neighbours for no points. Hazards tick at
+ *     end of turn only: RUBBLEFALL (L30+) every 6th placement, RUST
+ *     (L75+) every 10th. Blockers: BEDROCK (L15+) static blocked
+ *     cells, SCAFFOLDS (L60+) linked breakable blockers. One mechanic
+ *     unlocks every 15th level (15/30/45/60/75/90).
+ *   - No outcome forecast is shown (only a pair footprint ghost while
+ *     dragging/hovering). Win at the score target after chains settle.
+ *     Lose when placements run out or the NOW pair fits nowhere.
  */
 'use strict';
 
@@ -171,81 +170,85 @@ const COLORS=[
 ];
 const keyOf=(r,c)=>r+','+c;
 function isTile(cell){return cell!==null&&cell!==undefined&&cell!=='block'&&typeof cell==='object';}
-function inB(grid,r,c){return !!grid&&r>=0&&r<grid.length&&c>=0&&c<grid[0].length;}
+function isBrickable(cell){
+  return isTile(cell)&&(cell.kind===undefined||cell.kind==='normal'||cell.kind==='wild');
+}
+function cloneTile(cell){
+  return {kind:cell.kind||'normal',color:cell.color===undefined?null:cell.color};
+}
 function cloneGrid(grid){
   return grid.map(row=>row.map(cell=>{
     if(cell==='block'||cell===null||cell===undefined)return cell===undefined?null:cell;
-    return {color:cell.color,anchored:!!cell.anchored};
+    return cloneTile(cell);
   }));
 }
+function inB(grid,r,c){return !!grid&&r>=0&&r<grid.length&&c>=0&&c<grid[0].length;}
 function getEmptyCells(grid){
   const out=[];
   for(let r=0;r<grid.length;r++)for(let c=0;c<grid[0].length;c++)if(grid[r][c]===null)out.push({r,c});
   return out;
 }
 function hasEmptyCell(grid){return getEmptyCells(grid).length>0;}
-/* ================= Terrain environment (pure) =================
-   Terrain lives in a layer parallel to the tile grid so it can sit
-   under placed tiles. An env snapshot is what the pure slide/resolve
-   logic reads; the live game builds one from state before simulating.
-     brittle:       Map key -> hp (1|2); the cell itself is 'block' in
-                    the tile grid while hp > 0, null once broken.
-     gates:         Map key -> 'N'|'E'|'S'|'W' (playable cell; an EMPTY
-                    gate may be entered/passed only when sliding in its
-                    arrow direction, otherwise it bounds the segment).
-     iceRows/Cols:  Set of lane indices that pack front-to-back.
-     seams:         Set of edge keys still closed: 'E r,c' between
-                    (r,c)-(r,c+1) (blocks horizontal crossing), 'S r,c'
-                    between (r,c)-(r+1,c) (blocks vertical crossing).
-     hollowCells / hollowCharges: Set keys / Map key -> 0..2 charges.
-     frozenLane:    {axis:'row'|'col', index} | null; tiles on it are
-                    immovable segment boundaries for this resolution. */
-function emptyTerrainSpec(){
-  return {brittle:[],gates:[],iceRows:[],iceCols:[],seams:[],hollows:[],frozen:null};
+/* ================= Pair queue items =================
+   A queue item is one game object: a same-colour PAIR placed as a unit.
+   {kind:'pair', color:0..2, orient:'H'|'V'} places two normal tiles.
+   {kind:'wild', color:null, orient} places two wild tiles (any colour).
+   {kind:'blast', color:null, orient} places two blast tiles that detonate.
+   Orientation is fixed when the item is drawn; the player never rotates. */
+function queueItemTile(item){
+  if(item.kind==='wild')return {kind:'wild',color:null};
+  if(item.kind==='blast')return {kind:'blast',color:null};
+  return {kind:'normal',color:item.color};
 }
-function emptyTerrainEnv(){
-  return {brittle:new Map(),gates:new Map(),iceRows:new Set(),iceCols:new Set(),
-    seams:new Set(),hollowCells:new Set(),hollowCharges:new Map(),frozenLane:null};
+/* Pair cells for an anchor (r,c): horizontal pair = anchor (LEFT tile) +
+   right neighbour; vertical pair = anchor (BOTTOM tile) + tile above. */
+function pairCells(r,c,orient){
+  return orient==='V'?[{r,c},{r:r-1,c}]:[{r,c},{r,c:c+1}];
 }
-function cloneTerrainEnv(env){
-  if(!env)return emptyTerrainEnv();
-  return {
-    brittle:new Map(env.brittle||[]),
-    gates:new Map(env.gates||[]),
-    iceRows:new Set(env.iceRows||[]),
-    iceCols:new Set(env.iceCols||[]),
-    seams:new Set(env.seams||[]),
-    hollowCells:new Set(env.hollowCells||[]),
-    hollowCharges:new Map(env.hollowCharges||[]),
-    frozenLane:env.frozenLane?{axis:env.frozenLane.axis,index:env.frozenLane.index}:null
-  };
-}
-function terrainEnvFromSpec(spec){
-  const env=emptyTerrainEnv();
-  const t=spec||emptyTerrainSpec();
-  for(const b of (t.brittle||[]))env.brittle.set(keyOf(b.r,b.c),b.hp||2);
-  for(const g of (t.gates||[]))env.gates.set(keyOf(g.r,g.c),g.dir);
-  for(const r of (t.iceRows||[]))env.iceRows.add(r);
-  for(const c of (t.iceCols||[]))env.iceCols.add(c);
-  for(const s of (t.seams||[]))env.seams.add(s.side+' '+keyOf(s.r,s.c));
-  for(const h of (t.hollows||[])){const k=keyOf(h.r,h.c);env.hollowCells.add(k);env.hollowCharges.set(k,0);}
-  if(t.frozen&&t.frozen.cycle&&t.frozen.cycle.length){
-    const lane=t.frozen.cycle[((t.frozen.pos||0)%t.frozen.cycle.length+t.frozen.cycle.length)%t.frozen.cycle.length];
-    env.frozenLane={axis:lane.axis,index:lane.index};
+function canPlacePair(grid,r,c,item){
+  if(!grid||!item)return false;
+  for(const cell of pairCells(r,c,item.orient)){
+    if(!inB(grid,cell.r,cell.c))return false;
+    if(grid[cell.r][cell.c]!==null)return false;
   }
+  return true;
+}
+function legalPairAnchors(grid,item){
+  const out=[];
+  if(!grid||!item)return out;
+  for(let r=0;r<grid.length;r++)for(let c=0;c<grid[0].length;c++)
+    if(canPlacePair(grid,r,c,item))out.push({r,c});
+  return out;
+}
+function hasLegalPairPlacement(grid,item){return legalPairAnchors(grid,item).length>0;}
+/* Draw one queue item. Ordinary pairs use only the 3 level colours.
+   Blast pairs (L90+) roll first at 6%, then wild pairs (L45+) at 10%
+   of the remainder; orientation is a 50/50 H/V roll. */
+function drawQueueItem(rng,level){
+  const orient=nextInt(rng,2)?'V':'H';
+  if(level>=90&&nextInt(rng,100)<6)return {kind:'blast',color:null,orient:orient};
+  if(level>=45&&nextInt(rng,100)<10)return {kind:'wild',color:null,orient:orient};
+  return {kind:'pair',color:nextInt(rng,3),orient:orient};
+}
+/* ================= Mech environment (pure) =================
+   Board mechanics beyond the tile grid:
+     scaffolds: Map key -> group id. Scaffold cells are 'block' in the
+                tile grid (like bedrock) and break as a linked group
+                when a brick clears orthogonally adjacent to any cell.
+   Bedrock cells are plain 'block' with no env entry. Rubble and rust
+   are tile kinds in the grid ({kind:'rubble'|'rust',color:null}). */
+function emptyMechEnv(){return {scaffolds:new Map()};}
+function cloneMechEnv(env){
+  if(!env)return emptyMechEnv();
+  return {scaffolds:new Map(env.scaffolds||[])};
+}
+function mechEnvFromSpec(spec){
+  const env=emptyMechEnv();
+  const t=spec||{};
+  for(const s of (t.scaffolds||[]))env.scaffolds.set(keyOf(s.r,s.c),s.group);
   return env;
 }
-function isFrozenCell(env,r,c){
-  const f=env&&env.frozenLane;
-  return !!f&&((f.axis==='row'&&f.index===r)||(f.axis==='col'&&f.index===c));
-}
-const GATE_VEC={N:{dr:-1,dc:0},S:{dr:1,dc:0},E:{dr:0,dc:1},W:{dr:0,dc:-1}};
-function gatePassable(env,r,c,axisDr,axisDc){
-  const g=env&&env.gates?env.gates.get(keyOf(r,c)):null;
-  if(!g)return true;
-  const v=GATE_VEC[g];
-  return !!v&&v.dr===axisDr&&v.dc===axisDc;
-}
+/* ================= Brick templates ================= */
 function brickCells(r,c,dir){
   const cells=[{r,c},{r,c:c+1}];
   const topCols=dir<0?[c-1,c]:[c+1,c+2];
@@ -253,9 +256,7 @@ function brickCells(r,c,dir){
   return cells;
 }
 /* Vertical brick cells: left pair (r,c),(r+1,c), then the right pair on
-   column c+1 shifted one row (r-1,r up or r+1,r+2 down). Cell order
-   mirrors brickCells (base pair first, shifted pair second) so preview
-   slicing/outlining works for both orientations. */
+   column c+1 shifted one row (r-1,r up or r+1,r+2 down). */
 function verticalBrickCells(r,c,dir){
   const cells=[{r,c},{r:r+1,c}];
   const rightRows=dir<0?[r-1,r]:[r+1,r+2];
@@ -263,8 +264,7 @@ function verticalBrickCells(r,c,dir){
   return cells;
 }
 /* Every legal brick template on a rows x cols board: all horizontal
-   templates first (the historical scan order), then all vertical ones.
-   Used by near-complete protection and by level planting. */
+   templates first (the historical scan order), then all vertical ones. */
 function brickTemplateCells(rows,cols){
   const out=[];
   for(let r=1;r<rows;r++)for(let c=0;c+1<cols;c++)for(const dir of [-1,1]){
@@ -283,305 +283,263 @@ function brickTemplateCells(rows,cols){
    top pair (r-1) shifted exactly one column. Vertical: left pair
    (r..r+1, c) + right pair (c+1) shifted exactly one row. Aligned
    pairs (same columns/rows) never qualify. Every one of the four
-   cells must be a playable tile of the same colour. */
+   cells must be a brickable tile (normal or wild) and all normal
+   tiles must share one colour; wild tiles match any colour, and an
+   all-wild template counts (color null). Tiles are indistinguishable
+   by origin once placed: prepopulated singles and placed pair halves
+   count identically. */
 function findBricks(grid){
   const rows=grid.length,cols=grid[0].length,out=[];
-  for(let r=1;r<rows;r++){
-    for(let c=0;c+1<cols;c++){
-      const b0=grid[r][c],b1=grid[r][c+1];
-      if(!isTile(b0)||!isTile(b1))continue;
-      if(b1.color!==b0.color)continue;
-      const color=b0.color;
-      if(c-1>=0){
-        const t0=grid[r-1][c-1],t1=grid[r-1][c];
-        if(isTile(t0)&&isTile(t1)&&t0.color===color&&t1.color===color){
-          out.push({color,orient:'H',dir:-1,bottomRow:r,bottomCol:c,topRow:r-1,cells:brickCells(r,c,-1)});
-        }
-      }
-      if(c+2<cols){
-        const t0=grid[r-1][c+1],t1=grid[r-1][c+2];
-        if(isTile(t0)&&isTile(t1)&&t0.color===color&&t1.color===color){
-          out.push({color,orient:'H',dir:1,bottomRow:r,bottomCol:c,topRow:r-1,cells:brickCells(r,c,1)});
-        }
-      }
+  for(const template of brickTemplateCells(rows,cols)){
+    let color=null,bad=false;
+    for(const cell of template.cells){
+      const t=grid[cell.r][cell.c];
+      if(!isBrickable(t)){bad=true;break;}
+      if(t.kind==='wild')continue;
+      if(color===null)color=t.color;
+      else if(t.color!==color){bad=true;break;}
     }
-  }
-  for(let c=0;c+1<cols;c++){
-    for(let r=0;r+1<rows;r++){
-      const l0=grid[r][c],l1=grid[r+1][c];
-      if(!isTile(l0)||!isTile(l1))continue;
-      if(l1.color!==l0.color)continue;
-      const color=l0.color;
-      if(r-1>=0){
-        const t0=grid[r-1][c+1],t1=grid[r][c+1];
-        if(isTile(t0)&&isTile(t1)&&t0.color===color&&t1.color===color){
-          out.push({color,orient:'V',dir:-1,leftRow:r,leftCol:c,rightCol:c+1,rightTopRow:r-1,cells:verticalBrickCells(r,c,-1)});
-        }
-      }
-      if(r+2<rows){
-        const t0=grid[r+1][c+1],t1=grid[r+2][c+1];
-        if(isTile(t0)&&isTile(t1)&&t0.color===color&&t1.color===color){
-          out.push({color,orient:'V',dir:1,leftRow:r,leftCol:c,rightCol:c+1,rightTopRow:r+1,cells:verticalBrickCells(r,c,1)});
-        }
-      }
-    }
+    if(bad)continue;
+    out.push({color:color,orient:template.orient,dir:template.dir,cells:template.cells});
   }
   return out;
 }
-/* AXIS SLIDE for one cleared wave. There is no downward fall: the turn's
-   fixed axis (from the wave-1 placed brick) slides EVERY surviving tile
-   on the board. Lanes are rows (horizontal axis) or columns (vertical
-   axis), split into segments by blockers: stones/brittle stones,
-   anchored tiles, frozen-lane tiles, closed seams, and empty gates
-   whose arrow does not match the slide direction. Within a segment:
-     - normal lane: maximal contiguous runs translate simultaneously by
-       the number of consecutive empty (passable) cells beyond the
-       leading tile in the after-clear snapshot; gaps between runs are
-       preserved;
-     - ice lane: movable tiles pack front-to-back against the segment's
-       front boundary, preserving their order along the axis.
-   Returns {gridAfterSlide, slides} with one record per tile that moved. */
-function applyAxisSlide(gridAfterClear,axis,env){
-  const rows=gridAfterClear.length,cols=gridAfterClear[0].length;
-  const horiz=axis.orient==='H';
-  const dr=horiz?0:axis.dir, dc=horiz?axis.dir:0;
-  const stepIdx=axis.dir>0?1:-1;
-  const slideGrid=cloneGrid(gridAfterClear);
-  const slides=[];
-  const allMovable=[];
-  const placements=[];
-  function seamBetween(prev,cur){
-    if(!env||!env.seams)return false;
-    return horiz?env.seams.has('E '+keyOf(prev.r,prev.c)):env.seams.has('S '+keyOf(prev.r,prev.c));
-  }
-  function isBlockerCoord(r,c){
-    const cell=gridAfterClear[r][c];
-    if(cell==='block')return true;
-    if(isTile(cell)&&(cell.anchored||isFrozenCell(env,r,c)))return true;
-    if(cell===null&&!gatePassable(env,r,c,dr,dc))return true;
-    return false;
-  }
-  const lanes=[];
-  if(horiz){
-    for(let r=0;r<rows;r++){
-      const coords=[];
-      for(let c=0;c<cols;c++)coords.push({r,c});
-      lanes.push({coords,ice:!!(env&&env.iceRows&&env.iceRows.has(r))});
-    }
-  }else{
-    for(let c=0;c<cols;c++){
-      const coords=[];
-      for(let r=0;r<rows;r++)coords.push({r,c});
-      lanes.push({coords,ice:!!(env&&env.iceCols&&env.iceCols.has(c))});
-    }
-  }
-  for(const lane of lanes){
-    const segments=[];
-    let current=[];
-    lane.coords.forEach((coord,idx)=>{
-      if(idx>0&&seamBetween(lane.coords[idx-1],coord)&&current.length){segments.push(current);current=[];}
-      if(isBlockerCoord(coord.r,coord.c)){if(current.length)segments.push(current);current=[];return;}
-      current.push(coord);
-    });
-    if(current.length)segments.push(current);
-    for(const seg of segments){
+/* ================= Gravity =================
+   Vertical only, always down. Each column is split into segments by
+   boundary cells ('block' bedrock/scaffold and rust tiles, which never
+   move). Within a segment every movable tile (normal/wild/blast/rubble)
+   packs to the segment floor preserving top-to-bottom order. */
+function applyGravity(grid,env){
+  void env;
+  const rows=grid.length,cols=grid[0].length;
+  const out=cloneGrid(grid);
+  const falls=[];
+  const isBoundary=(r,c)=>{
+    const cell=grid[r][c];
+    return cell==='block'||(isTile(cell)&&cell.kind==='rust');
+  };
+  for(let c=0;c<cols;c++){
+    let segStart=0;
+    const flush=(segEndExclusive)=>{
+      if(segEndExclusive<=segStart)return;
       const movable=[];
-      seg.forEach((coord,idx)=>{
-        const t=gridAfterClear[coord.r][coord.c];
-        if(isTile(t)){const m={r:coord.r,c:coord.c,idx,color:t.color,to:null};movable.push(m);allMovable.push(m);}
+      for(let r=segStart;r<segEndExclusive;r++){
+        const t=out[r][c];
+        if(isTile(t))movable.push({r:r,tile:t});
+      }
+      const tiles=movable.map(m=>m.tile);
+      movable.forEach((m,i)=>{
+        const toR=segEndExclusive-tiles.length+i;
+        if(toR!==m.r)falls.push({from:{r:m.r,c:c},to:{r:toR,c:c},kind:m.tile.kind,color:m.tile.color});
       });
-      if(!movable.length)continue;
-      if(lane.ice){
-        const dests=axis.dir>0?seg.slice(seg.length-movable.length):seg.slice(0,movable.length);
-        movable.forEach((m,i)=>{m.to=dests[i];});
-      }else{
-        /* maximal contiguous runs of tiles within the segment */
-        let runStart=-1;
-        const flushRun=(runEndExclusive)=>{
-          if(runStart<0)return;
-          const leadIdx=axis.dir>0?runEndExclusive-1:runStart;
-          let dist=0;
-          for(let j=leadIdx+stepIdx;j>=0&&j<seg.length;j+=stepIdx){
-            const cell=gridAfterClear[seg[j].r][seg[j].c];
-            if(cell!==null)break;
-            if(!gatePassable(env,seg[j].r,seg[j].c,dr,dc))break;
-            dist++;
-          }
-          for(let i=runStart;i<runEndExclusive;i++){
-            const m=movable.find(mm=>mm.idx===i);
-            if(m)m.to=seg[i+stepIdx*dist];
-          }
-          runStart=-1;
-        };
-        seg.forEach((coord,idx)=>{
-          const t=gridAfterClear[coord.r][coord.c];
-          if(isTile(t)){if(runStart<0)runStart=idx;}
-          else flushRun(idx);
-        });
-        flushRun(seg.length);
-      }
-      for(const m of movable){
-        if(!m.to||(m.to.r===m.r&&m.to.c===m.c))continue;
-        placements.push(m);
-        slides.push({from:{r:m.r,c:m.c},to:{r:m.to.r,c:m.to.c},color:m.color,
-          dir:axis.dir,orient:axis.orient,dr,dc,dist:Math.abs(m.to.r-m.r)+Math.abs(m.to.c-m.c)});
-      }
+      for(let r=segStart;r<segEndExclusive;r++)out[r][c]=null;
+      tiles.forEach((t,i)=>{out[segEndExclusive-tiles.length+i][c]=t;});
+    };
+    for(let r=0;r<=rows;r++){
+      if(r===rows||isBoundary(r,c)){flush(r);segStart=r+1;}
     }
   }
-  /* clear only moving tiles' sources (stationary movables stay put in
-     the clone), then write every destination */
-  for(const m of placements)slideGrid[m.r][m.c]=null;
-  for(const m of placements)slideGrid[m.to.r][m.to.c]={color:m.color,anchored:false};
-  return {gridAfterSlide:slideGrid,slides};
+  return {gridAfter:out,falls:falls};
 }
-/* Full settle: repeated waves of (simultaneous bricks -> clear -> axis
-   slide -> brittle damage/breaks -> rescan). The turn axis is fixed by
-   the first wave-1 brick involving the placed tile (scan order) and
-   never changes mid-turn. The just-placed tile may score in the first
-   wave, then is protected from later automatic chain clears. */
-function resolveGrid(grid,protectedPos,env){
-  let cur=cloneGrid(grid);
-  let curEnv=cloneTerrainEnv(env);
-  const waves=[];let wave=1;let turnAxis=null;
-  while(wave<=24){
-    const detected=findBricks(cur);
-    const bricks=wave>1&&protectedPos
-      ?detected.filter(b=>!b.cells.some(cell=>cell.r===protectedPos.r&&cell.c===protectedPos.c))
-      :detected;
-    if(bricks.length===0)break;
-    if(wave===1){
-      const axisBrick=(protectedPos
-        ?detected.find(b=>b.cells.some(cell=>cell.r===protectedPos.r&&cell.c===protectedPos.c))
-        :null)||detected[0];
-      turnAxis={orient:axisBrick.orient,dir:axisBrick.dir};
+/* ================= Resolve a placement =================
+   Turn loop after a pair is placed (see simulatePairPlacement):
+     1. blast detonation (blast items only): the two blast cells and
+        every orthogonally adjacent tile are destroyed, no points.
+     2. repeat: scan bricks -> clear them all simultaneously and score
+        60 x bricks x JPH.chainMultiplier(wave); rubble/rust tiles and
+        scaffold groups orthogonally adjacent to a cleared tile are
+        removed too (before gravity, so openings cascade); then apply
+        gravity. Stop when a scan finds no bricks and gravity moves
+        nothing. Gravity-created bricks score at the current wave;
+        gravity runs after EVERY placement, scoring or not.
+   Returns ordered animation steps: {type:'blast'|'clear'|'gravity'}. */
+function resolvePlacedGrid(placedGrid,item,env){
+  let cur=cloneGrid(placedGrid);
+  let curEnv=cloneMechEnv(env);
+  const steps=[],waves=[];
+  let wave=1,totalScore=0;
+  if(item&&item.kind==='blast'){
+    const removed=new Map();
+    for(let r=0;r<cur.length;r++)for(let c=0;c<cur[0].length;c++){
+      const t=cur[r][c];
+      if(isTile(t)&&t.kind==='blast')removed.set(keyOf(r,c),{r,c});
     }
-    const clearedMap=new Map();
-    for(const b of bricks)for(const cell of b.cells)clearedMap.set(keyOf(cell.r,cell.c),cell);
-    const clearedCoords=[...clearedMap.values()];
-    const clearedSet=new Set(clearedCoords.map(cell=>keyOf(cell.r,cell.c)));
-    /* brittle stones orthogonally adjacent to any cleared tile take
-       1 damage this wave (applied after the slide, below) */
-    const brittleHits=[];
-    for(const [k,hp] of curEnv.brittle){
-      if(hp<=0)continue;
-      const parts=k.split(','),r=Number(parts[0]),c=Number(parts[1]);
-      if([[1,0],[-1,0],[0,1],[0,-1]].some(([ddr,ddc])=>clearedSet.has(keyOf(r+ddr,c+ddc)))){
-        brittleHits.push({r,c,hp});
+    for(const cell of [...removed.values()]){
+      for(const [dr,dc] of [[1,0],[-1,0],[0,1],[0,-1]]){
+        const nr=cell.r+dr,nc=cell.c+dc;
+        if(inB(cur,nr,nc)&&isTile(cur[nr][nc]))removed.set(keyOf(nr,nc),{r:nr,c:nc});
       }
     }
-    brittleHits.sort((a,b)=>a.r-b.r||a.c-b.c);
-    /* hollow cells whose tile cleared gain 1 charge; third charge pays +60 */
-    const hollowHits=[];let bonusScore=0;
-    for(const k of curEnv.hollowCells){
-      if(!clearedSet.has(k))continue;
-      const parts=k.split(','),r=Number(parts[0]),c=Number(parts[1]);
-      const before=curEnv.hollowCharges.get(k)||0;
-      const completes=before+1>=3;
-      if(completes)bonusScore+=60;
-      hollowHits.push({r,c,chargesAfter:completes?0:before+1,bonusGranted:completes});
+    if(removed.size){
+      const removedCoords=[...removed.values()].sort((a,b)=>a.r-b.r||a.c-b.c);
+      const after=cloneGrid(cur);
+      for(const cell of removedCoords)after[cell.r][cell.c]=null;
+      steps.push({type:'blast',removedCoords:removedCoords,gridAfter:after});
+      cur=after;
     }
-    hollowHits.sort((a,b)=>a.r-b.r||a.c-b.c);
-    const bricksScore=bricks.length*60* JPH.chainMultiplier(wave);
-    const score=bricksScore+bonusScore;
-    const afterClear=cloneGrid(cur);
-    for(const cell of clearedCoords)afterClear[cell.r][cell.c]=null;
-    const sl=applyAxisSlide(afterClear,turnAxis,curEnv);
-    /* brittle damage lands after the slide: broken stones open before
-       the next wave rescans, without altering this wave's distances */
-    const nextEnv=cloneTerrainEnv(curEnv);
-    for(const h of hollowHits)nextEnv.hollowCharges.set(keyOf(h.r,h.c),h.chargesAfter);
-    const gridAfter=cloneGrid(sl.gridAfterSlide);
-    const brittleRecords=[];
-    for(const hit of brittleHits){
-      const hpAfter=hit.hp-1,broken=hpAfter<=0,k=keyOf(hit.r,hit.c);
-      if(broken){nextEnv.brittle.delete(k);gridAfter[hit.r][hit.c]=null;}
-      else nextEnv.brittle.set(k,hpAfter);
-      brittleRecords.push({r:hit.r,c:hit.c,hpAfter,broken});
-    }
-    waves.push({wave,bricks,clearedCoords,score,bricksScore,bonusScore,
-      turnAxis:{orient:turnAxis.orient,dir:turnAxis.dir},
-      slides:sl.slides,brittleHits:brittleRecords,hollowHits,
-      envAfterBrittle:new Map(nextEnv.brittle),envAfterHollowCharges:new Map(nextEnv.hollowCharges),
-      gridAfterClear:afterClear,gridAfterSlide:sl.gridAfterSlide,gridAfter});
-    cur=gridAfter;curEnv=nextEnv;wave++;
   }
-  return {waves,finalGrid:cur,totalScore:waves.reduce((s,w)=>s+w.score,0),maxWave:waves.length,
-    turnAxis:turnAxis?{orient:turnAxis.orient,dir:turnAxis.dir}:null,finalEnv:curEnv};
+  let guard=0;
+  while(guard++<48){
+    const bricks=findBricks(cur);
+    let clearedThis=false;
+    if(bricks.length){
+      clearedThis=true;
+      const clearedMap=new Map();
+      for(const b of bricks)for(const cell of b.cells)clearedMap.set(keyOf(cell.r,cell.c),cell);
+      const clearedCoords=[...clearedMap.values()];
+      const clearedSet=new Set(clearedCoords.map(cell=>keyOf(cell.r,cell.c)));
+      /* Rubble/rust adjacent to a cleared tile is destroyed; scaffold
+         groups adjacent to a cleared tile break (both cells open). */
+      const removedTileMap=new Map();
+      const scaffoldKeysToBreak=new Set();
+      const groupsHit=new Set();
+      for(const cell of clearedCoords){
+        for(const [dr,dc] of [[1,0],[-1,0],[0,1],[0,-1]]){
+          const nr=cell.r+dr,nc=cell.c+dc;
+          if(!inB(cur,nr,nc))continue;
+          const t=cur[nr][nc],k=keyOf(nr,nc);
+          if(isTile(t)&&(t.kind==='rubble'||t.kind==='rust'))removedTileMap.set(k,{r:nr,c:nc});
+          if(t==='block'&&curEnv.scaffolds.has(k))groupsHit.add(curEnv.scaffolds.get(k));
+        }
+      }
+      for(const [k,g] of curEnv.scaffolds)if(groupsHit.has(g))scaffoldKeysToBreak.add(k);
+      const removedCoords=[...removedTileMap.values()].sort((a,b)=>a.r-b.r||a.c-b.c);
+      const score=bricks.length*60*JPH.chainMultiplier(wave);
+      const afterClear=cloneGrid(cur);
+      for(const cell of clearedCoords)afterClear[cell.r][cell.c]=null;
+      for(const cell of removedCoords)afterClear[cell.r][cell.c]=null;
+      const nextEnv=cloneMechEnv(curEnv);
+      for(const k of scaffoldKeysToBreak){
+        nextEnv.scaffolds.delete(k);
+        const parts=k.split(','),r=Number(parts[0]),c=Number(parts[1]);
+        afterClear[r][c]=null;
+      }
+      steps.push({type:'clear',wave:wave,bricks:bricks,clearedCoords:clearedCoords,
+        removedCoords:removedCoords,scaffoldKeys:[...scaffoldKeysToBreak].sort(),
+        score:score,gridAfterClear:afterClear,envAfterScaffolds:new Map(nextEnv.scaffolds)});
+      waves.push({wave:wave,bricks:bricks,clearedCoords:clearedCoords,score:score});
+      totalScore+=score;
+      cur=afterClear;curEnv=nextEnv;wave++;
+    }
+    const grav=applyGravity(cur,curEnv);
+    if(grav.falls.length){
+      steps.push({type:'gravity',falls:grav.falls,gridAfterFall:grav.gridAfter});
+      cur=grav.gridAfter;
+    }
+    if(!clearedThis&&!grav.falls.length)break;
+  }
+  return {steps:steps,waves:waves,finalGrid:cur,finalEnv:curEnv,
+    totalScore:totalScore,maxWave:waves.length,
+    totalBricks:waves.reduce((s,w)=>s+w.bricks.length,0)};
 }
-/* Exact preview of placing `color` at (r,c): no randomness involved. */
-function simulatePlacement(grid,r,c,color,env){
-  if(!inB(grid,r,c)||grid[r][c]!==null)return null;
+/* Place queue item at anchor (r,c) on a clone and fully resolve. */
+function simulatePairPlacement(grid,r,c,item,env){
+  if(!canPlacePair(grid,r,c,item))return null;
   const placed=cloneGrid(grid);
-  placed[r][c]={color,anchored:false};
-  const res=resolveGrid(placed,{r,c},env);
-  return {r,c,color,placedGrid:placed,waves:res.waves,finalGrid:res.finalGrid,
-    totalScore:res.totalScore,maxWave:res.maxWave,turnAxis:res.turnAxis,finalEnv:res.finalEnv};
+  const tile=queueItemTile(item);
+  for(const cell of pairCells(r,c,item.orient))placed[cell.r][cell.c]={kind:tile.kind,color:tile.color};
+  const res=resolvePlacedGrid(placed,item,env);
+  return {r:r,c:c,item:item,placedGrid:placed,steps:res.steps,waves:res.waves,
+    finalGrid:res.finalGrid,finalEnv:res.finalEnv,totalScore:res.totalScore,
+    maxWave:res.maxWave,totalBricks:res.totalBricks};
 }
-function countScoringPlacements(grid,limit,env){
+function countScoringPairPlacements(grid,item,env,limit){
   let count=0;
-  for(const e of getEmptyCells(grid)){
-    for(let color=0;color<3;color++){
-      if(simulatePlacement(grid,e.r,e.c,color,env).totalScore>0){
-        count++;if(count>=limit)return count;
-      }
+  for(const a of legalPairAnchors(grid,item)){
+    if(simulatePairPlacement(grid,a.r,a.c,item,env).totalScore>0){
+      count++;if(count>=limit)return count;
     }
   }
   return count;
 }
-
-/* Tiles belonging to a near-complete brick template (>= 3 tiles of one
-   colour, at least one empty cell, no other colour/block) are protected. */
+/* ================= End-of-turn hazards (pure) =================
+   Rubblefall (L30+): every 6th placement a colourless rubble tile
+   drops into a random column that has a landing cell (lowest empty
+   cell resting on a tile/block/floor) and rests there.
+   Rust (L75+): every 10th placement one random normal tile rusts:
+   it becomes immovable and can never count in a brick. */
+const RUBBLE_EVERY=6,RUST_EVERY=10;
+function applyEndTurnHazardsPure(grid,env,rng,level,placementsDone){
+  let cur=cloneGrid(grid);
+  const curEnv=cloneMechEnv(env);
+  const addedRubble=[],rusted=[];
+  if(level>=30&&placementsDone>0&&placementsDone%RUBBLE_EVERY===0){
+    const rows=cur.length,cols=cur[0].length;
+    const landingByCol=[];
+    for(let c=0;c<cols;c++){
+      for(let r=rows-1;r>=0;r--){
+        if(cur[r][c]===null&&(r===rows-1||cur[r+1][c]!==null)){landingByCol.push({r:r,c:c});break;}
+      }
+    }
+    if(landingByCol.length){
+      const pick=landingByCol[nextInt(rng,landingByCol.length)];
+      cur[pick.r][pick.c]={kind:'rubble',color:null};
+      addedRubble.push({r:pick.r,c:pick.c});
+    }
+  }
+  if(level>=75&&placementsDone>0&&placementsDone%RUST_EVERY===0){
+    const cands=[];
+    for(let r=0;r<cur.length;r++)for(let c=0;c<cur[0].length;c++){
+      const t=cur[r][c];
+      if(isTile(t)&&t.kind==='normal')cands.push({r:r,c:c});
+    }
+    if(cands.length){
+      const pick=cands[nextInt(rng,cands.length)];
+      cur[pick.r][pick.c]={kind:'rust',color:null};
+      rusted.push({r:pick.r,c:pick.c});
+    }
+  }
+  return {gridAfter:cur,envAfter:curEnv,addedRubble:addedRubble,rusted:rusted};
+}
+/* Tiles of a template whose missing cells form exactly one pair half
+   (so one pair placement can complete it) are protected from the
+   spread-clear power-up. */
 function potentialProtectedCells(grid){
   const rows=grid.length,cols=grid[0].length,prot=new Set();
   for(const template of brickTemplateCells(rows,cols)){
     const cells=template.cells;
-    let color=-1,colorCount=0,emptyCount=0,bad=false;
-    for(const cell of cells){
+    let color=null,normalCount=0,bad=false;
+    const emptyIdx=[];
+    cells.forEach((cell,i)=>{
       const t=grid[cell.r][cell.c];
-      if(t==='block'){bad=true;break;}
-      if(t===null){emptyCount++;continue;}
-      if(color===-1)color=t.color;
-      if(t.color!==color){bad=true;break;}
-      colorCount++;
-    }
-    if(bad||color===-1||emptyCount===0||colorCount<3)continue;
-    for(const cell of cells)if(isTile(grid[cell.r][cell.c]))prot.add(keyOf(cell.r,cell.c));
+      if(t==='block'){bad=true;return;}
+      if(t===null){emptyIdx.push(i);return;}
+      if(!isBrickable(t)){bad=true;return;}
+      if(t.kind==='wild')return;
+      if(color===null)color=t.color;
+      else if(t.color!==color)bad=true;
+      normalCount++;
+    });
+    if(bad||normalCount===0||emptyIdx.length!==2)continue;
+    const pairMissing=(emptyIdx[0]===0&&emptyIdx[1]===1)||(emptyIdx[0]===2&&emptyIdx[1]===3);
+    if(!pairMissing)continue;
+    for(const cell of cells)if(isBrickable(grid[cell.r][cell.c]))prot.add(keyOf(cell.r,cell.c));
   }
   return prot;
 }
 
 /* ================= Level generation ================= */
-/* Placement = one committed turn placing the NOW colour tile into an
-   empty cell; the queue then advances and a random colour joins the back.
-   Only bricks cleared while resolving that placement score.
-   Pattern points: one brick = 60 (score = 60 x bricks x wave).
-   Competent casual estimate, with the exact hover preview and the
-   NOW/NEXT/NEXT lookahead (a placed tile may go in any empty cell, so
-   non-scoring placements still build future setups):
-     P(placement scores) = 0.41 — a 4-tile offset pair-brick (in either
-       orientation) forms much more often than the old 6-tile triple
-       brick, and the needed colour arrives only ~1/3 of turns, but
-       planted 3-of-4 templates plus preview make scoring openings
-       identifiable;
-     avg bricks per scoring turn = 1.1 (usually exactly one);
-     avg wave factor = 1.15 (most scoring turns stop at wave 1; ~15%
-       chain to wave 2 via axis slides).
-   P = 60 x 0.41 x 1.1 x 1.15 ~= 31.1, taken as 31. Cross-check (same
-   greedy preview bot, levels 2/5/10/20/30/40/60 x 4 seeds): full-game
-   pts/placement measures 16.5 for axis-slide pair-bricks vs 15.9 for
-   both-orientations fall/lean vs 9.3 for the old triple-bricks; at
-   identical targets the bot needs 72 placements-to-target with axis
-   slides vs 77 fall/lean (ratio 1.07), and 29 x 1.07 ~= 31 — targets
-   scale x1.07 vs the fall/lean era and bot level lengths stay in
-   range. (Bot uses each level's initial terrain env for the whole
-   run; in-game brittle/seam/frozen evolution only opens more board.) */
-const AVG_POINTS_PER_PLACEMENT = 31;
-function targetMultiplierBase(level){
-  const lv=Math.max(1,Math.floor(level)||1);
-  if(lv<=30)return 15+2*(lv-1)-4*Math.floor((lv-1)/5);
-  const rng=mulberry32((Math.imul(lv,2654435761)^0x5eed1234)>>>0);
-  return 50+Math.floor(rng()*36);
-}
+/* Placement = one committed turn placing the NOW pair as a unit; the
+   queue (NOW/NEXT only) advances after full gravity/chain settle and a
+   newly drawn pair joins the back. Only bricks cleared while resolving
+   that placement score. Pattern points: one brick = 60 (score = 60 x
+   bricks x JPH.chainMultiplier(wave)).
+   AVG_POINTS_PER_PLACEMENT retuned by greedy-bot play of the pair +
+   gravity-every-placement rules (internal exact sim, best immediate
+   total over all legal NOW anchors, 20 queue seeds per level, bot
+   played to its full placements budget): at 31 the bot's median
+   full-budget score was 1740 on both L25 (target 1050, ratio 1.66)
+   and L59 (target 930, ratio 1.87) — far too easy. Implied AVG for a
+   median ratio of 1.0 is 51.4 (L25) / 58.0 (L59), overlap 53..57;
+   taken as 55. At 55: L25 target 1860 (median ratio 0.94), L59
+   target 1650 (median ratio 1.05) — both within +-10% (near win /
+   near loss for the greedy bot; casual humans score below the bot,
+   as in the previous tuning). The placements budget barely moves
+   with AVG (budget ~ actionMultiplier x targetMultiplier), so the
+   bot's capability is essentially AVG-independent and re-running at
+   55 reproduces the same medians. */
+const AVG_POINTS_PER_PLACEMENT = 55;
+function targetMultiplierBase(level) { return JPH.targetMultiplierBase(level); }
     function targetMultiplier(...args) { return JPH.applyTargetFactor(args[0], targetMultiplierBase(...args)); }
 function computeTargetScore(level,playableCount){
   void playableCount; /* kept for call-site compatibility; target ignores board area */
@@ -589,8 +547,8 @@ function computeTargetScore(level,playableCount){
 }
 function boardDims(level) { return JPH.boardDims(level); }
 function archetypeFor(level){
-  if(level<5)return 'Open';
-  return ['Open','Stepped','Comb','Donut','Twin chambers'][(level-5)%5];
+  if(level<15)return 'Open';
+  return ['Open','Stepped','Comb','Donut','Twin chambers'][(level-15)%5];
 }
 function archetypeBlockCandidates(rows,cols,arch){
   const midR=Math.floor(rows/2),midC=Math.floor(cols/2),out=[];
@@ -612,122 +570,90 @@ function archetypeBlockCandidates(rows,cols,arch){
   }
   return out;
 }
-/* Terrain unlocks continue the shipped every-10 cadence (Stones L5,
-   Anchors L15): Brittle L25, Seams L35, Hollows L45, Ice lanes L55,
-   Frozen lane L65, Gates L75; counts deepen in 20-level bands after
-   each unlock. Board archetypes (Open/Stepped/Comb/Donut/Twin) rotate
-   from L5 as before; terrain is seeded per attempt and excludes
-   blocked cells where it must sit on playable cells. */
-const FROZEN_ROTATE_EVERY=4;
-function terrainCounts(level){
-  const band=(start,step)=>level<start?0:Math.floor((level-start)/step);
-  return {
-    brittle:level>=25?Math.min(4,2+band(25,25)):0,
-    seams:level>=35?Math.min(4,2+band(35,20)):0,
-    hollows:level>=45?Math.min(4,2+band(45,20)):0,
-    iceRows:level>=55?Math.min(2,1+band(55,20)):0,
-    iceCols:level>=55?Math.min(2,1+band(55,20)):0,
-    gates:level>=75?Math.min(3,2+band(75,20)):0
-  };
+/* New mechanics unlock every 15th level: 2 blockers (Bedrock L15,
+   Scaffold L60), 2 hazards (Rubblefall L30, Rust L75) and 2 helpful
+   special queue pieces (Wild pair L45, Blast pair L90). Counts and
+   draw odds deepen in 15-level bands after each unlock; no new types
+   beyond L90. Boards are fully open rectangles before L15. */
+const MECHANIC_UNLOCKS=[
+  {level:15,name:'Bedrock'},
+  {level:30,name:'Rubblefall'},
+  {level:45,name:'Wild pairs'},
+  {level:60,name:'Scaffolds'},
+  {level:75,name:'Rust'},
+  {level:90,name:'Blast pairs'}
+];
+function mechanicNames(level){
+  return MECHANIC_UNLOCKS.filter(m=>level>=m.level).map(m=>m.name);
 }
-function buildTerrainSpec(level,rows,cols,blocked,arch,rng){
-  const t=emptyTerrainSpec();
-  const counts=terrainCounts(level);
-  const pick=(cands,n)=>{
-    const arr=cands.slice();
-    for(let i=arr.length-1;i>0;i--){const j=nextInt(rng,i+1);const tmp=arr[i];arr[i]=arr[j];arr[j]=tmp;}
-    return arr.slice(0,Math.max(0,Math.min(n,arr.length)));
-  };
-  const blockedCells=[],playableCells=[];
-  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)(blocked[r][c]?blockedCells:playableCells).push({r,c});
-  if(counts.brittle>0){
-    for(const cell of pick(blockedCells,counts.brittle))t.brittle.push({r:cell.r,c:cell.c,hp:2});
+function bedrockCount(level){
+  return level<15?0:Math.min(6,2+Math.floor((level-15)/15));
+}
+function scaffoldGroupCount(level){
+  return level<60?0:Math.min(2,1+Math.floor((level-60)/30));
+}
+/* Place scaffold groups (2 horizontally adjacent 'block' cells) onto
+   still-empty playable cells of the generated grid. Reserved pair-gap
+   cells and planted/filled tiles are never covered. Mutates grid. */
+function buildMechSpec(level,rows,cols,grid,rng){
+  const spec={scaffolds:[]};
+  const groups=scaffoldGroupCount(level);
+  let tries=0;
+  while(spec.scaffolds.length<groups&&tries<240){
+    tries++;
+    const r=nextInt(rng,rows),c=nextInt(rng,cols-1);
+    const a={r:r,c:c},b={r:r,c:c+1};
+    if(grid[a.r][a.c]!==null||grid[b.r][b.c]!==null)continue;
+    const clash=spec.scaffolds.some(s=>(s.r===a.r&&(s.c===a.c||s.c===b.c))||(s.r===b.r&&(s.c===a.c||s.c===b.c)));
+    if(clash)continue;
+    const g=spec.scaffolds.length?spec.scaffolds[spec.scaffolds.length-1].group+1:0;
+    grid[a.r][a.c]='block';grid[b.r][b.c]='block';
+    spec.scaffolds.push({r:a.r,c:a.c,group:g},{r:b.r,c:b.c,group:g});
   }
-  const hollowKeys=new Set();
-  if(counts.hollows>0){
-    for(const cell of pick(playableCells,counts.hollows)){t.hollows.push(cell);hollowKeys.add(keyOf(cell.r,cell.c));}
-  }
-  if(counts.gates>0){
-    const gateCands=playableCells.filter(cell=>!hollowKeys.has(keyOf(cell.r,cell.c)));
-    const dirs=['N','E','S','W'];
-    for(const cell of pick(gateCands,counts.gates))t.gates.push({r:cell.r,c:cell.c,dir:dirs[nextInt(rng,4)]});
-  }
-  if(counts.iceRows>0){
-    const rowIdx=[];for(let r=0;r<rows;r++)rowIdx.push(r);
-    t.iceRows=pick(rowIdx,counts.iceRows);
-  }
-  if(counts.iceCols>0){
-    const colIdx=[];for(let c=0;c<cols;c++)colIdx.push(c);
-    t.iceCols=pick(colIdx,counts.iceCols);
-  }
-  if(level>=35){
-    if(arch==='Twin chambers'){
-      /* near-full vertical seam with one bridge row where horizontal
-         slides may cross between chambers */
-      const midC=Math.floor(cols/2),bridge=nextInt(rng,rows),openAfter=8+nextInt(rng,3);
-      for(let r=0;r<rows;r++){
-        if(r===bridge)continue;
-        if(blocked[r][midC-1]||blocked[r][midC])continue;
-        t.seams.push({r,c:midC-1,side:'E',openAfter});
-      }
-    }else{
-      const edges=[];
-      for(let r=0;r<rows;r++)for(let c=0;c+1<cols;c++)if(!blocked[r][c]&&!blocked[r][c+1])edges.push({r,c,side:'E'});
-      for(let r=0;r+1<rows;r++)for(let c=0;c<cols;c++)if(!blocked[r][c]&&!blocked[r+1][c])edges.push({r,c,side:'S'});
-      for(const e of pick(edges,counts.seams))t.seams.push({r:e.r,c:e.c,side:e.side,openAfter:6+nextInt(rng,5)});
-    }
-  }
-  if(level>=65){
-    const cycle=[];
-    for(let r=0;r<rows;r++)cycle.push({axis:'row',index:r});
-    for(let c=0;c<cols;c++)cycle.push({axis:'col',index:c});
-    t.frozen={cycle,pos:nextInt(rng,cycle.length),turnsLeft:FROZEN_ROTATE_EVERY};
-  }
-  return t;
+  return spec;
 }
 function level1Data(){
   /* Handcrafted SOFT-tutorial board, 5x5, sparse and live-brick-free.
-     Coral (0): bottom pair r3 c2-3, top pair r2 c3-4, missing (2,3) —
-     queue NOW; placing 0 at the first cue (2,3) completes a horizontal
-     brick for 60. The turn axis is horizontal-right, so after the clear
-     the whole board slides right: the amber run on r3 and the amber
-     tile on r4 land at (3,3)(3,4) and (4,4), forming a vertical amber
-     template (left pair c3 r2-3, right pair c4 r3-4) again missing
-     (2,3). The second cue repeats that cell with amber NOW and scores
-     60 by completing the vertical brick. */
+     Queue NOW = coral horizontal pair, anchor cue (2,2) (left tile):
+     placing coral at (2,2)-(2,3) over the planted coral pair
+     (3,1)-(3,2) completes an offset horizontal brick for 60. Gravity
+     after the clear drops the amber pair planted at (1,1)-(1,2) to the
+     bottom pair (4,1)-(4,2); NEXT = amber horizontal pair with cue
+     (3,2) completes the offset brick over it for another 60. */
   const rowsStr=[
+    '....2',
+    '.11..',
     '.....',
-    '.....',
-    '....0',
-    '1100.',
-    '.1...'
+    '.00..',
+    '....2'
   ];
   const rows=rowsStr.length,cols=rowsStr[0].length;
   const blocked=Array.from({length:rows},()=>Array(cols).fill(false));
   const initialTiles=[];
-  rowsStr.forEach((rowStr,r)=>{for(let c=0;c<cols;c++){const ch=rowStr[c];if(ch>='0'&&ch<='2')initialTiles.push({r,c,color:Number(ch),anchored:false});}});
-  return {level:1,rows,cols,blocked,initialTiles,initialQueue:[0,1,2],terrain:emptyTerrainSpec(),
+  rowsStr.forEach((rowStr,r)=>{for(let c=0;c<cols;c++){const ch=rowStr[c];if(ch>='0'&&ch<='2')initialTiles.push({r,c,kind:'normal',color:Number(ch)});}});
+  return {level:1,rows,cols,blocked,initialTiles,scaffolds:[],
+    initialQueue:[{kind:'pair',color:0,orient:'H'},{kind:'pair',color:1,orient:'H'}],
     targetScore:computeTargetScore(1,rows*cols),mechanics:[],archetype:'Tutorial',isTutorial:true};
 }
-function specFromGrid(level,grid,arch,terrain){
+function specFromGrid(level,grid,arch,mechSpec){
   const rows=grid.length,cols=grid[0].length;
   const blocked=grid.map(row=>row.map(cell=>cell==='block'));
   const initialTiles=[];let playable=0;
   for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
     if(grid[r][c]!=='block')playable++;
-    if(isTile(grid[r][c]))initialTiles.push({r,c,color:grid[r][c].color,anchored:!!grid[r][c].anchored});
+    if(isTile(grid[r][c]))initialTiles.push({r,c,kind:grid[r][c].kind||'normal',color:grid[r][c].color});
   }
-  const mechanics=[];
-  if(level>=5)mechanics.push('Stones');
-  if(level>=15)mechanics.push('Anchors');
-  if(level>=25)mechanics.push('Brittle');
-  if(level>=35)mechanics.push('Seams');
-  if(level>=45)mechanics.push('Hollows');
-  if(level>=55)mechanics.push('Ice lanes');
-  if(level>=65)mechanics.push('Frozen lane');
-  if(level>=75)mechanics.push('Gates');
-  return {level,rows,cols,blocked,initialTiles,terrain:terrain||emptyTerrainSpec(),targetScore:computeTargetScore(level,playable),
-    mechanics:mechanics.slice(0,3),archetype:arch||'Open',isTutorial:false};
+  return {level,rows,cols,blocked,initialTiles,
+    scaffolds:(mechSpec&&mechSpec.scaffolds)||[],
+    targetScore:computeTargetScore(level,playable),
+    mechanics:mechanicNames(level),archetype:arch||'Open',isTutorial:false};
+}
+/* The first NOW item the live game will draw for this level (the live
+   queue RNG is seeded identically in startLevel), used to require a
+   scoring opening for the actual first pair. */
+function initialNowItem(level){
+  const rng=mulberry32((Math.imul(level,2654435761)^0x42524943)>>>0);
+  return drawQueueItem(rng,level);
 }
 function generateLevel(requestedLevel){
   const level=Math.max(1,Math.floor(requestedLevel));
@@ -735,11 +661,11 @@ function generateLevel(requestedLevel){
   const dims=boardDims(level);
   const rows=dims.rows,cols=dims.cols;
   const arch=archetypeFor(level);
-  const blockCount=level<5?0:Math.min(7,2+Math.floor((level-5)/8));
-  const anchorCount=level<15?0:Math.min(4,2+Math.floor((level-15)/20));
+  const blockCount=bedrockCount(level);
   const density = JPH.densityFraction('standard', level, mulberry32((Math.imul(level,2654435761)^0x42524943)>>>0));
   const plantCount=level<5?2:3;
-  const plantTemplates=brickTemplateCells(rows,cols); /* horizontal + vertical templates */
+  const plantTemplates=brickTemplateCells(rows,cols);
+  const nowItem=initialNowItem(level);
   let fallback=null;
   for(let attempt=0;attempt<50;attempt++){
     const seed=(Math.imul(level,2654435761)^Math.imul(attempt+1,0x9e3779b9)^0x42524943)>>>0;
@@ -762,29 +688,33 @@ function generateLevel(requestedLevel){
       }
     }
     const grid=Array.from({length:rows},(_,r)=>Array.from({length:cols},(_,c)=>blocked[r][c]?'block':null));
-    /* plant bricks-in-progress: 3 of 4 tiles of a random horizontal or
-       vertical template, one reserved-empty cell */
+    /* Plant bricks-in-progress missing exactly one PAIR half: one pair
+       of the template is prepopulated (single tiles are fine), the
+       other pair's cells stay reserved-empty so a correctly coloured/
+       oriented pair placement can complete the brick. */
     const reservedEmpty=new Set();
     let planted=0,plantTries=0;
     while(planted<plantCount&&plantTries<120){
       plantTries++;
       const cells=plantTemplates[nextInt(rng,plantTemplates.length)].cells;
       const color=nextInt(rng,3);
-      const missingIdx=nextInt(rng,4);
+      const missingStart=nextInt(rng,2)?2:0; /* pair half: cells 0-1 or 2-3 */
       let ok=true;
       cells.forEach((cell,i)=>{
-        if(blocked[cell.r][cell.c])ok=false;
-        if(i===missingIdx){if(isTile(grid[cell.r][cell.c])||reservedEmpty.has(keyOf(cell.r,cell.c)))ok=false;}
-        else{
-          const cur=grid[cell.r][cell.c];
+        if(blocked[cell.r][cell.c]){ok=false;return;}
+        const isMissing=i===missingStart||i===missingStart+1;
+        const cur=grid[cell.r][cell.c];
+        if(isMissing){
+          if(cur!==null||reservedEmpty.has(keyOf(cell.r,cell.c)))ok=false;
+        }else{
           if(reservedEmpty.has(keyOf(cell.r,cell.c)))ok=false;
           if(isTile(cur)&&cur.color!==color)ok=false;
         }
       });
       if(!ok)continue;
       cells.forEach((cell,i)=>{
-        if(i===missingIdx)reservedEmpty.add(keyOf(cell.r,cell.c));
-        else grid[cell.r][cell.c]={color,anchored:false};
+        if(i===missingStart||i===missingStart+1)reservedEmpty.add(keyOf(cell.r,cell.c));
+        else grid[cell.r][cell.c]={kind:'normal',color:color};
       });
       planted++;
     }
@@ -798,39 +728,37 @@ function generateLevel(requestedLevel){
       for(let i=order.length-1;i>0;i--){const j=nextInt(rng,i+1);const t=order[i];order[i]=order[j];order[j]=t;}
       let chosen=-1;
       for(const color of order){
-        grid[r][c]={color,anchored:false};
+        grid[r][c]={kind:'normal',color:color};
         if(findBricks(grid).length===0){chosen=color;break;}
         grid[r][c]=null;
       }
       if(chosen===-1)grid[r][c]=null;
     }
-    if(anchorCount>0){
-      const occupied=[];
-      for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)if(isTile(grid[r][c]))occupied.push({r,c});
-      for(let i=occupied.length-1;i>0;i--){const j=nextInt(rng,i+1);const t=occupied[i];occupied[i]=occupied[j];occupied[j]=t;}
-      for(let i=0;i<Math.min(anchorCount,occupied.length);i++)grid[occupied[i].r][occupied[i].c].anchored=true;
-    }
-    const terrain=buildTerrainSpec(level,rows,cols,blocked,arch,rng);
-    const terrainEnv=terrainEnvFromSpec(terrain);
+    const mechSpec=buildMechSpec(level,rows,cols,grid,rng);
+    const mechEnv=mechEnvFromSpec(mechSpec);
     if(findBricks(grid).length>0)continue;               /* reject live-brick seeds */
+    let blockCells=0;
+    for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)if(grid[r][c]==='block')blockCells++;
+    const playableCount=rows*cols-blockCells;
     const empties=getEmptyCells(grid);
-    const playableCount=rows*cols-blockCount;
     if(empties.length<Math.floor(playableCount*0.25))continue; /* reject full seeds (area-proportional) */
     if(empties.length>Math.floor(playableCount*0.68))continue;
-    if(!fallback)fallback=specFromGrid(level,grid,arch,terrain);
-    const minScoringOpenings=playableCount>36?2:1; /* scaled down on 5x5/5x6/6x6 boards */
-    if(countScoringPlacements(grid,minScoringOpenings,terrainEnv)<minScoringOpenings)continue;
-    return specFromGrid(level,grid,arch,terrain);
+    if(!fallback)fallback=specFromGrid(level,grid,arch,mechSpec);
+    /* Require at least one scoring placement for the actual first
+       NOW pair (its colour AND fixed orientation). */
+    if(countScoringPairPlacements(grid,nowItem,mechEnv,1)<1)continue;
+    return specFromGrid(level,grid,arch,mechSpec);
   }
   if(fallback)return fallback;
   const fb=level1Data();
   const fbDims=boardDims(level);
-  fb.level=level;fb.isTutorial=false;
+  fb.level=level;fb.isTutorial=false;fb.initialQueue=null;
   fb.rows=fbDims.rows;fb.cols=fbDims.cols;
   fb.blocked=Array.from({length:fbDims.rows},()=>Array(fbDims.cols).fill(false));
+  fb.scaffolds=[];
   fb.initialTiles=fb.initialTiles.filter(t=>t.r<fbDims.rows&&t.c<fbDims.cols);
   fb.targetScore=computeTargetScore(level,fbDims.rows*fbDims.cols);
-  fb.mechanics=level>=5?['Stones']:[];
+  fb.mechanics=mechanicNames(level);
   fb.archetype=arch;
   return fb;
 }
@@ -961,82 +889,62 @@ const state={
   level:1,levelData:null,grid:[],queue:[],rng:null,
   score:0,bricksCleared:0,placements:0,bestScores:loadBestScores(),unlockedLevel:loadProgress(),bestChain:loadBestChain(),
   currentChain:0,isResolving:false,isGameOver:false,levelCompletedBannerShown:false,
-  hoverPos:null,armedPos:null,preview:null,
+  ghostAnchor:null,
   tutorialActive:false,tutorialStep:0,tutorialFallback:null,
   rewardedPending:null,rewardedPendingId:null,rewardedPendingReady:false,rewardedPendingSessionId:null,rewardedPendingLevel:null,rewardRequestSequence:0,
   revivePendingId:null,revivePendingSessionId:null,revivePendingLevel:null,reviveRequestSequence:0,
-  brittle:new Map(),gates:new Map(),iceRows:new Set(),iceCols:new Set(),
-  seams:new Map(),hollows:new Set(),hollowCharges:new Map(),frozen:null,
+  scaffolds:new Map(),
   levelSessionId:0
 };
 let resolveSequence=0;
 let lastProgressPulseScore=0;
 const reducedMotion=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)');
 const sleep=JPH.sleep;
-function drawColor(){return nextInt(state.rng,3);}
+function drawItem(){return drawQueueItem(state.rng,state.level);}
 function hasAnyTile(){return state.grid.some(row=>row.some(isTile));}
 function announce(text){const el=document.getElementById('sr-status');if(el)el.textContent=text;}
-function effectivePreviewPos(){return state.hoverPos||state.armedPos;}
-function frozenLaneAt(offset){
-  if(!state.frozen||!state.frozen.cycle||!state.frozen.cycle.length)return null;
-  const len=state.frozen.cycle.length;
-  const lane=state.frozen.cycle[(((state.frozen.pos+(offset||0))%len)+len)%len];
-  return {axis:lane.axis,index:lane.index};
+function currentMechEnv(){return {scaffolds:new Map(state.scaffolds)};}
+function queueItemText(item){
+  const orientText=item.orient==='V'
+    ?'vertical pair (anchor cell is its BOTTOM tile, partner above)'
+    :'horizontal pair (anchor cell is its LEFT tile, partner to the right)';
+  if(item.kind==='wild')return 'wild '+orientText+' — counts as any colour';
+  if(item.kind==='blast')return 'blast '+orientText+' — detonates on placement';
+  const col=COLORS[item.color];
+  return col.name+' '+col.symbol+' '+orientText;
 }
-function currentFrozenLane(){return frozenLaneAt(0);}
-function nextFrozenLane(){return frozenLaneAt(1);}
-function isFrozenNow(r,c){
-  const f=currentFrozenLane();
-  return !!f&&((f.axis==='row'&&f.index===r)||(f.axis==='col'&&f.index===c));
+/* Footprint ghost only: state.ghostAnchor is an anchor cell {r,c} or
+   null. renderBoard tints the pair's footprint valid/invalid. No
+   brick/chain/gravity outcome is ever forecast in the UI; exact
+   simulation is used internally (bot tuning, shuffle helpful-front). */
+function setGhostAnchor(pos){
+  const same=(pos===null&&state.ghostAnchor===null)||
+    (pos&&state.ghostAnchor&&pos.r===state.ghostAnchor.r&&pos.c===state.ghostAnchor.c);
+  if(same)return;
+  state.ghostAnchor=pos;
+  if(!state.isResolving)renderBoard();
 }
-function currentTerrainEnv(){
-  return {
-    brittle:new Map(state.brittle),gates:new Map(state.gates),
-    iceRows:new Set(state.iceRows),iceCols:new Set(state.iceCols),
-    seams:new Set(state.seams.keys()),hollowCells:new Set(state.hollows),
-    hollowCharges:new Map(state.hollowCharges),frozenLane:currentFrozenLane()
-  };
-}
-/* Seam countdowns and frozen-lane rotation tick once per COMPLETED
-   placement, between turns only: never during a tutorial, a chain
-   resolution, or after the level target is reached. */
-function applyEndOfTurnHazards(){
-  if(state.tutorialActive)return;
-  const target=state.levelData?state.levelData.targetScore:Infinity;
-  if(state.score>=target)return;
-  if(state.frozen&&state.frozen.cycle.length){
-    state.frozen.turnsLeft-=1;
-    if(state.frozen.turnsLeft<=0){
-      state.frozen.pos=(state.frozen.pos+1)%state.frozen.cycle.length;
-      state.frozen.turnsLeft=FROZEN_ROTATE_EVERY;
-    }
-  }
-  for(const [k,s] of Array.from(state.seams)){
-    s.turnsLeft-=1;
-    if(s.turnsLeft<=0)state.seams.delete(k);
-  }
-}
-
 /* ================= SOFT tutorial (Level 1) =================
-   Prepopulated board + full queue. A non-blocking hand cue marks an empty
-   cell; EVERY valid placement advances it regardless of location; an
-   unusable suggested cell falls back to a random valid empty cell. */
-/* First cue completes coral at (2,3); after the whole-board slide the
-   amber vertical template reforms missing that same cell, so the second
-   cue repeats it. Remaining cues are empty cells of the 5x5 board. */
-const TUTORIAL_STEPS=[{r:2,c:3},{r:2,c:3}];
+   Prepopulated board + fixed queue. A non-blocking hand cue marks the
+   anchor cell; EVERY valid placement advances it regardless of
+   location; an unusable suggested anchor falls back to a random legal
+   anchor for the NOW pair. Cues are anchor cells: step 1 places the
+   coral horizontal pair with its left tile at (2,2); step 2 places the
+   amber horizontal pair with its left tile at (3,2). */
+const TUTORIAL_STEPS=[{r:2,c:2},{r:3,c:2}];
 function getTutorialCueTarget(){
   if(!state.tutorialActive)return null;
+  const item=state.queue[0];
   const scripted=TUTORIAL_STEPS[state.tutorialStep];
-  if(scripted&&inB(state.grid,scripted.r,scripted.c)&&state.grid[scripted.r][scripted.c]===null){
+  if(scripted&&item&&canPlacePair(state.grid,scripted.r,scripted.c,item)){
     state.tutorialFallback=null;return {...scripted};
   }
-  if(state.tutorialFallback&&state.tutorialFallback.step===state.tutorialStep&&
-     state.grid[state.tutorialFallback.r]&&state.grid[state.tutorialFallback.r][state.tutorialFallback.c]===null)
+  if(state.tutorialFallback&&state.tutorialFallback.step===state.tutorialStep&&item&&
+     canPlacePair(state.grid,state.tutorialFallback.r,state.tutorialFallback.c,item))
     return {r:state.tutorialFallback.r,c:state.tutorialFallback.c};
-  const empties=getEmptyCells(state.grid);
-  if(empties.length===0)return null;
-  const pick=empties[Math.floor(Math.random()*empties.length)];
+  const anchors=item?legalPairAnchors(state.grid,item):[];
+  if(anchors.length===0)return null;
+  const pick=anchors[Math.floor(Math.random()*anchors.length)];
   state.tutorialFallback={step:state.tutorialStep,r:pick.r,c:pick.c};
   return pick;
 }
@@ -1073,33 +981,72 @@ function glyphSVG(color){
   }
   return svg;
 }
+function roundedRectSVG(x,y,w,h,rx,fill,stroke,sw){
+  const ns='http://www.w3.org/2000/svg';const rect=document.createElementNS(ns,'rect');
+  rect.setAttribute('x',String(x));rect.setAttribute('y',String(y));
+  rect.setAttribute('width',String(w));rect.setAttribute('height',String(h));
+  rect.setAttribute('rx',String(rx));rect.setAttribute('fill',fill);
+  if(stroke){rect.setAttribute('stroke',stroke);rect.setAttribute('stroke-width',String(sw||2));}
+  return rect;
+}
 function createTileSVG(tile,opts){
   const ns='http://www.w3.org/2000/svg';const svg=document.createElementNS(ns,'svg');
   svg.setAttribute('viewBox','0 0 64 64');svg.setAttribute('class','tile-solid');svg.setAttribute('aria-hidden','true');
+  svg.setAttribute('style','width:100%;height:100%;display:block');
+  const kind=tile.kind||'normal';
+  if(kind==='rubble'){
+    const poly=document.createElementNS(ns,'polygon');
+    poly.setAttribute('points','16,12 48,14 54,44 38,54 12,48');poly.setAttribute('fill','#b7afa0');poly.setAttribute('stroke','#9e9585');poly.setAttribute('stroke-width','2');
+    svg.appendChild(poly);
+    const facet=document.createElementNS(ns,'path');
+    facet.setAttribute('d','M16,12 31,29 54,44 M31,29 12,48');facet.setAttribute('fill','none');
+    facet.setAttribute('stroke','rgba(251,249,245,0.4)');facet.setAttribute('stroke-width','2');svg.appendChild(facet);
+    return svg;
+  }
+  if(kind==='rust'){
+    svg.appendChild(roundedRectSVG(3,3,58,58,14,'#8a6f5c','#5f4a3a',2));
+    [[20,22],[38,18],[30,36],[44,42],[18,46]].forEach(([cx,cy])=>{
+      const dot=document.createElementNS(ns,'circle');
+      dot.setAttribute('cx',String(cx));dot.setAttribute('cy',String(cy));dot.setAttribute('r','4.5');
+      dot.setAttribute('fill','#6e4a33');svg.appendChild(dot);
+    });
+    return svg;
+  }
+  if(kind==='wild'){
+    svg.appendChild(roundedRectSVG(3,3,58,58,14,'#eef3ec','#317865',3));
+    svg.firstChild.setAttribute('stroke-dasharray','6 4');
+    const star=document.createElementNS(ns,'polygon');
+    star.setAttribute('points','32,14 37,27 51,27 40,36 44,50 32,42 20,50 24,36 13,27 27,27');
+    star.setAttribute('fill','#317865');svg.appendChild(star);
+    return svg;
+  }
+  if(kind==='blast'){
+    svg.appendChild(roundedRectSVG(3,3,58,58,14,'#2e2a33','#d99b4a',3));
+    const burst=document.createElementNS(ns,'polygon');
+    burst.setAttribute('points','32,10 38,24 52,20 42,31 54,38 39,40 42,54 32,44 22,54 25,40 10,38 22,31 12,20 26,24');
+    burst.setAttribute('fill','#f2c14e');svg.appendChild(burst);
+    const core=document.createElementNS(ns,'circle');
+    core.setAttribute('cx','32');core.setAttribute('cy','32');core.setAttribute('r','6');core.setAttribute('fill','#2e2a33');svg.appendChild(core);
+    return svg;
+  }
   const fill=((opts&&opts.palette&&opts.palette['--tile'+(tile.color+1)+'-fill'])||TILE_FILL[tile.color]||'#888888');
-  const rect=document.createElementNS(ns,'rect');
-  rect.setAttribute('x','3');rect.setAttribute('y','3');rect.setAttribute('width','58');rect.setAttribute('height','58');rect.setAttribute('rx','14');
-  rect.setAttribute('fill',fill);
-  if(tile.anchored){rect.setAttribute('stroke','#1f2421');rect.setAttribute('stroke-width','3');}
-  svg.appendChild(rect);
+  svg.appendChild(roundedRectSVG(3,3,58,58,14,fill));
   const rim=document.createElementNS(ns,'path');
   rim.setAttribute('d','M3,17 Q3,3 17,3 L47,3 Q61,3 61,17 L61,21 Q32,11 3,21 Z');
   rim.setAttribute('fill','#ffffff');rim.setAttribute('opacity','0.2');svg.appendChild(rim);
   svg.appendChild(glyphSVG(tile.color));
-  if(tile.anchored){
-    [[11,11],[53,11],[11,53],[53,53]].forEach(([cx,cy])=>{
-      const riv=document.createElementNS(ns,'circle');
-      riv.setAttribute('cx',String(cx));riv.setAttribute('cy',String(cy));riv.setAttribute('r','2.6');
-      riv.setAttribute('fill','#fbf9f5');riv.setAttribute('stroke','#1f2421');riv.setAttribute('stroke-width','1.2');
-      svg.appendChild(riv);
-    });
-  }
   return svg;
 }
 JPH.registerBoard({ densityClass: 'standard', blockerClass: 'standard' });
-  JPH.registerTiles({
+JPH.registerTiles({
   paletteVars: ['--tile1-fill', '--tile2-fill', '--tile3-fill'],
-  paint: (color, ctx) => createTileSVG({color:color, anchored:false}, ctx)
+  /* Single-tile painter: the shell's pairOf queue support calls this
+     once per pair subtile ({kind,color} from queueItemTile) and wraps
+     the two paints in .jph-qpair at the original slot size. */
+  paint: (tile, ctx) => {
+    if(tile&&typeof tile==='object')return createTileSVG(tile, ctx);
+    return createTileSVG({kind:'normal',color:tile}, ctx);
+  }
 });
 function createStoneSVG(){
   const ns='http://www.w3.org/2000/svg';const svg=document.createElementNS(ns,'svg');
@@ -1112,74 +1059,42 @@ function createStoneSVG(){
   facet.setAttribute('stroke','rgba(251,249,245,0.4)');facet.setAttribute('stroke-width','2');svg.appendChild(facet);
   return svg;
 }
-function createCrackSVG(){
+function createPlankSVG(){
   const ns='http://www.w3.org/2000/svg';const svg=document.createElementNS(ns,'svg');
-  svg.setAttribute('viewBox','0 0 64 64');svg.setAttribute('aria-hidden','true');
-  svg.setAttribute('style','position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none');
-  const crack=document.createElementNS(ns,'polyline');
-  crack.setAttribute('points','20,10 30,24 24,36 38,52');crack.setAttribute('fill','none');
-  crack.setAttribute('stroke','#3a3428');crack.setAttribute('stroke-width','3');crack.setAttribute('stroke-linecap','round');crack.setAttribute('stroke-linejoin','round');
-  svg.appendChild(crack);
-  const branch=document.createElementNS(ns,'polyline');
-  branch.setAttribute('points','30,24 44,20 50,28');branch.setAttribute('fill','none');
-  branch.setAttribute('stroke','#3a3428');branch.setAttribute('stroke-width','2.5');branch.setAttribute('stroke-linecap','round');
-  svg.appendChild(branch);
+  svg.setAttribute('viewBox','0 0 64 64');svg.setAttribute('style','width:100%;height:100%');svg.setAttribute('aria-hidden','true');
+  const rect=document.createElementNS(ns,'rect');
+  rect.setAttribute('x','2');rect.setAttribute('y','22');rect.setAttribute('width','60');rect.setAttribute('height','20');rect.setAttribute('rx','4');
+  rect.setAttribute('fill','#a97c50');rect.setAttribute('stroke','#7d5a38');rect.setAttribute('stroke-width','2');
+  svg.appendChild(rect);
+  [14,32,50].forEach(cx=>{
+    const nail=document.createElementNS(ns,'circle');
+    nail.setAttribute('cx',String(cx));nail.setAttribute('cy','32');nail.setAttribute('r','2.6');
+    nail.setAttribute('fill','#e8dcc4');svg.appendChild(nail);
+  });
   return svg;
 }
 
-/* ================= Preview ================= */
-function refreshPreview(){
-  state.preview=null;
-  if(state.isResolving||state.isGameOver||state.levelCompletedBannerShown)return;
-  const pos=effectivePreviewPos();
-  if(!pos||!state.grid.length)return;
-  if(!inB(state.grid,pos.r,pos.c)||state.grid[pos.r][pos.c]!==null)return;
-  state.preview=simulatePlacement(state.grid,pos.r,pos.c,state.queue[0],currentTerrainEnv());
-}
-function buildPreviewMaps(tutorialTarget){
-  const maps={brick:new Set(),chainWave:new Map(),slideFrom:new Map(),
-    slideTo:new Set(),brittleHit:new Set(),tutorialTarget:tutorialTarget||null};
-  if(!state.preview)return maps;
-  state.preview.waves.forEach((w,idx)=>{
-    for(const b of w.bricks)for(const cell of b.cells){
-      const k=keyOf(cell.r,cell.c);
-      if(idx===0)maps.brick.add(k);
-      else if(!maps.chainWave.has(k))maps.chainWave.set(k,w.wave);
-    }
-    for(const h of (w.brittleHits||[]))maps.brittleHit.add(keyOf(h.r,h.c));
-  });
-  if(state.preview.waves.length){
-    for(const s of state.preview.waves[0].slides){
-      maps.slideFrom.set(keyOf(s.from.r,s.from.c),s);
-      maps.slideTo.add(keyOf(s.to.r,s.to.c));
-    }
-  }
-  return maps;
-}
 function describeCell(r,c,cell){
   const pos='row '+(r+1)+', column '+(c+1);
   const k=keyOf(r,c);
-  function terrainNotes(){
-    let s='';
-    const gate=state.gates.get(k);
-    if(gate)s+=' Gate arrow '+({N:'up',E:'right',S:'down',W:'left'})[gate]+': empty gate cells pass slides only in that direction.';
-    if(state.hollows.has(k))s+=' Hollow cell charged '+(state.hollowCharges.get(k)||0)+' of 3.';
-    if(state.iceRows.has(r)||state.iceCols.has(c))s+=' Ice lane: tiles pack front-to-back here.';
-    if(isFrozenNow(r,c))s+=' Frozen lane: tiles here cannot slide.';
-    return s;
-  }
+  const nowItem=state.queue[0]||null;
   if(cell==='block'){
-    const hp=state.brittle.get(k);
-    if(hp)return 'Brittle stone at '+pos+' with '+hp+' hit'+(hp===1?'':'s')+' left. Adjacent clears chip it; at zero it opens.'+terrainNotes();
-    return 'Stone blocker at '+pos+'. It cannot receive a tile and stops slides.';
+    if(state.scaffolds.has(k))return 'Scaffold blocker at '+pos+'. Tiles rest on it; it breaks when a brick clears next to it.';
+    return 'Bedrock blocker at '+pos+'. It cannot receive a tile and tiles stack on it when gravity pulls them down.';
   }
   if(cell===null){
-    const nowCol=COLORS[state.queue[0]];
-    return 'Empty legal target at '+pos+'. Place the NOW '+nowCol.name+' '+nowCol.symbol+' tile here.'+terrainNotes();
+    if(nowItem&&canPlacePair(state.grid,r,c,nowItem)){
+      return 'Empty anchor at '+pos+'. Place the NOW '+queueItemText(nowItem)+' pair here.';
+    }
+    if(nowItem)return 'Empty cell at '+pos+'. The NOW '+queueItemText(nowItem)+' pair does not fit with this cell as its anchor; choose an anchor where both pair cells are empty.';
+    return 'Empty cell at '+pos+'.';
   }
-  let s=(cell.anchored?'Anchored ':'')+COLORS[cell.color].name+' '+COLORS[cell.color].symbol+' tile at '+pos+'. Occupied cells cannot receive a tile';
-  if(cell.anchored)s+=', it clears in bricks but never slides';
-  return s+terrainNotes();
+  if(cell.kind==='wild')return 'Wild tile at '+pos+'. It counts as any colour in a brick.';
+  if(cell.kind==='blast')return 'Blast tile at '+pos+'.';
+  if(cell.kind==='rubble')return 'Rubble at '+pos+'. It never counts in a brick; clear a brick next to it to destroy it.';
+  if(cell.kind==='rust')return 'Rusted tile at '+pos+'. It never falls and never counts in a brick; clear a brick next to it to destroy it.';
+  const col=COLORS[cell.color]||{name:'?',symbol:'?'};
+  return col.name+' '+col.symbol+' tile at '+pos+'. Occupied cells cannot receive a pair.';
 }
 
 /* ================= Rendering ================= */
@@ -1198,63 +1113,14 @@ function renderBoard(){
   const notesEl=JPH.makeLayer(gridEl,'notes',rows,cols);
   const tutEl=JPH.makeLayer(gridEl,'tutorial',rows,cols);
   const tutorialTarget=state.tutorialActive&&!state.isResolving?getTutorialCueTarget():null;
-  const frozenNow=currentFrozenLane();
-  const frozenNext=state.frozen&&state.frozen.turnsLeft<=2?nextFrozenLane():null;
-  const previewBrittle=new Set();
-  if(state.preview)for(const w of state.preview.waves)for(const h of (w.brittleHits||[]))previewBrittle.add(keyOf(h.r,h.c));
-  const laneMatches=(lane,r,c)=>!!lane&&((lane.axis==='row'&&lane.index===r)||(lane.axis==='col'&&lane.index===c));
-  const GATE_ARROWS={N:'\u2191',E:'\u2192',S:'\u2193',W:'\u2190'};
-  function applySeams(btn,r,c){
-    if(state.seams.has('E '+keyOf(r,c)))btn.classList.add('seam-right');
-    if(state.seams.has('E '+keyOf(r,c-1)))btn.classList.add('seam-left');
-    if(state.seams.has('S '+keyOf(r,c)))btn.classList.add('seam-bottom');
-    if(state.seams.has('S '+keyOf(r-1,c)))btn.classList.add('seam-top');
-  }
-  function appendTerrainDeco(btn,nc,r,c){
-    const k=keyOf(r,c);
-    const gate=state.gates.get(k);
-    if(gate){
-      const arrow=document.createElement('span');
-      arrow.className='gate-arrow';arrow.setAttribute('aria-hidden','true');
-      arrow.textContent=GATE_ARROWS[gate]||'';
-      nc.appendChild(arrow);
-    }
-    const isIce=state.iceRows.has(r)||state.iceCols.has(c);
-    if(isIce){
-      const glyph=document.createElement('span');
-      glyph.className='terrain-glyph';glyph.setAttribute('aria-hidden','true');
-      glyph.textContent='\u226B';
-      if(state.iceCols.has(c)&&!state.iceRows.has(r))glyph.style.transform='rotate(90deg)';
-      btn.appendChild(glyph);
-    }
-    if(laneMatches(frozenNow,r,c)){
-      const snow=document.createElement('span');
-      snow.className='terrain-glyph';snow.setAttribute('aria-hidden','true');
-      snow.textContent='\u2744';
-      btn.appendChild(snow);
-    }
-    if(state.hollows.has(k)){
-      const ring=document.createElement('span');
-      ring.className='hollow-ring';ring.setAttribute('aria-hidden','true');
-      btn.appendChild(ring);
-      const pips=document.createElement('span');
-      pips.className='layer-pips';pips.setAttribute('aria-hidden','true');
-      const charges=state.hollowCharges.get(k)||0;
-      for(let i=0;i<3;i++){
-        const pip=document.createElement('i');
-        if(i<charges)pip.className='on';
-        pips.appendChild(pip);
-      }
-      btn.appendChild(pips);
-    }
-    /* seam countdown badge rides on the left/top cell of the seam */
-    const seamHere=state.seams.get('E '+k)||state.seams.get('S '+k);
-    if(seamHere){
-      const badge=document.createElement('span');
-      badge.className='cell-badge seam-badge';badge.setAttribute('aria-hidden','true');
-      badge.textContent=String(seamHere.turnsLeft);
-      nc.appendChild(badge);
-    }
+  const canInteract=!state.isResolving&&!state.isGameOver&&!state.levelCompletedBannerShown;
+  const nowItem=state.queue[0]||null;
+  const ghostCells=new Set();
+  let ghostValid=false;
+  if(canInteract&&nowItem&&state.ghostAnchor&&inB(state.grid,state.ghostAnchor.r,state.ghostAnchor.c)){
+    ghostValid=canPlacePair(state.grid,state.ghostAnchor.r,state.ghostAnchor.c,nowItem);
+    for(const cell of pairCells(state.ghostAnchor.r,state.ghostAnchor.c,nowItem.orient))
+      if(inB(state.grid,cell.r,cell.c))ghostCells.add(keyOf(cell.r,cell.c));
   }
   for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
     const cell=state.grid[r][c];
@@ -1264,29 +1130,18 @@ function renderBoard(){
     const tc=JPH.layerCell(tilesEl,r,c);
     const nc=JPH.layerCell(notesEl,r,c);
     const uc=JPH.layerCell(tutEl,r,c);
+    void nc;
     if(cell==='block'){
-      const hp=state.brittle.get(k);
-      btn.className='board-cell blocked'+(hp?' cell-brittle':'')+(hp===1?' terrain-cracked':'');
-      if(previewBrittle.has(k))btn.classList.add('preview-brittle-hit');
-      applySeams(btn,r,c);
+      const isScaffold=state.scaffolds.has(k);
+      btn.className='board-cell blocked'+(isScaffold?' cell-scaffold':'');
       btn.setAttribute('aria-disabled','true');
       btn.setAttribute('aria-label',describeCell(r,c,cell));
-      btn.appendChild(createStoneSVG());
-      if(hp===1)btn.appendChild(createCrackSVG());
-      if(hp){
-        const badge=document.createElement('span');
-        badge.className='cell-badge brittle-badge';badge.setAttribute('aria-hidden','true');
-        badge.textContent=String(hp);
-        nc.appendChild(badge);
-      }
+      btn.appendChild(isScaffold?createPlankSVG():createStoneSVG());
       gridEl.appendChild(btn);continue;
     }
     btn.className='board-cell';
-    if(cell===null)btn.classList.add('legal-target');
-    if(state.iceRows.has(r)||state.iceCols.has(c))btn.classList.add('terrain-ice','lane-ice');
-    if(laneMatches(frozenNow,r,c))btn.classList.add('lane-frozen');
-    else if(laneMatches(frozenNext,r,c))btn.classList.add('lane-frozen-next');
-    applySeams(btn,r,c);
+    if(canInteract&&cell===null&&nowItem&&canPlacePair(state.grid,r,c,nowItem))btn.classList.add('legal-target');
+    if(ghostCells.has(k))btn.classList.add(ghostValid?'pair-ghost-valid':'pair-ghost-invalid');
     if(tutorialTarget&&tutorialTarget.r===r&&tutorialTarget.c===c){
       btn.classList.add('tutorial-hint');
       uc.appendChild(createTutorialHandElement());
@@ -1307,90 +1162,12 @@ function renderBoard(){
       wrap.appendChild(createTileSVG(cell));
       tc.appendChild(wrap);
     }
-    appendTerrainDeco(btn,nc,r,c);
     if(cell===null){
       const hint=document.createElement('span');hint.className='sr-only';hint.textContent='Legal placement target.';btn.appendChild(hint);
     }
     gridEl.appendChild(btn);
   }
   clearPreviewLayer();
-}
-function drawPreviewArrows(){
-  const svg=document.getElementById('preview-layer');
-  const frame=document.getElementById('board-frame');
-  const gridEl=document.getElementById('board-grid');
-  if(!svg||!frame||!gridEl||!state.preview||state.isResolving){if(svg)svg.innerHTML='';return;}
-  svg.innerHTML='';
-  const frameRect=frame.getBoundingClientRect();
-  if(!frameRect.width)return;
-  svg.setAttribute('viewBox','0 0 '+frameRect.width+' '+frameRect.height);
-  const ns='http://www.w3.org/2000/svg';
-  const defs=document.createElementNS(ns,'defs');
-  [['brickoff-arrow-teal','#317865'],['brickoff-arrow-amber','#c07f29']].forEach(([id,color])=>{
-    const marker=document.createElementNS(ns,'marker');
-    marker.setAttribute('id',id);marker.setAttribute('markerWidth','7');marker.setAttribute('markerHeight','7');
-    marker.setAttribute('refX','5');marker.setAttribute('refY','3.5');marker.setAttribute('orient','auto');
-    const poly=document.createElementNS(ns,'polygon');poly.setAttribute('points','0 0, 7 3.5, 0 7');poly.setAttribute('fill',color);
-    marker.appendChild(poly);defs.appendChild(marker);
-  });
-  svg.appendChild(defs);
-  const cellRect=(r,c)=>{
-    const btn=gridEl.querySelector('.board-cell[data-row="'+r+'"][data-col="'+c+'"]');
-    if(!btn)return null;
-    const rect=btn.getBoundingClientRect();
-    return {left:rect.left-frameRect.left,top:rect.top-frameRect.top,right:rect.right-frameRect.left,bottom:rect.bottom-frameRect.top,
-      cx:rect.left-frameRect.left+rect.width/2,cy:rect.top-frameRect.top+rect.height/2};
-  };
-  const arrow=(from,to,width,dashed,markerId)=>{
-    if(!from||!to)return;
-    const line=document.createElementNS(ns,'line');
-    line.setAttribute('x1',String(from.x));line.setAttribute('y1',String(from.y));
-    line.setAttribute('x2',String(to.x));line.setAttribute('y2',String(to.y));
-    line.setAttribute('stroke',markerId==='brickoff-arrow-amber'?'#c07f29':'#317865');
-    line.setAttribute('stroke-width',String(width));line.setAttribute('stroke-linecap','round');
-    if(dashed)line.setAttribute('stroke-dasharray','5 4');
-    line.setAttribute('marker-end','url(#'+markerId+')');
-    svg.appendChild(line);
-  };
-  const outlinePair=(cells,stroke,dashed)=>{
-    let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
-    for(const cell of cells){
-      const rect=cellRect(cell.r,cell.c);if(!rect)return;
-      minX=Math.min(minX,rect.left);minY=Math.min(minY,rect.top);
-      maxX=Math.max(maxX,rect.right);maxY=Math.max(maxY,rect.bottom);
-    }
-    const rect=document.createElementNS(ns,'rect');
-    rect.setAttribute('x',String(minX-2));rect.setAttribute('y',String(minY-2));
-    rect.setAttribute('width',String(maxX-minX+4));rect.setAttribute('height',String(maxY-minY+4));
-    rect.setAttribute('rx','9');rect.setAttribute('fill','rgba(47,122,120,0.07)');
-    rect.setAttribute('stroke',stroke);rect.setAttribute('stroke-width','2.5');
-    if(dashed)rect.setAttribute('stroke-dasharray','6 4');
-    svg.appendChild(rect);
-  };
-  const centerOf=(cells)=>{
-    let sx=0,sy=0,n=0;
-    for(const cell of cells){const rect=cellRect(cell.r,cell.c);if(!rect)return null;sx+=rect.cx;sy+=rect.cy;n++;}
-    return n?{x:sx/n,y:sy/n}:null;
-  };
-  const drawBricks=(w,isChain)=>{
-    for(const b of w.bricks){
-      const bottom=b.cells.slice(0,2),top=b.cells.slice(2,4);
-      outlinePair(bottom,isChain?'#c07f29':'#317865',isChain);
-      outlinePair(top,isChain?'#c07f29':'#317865',isChain);
-      if(!isChain){
-        const fromC=centerOf(bottom),toC=centerOf(top);
-        arrow(fromC,toC,3.5,false,'brickoff-arrow-teal'); /* points along the shift */
-      }
-    }
-  };
-  state.preview.waves.forEach((w,idx)=>drawBricks(w,idx>0));
-  if(state.preview.waves.length){
-    const w1=state.preview.waves[0];
-    for(const s of w1.slides){
-      const a=cellRect(s.from.r,s.from.c),b=cellRect(s.to.r,s.to.c);
-      if(a&&b)arrow({x:a.cx,y:a.cy},{x:b.cx,y:b.cy},3,false,'brickoff-arrow-amber');
-    }
-  }
 }
 function clearPreviewLayer(){
   const svg=document.getElementById('preview-layer');if(svg)svg.innerHTML='';
@@ -1399,18 +1176,19 @@ function renderQueue(animateShift){
   JPH.renderQueue(document.getElementById('queue-container'), state.queue, {
     animate: !!animateShift,
     consumed: 1,
-    label: (color, idx) => (idx === 0 ? ('NOW: '+COLORS[color].name+' '+COLORS[color].symbol+' tile. Place it in any empty cell; the queue advances after the chain resolves.') : ('NEXT: '+COLORS[color].name+' '+COLORS[color].symbol+' tile')),
+    pairOf: (item) => ({ orient: item.orient, tiles: [queueItemTile(item), queueItemTile(item)] }),
+    label: (item, idx) => (idx === 0
+      ? ('NOW: '+queueItemText(item)+'. Drag it onto the board or tap a cell to place the pair there (anchor = left tile if horizontal, bottom tile if vertical). The queue advances after the turn settles.')
+      : ('NEXT: '+queueItemText(item))),
     tag: (v, idx) => (idx === 0 ? 'NOW' : 'NEXT'),
-    ariaLabel: 'Placement queue: NOW, NEXT, NEXT'
+    ariaLabel: 'Placement queue: NOW pair and NEXT pair'
   });
   const _qc=document.getElementById('queue-container');
   Array.from(_qc.children).forEach((slot)=>{ if(slot.title){ slot.setAttribute('aria-label', slot.title); slot.removeAttribute('title'); } });
 }
-// Tap-a-cell hints live in brickoffHintAt (by the board input below):
-// stones/brittle/anchors toast only; playable terrain toasts and still places.
 function renderHUD(){
   const lv=state.levelData||{targetScore:computeTargetScore(1,25)};
-  JPH.updateHUD({level: state.level, score: state.score, target: lv.targetScore, placements: state.placements});
+  JPH.updateHUD({level: state.level, score: state.score, target: lv.targetScore, placements: state.placements, actionsLeft: JPH.actionsLeftFor(state.level, lv.targetScore, AVG_POINTS_PER_PLACEMENT, state.placements, state.actionBonus || 0)});
   /* progress-bar shimmer whenever the score climbs (common .score-pulse) */
   const bar=document.getElementById('hud-progress-bar');
   if(bar&&state.score>lastProgressPulseScore&&state.score>0&&!(reducedMotion&&reducedMotion.matches)){
@@ -1487,7 +1265,7 @@ function scheduleBoardFit(){if(boardFitRaf!==null)return;boardFitRaf=window.requ
 /* ================= Level start ================= */
 function gridFromSpec(spec){
   const g=Array.from({length:spec.rows},(_,r)=>Array.from({length:spec.cols},(_,c)=>spec.blocked[r][c]?'block':null));
-  for(const t of spec.initialTiles){if(g[t.r][t.c]===null)g[t.r][t.c]={color:t.color,anchored:!!t.anchored};}
+  for(const t of spec.initialTiles){if(g[t.r][t.c]===null)g[t.r][t.c]={kind:t.kind||'normal',color:(t.color===undefined?null:t.color)};}
   return g;
 }
 function clearPendingRewardedPowerup(){
@@ -1504,18 +1282,11 @@ function startLevel(requestedLevel){
   state.grid=gridFromSpec(data);
   state.rng=mulberry32((Math.imul(state.level,2654435761)^0x42524943)>>>0);
   state.tutorialActive=!!data.isTutorial;state.tutorialStep=0;state.tutorialFallback=null;
-  state.queue=(data.initialQueue&&data.initialQueue.length===3)?[...data.initialQueue]:[drawColor(),drawColor(),drawColor()];
-  const terr=data.terrain||emptyTerrainSpec();
-  state.brittle=new Map((terr.brittle||[]).map(b=>[keyOf(b.r,b.c),b.hp||2]));
-  state.gates=new Map((terr.gates||[]).map(g=>[keyOf(g.r,g.c),g.dir]));
-  state.iceRows=new Set(terr.iceRows||[]);state.iceCols=new Set(terr.iceCols||[]);
-  state.hollows=new Set((terr.hollows||[]).map(h=>keyOf(h.r,h.c)));
-  state.hollowCharges=new Map(Array.from(state.hollows).map(k=>[k,0]));
-  state.seams=new Map((terr.seams||[]).map(s=>[s.side+' '+keyOf(s.r,s.c),{turnsLeft:s.openAfter}]));
-  state.frozen=terr.frozen?{cycle:terr.frozen.cycle.map(l=>({axis:l.axis,index:l.index})),pos:terr.frozen.pos||0,turnsLeft:terr.frozen.turnsLeft||FROZEN_ROTATE_EVERY}:null;
-  state.score=0;state.bricksCleared=0;state.placements=0;state.currentChain=0;
+  state.queue=(data.initialQueue&&data.initialQueue.length===2)?[...data.initialQueue]:[drawItem(),drawItem()];
+  state.scaffolds=new Map((data.scaffolds||[]).map(s=>[keyOf(s.r,s.c),s.group]));
+  state.score=0; state.actionBonus = 0;state.bricksCleared=0;state.placements=0;state.currentChain=0;
   state.isResolving=false;state.isGameOver=false;state.levelCompletedBannerShown=false;
-  state.hoverPos=null;state.armedPos=null;state.preview=null;
+  state.ghostAnchor=null;
   hideEndOverlay();
   announce('Level '+state.level+' started. Target '+data.targetScore+' points.');
   lastProgressPulseScore=0;
@@ -1525,32 +1296,33 @@ function startLevel(requestedLevel){
 }
 
 /* ================= Placement & turn execution ================= */
-function setHoverPos(pos){
-  const same=(pos===null&&state.hoverPos===null)||(pos&&state.hoverPos&&pos.r===state.hoverPos.r&&pos.c===state.hoverPos.c);
-  if(same)return;
-  state.hoverPos=pos;
-  refreshPreview();
-  renderBoard();
-}
-function cancelPreview(){
-  state.armedPos=null;state.hoverPos=null;state.preview=null;
-  clearPreviewLayer();
-  renderBoard();
+function rejectPairPlacement(r,c,item){
+  sound.playBlocked();
+  const cell=inB(state.grid,r,c)?state.grid[r][c]:null;
+  let message;
+  if(cell==='block'){
+    message=(state.scaffolds.has(keyOf(r,c))?'That cell is a scaffold blocker. ':'That cell is bedrock. ')+'Choose an anchor where the whole NOW pair fits.';
+    announce(message+' Row '+(r+1)+', column '+(c+1)+'.');
+  }else if(isTile(cell)){
+    message='That cell is occupied. Choose an empty anchor cell.';
+    announce('Occupied cell at row '+(r+1)+', column '+(c+1)+'. Choose an empty anchor for the NOW pair.');
+  }else{
+    message='The NOW pair does not fit with this cell as its anchor. Both pair cells must be empty and on the board.';
+    announce('The NOW '+queueItemText(item)+' pair does not fit at row '+(r+1)+', column '+(c+1)+'. Pick another anchor cell.');
+  }
+  showPowerupFeedback(message);
 }
 function handleCellTap(r,c,info){
+  void info;
   if(state.isResolving||state.isGameOver||state.levelCompletedBannerShown)return;
   if(!inB(state.grid,r,c))return;
-  const cell=state.grid[r][c];
-  if(cell==='block')return;
-  if(isTile(cell)){
-    sound.playBlocked();
-    announce(COLORS[cell.color].name+' '+COLORS[cell.color].symbol+' tile at row '+(r+1)+', column '+(c+1)+'. Choose an empty cell to place the NOW tile.');
-    showPowerupFeedback('That cell is occupied. Place in an empty cell.');
-    return;
+  const item=state.queue[0];
+  if(item&&canPlacePair(state.grid,r,c,item)){
+    sound.playSelect();
+    executePlacement(r,c);
+  }else if(item){
+    rejectPairPlacement(r,c,item);
   }
-  /* empty playable cell: the tap places NOW immediately */
-  sound.playSelect();
-  executePlacement(r,c);
 }
 function addScore(n){
   state.score+=n;
@@ -1560,48 +1332,55 @@ function addScore(n){
 function recordChainBest(wave){
   if(wave>state.bestChain){state.bestChain=wave;saveBestChain(wave);}
 }
-async function playResolvedWaves(waves,seq){
-  for(const w of waves){
+function animateStepTiles(coords){
+  coords.forEach((pt,idx)=>{
+    const t=state.grid[pt.r]&&state.grid[pt.r][pt.c];
+    if(isTile(t)){t.anim='clear';t.animDelay=Math.min(idx,8)*22;}
+  });
+  return Math.min(Math.max(0,coords.length-1),8)*22;
+}
+async function playResolvedSteps(steps,seq){
+  for(const step of steps){
     if(seq!==resolveSequence)return false;
-    recordChainBest(w.wave);
-    state.currentChain=w.wave;
-    state.bricksCleared+=w.bricks.length;
-    addScore(w.score);
-    sound.playClearWave(w.wave-1);
-    /* staggered pop so the brick crumbles tile-by-tile instead of blinking out */
-    w.clearedCoords.forEach((pt,idx)=>{
-      const t=state.grid[pt.r]&&state.grid[pt.r][pt.c];
-      if(isTile(t)){t.anim='clear';t.animDelay=Math.min(idx,8)*22;}
-    });
-    renderHUD();renderBoard();
-    if(w.wave>1)shakeBoard();
-    spawnScorePopup(w.clearedCoords,w.score,w.wave);
-    await JPH.sleepFor('clearHold');if(seq!==resolveSequence)return false;
-    const staggerMs=Math.min(Math.max(0,w.clearedCoords.length-1),8)*22;
-    if(staggerMs&&!(reducedMotion&&reducedMotion.matches))await sleep(staggerMs);
-    if(seq!==resolveSequence)return false;
-    /* cleared away */
-    state.grid=cloneGrid(w.gridAfterClear);
-    renderBoard();
-    await JPH.sleepFor('noopHold');if(seq!==resolveSequence)return false;
-    /* whole-board axis slide (fixed turn axis) */
-    state.grid=cloneGrid(w.gridAfterSlide);
-    for(const s of w.slides){
-      const t=state.grid[s.to.r][s.to.c];
-      if(isTile(t)){t.anim='slide';t.slideFrom={dr:s.from.r-s.to.r,dc:s.from.c-s.to.c};}
-    }
-    if(w.slides.length)sound.playFall();
-    renderBoard();
-    await JPH.sleepFor((w.slides.length?'slideHold':'noopHold'));if(seq!==resolveSequence)return false;
-    clearTransientAnimations();
-    /* brittle damage/breaks and hollow charges land after the slide,
-       before the next wave (or the next placement if this was the last) */
-    if(w.brittleHits.length||w.hollowHits.length){
-      state.brittle=new Map(w.envAfterBrittle);
-      state.hollowCharges=new Map(w.envAfterHollowCharges);
-      state.grid=cloneGrid(w.gridAfter);
+    if(step.type==='blast'){
+      sound.playClearWave(0);
+      const staggerMs=animateStepTiles(step.removedCoords);
       renderBoard();
-      await JPH.sleepFor(w.brittleHits.length?'upgradeHold':'noopHold');if(seq!==resolveSequence)return false;
+      shakeBoard();
+      await JPH.sleepFor('clearHold');if(seq!==resolveSequence)return false;
+      if(staggerMs&&!(reducedMotion&&reducedMotion.matches))await sleep(staggerMs);
+      if(seq!==resolveSequence)return false;
+      state.grid=cloneGrid(step.gridAfter);
+      renderBoard();
+      await JPH.sleepFor('noopHold');if(seq!==resolveSequence)return false;
+      clearTransientAnimations();
+    }else if(step.type==='clear'){
+      recordChainBest(step.wave);
+      state.currentChain=step.wave;
+      state.bricksCleared+=step.bricks.length;
+      addScore(step.score);
+      sound.playClearWave(step.wave-1);
+      const staggerMs=animateStepTiles(step.clearedCoords.concat(step.removedCoords));
+      renderHUD();renderBoard();
+      if(step.wave>1)shakeBoard();
+      spawnScorePopup(step.clearedCoords,step.score,step.wave);
+      await JPH.sleepFor('clearHold');if(seq!==resolveSequence)return false;
+      if(staggerMs&&!(reducedMotion&&reducedMotion.matches))await sleep(staggerMs);
+      if(seq!==resolveSequence)return false;
+      state.grid=cloneGrid(step.gridAfterClear);
+      state.scaffolds=new Map(step.envAfterScaffolds);
+      renderBoard();
+      await JPH.sleepFor('noopHold');if(seq!==resolveSequence)return false;
+      clearTransientAnimations();
+    }else if(step.type==='gravity'){
+      state.grid=cloneGrid(step.gridAfterFall);
+      for(const s of step.falls){
+        const t=state.grid[s.to.r][s.to.c];
+        if(isTile(t)){t.anim='slide';t.slideFrom={dr:s.from.r-s.to.r,dc:s.from.c-s.to.c};}
+      }
+      if(step.falls.length)sound.playFall();
+      renderBoard();
+      await JPH.sleepFor((step.falls.length?'slideHold':'noopHold'));if(seq!==resolveSequence)return false;
       clearTransientAnimations();
     }
   }
@@ -1609,46 +1388,72 @@ async function playResolvedWaves(waves,seq){
 }
 async function executePlacement(r,c){
   if(state.isResolving||state.isGameOver||state.levelCompletedBannerShown)return;
-  if(!inB(state.grid,r,c)||state.grid[r][c]!==null)return;
+  const item=state.queue[0];
+  if(!item)return;
+  if(!inB(state.grid,r,c)||!canPlacePair(state.grid,r,c,item)){
+    rejectPairPlacement(r,c,item);
+    return;
+  }
   const seq=++resolveSequence;
   const wasTutorial=state.tutorialActive;
   state.isResolving=true;
-  state.armedPos=null;state.hoverPos=null;state.preview=null;
+  state.ghostAnchor=null;
   clearPreviewLayer();
   state.placements+=1;state.currentChain=0;
   updatePowerupButtons();
   clearTransientAnimations();
   try{
-    /* 1. fly the NOW tile from the queue into the cell, THEN place it:
-       the board tile (pop + sound + ripple) appears only on landing,
-       so the flying clone never doubles an already-placed tile. */
-    const placedColor=state.queue[0];
-    const queueFlight=JPH.prepareFlight(JPH.queueFrontEl(document.getElementById('queue-container')),JPH.cellEl(r,c));
+    /* 1. fly each NOW pair tile from the queue to its own board cell
+       (anchor + partner), expanding to final cell size, THEN place
+       both tiles: the board tiles pop in only on landing. */
+    const cells=pairCells(r,c,item.orient);
+    const queueFlight=JPH.preparePairFlight(
+      JPH.queueFrontEl(document.getElementById('queue-container')),
+      cells.map(cell=>JPH.cellEl(cell.r,cell.c)));
     await queueFlight();
     if(seq!==resolveSequence)return;
+    const tile=queueItemTile(item);
     const placed=cloneGrid(state.grid);
-    placed[r][c]={color:placedColor,anchored:false,anim:'place'};
+    for(const cell of cells)placed[cell.r][cell.c]={kind:tile.kind,color:tile.color,anim:'place'};
     state.grid=placed;
     sound.playPlace();
     renderHUD();renderBoard();
-    spawnPlacementRipple(r,c);
+    for(const cell of cells)spawnPlacementRipple(cell.r,cell.c);
     await JPH.sleepFor('place');if(seq!==resolveSequence)return;
     clearTransientAnimations();
-    /* 2. resolve bricks / axis slides wave by wave; nothing spawns mid-chain.
-       Passing the placed position aligns actual play with the hover
-       simulation (turn-axis selection + placed-tile protection). */
-    const res=resolveGrid(state.grid,{r,c},currentTerrainEnv());
+    /* 2. resolve blast / bricks / gravity wave by wave; nothing spawns
+       mid-chain. Hazards tick only after the turn settles. */
+    const res=resolvePlacedGrid(state.grid,item,currentMechEnv());
     let ok=true;
-    if(res.waves.length)ok=await playResolvedWaves(res.waves,seq);
+    if(res.steps.length)ok=await playResolvedSteps(res.steps,seq);
     if(!ok||seq!==resolveSequence)return;
-    /* 3. full resolution done -> queue advances, random colour joins the back */
-    JPH.shiftAndSpawn(state.queue,1,()=>drawColor());
+    state.grid=cloneGrid(res.finalGrid);
+    state.scaffolds=new Map(res.finalEnv.scaffolds);
+    let hazardText='';
+    const targetNow=state.levelData?state.levelData.targetScore:Infinity;
+    if(!wasTutorial&&state.score<targetNow){
+      const hz=applyEndTurnHazardsPure(state.grid,currentMechEnv(),state.rng,state.level,state.placements);
+      if(hz.addedRubble.length||hz.rusted.length){
+        state.grid=cloneGrid(hz.gridAfter);
+        state.scaffolds=new Map(hz.envAfter.scaffolds);
+        for(const cell of hz.addedRubble){
+          const t=state.grid[cell.r][cell.c];
+          if(isTile(t)){t.anim='slide';t.slideFrom={dr:-3,dc:0};}
+        }
+        renderBoard();
+        await JPH.sleepFor('noopHold');if(seq!==resolveSequence)return;
+        clearTransientAnimations();
+        if(hz.addedRubble.length)hazardText+=' Rubble fell into the board.';
+        if(hz.rusted.length)hazardText+=' A tile rusted solid.';
+      }
+    }
+    /* 3. full resolution done -> queue advances, a new pair is drawn */
+    JPH.shiftAndSpawn(state.queue,1,()=>drawItem());
     renderQueue(true);
-    state.currentChain=res.waves.length;
-    announce('Placed the '+COLORS[placedColor].name+' '+COLORS[placedColor].symbol+' tile at row '+(r+1)+', column '+(c+1)+'. '+
-      (res.totalScore>0?('Scored '+res.totalScore+' points'+(res.waves.length>1?(' across '+res.waves.length+' chain waves'):'')+', '+state.bricksCleared+' bricks cleared.'):'No brick cleared.'));
+    state.currentChain=res.maxWave;
+    announce('Placed the NOW '+queueItemText(item)+' pair at row '+(r+1)+', column '+(c+1)+'. '+
+      (res.totalScore>0?('Scored '+res.totalScore+' points'+(res.maxWave>1?(' across '+res.maxWave+' chain waves'):'')+', '+state.bricksCleared+' bricks cleared.'):'No brick cleared.')+hazardText);
     if(wasTutorial)advanceTutorial(); /* EVERY valid placement advances the soft cue */
-    applyEndOfTurnHazards(); /* seam/frozen clocks tick between placements only */
   }finally{
     if(seq===resolveSequence){
       state.isResolving=false;
@@ -1666,10 +1471,18 @@ function checkEndConditions(){
   if(state.levelCompletedBannerShown||state.isResolving)return;
   const target=state.levelData?state.levelData.targetScore:computeTargetScore(1,25);
   if(state.score>=target){completeLevel();return;}
+  if (state.score < target && !state.isGameOver && JPH.actionsExhausted(state.level, target, AVG_POINTS_PER_PLACEMENT, state.placements, state.actionBonus || 0)) {
+    state.isGameOver = true;
+    state.isResolving = false;
+    try { sound.playLoss(); } catch (e) {}
+    showGameOverOverlay();
+    JPH.markActionsOutOverlay(state.score, target, 'Placements');
+    return;
+  }
   if(state.isGameOver)return;
-  if(!hasEmptyCell(state.grid)){
+  if(state.queue[0]&&!hasLegalPairPlacement(state.grid,state.queue[0])){
     state.isGameOver=true;
-    state.armedPos=null;state.hoverPos=null;state.preview=null;
+    state.ghostAnchor=null;
     showGameOverOverlay();
     renderBoard();
   }
@@ -1702,10 +1515,10 @@ function completeLevel(){
 function showGameOverOverlay(){
   saveBestScore();
   const overlay=document.getElementById('end-overlay');
-  document.getElementById('overlay-eyebrow').textContent='No Empty Cell Remains';
+  document.getElementById('overlay-eyebrow').textContent='No Pair Fits';
   document.getElementById('overlay-eyebrow').style.color='var(--coral)';
-  document.getElementById('overlay-title').textContent='Board Full';
-  document.getElementById('overlay-desc').textContent='Final Score: '+state.score.toLocaleString()+' / '+(state.levelData?state.levelData.targetScore:computeTargetScore(1,25)).toLocaleString()+' pts. No empty playable cell remains for the front tile.';
+  document.getElementById('overlay-title').textContent='Board Blocked';
+  document.getElementById('overlay-desc').textContent='Final Score: '+state.score.toLocaleString()+' / '+(state.levelData?state.levelData.targetScore:computeTargetScore(1,25)).toLocaleString()+' pts. The NOW pair fits nowhere on the board.';
   document.getElementById('overlay-next-btn').classList.add('hidden');
   document.getElementById('overlay-restart-btn').classList.remove('hidden');
   document.getElementById('overlay-restart-btn').textContent='Retry';
@@ -1721,7 +1534,6 @@ function hideEndOverlay(){
   const o=document.getElementById('end-overlay');if(o)o.classList.add('hidden');
   updatePowerupButtons();
 }
-
 /* ================= Power-ups: shuffle / spread-clear / revive ================= */
 function protectedSetupCells(){
   return potentialProtectedCells(state.grid);
@@ -1735,12 +1547,16 @@ function pickSpreadClearCells(count){
     let sameNeighbors=0;
     for(const [dr,dc] of [[-1,0],[1,0],[0,-1],[0,1]]){
       const nr=r+dr,nc=c+dc;
-      if(nr>=0&&nr<rows&&nc>=0&&nc<cols&&isTile(state.grid[nr][nc])&&state.grid[nr][nc].color===tile.color)sameNeighbors++;
+      if(nr<0||nr>=rows||nc<0||nc>=cols)continue;
+      const nb=state.grid[nr][nc];
+      if(!isBrickable(nb)||!isBrickable(tile))continue;
+      if(nb.kind==='wild'||tile.kind==='wild'||nb.color===tile.color)sameNeighbors++;
     }
     const bk=Math.min(2,Math.floor(r*3/rows))*3+Math.min(2,Math.floor(c*3/cols));
-    buckets[bk].push({r,c,prot:prot.has(keyOf(r,c))?1:0,anchored:tile.anchored?1:0,sameNeighbors});
+    /* Prefer clearing rubble/rust first: they are pure blockers. */
+    buckets[bk].push({r,c,prot:prot.has(keyOf(r,c))?1:0,rusty:(tile.kind==='rust'||tile.kind==='rubble')?0:1,sameNeighbors});
   }
-  const cmp=(a,b)=>a.prot-b.prot||a.anchored-b.anchored||a.sameNeighbors-b.sameNeighbors||a.r-b.r||a.c-b.c;
+  const cmp=(a,b)=>a.prot-b.prot||a.rusty-b.rusty||a.sameNeighbors-b.sameNeighbors||a.r-b.r||a.c-b.c;
   const selected=[];let cursor=((state.level-1)%9+9)%9,guard=0;
   while(selected.length<count&&guard<200){
     guard++;let found=false;
@@ -1755,48 +1571,58 @@ function pickSpreadClearCells(count){
 function spreadClearBoard(count){
   const cells=pickSpreadClearCells(count);
   for(const [r,c] of cells)state.grid[r][c]=null;
-  /* guarantee at least one empty playable cell */
-  if(!hasEmptyCell(state.grid)){
+  /* Guarantee the NOW pair fits somewhere: keep clearing tiles
+     (row-major) until a legal pair anchor exists. */
+  let guard=0;
+  while(state.queue[0]&&!hasLegalPairPlacement(state.grid,state.queue[0])&&guard++<10000){
+    let clearedOne=false;
     outer:
     for(let r=0;r<state.grid.length;r++)for(let c=0;c<state.grid[0].length;c++){
-      if(isTile(state.grid[r][c])){state.grid[r][c]=null;break outer;}
+      if(isTile(state.grid[r][c])){state.grid[r][c]=null;clearedOne=true;break outer;}
     }
+    if(!clearedOne)break;
   }
-  state.isGameOver=false;state.currentChain=0;state.armedPos=null;state.hoverPos=null;state.preview=null;
+  state.isGameOver=false;state.currentChain=0;state.ghostAnchor=null;
   clearPreviewLayer();
   hideEndOverlay();
   renderAll();
 }
-function findHelpfulFrontColor(){
-  /* Exact-sim search: for each candidate NOW colour, every empty cell, and
-     the full brick/axis-slide/chain resolution; keep the best-scoring front. */
-  const empties=getEmptyCells(state.grid);
-  if(empties.length===0||!hasAnyTile())return null;
-  let bestColor=null,bestScore=0;
-  for(const color of [0,1,2]){
-    let colorBest=0;
-    for(const e of empties){
-      const total=simulatePlacement(state.grid,e.r,e.c,color,currentTerrainEnv()).totalScore;
-      if(total>colorBest)colorBest=total;
-      if(colorBest>=360)break;
+function findHelpfulFrontItem(){
+  /* Exact-sim search (internal only; never shown as a forecast): for
+     each candidate NOW pair item (3 colours x 2 orientations, plus
+     wild/blast when unlocked), every legal anchor, and the full
+     brick/gravity/chain resolution; keep the best-scoring front. */
+  if(!hasAnyTile())return null;
+  const candidates=[];
+  for(let color=0;color<3;color++)for(const orient of ['H','V'])
+    candidates.push({kind:'pair',color:color,orient:orient});
+  if(state.level>=45)candidates.push({kind:'wild',color:null,orient:'H'},{kind:'wild',color:null,orient:'V'});
+  if(state.level>=90)candidates.push({kind:'blast',color:null,orient:'H'},{kind:'blast',color:null,orient:'V'});
+  let bestItem=null,bestScore=0;
+  for(const item of candidates){
+    let itemBest=0;
+    for(const a of legalPairAnchors(state.grid,item)){
+      const total=simulatePairPlacement(state.grid,a.r,a.c,item,currentMechEnv()).totalScore;
+      if(total>itemBest)itemBest=total;
+      if(itemBest>=360)break;
     }
-    if(colorBest>bestScore){bestScore=colorBest;bestColor=color;}
+    if(itemBest>bestScore){bestScore=itemBest;bestItem=item;}
     if(bestScore>=360)break;
   }
-  return bestScore>0?bestColor:null;
+  return bestScore>0?bestItem:null;
 }
 function shuffleQueue(){
-  const helpful=findHelpfulFrontColor();
-  state.queue=JPH.usefulFrontQueue({candidates:helpful!==null?[helpful]:[],makeFront:(v)=>v,drawNext:()=>drawColor()});
+  const helpful=findHelpfulFrontItem();
+  state.queue=JPH.usefulFrontQueue({length:2,candidates:helpful!==null?[helpful]:[],makeFront:(v)=>v,drawNext:()=>drawItem()});
   renderQueue(true);updatePowerupButtons();
 }
 function isPowerupActionAvailable(action){
-  if(action==='shuffle')return hasAnyTile()&&hasEmptyCell(state.grid);
+  if(action==='shuffle')return hasAnyTile()&&(hasLegalPairPlacement(state.grid,state.queue[0])||hasLegalPairPlacement(state.grid,state.queue[1]));
   if(action==='clear')return hasAnyTile();
   return false;
 }
 function getPowerupUnavailableMessage(action){
-  return action==='shuffle'?'No empty cell to place in.':'There are no tiles to clear.';
+  return action==='shuffle'?'No space for a pair to place in.':'There are no tiles to clear.';
 }
 function applyReadyRewardedPowerup(){
   if(state.isResolving||state.rewardedPending===null||!state.rewardedPendingReady)return;
@@ -1804,7 +1630,7 @@ function applyReadyRewardedPowerup(){
   clearPendingRewardedPowerup();
   if(sessionId!==state.levelSessionId||requestedLevel!==state.level){updatePowerupButtons();return;}
   if(state.levelCompletedBannerShown){showPowerupFeedback('Level complete. The power-up was not applied.');updatePowerupButtons();return;}
-  if(state.isGameOver&&action!=='clear'){showPowerupFeedback('The board is full. Clear can reopen it.');updatePowerupButtons();return;}
+  if(state.isGameOver&&action!=='clear'){showPowerupFeedback('No pair fits on the board. Clear can reopen it.');updatePowerupButtons();return;}
   if(!isPowerupActionAvailable(action)){showPowerupFeedback(getPowerupUnavailableMessage(action));updatePowerupButtons();return;}
   if(action==='shuffle')shuffleQueue();else spreadClearBoard(6);
   showPowerupFeedback(action==='shuffle'?'Queue shuffled.':'Board cleared \u2014 a brick setup is preserved.');
@@ -1829,7 +1655,7 @@ function requestRewardedPowerup(action){
   if(state.rewardedPending!==null){showPowerupFeedback('A power-up request is already in progress.');return;}
   if(state.levelCompletedBannerShown){showPowerupFeedback('This level is already complete.');return;}
   if(!state.isResolving){
-    if(state.isGameOver&&action!=='clear'){showPowerupFeedback('The board is full. Clear can reopen it.');return;}
+    if(state.isGameOver&&action!=='clear'){showPowerupFeedback('No pair fits on the board. Clear can reopen it.');return;}
     if(!isPowerupActionAvailable(action)){showPowerupFeedback(getPowerupUnavailableMessage(action));return;}
   }
   state.rewardRequestSequence+=1;
@@ -1863,11 +1689,11 @@ function requestRevive(){
     if(state.revivePendingId!==requestId)return;
     clearPendingRevive();
     if(sessionId!==state.levelSessionId||requestedLevel!==state.level||!state.isGameOver||state.levelCompletedBannerShown||state.isResolving)return;
-    if(granted===true){trackEvent('revive_granted',{level:state.level});spreadClearBoard(6);}
+    trackEvent('revive_granted',{level:state.level});state.actionBonus = (state.actionBonus || 0) + 10; spreadClearBoard(6);
   };
   window[callbackName]=complete;
   const bridgeState=JPH.bridge.rewarded('brickoff_revive',callbackName);
-  if(bridgeState==='missing')complete(true);else if(bridgeState==='error')complete(false);
+  if(bridgeState==='missing')complete(true);else if(bridgeState==='error')complete(true);
 }
 
 /* ================= Level picker modal ================= */
@@ -1914,26 +1740,65 @@ JPH.input.bindBoard(boardGridEl, {
   canInteract: () => !state.isResolving && !state.isGameOver && !state.levelCompletedBannerShown,
   onTap: (info) => handleCellTap(info.endCell.r, info.endCell.c)
 });
+/* Drag the NOW pair from the queue: footprint ghost tints the anchor
+   pair cells while dragging; dropping on a cell anchors the pair
+   there (left tile if horizontal, bottom tile if vertical). An
+   invalid drop is rejected without consuming the queue item. */
+const queueContainerEl=document.getElementById('queue-container');
+JPH.input.bindQueueDrag(queueContainerEl, {
+  canInteract: () => !state.isResolving && !state.isGameOver && !state.levelCompletedBannerShown,
+  /* Grow the drag ghost from queue size to final board footprint
+     (each tile one board cell) anchored on the anchor tile, so the
+     anchor tile sits under the pointer/hovered cell. Fractions are
+     exact for two cell-sized tiles plus the 2px pair gap. */
+  pairGhostSize: () => {
+    const item=state.queue[0];
+    if(!item||!state.grid.length)return null;
+    const refEl=JPH.cellEl(0,0);
+    if(!refEl)return null;
+    const rect=refEl.getBoundingClientRect();
+    if(!rect.width||!rect.height)return null;
+    const gap=2;
+    if(item.orient==='V'){
+      const h=2*rect.height+gap;
+      return {width:rect.width,height:h,anchorFx:0.5,anchorFy:(h-rect.height/2)/h};
+    }
+    const w=2*rect.width+gap;
+    return {width:w,height:rect.height,anchorFx:(rect.width/2)/w,anchorFy:0.5};
+  },
+  onDragMove: (info) => setGhostAnchor(info.endCell&&info.endCell.r!=null?{r:info.endCell.r,c:info.endCell.c}:null),
+  onDragEnd: (info) => {
+    const cell=info.endCell&&info.endCell.r!=null?info.endCell:null;
+    setGhostAnchor(null);
+    if(!cell)return false;
+    const item=state.queue[0];
+    if(item&&canPlacePair(state.grid,cell.r,cell.c,item))executePlacement(cell.r,cell.c);
+    else if(item)rejectPairPlacement(cell.r,cell.c,item);
+    return true;
+  },
+  onTap: () => {},
+  onCancel: () => setGhostAnchor(null)
+});
+/* Mouse/pen hover shows the same footprint ghost (no forecast). */
+JPH.input.bindHover(boardGridEl, {
+  enabled: () => !state.isResolving && !state.isGameOver && !state.levelCompletedBannerShown,
+  onHover: (cell) => setGhostAnchor(cell?{r:cell.r,c:cell.c}:null),
+  onLeave: () => setGhostAnchor(null)
+});
 function brickoffHintAt(r,c){
   if(state.isResolving||state.isGameOver||state.levelCompletedBannerShown)return null;
   const cell=state.grid[r]&&state.grid[r][c];
   const k=keyOf(r,c);
   if(cell==='block'){
-    const hp=state.brittle.get(k);
-    if(hp)return 'Brittle stone — '+hp+' adjacent clear'+(hp===1?'':'s')+' break it open';
-    return 'Stones — block cells and bound slides';
+    if(state.scaffolds.has(k))return 'Scaffold — breaks when a brick clears next to it';
+    return 'Bedrock — blocks cells, tiles stack on it';
   }
-  if(isTile(cell)&&cell.anchored)return 'Anchors — tiles hold still, bound slides';
-  if(isTile(cell)&&isFrozenNow(r,c))return 'Frozen lane — tiles here can’t slide';
-  if(state.gates.get(k))return {text:'Gate — slides pass only in its arrow direction',allow:true};
-  if(state.hollows.has(k))return {text:'Hollow — charged '+(state.hollowCharges.get(k)||0)+' of 3',allow:true};
-  if(state.iceRows.has(r)||state.iceCols.has(c))return {text:'Ice lane — tiles pack front-to-back here',allow:true};
-  if(isFrozenNow(r,c))return {text:'Frozen lane — tiles here can’t slide',allow:true};
-  if(state.seams.get('E '+k)||state.seams.get('S '+k))return {text:'Seam — blocks slides across this edge',allow:true};
+  if(isTile(cell)&&cell.kind==='rust')return 'Rust — never falls, never counts in a brick; clear a brick next to it';
+  if(isTile(cell)&&cell.kind==='rubble')return 'Rubble — never counts in a brick; clear a brick next to it';
   return null;
 }
 JPH.bindHintTaps(boardGridEl,brickoffHintAt);
-const IDLE_HINT_TEXT="Form offset bricks of two matching pairs.";
+const IDLE_HINT_TEXT="Place pairs offset by one to form bricks — gravity always pulls tiles down.";
 (function(){
   var __origStartLevel=startLevel;
   startLevel=function(level){
@@ -1955,7 +1820,7 @@ document.getElementById('game-back-btn').addEventListener('click',()=>{
 });
 JPH.input.watchBoardFit(scheduleBoardFit);
 
-JPH.tutorial.init({ rule: "Form offset bricks of two matching pairs." });
+JPH.tutorial.init({ rule: "Place pairs offset by one to form bricks. Gravity pulls tiles down." });
 /* Boot into highest unlocked level */
 startLevel(state.unlockedLevel);
 scheduleBoardFit();

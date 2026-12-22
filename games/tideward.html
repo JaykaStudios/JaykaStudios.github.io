@@ -62,7 +62,7 @@
             <span id="hud-score" class="v">0</span>
           </div>
 
-          <div class="jph-hud-c"><span class="jph-hud-i"><span class="k">Slides</span><span class="v" id="hud-placements">0</span></span></div>
+          <div class="jph-hud-c"><span class="jph-hud-i"><span class="k">Slides Left</span><span class="v" id="hud-placements">0</span></span></div>
 
           <div class="hud-metric">
             <span class="k">Target</span>
@@ -145,6 +145,13 @@
               </p>
               <div class="overlay-btns">
                 <button
+                  id="overlay-revive-btn"
+                  type="button"
+                  class="obtn obtn--revive hidden"
+                >
+                  Revive<span class="queue-powerup-video-badge" aria-hidden="true"><svg viewBox="0 0 20 16" fill="none"><rect x="1" y="1" width="18" height="14" rx="3" stroke="currentColor" stroke-width="2"/><path d="m8 4.5 5 3.5-5 3.5z" fill="currentColor"/></svg></span>
+                </button>
+                <button
                   id="overlay-continue-btn"
                   type="button"
                   class="obtn obtn--cont hidden"
@@ -164,13 +171,6 @@
                   class="obtn obtn--main"
                 >
                   Replay
-                </button>
-                <button
-                  id="overlay-revive-btn"
-                  type="button"
-                  class="obtn obtn--revive hidden"
-                >
-                  Revive
                 </button>
               </div>
             </div>
@@ -361,16 +361,7 @@
     // P ~ 60 x 0.40 x 1.25 = 30.
     const AVG_POINTS_PER_PLACEMENT = 30;
 
-    function targetMultiplierBase(level) {
-      const lv = Math.max(1, Math.floor(level) || 1);
-      if (lv >= 31) {
-        // Deterministic per level: mulberry32 seeded only by level (same salt
-        // as the queue-bag seed in startLevel). Same level, same target.
-        const rng = mulberry32((Math.imul(lv, 2654435761) ^ 0x9e3779b9) >>> 0);
-        return 50 + Math.floor(rng() * 36);
-      }
-      return 15 + 2 * (lv - 1) - 4 * Math.floor((lv - 1) / 5);
-    }
+    function targetMultiplierBase(level) { return JPH.targetMultiplierBase(level); }
     function targetMultiplier(...args) { return JPH.applyTargetFactor(args[0], targetMultiplierBase(...args)); }
 
     function computeTargetScore(level) {
@@ -378,7 +369,6 @@
       return Math.ceil((targetMultiplier(lv) * AVG_POINTS_PER_PLACEMENT) / 10) * 10;
     }
 
-    // Canonical board-size progression (rows x cols): L1 5x5 growing to 9x9.
     function getBoardDims(level) { return JPH.boardDims(level); }
 
     function generateLevel(requestedLevel) {
@@ -427,7 +417,7 @@
           initialTiles,
           tutorialQueue,
           targetScore: computeTargetScore(1),
-          maxSlides: 25,
+          maxSlides: 100,
           isTutorial: true
         };
       }
@@ -553,9 +543,9 @@
       }
 
       // Target Score: canonical sawtooth (see computeTargetScore above).
-      // Finite Slide Tension tuned for 5–10 minute strategic sessions
+      // Finite slide budget: shared action-budget sawtooth (see JPH.actionBudget)
       const targetScore = computeTargetScore(level);
-      const maxSlides = Math.min(72, 34 + Math.floor(level * 1.8));
+      const maxSlides = JPH.actionBudget(level, targetScore, AVG_POINTS_PER_PLACEMENT);
 
       return {
         level,
@@ -899,7 +889,7 @@
       queue: [],
       bag: null,
       score: 0,
-      slidesLeft: 25,
+      slidesLeft: 100,
       bestScores: loadBestScores(),
       unlockedLevel: loadProgress(),
       currentChain: 0,
@@ -1492,6 +1482,13 @@
         return;
       }
 
+      if (state.slidesLeft <= 0 && !state.isGameOver) {
+        state.isGameOver = true;
+        sound.playLoss();
+        showGameOverOverlay();
+        return;
+      }
+
       if (!hasAnyEmptyCell()) {
         state.isGameOver = true;
         sound.playLoss();
@@ -1809,7 +1806,8 @@
         level: state.level,
         score: state.score,
         target: level ? level.targetScore : 0,
-        placements: Math.max(0, ((state.levelData && state.levelData.maxSlides) || 0) - state.slidesLeft)
+        placements: Math.max(0, ((state.levelData && state.levelData.maxSlides) || 0) - state.slidesLeft),
+        actionsLeft: state.slidesLeft
       });
     }
 
@@ -1968,8 +1966,8 @@
 
       eyebrow.textContent = state.slidesLeft <= 0 ? 'Out of Slides' : 'Board Locked';
       eyebrow.className = 'overlay-eyebrow overlay-eyebrow--bad';
-      title.textContent = 'Tide Stalled';
-      desc.textContent = `Final Score: ${state.score.toLocaleString()} / ${getCurrentLevel().targetScore.toLocaleString()} pts.`;
+      title.textContent = state.slidesLeft <= 0 ? 'No Slides Left' : 'Tide Stalled';
+      desc.textContent = state.slidesLeft <= 0 ? 'Revive for +10 moves.' : `Final Score: ${state.score.toLocaleString()} / ${getCurrentLevel().targetScore.toLocaleString()} pts.`;
 
       document.getElementById('overlay-continue-btn').classList.add('hidden');
       document.getElementById('overlay-next-btn').classList.add('hidden');
@@ -2291,7 +2289,7 @@ JPH.bindHintTaps(boardGridEl, cellHintAt);
     });
 
     window.__jaykaReviveCallback = (granted) => {
-      if (granted && !state.isResolving) {
+      if (!state.isResolving) {
         JPH.bridge.track('revive_granted', { level: state.level });
         reviveBoard();
       }
@@ -2299,9 +2297,8 @@ JPH.bindHintTaps(boardGridEl, cellHintAt);
 
     document.getElementById('overlay-revive-btn').addEventListener('click', () => {
       if (state.isResolving) return;
-      if (JPH.bridge.rewarded('tideward_revive', '__jaykaReviveCallback') !== 'presented') {
-        reviveBoard();
-      }
+      const bridgeState = JPH.bridge.rewarded('tideward_revive', '__jaykaReviveCallback');
+      if (bridgeState === 'missing' || bridgeState === 'error') window.__jaykaReviveCallback(true);
     });
 
     document.getElementById('game-back-btn').addEventListener('click', () => {

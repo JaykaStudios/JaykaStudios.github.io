@@ -17,6 +17,9 @@
     --tile3-fill: #298184; --tile3-stroke: #f0fdfa;
     --tile4-fill: #8a4fc0; --tile4-stroke: #f7f2fc;
   }
+  .cell-swap-target { border: 2px dashed var(--keystone) !important; background-color: rgba(175,129,37,0.20) !important; }
+  .swap-badge { position: absolute; right: 4px; top: 4px; width: 17px; height: 17px; border-radius: 9999px; background: var(--keystone); color: #fff7f2; font-size: 11px; line-height: 17px; text-align: center; z-index: 6; pointer-events: none; }
+  .drag-swap-ghost { position: absolute; inset: 0; z-index: 7; pointer-events: none; }
 </style>
 </head>
 <body>
@@ -45,7 +48,7 @@
           <span id="hud-score" class="v">0</span>
         </div>
 
-        <div class="jph-hud-c"><span class="jph-hud-i"><span class="k">Moves</span><span class="v" id="hud-placements">0</span></span></div>
+        <div class="jph-hud-c"><span class="jph-hud-i"><span class="k">Moves Left</span><span class="v" id="hud-placements">0</span></span></div>
 <div class="hud-metric">
           <span class="k">Target</span>
           <span id="hud-target" class="v hud-target">80</span>
@@ -92,10 +95,10 @@
             <h2 id="overlay-title">Target Reached!</h2>
             <p id="overlay-desc" class="overlay-desc">You hit the level score goal.</p>
             <div class="overlay-btns">
+              <button id="overlay-revive-btn" type="button" class="obtn obtn--revive hidden">Revive<span class="queue-powerup-video-badge" aria-hidden="true"><svg viewBox="0 0 20 16" fill="none"><rect x="1" y="1" width="18" height="14" rx="3" stroke="currentColor" stroke-width="2"/><path d="m8 4.5 5 3.5-5 3.5z" fill="currentColor"/></svg></span></button>
               <button id="overlay-continue-btn" type="button" class="obtn obtn--cont hidden">Continue</button>
               <button id="overlay-next-btn" type="button" class="obtn obtn--next">Next Level</button>
               <button id="overlay-restart-btn" type="button" class="obtn obtn--main">Replay</button>
-              <button id="overlay-revive-btn" type="button" class="obtn obtn--revive hidden">Revive</button>
             </div>
           </div>
         </div>
@@ -109,10 +112,6 @@
         <button id="btn-clear" type="button" class="queue-powerup-button queue-powerup-clear" aria-label="Clear tiles with a rewarded ad">
           <svg class="queue-powerup-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 4.5 5 5-9.5 9.5H5l-3-3 9.5-9.5a2.1 2.1 0 0 1 3 0Z"/><path d="m7 12 5.5 5.5"/><path d="M13 20h8"/></svg>
           <span class="queue-powerup-video-badge" aria-hidden="true"><svg viewBox="0 0 20 16" fill="none"><rect x="1" y="1" width="18" height="14" rx="3" stroke="currentColor" stroke-width="2"/><path d="m8 4.5 5 3.5-5 3.5z" fill="currentColor"/></svg></span>
-        </button>
-        <button id="btn-wild" type="button" class="hidden queue-powerup-button queue-powerup-wild" aria-label="Set NOW to a tapped tile colour">
-          <svg class="queue-powerup-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.4 5.2 5.6.8-4 4 1 5.6-5-2.7-5 2.7 1-5.6-4-4 5.6-.8Z"/></svg>
-          <span id="wild-count-badge" class="queue-powerup-count-badge" aria-hidden="true">1</span>
         </button>
       </div>
     </section>
@@ -153,6 +152,20 @@ const COLORS = [
   { name: 'Teal', symbol: 'circle', fill: '#298184', stroke: '#f0fdfa' },
   { name: 'Violet', symbol: 'triangle', fill: '#8a4fc0', stroke: '#f7f2fc' }
 ];
+// Every level uses exactly 3 of the 4 colours. The omitted colour is picked
+// by a level-only hash (never the generation RNG), so the palette is stable
+// across generation retries and replays and generation draw counts/layouts
+// are unchanged — only colour assignments remap into the palette.
+function paletteForLevel(level) {
+  const lv = Math.max(1, Math.floor(level) || 1);
+  const rng = mulberry32((Math.imul(lv, 2654435761) ^ 0x9e3779b9) >>> 0);
+  const omitted = nextInt(rng, COLORS.length);
+  return COLORS.map((_, i) => i).filter((i) => i !== omitted);
+}
+function paletteColor(rng, palette) {
+  const pal = palette && palette.length ? palette : COLORS.map((_, i) => i);
+  return pal[nextInt(rng, pal.length)];
+}
 // Diagonal directions only. family NWSE runs NW(-1,-1) <-> SE(1,1);
 // family NESW runs NE(-1,1) <-> SW(1,-1).
 const DIAG_DIRS = [
@@ -268,6 +281,60 @@ function allLegalSlidesOn(grid, ctx) {
     }
   }
   return slides;
+}
+/**
+ * Legal diagonal swaps for the tile at (r,c): exchanging places with the
+ * first tile along a diagonal ray (NE/NW/SE/SW, any distance) provided
+ * every diagonal cell between the two tiles is empty — exactly the
+ * slide path rules: sealed seams, blocked cells and wrong-family gates
+ * anywhere along the ray (intervening cells, target cell, or the source
+ * cell the partner enters) forbid the swap. The target must be a
+ * different colour and neither tile may be anchored; same-colour or
+ * anchored first tiles block the ray (no jumping over tiles).
+ */
+function legalSwapTargetsOn(grid, ctx, r, c) {
+  const out = [];
+  if (!grid.length || !inGrid(grid, r, c)) return out;
+  const tile = grid[r][c];
+  if (!tile || tile.anchored) return out;
+  for (const d of DIAG_DIRS) {
+    const gateFrom = ctx && ctx.gates ? ctx.gates[r][c] : null;
+    if (gateFrom && gateFrom !== d.family) continue;
+    let pr = r, pc = c;
+    for (let step = 1; ; step++) {
+      const nr = r + d.dr * step, nc = c + d.dc * step;
+      if (!inGrid(grid, nr, nc)) break;
+      if (ctx && ctx.blocked && ctx.blocked[nr][nc]) break;
+      if (seamBlockedBetween(ctx, pr, pc, nr, nc)) break;
+      const gate = ctx && ctx.gates ? ctx.gates[nr][nc] : null;
+      if (gate && gate !== d.family) break;
+      const other = grid[nr][nc];
+      if (other) {
+        if (!other.anchored && other.color !== tile.color) {
+          out.push({ r: nr, c: nc, dir: d.key, family: d.family, dist: step, color: other.color });
+        }
+        break;
+      }
+      pr = nr; pc = nc;
+    }
+  }
+  return out;
+}
+/** All unordered legal swaps (each pair once). */
+function allLegalSwapsOn(grid, ctx) {
+  const swaps = [];
+  if (!grid.length) return swaps;
+  for (let r = 0; r < grid.length; r++) {
+    for (let c = 0; c < grid[0].length; c++) {
+      if (!grid[r][c]) continue;
+      for (const to of legalSwapTargetsOn(grid, ctx, r, c)) {
+        if (key2(r, c) < key2(to.r, to.c)) {
+          swaps.push({ from: { r, c }, to: { r: to.r, c: to.c }, dir: to.dir, family: to.family, color: grid[r][c].color, otherColor: to.color });
+        }
+      }
+    }
+  }
+  return swaps;
 }
 function diagonalLines(rows, cols, family) {
   const lines = [];
@@ -546,6 +613,26 @@ function simulateSlideOn(gridIn, ctx, from, to, shutward) {
     shutwardAfter: chain.clearedAny ? otherShutward(shutward) : shutward
   };
 }
+/**
+ * Simulate a diagonal swap plus its chain (shutward fixed); spawn is not
+ * included. Unlike a slide, neither swapped tile is move-protected, so a
+ * swap can itself complete (and clear) a diagonal.
+ */
+function simulateSwapOn(gridIn, ctx, a, b, shutward) {
+  const grid = cloneGrid(gridIn);
+  if (!a || !b || !inGrid(grid, a.r, a.c) || !inGrid(grid, b.r, b.c)) return null;
+  if (!legalSwapTargetsOn(grid, ctx, a.r, a.c).some((t) => t.r === b.r && t.c === b.c)) return null;
+  const tileA = grid[a.r][a.c];
+  const tileB = grid[b.r][b.c];
+  grid[a.r][a.c] = tileB;
+  grid[b.r][b.c] = tileA;
+  const chain = simulateChainOn(grid, ctx, shutward);
+  return {
+    waves: chain.waves, totalScore: chain.totalScore, maxWave: chain.maxWave,
+    gridAfterChain: chain.grid, clearedAny: chain.clearedAny,
+    shutwardAfter: chain.clearedAny ? otherShutward(shutward) : shutward
+  };
+}
 /** Simulate one spawn landing and its own wave-1 chain resolution. */
 function simulateSpawnOn(gridIn, ctx, cell, color, shutward) {
   const grid = cloneGrid(gridIn);
@@ -578,32 +665,22 @@ function diagonalRunThrough(grid, r, c, color) {
   return { run: best, family: bestFamily };
 }
 function sizeForLevel(level) { return JPH.boardDims(level); }
-// Placement = one committed slide turn: the player slides one existing tile
-// diagonally, then exactly one NOW tile spawns (queue shifts by one).
-// Pattern = POINTS_PER_WINDOW (30) points per 3-tile diagonal window.
-// Measured by Monte-Carlo simulation of the pure logic (greedy max-score
-// slide policy, random spawns) on generated boards: 6.6 pts/placement on
-// small boards rising to ~10 on 9x9, with a scoring resolution (slide chain
-// or spawn chain) on ~0.22-0.32 of turns and ~1.0-1.1 windows per scoring
-// resolution including chain-wave multipliers. Discounting greedy play
-// slightly for casual setup mistakes gives ~9 points per placement
-// (rare bonus/charged points ignored). This is the tuning knob for target
-// length: target = multiplier x AVG, so a multiplier of 68 at L30 means a
-// competent casual level of roughly 50-85 placements.
-const AVG_POINTS_PER_PLACEMENT = 9;
-// After the last named mechanic (L200) levels deepen by COUNTS only, never by
-// a new verb: one tier every 50 levels, applied to terrain counts, density
-// in generateLevel (the target band is not tier-scaled).
+// Retuned for the 3-colour palette and rechecked with diagonal swaps by
+// greedy-bot playthroughs of L23/L53 (live seeded spawn sequence): AVG=15
+// ends both levels as narrow wins (~102% of target, using ~60-73% of the
+// move budget). This constant is the single source for target size AND
+// the move-budget denominator.
+const AVG_POINTS_PER_PLACEMENT = 15;
+// After the last named mechanic (the final MECHANIC_INTROS level) levels
+// deepen by COUNTS only, never by a new verb: one tier every 50 levels,
+// applied to terrain counts, density in generateLevel (the target band
+// is not tier-scaled).
 function deepenTierFor(level) {
   const lv = Math.max(1, Math.floor(level) || 1);
-  return lv <= 200 ? 0 : 1 + Math.floor((lv - 201) / 50);
+  const lastIntro = MECHANIC_INTROS[MECHANIC_INTROS.length - 1].level;
+  return lv <= lastIntro ? 0 : 1 + Math.floor((lv - lastIntro - 1) / 50);
 }
-function targetMultiplierForLevelBase(level) {
-  const lv = Math.max(1, Math.floor(level) || 1);
-  if (lv <= 30) return 15 + 2 * (lv - 1) - 4 * Math.floor((lv - 1) / 5);
-  const rng = mulberry32((Math.imul(lv, 2654435761) ^ 0x5a17) >>> 0);
-  return 50 + Math.floor(rng() * 36);
-}
+function targetMultiplierForLevelBase(level) { return JPH.targetMultiplierBase(level); }
     function targetMultiplierForLevel(...args) { return JPH.applyTargetFactor(args[0], targetMultiplierForLevelBase(...args)); }
 function targetForLevel(level, playableCount) {
   // playableCount is accepted for call-site compatibility and ignored.
@@ -611,20 +688,20 @@ function targetForLevel(level, playableCount) {
   return Math.ceil(m * AVG_POINTS_PER_PLACEMENT / 10) * 10;
 }
     
-// Ten-level unlocks, simplified where the GDD table gets exotic: exact-band
-// introductions stay faithful, later levels run stones + at most one extra
-// simplified modifier (max ~2 active pressures). Stones are a base blocker
-// from L5, not a milestone mechanic. After L200 no new mechanics are named;
-// deepenTierFor() scales COUNTS only and the core diagonal-slide verb never
-// changes.
+// Fifteen-level unlocks, simplified where the GDD table gets exotic:
+// exact-band introductions stay faithful, later levels run stones + at most
+// one extra simplified modifier (max ~2 active pressures). Stones are a
+// base blocker from L5, not a milestone mechanic. After the final intro
+// (L255) no new mechanics are named; deepenTierFor() scales COUNTS only
+// and the core diagonal-slide verb never changes.
 const MECHANIC_INTROS = [
-  { level: 10, key: 'shutters' }, { level: 20, key: 'charged' }, { level: 30, key: 'anchored' },
-  { level: 40, key: 'brittle' }, { level: 50, key: 'bonus' }, { level: 60, key: 'pulse' },
-  { level: 70, key: 'relays' }, { level: 80, key: 'echo' }, { level: 90, key: 'chargeobj' },
-  { level: 100, key: 'rewind' }, { level: 110, key: 'sealed' }, { level: 120, key: 'rotgate' },
-  { level: 130, key: 'veiled' }, { level: 140, key: 'drift' }, { level: 150, key: 'fragile' },
-  { level: 160, key: 'wild' }, { level: 170, key: 'queuefork' }, { level: 180, key: 'closing' },
-  { level: 190, key: 'split' }, { level: 200, key: 'keystone' }
+  { level: 15, key: 'shutters' }, { level: 30, key: 'charged' }, { level: 45, key: 'anchored' },
+  { level: 60, key: 'brittle' }, { level: 75, key: 'bonus' }, { level: 90, key: 'pulse' },
+  { level: 105, key: 'relays' }, { level: 120, key: 'echo' }, { level: 135, key: 'chargeobj' },
+  { level: 150, key: 'sealed' }, { level: 165, key: 'rotgate' },
+  { level: 180, key: 'veiled' }, { level: 195, key: 'drift' }, { level: 210, key: 'fragile' },
+  { level: 225, key: 'closing' },
+  { level: 240, key: 'split' }, { level: 255, key: 'keystone' }
 ];
 function simplifiedKeyForExact(level) {
   const hit = MECHANIC_INTROS.find((m) => m.level === level);
@@ -636,17 +713,18 @@ function latestIntroKey(level) {
   return key;
 }
 function getLevelMechanics(level, rng) {
+  const lastIntroLevel = MECHANIC_INTROS[MECHANIC_INTROS.length - 1].level;
   if (level < 5) return [];
-  if (level < 10) return ['stones'];
+  if (level < MECHANIC_INTROS[0].level) return ['stones'];
   const exactKey = simplifiedKeyForExact(level);
-  if (level === 200) return ['stones', 'keystone'];
+  if (level === lastIntroLevel) return ['stones', 'keystone'];
   if (exactKey) {
     const out = ['stones'];
     if (exactKey !== 'stones') out.push(exactKey);
     return out;
   }
   const out = ['stones'];
-  if (level > 200) {
+  if (level > lastIntroLevel) {
     // Deepen-only era: rotate one already-unlocked modifier per seeded level
     // instead of locking every level to the final (keystone) band mechanic.
     const pool = MECHANIC_INTROS.map((m) => m.key);
@@ -662,21 +740,25 @@ function getLevelMechanics(level, rng) {
   }
   return out.slice(0, 2);
 }
-function wildMechanics() {
-  return ['wild', 'rewind', 'queuefork'];
-}
 // SOFT tutorial (features_design overrides the GDD scripted tutorial): cue
-// advances after EVERY valid committed slide wherever the player acted.
+// advances after EVERY valid committed slide or swap wherever the player
+// acted. The third cue teaches the diagonal swap: its suggestion is the
+// best-scoring legal swap (falling back to a slide only if none exists).
 const TUTORIAL_STEPS = [
   { rule: 'clear', hint: 'Slide on a diagonal to line up three of one colour.' },
   { rule: 'setup', hint: 'Look for a same-colour pair with one diagonal gap.' },
-  { rule: 'pull', hint: 'A shutward clear can pull tiles toward its gap.' }
+  { rule: 'swap', hint: 'Swap a tile with another on its diagonal to line up three of one colour.' }
 ];
 function buildLevel1() {
   const size = sizeForLevel(1);
   const rows = size.rows, cols = size.cols;
   const terrain = makeTerrain(rows, cols);
-  const T = (r, c, color) => ({ r, c, color });
+  // Tutorial board is scripted in 4 colours; remap onto this level's
+  // 3-colour palette (scripted Violet -> palette[0]) so L1 obeys the same
+  // palette rule. The three hero setups stay distinct palette colours and
+  // the recoloured corner fillers form no live diagonal (verified in tests).
+  const palette = paletteForLevel(1);
+  const T = (r, c, color) => ({ r, c, color: palette[color % palette.length] });
   const initialTiles = [
     // 5x5 packing: three disjoint pair+gap+spare setups, no live triple.
     // Red pair (0,0)(1,1), gap (2,2); spare red (4,4) slides NW to (2,2) to
@@ -688,12 +770,21 @@ function buildLevel1() {
     // Teal pair (1,0)(2,1), gap at (3,2); spare (4,1)
     // slides NE to (3,2) to clear.
     T(1, 0, 2), T(2, 1, 2), T(4, 1, 2),
-    // Violet corner fillers: generic diagonal-move cues after the three clears.
-    T(0, 4, 3), T(4, 0, 3)
+    // Corner fillers (scripted Violet, remapped to palette[0] above):
+    // generic diagonal-move cues after the three clears. The (4,0) filler
+    // is scripted Teal instead, remapping to palette[2] (Violet) so it can
+    // serve as the swap spare below.
+    T(0, 4, 3), T(4, 0, 2),
+    // Swap demonstration for tutorial step 3 (actual palette colours):
+    // Violet pair (2,0)(4,2) with a Teal tile on the middle cell (3,1).
+    // Swapping (3,1) with the Violet corner tile (4,0) completes the
+    // (2,0)(3,1)(4,2) diagonal. If the player moves these tiles first, the
+    // step-3 cue falls back to the best available swap on the live board.
+    T(2, 0, 2), T(4, 2, 2), T(3, 1, 1)
   ];
   return {
     level: 1, rows, cols, terrain, seams: [], drift: null,
-    initialTiles, initialQueue: [0, 1, 2], seed: 20240613,
+    initialTiles, initialQueue: palette.slice(), seed: 20240613, palette: palette.slice(),
     shutward: 'NWSE', targetScore: targetForLevel(1), mechanics: [], isTutorial: true
   };
 }
@@ -713,26 +804,28 @@ function gridFromLevelData(data) {
 function buildFallbackLevel(level) {
   const size = sizeForLevel(level);
   const rows = size.rows, cols = size.cols;
+  const palette = paletteForLevel(level);
   const rng = mulberry32((Math.imul(level, 2654435761) ^ 0x51ab) >>> 0);
   const terrain = makeTerrain(rows, cols);
   if (level >= 5) { terrain[0][cols - 1].type = 'stone'; terrain[rows - 1][0].type = 'stone'; }
   const grid = Array.from({ length: rows }, () => Array(cols).fill(null));
-  // Hero red setup (pair+gap+spare): on boards under 6x6 the pair starts at
-  // (0,0) with the spare at (4,4) sliding to the (2,2) gap; on >=6x6 boards
-  // the pair is (1,1)(2,2) with spare (5,5) sliding to the (3,3) gap.
+  // Hero setup (pair+gap+spare) in the palette's first colour: on boards
+  // under 6x6 the pair starts at (0,0) with the spare at (4,4) sliding to
+  // the (2,2) gap; on >=6x6 boards the pair is (1,1)(2,2) with spare (5,5)
+  // sliding to the (3,3) gap.
   const shiftedHero = !(rows >= 6 && cols >= 6);
   const red = shiftedHero ? [[0, 0], [1, 1], [4, 4]] : [[1, 1], [2, 2], [5, 5]];
   const heroMissing = shiftedHero ? [2, 2] : [3, 3];
   const heroSpare = shiftedHero ? [4, 4] : [5, 5];
   for (const [r, c] of red) {
-    if (r < rows && c < cols && terrain[r] && terrain[r][c] && !isTerrainBlockedCell(terrain[r][c])) grid[r][c] = { color: 0 };
+    if (r < rows && c < cols && terrain[r] && terrain[r][c] && !isTerrainBlockedCell(terrain[r][c])) grid[r][c] = { color: palette[0] };
   }
   const ctx = ctxFromTerrain(terrain, []);
   const spots = [[0, cols - 1], [rows - 1, 0], [rows - 1, cols - 1], [0, 1], [1, cols - 1], [rows - 1, 1]];
   for (const [r, c] of spots) {
     if (grid[r][c] || isTerrainBlockedCell(terrain[r][c])) continue;
     if ((r === heroMissing[0] && c === heroMissing[1]) || (r === heroSpare[0] && c === heroSpare[1])) continue;
-    const color = nextInt(rng, 4);
+    const color = paletteColor(rng, palette);
     grid[r][c] = { color };
     if (findDiagonalsOn(grid, ctx).windows.length) grid[r][c] = null;
   }
@@ -742,13 +835,14 @@ function buildFallbackLevel(level) {
   }
   return {
     level, rows, cols, terrain, seams: [], drift: null,
-    initialTiles, initialQueue: [nextInt(rng, 4), nextInt(rng, 4), nextInt(rng, 4)],
-    seed: (Math.imul(level, 2654435761) ^ 0xb151) >>> 0,
+    initialTiles, initialQueue: [paletteColor(rng, palette), paletteColor(rng, palette), paletteColor(rng, palette)],
+    seed: (Math.imul(level, 2654435761) ^ 0xb151) >>> 0, palette: palette.slice(),
     shutward: 'NWSE', targetScore: targetForLevel(level),
     mechanics: level >= 5 ? ['stones'] : [], isTutorial: false
   };
 }
-function pickSetup(rng, rows, cols, reserved, wantPull) {
+function pickSetup(rng, rows, cols, reserved, wantPull, palette) {
+  const pal = palette && palette.length ? palette : COLORS.map((_, i) => i);
   for (let attempt = 0; attempt < 90; attempt++) {
     const family = rng() < 0.5 ? 'NWSE' : 'NESW';
     const lines = diagonalLines(rows, cols, family).filter((l) => l.length >= 4);
@@ -760,7 +854,8 @@ function pickSetup(rng, rows, cols, reserved, wantPull) {
     const start = nextInt(rng, line.length - need + 1);
     const cells = line.slice(start, start + need);
     if (cells.some(([r, c]) => reserved.has(key2(r, c)))) continue;
-    const color = nextInt(rng, 4);
+    const colorIdx = nextInt(rng, pal.length);
+    const color = pal[colorIdx];
     const pair = cells.slice(0, 2);
     const missing = cells[2];
     const tiles = pair.map(([r, c]) => ({ r, c, color, role: 'pair' }));
@@ -768,9 +863,10 @@ function pickSetup(rng, rows, cols, reserved, wantPull) {
     let spare = null;
     let segmentCells = [];
     if (wantPull) {
-      // segment tile(s) immediately beyond the far end (missing) position
-      let segColor = nextInt(rng, 4);
-      if (segColor === color) segColor = (segColor + 1) % 4;
+      // segment tile(s) immediately beyond the far end (missing) position:
+      // a different palette colour than the setup colour.
+      let segColor = pal[nextInt(rng, pal.length)];
+      if (segColor === color) segColor = pal[(colorIdx + 1) % pal.length];
       segmentCells = [{ r: cells[3][0], c: cells[3][1], color: segColor, role: 'segment' }];
       tiles.push(segmentCells[0]);
       if (start + 4 < line.length && !reserved.has(key2(line[start + 4][0], line[start + 4][1]))) {
@@ -820,6 +916,7 @@ function pickSetup(rng, rows, cols, reserved, wantPull) {
 function generateLevel(requestedLevel) {
   const level = Math.max(1, Math.floor(requestedLevel) || 1);
   if (level === 1) return buildLevel1();
+  const palette = paletteForLevel(level);
   const size = sizeForLevel(level);
   const rows = size.rows, cols = size.cols;
   for (let attempt = 0; attempt < 60; attempt++) {
@@ -828,11 +925,11 @@ function generateLevel(requestedLevel) {
     const mechanics = getLevelMechanics(level, rng);
     const reserved = new Set();
     const setups = [];
-    const first = pickSetup(rng, rows, cols, reserved, true);
+    const first = pickSetup(rng, rows, cols, reserved, true, palette);
     if (!first) continue;
     setups.push(first);
     for (const k of first.reservedCells) reserved.add(k);
-    const second = pickSetup(rng, rows, cols, reserved, false);
+    const second = pickSetup(rng, rows, cols, reserved, false, palette);
     if (second) {
       setups.push(second);
       for (const k of second.reservedCells) reserved.add(k);
@@ -840,7 +937,7 @@ function generateLevel(requestedLevel) {
     // On boards under 7x7 area a second disjoint length-4-line setup may not
     // exist (e.g. 5x5), so one verified completable setup is enough there.
     if (rows * cols >= 64) {
-      const third = pickSetup(rng, rows, cols, reserved, rng() < 0.5);
+      const third = pickSetup(rng, rows, cols, reserved, rng() < 0.5, palette);
       if (third) {
         setups.push(third);
         for (const k of third.reservedCells) reserved.add(k);
@@ -860,7 +957,7 @@ function generateLevel(requestedLevel) {
       return placed;
     }
     const isFloor = (tc) => tc.type === 'floor' && !tc.veiled && !tc.shutter && !tc.gate && !tc.bonus && !tc.charged && tc.fragile === null;
-    // Deepen-only era (L>200): counts scale with tier, capped so the board
+    // Deepen-only era (after the final intro): counts scale with tier, capped so the board
     // stays solvable; the core slide/clear verb is unchanged.
     const tier = deepenTierFor(level);
     const ct = Math.min(tier, 6);
@@ -947,7 +1044,7 @@ function generateLevel(requestedLevel) {
       tries++;
       const r = nextInt(rng, rows), c = nextInt(rng, cols);
       if (grid[r][c] || ctx.blocked[r][c] || reserved.has(key2(r, c))) continue;
-      const color = nextInt(rng, 4);
+      const color = paletteColor(rng, palette);
       grid[r][c] = { color };
       if (findDiagonalsOn(grid, ctx).windows.length) { grid[r][c] = null; continue; }
       initialTiles.push({ r, c, color, role: 'filler' });
@@ -990,8 +1087,8 @@ function generateLevel(requestedLevel) {
     return {
       level, rows, cols, terrain, seams, drift,
       initialTiles: cleanTiles,
-      initialQueue: [nextInt(rng, 4), nextInt(rng, 4), nextInt(rng, 4)],
-      seed, shutward: setups[0].family,
+      initialQueue: [paletteColor(rng, palette), paletteColor(rng, palette), paletteColor(rng, palette)],
+      seed, shutward: setups[0].family, palette: palette.slice(),
       targetScore: targetForLevel(level), mechanics, isTutorial: false
     };
   }
@@ -1030,21 +1127,21 @@ function trackEvent(name, obj) { JPH.bridge.track(name, obj); }
 const MECHANIC_LABELS = {
   stones: 'Stone blockers', shutters: 'Timed shutters', charged: 'Charged cells', anchored: 'Anchored tiles',
   brittle: 'Brittle walls', bonus: 'Bonus glyphs', pulse: 'Pulse lane', relays: 'Paired relays',
-  echo: 'Echo glyphs', chargeobj: 'Charge objective', rewind: 'Rewind charge', sealed: 'Sealed tiles',
+  echo: 'Echo glyphs', chargeobj: 'Charge objective', sealed: 'Sealed tiles',
   rotgate: 'Rotating gates', veiled: 'Veiled cells', drift: 'Drift current', fragile: 'Fragile floor',
-  wild: 'Wild NOW', queuefork: 'Queue fork', closing: 'Closing pulse', split: 'Split chambers',
+  closing: 'Closing pulse', split: 'Split chambers',
   keystone: 'Keystone objective'
 };
 
 const state = {
   level: 1, levelData: null, grid: [], terrain: [], seams: [], drift: null,
-  queue: [], queueRng: null, shutward: 'NWSE',
+  queue: [], queueRng: null, shutward: 'NWSE', palette: [0, 1, 2, 3],
   score: 0, moves: 0, currentChain: 0,
   bestScores: loadBestScores(), unlockedLevel: loadProgress(),
   isResolving: false, isGameOver: false, levelCompletedBannerShown: false,
   selected: null, previewLanding: null,
   tutorialActive: false, tutorialStep: 0, tutorialCueCache: null, tutorialRng: null,
-  wildLeft: 0, wildMode: false, keystoneRequired: false, keystoneDone: false,
+  keystoneRequired: false, keystoneDone: false,
   rewardedPending: null, rewardedPendingId: null, rewardedPendingReady: false,
   rewardedPendingSessionId: null, rewardedPendingLevel: null, rewardedCallbackName: null,
   rewardRequestSequence: 0,
@@ -1438,7 +1535,10 @@ function clearPendingRevive() {
   state.reviveCallbackName = null;
 }
 function nextQueueColor() {
-  return state.queueRng ? nextInt(state.queueRng, 4) : nextInt(Math.random, 4);
+  // Spawn/queue colours come only from the level's 3-colour palette.
+  const pal = state.palette && state.palette.length ? state.palette : paletteForLevel(state.level || 1);
+  const rng = state.queueRng || Math.random;
+  return pal[nextInt(rng, pal.length)];
 }
 function renderShutward() {
   const f = FAMILIES[state.shutward];
@@ -1478,10 +1578,11 @@ function startLevel(requestedLevel) {
   state.shutward = data.shutward || 'NWSE';
   state.grid = gridFromLevelData({ rows: data.rows, cols: data.cols, terrain: state.terrain, initialTiles: data.initialTiles });
   state.queueRng = mulberry32((data.seed ^ 0x9e3779b9) >>> 0);
+  state.palette = (data.palette && data.palette.length === 3) ? data.palette.slice() : paletteForLevel(level);
   state.queue = (data.initialQueue && data.initialQueue.length === 3)
     ? data.initialQueue.slice()
     : [nextQueueColor(), nextQueueColor(), nextQueueColor()];
-  state.score = 0;
+  state.score = 0; state.actionBonus = 0;
   state.moves = 0;
   state.currentChain = 0;
   state.isResolving = false;
@@ -1495,8 +1596,6 @@ function startLevel(requestedLevel) {
   state.tutorialRng = mulberry32((data.seed ^ 0x51ab1234) >>> 0);
   state.keystoneRequired = (data.mechanics || []).includes('keystone');
   state.keystoneDone = false;
-  state.wildMode = false;
-  state.wildLeft = level >= 2 && (data.mechanics || []).some((k) => wildMechanics().includes(k)) ? 1 : 0;
   hideEndOverlay();
   renderShutward();
   announce('Level ' + level + ' started. Target ' + data.targetScore + ' points. Shutward is ' + shutwardPhrase() + '.');
@@ -1808,9 +1907,13 @@ async function commitSlide(from, to) {
   clearTransientAnimations();
   applyChargingOnSlide(pathCells);
   renderBoard();
-  const slideChain = await resolveChainWavesLive(sessionId);
+  const firstChain = await resolveChainWavesLive(sessionId);
   if (sessionId !== state.levelSessionId) return;
-  if (slideChain.waves > 0) toggleShutward();
+  await finishCommittedTurn(sessionId, pathCells, firstChain);
+}
+/** Shared post-move tail for slides and swaps: spawn, terrain ticks, end checks. */
+async function finishCommittedTurn(sessionId, pathCells, firstChain) {
+  if (firstChain.waves > 0) toggleShutward();
   // Spawn: front colour lands on a uniformly random empty square.
   const spawnColor = state.queue[0];
   const empties = [];
@@ -1843,7 +1946,7 @@ async function commitSlide(from, to) {
   const spawnChain = await resolveChainWavesLive(sessionId);
   if (sessionId !== state.levelSessionId) return;
   if (spawnChain.waves > 0) toggleShutward();
-  state.currentChain = Math.max(slideChain.waves, spawnChain.waves);
+  state.currentChain = Math.max(firstChain.waves, spawnChain.waves);
   // Post-turn terrain consequences (never mid-chain).
   applyFragileAfterSlide(pathCells);
   if (state.drift) {
@@ -1871,6 +1974,57 @@ async function commitSlide(from, to) {
   checkEndConditions();
   renderAll();
 }
+/**
+ * Swap the selected tile with a different-colour tile on its diagonal
+ * (any distance, with every intervening diagonal cell empty).
+ * Counts as a placement exactly like a slide (move budget, chain, spawn,
+ * terrain ticks), but neither tile is move-protected: both swapped tiles
+ * may complete and clear a diagonal in the resulting chain.
+ */
+async function commitSwap(from, to) {
+  if (state.isResolving || state.isGameOver || state.levelCompletedBannerShown) return;
+  const sessionId = state.levelSessionId;
+  const tile = state.grid[from.r] && state.grid[from.r][from.c];
+  const other = state.grid[to.r] && state.grid[to.r][to.c];
+  if (!tile || !other || tile.anchored || other.anchored) return;
+  const ctx = buildCtx();
+  const isLegal = legalSwapTargetsOn(state.grid, ctx, from.r, from.c)
+    .some((t) => t.r === to.r && t.c === to.c);
+  if (!isLegal) return;
+  const pathCells = [];
+  {
+    const dr = Math.sign(to.r - from.r), dc = Math.sign(to.c - from.c);
+    let r = from.r, c = from.c;
+    while (true) {
+      pathCells.push({ r, c });
+      if (r === to.r && c === to.c) break;
+      r += dr; c += dc;
+    }
+  }
+  state.selected = null;
+  state.previewLanding = null;
+  state.isResolving = true;
+  state.moves += 1;
+  state.currentChain = 0;
+  updatePowerupButtons();
+  tile.anim = 'slide';
+  tile.slideFrom = { dr: from.r - to.r, dc: from.c - to.c };
+  other.anim = 'slide';
+  other.slideFrom = { dr: to.r - from.r, dc: to.c - from.c };
+  state.grid[from.r][from.c] = other;
+  state.grid[to.r][to.c] = tile;
+  sound.playSlide(1);
+  renderHUD();
+  renderBoard();
+  await JPH.sleepFor('slide');
+  if (sessionId !== state.levelSessionId) return;
+  clearTransientAnimations();
+  applyChargingOnSlide(pathCells);
+  renderBoard();
+  const firstChain = await resolveChainWavesLive(sessionId);
+  if (sessionId !== state.levelSessionId) return;
+  await finishCommittedTurn(sessionId, pathCells, firstChain);
+}
 function checkEndConditions() {
   if (state.levelCompletedBannerShown || state.isGameOver) return;
   const target = getCurrentLevel().targetScore;
@@ -1884,13 +2038,23 @@ function checkEndConditions() {
     showLevelCompleteOverlay();
     return;
   }
+  if (state.score < target && !state.isGameOver && JPH.actionsExhausted(state.level, target, AVG_POINTS_PER_PLACEMENT, state.moves, state.actionBonus || 0)) {
+    state.isGameOver = true;
+    state.isResolving = false;
+    try { sound.playLoss(); } catch (e) {}
+    showGameOverOverlay();
+    JPH.markActionsOutOverlay(state.score, target, 'Moves');
+    return;
+  }
   const ctx = buildCtx();
-  // Lose when no tile can slide diagonally to a reachable empty square and
-  // no diagonal is pending resolution. (An empty cell sealed off by tiles,
-  // blockers or edges does not save the board.)
+  // Lose when no tile can slide diagonally to a reachable empty square,
+  // no diagonal swap is available, and no diagonal is pending resolution.
+  // (An empty cell sealed off by tiles, blockers or edges does not save
+  // the board.)
   const hasPending = findDiagonalsOn(state.grid, ctx).windows.length > 0;
   const hasSlide = allLegalSlidesOn(state.grid, ctx).length > 0;
-  if (!hasPending && !hasSlide) {
+  const hasSwap = allLegalSwapsOn(state.grid, ctx).length > 0;
+  if (!hasPending && !hasSlide && !hasSwap) {
     state.isGameOver = true;
     sound.playLoss();
     showGameOverOverlay();
@@ -1898,15 +2062,16 @@ function checkEndConditions() {
 }
 
 // =========================================================================
-// SOFT TUTORIAL (Level 1): every valid committed slide advances the cue,
+// SOFT TUTORIAL (Level 1): every valid committed slide or swap advances the cue,
 // wherever the player acted; an unavailable suggestion falls back to a
 // random legal slide; cues end and live play continues. Never blocks input.
 // =========================================================================
 function isValidCueSuggestion(sug) {
   if (!sug || !sug.from || !sug.to) return false;
   if (!isTileAt(sug.from.r, sug.from.c)) return false;
-  const landings = legalLandingsOn(state.grid, buildCtx(), sug.from.r, sug.from.c);
-  return landings.some((l) => l.r === sug.to.r && l.c === sug.to.c);
+  const ctx = buildCtx();
+  if (legalLandingsOn(state.grid, ctx, sug.from.r, sug.from.c).some((l) => l.r === sug.to.r && l.c === sug.to.c)) return true;
+  return legalSwapTargetsOn(state.grid, ctx, sug.from.r, sug.from.c).some((t) => t.r === sug.to.r && t.c === sug.to.c);
 }
 function currentTutorialSuggestion() {
   if (!state.tutorialActive) return null;
@@ -1914,21 +2079,37 @@ function currentTutorialSuggestion() {
   if (cache && cache.step === state.tutorialStep && cache.suggestion && isValidCueSuggestion(cache.suggestion)) {
     return cache.suggestion;
   }
-  const slides = allLegalSlidesOn(state.grid, buildCtx());
   const ctx = buildCtx();
   const rule = TUTORIAL_STEPS[state.tutorialStep] ? TUTORIAL_STEPS[state.tutorialStep].rule : 'setup';
+  if (rule === 'swap') {
+    let bestSwap = null;
+    let bestSwapScore = -Infinity;
+    for (const swap of allLegalSwapsOn(state.grid, ctx)) {
+      const sim = simulateSwapOn(state.grid, ctx, swap.from, swap.to, state.shutward);
+      if (!sim) continue;
+      const setup = diagonalSetupPotential(sim.gridAfterChain, ctx);
+      const score = sim.totalScore * 1000 + setup * 10;
+      if (score > bestSwapScore) {
+        bestSwapScore = score;
+        bestSwap = { from: { ...swap.from }, to: { ...swap.to } };
+      }
+    }
+    if (bestSwap) {
+      state.tutorialCueCache = { step: state.tutorialStep, suggestion: bestSwap };
+      return bestSwap;
+    }
+    // No legal swap on this board: fall through to the slide suggestion.
+  }
+  const slides = allLegalSlidesOn(state.grid, ctx);
   let suggestion = null;
   let bestScore = -Infinity;
   for (const slide of slides) {
     const sim = simulateSlideOn(state.grid, ctx, slide.from, slide.to, state.shutward);
     if (!sim) continue;
     const setup = diagonalSetupPotential(sim.gridAfterChain, ctx);
-    const pulls = sim.waves.reduce((sum, wave) => sum + wave.pulls.length, 0);
     const score = rule === 'clear'
       ? sim.totalScore * 1000 + setup
-      : (rule === 'pull'
-        ? pulls * 1000 + setup * 10 + sim.totalScore
-        : setup * 100 + sim.totalScore * 10);
+      : setup * 100 + sim.totalScore * 10;
     if (score > bestScore) {
       bestScore = score;
       suggestion = { from: { ...slide.from }, to: { ...slide.to } };
@@ -2037,7 +2218,7 @@ function doSpreadClear(count) {
   let guard = 0;
   while (removed > 0 && guard < 30) {
     guard++;
-    if (allLegalSlidesOn(state.grid, buildCtx()).length) break;
+    if (allLegalSlidesOn(state.grid, buildCtx()).length || allLegalSwapsOn(state.grid, buildCtx()).length) break;
     if (tileCountLive() <= 1) break;
     const extra = pickSpreadClearCells(1);
     if (!extra.length || !state.grid[extra[0][0]][extra[0][1]]) break;
@@ -2054,7 +2235,7 @@ function reviveBoard() {
   state.selected = null;
   state.previewLanding = null;
   hideEndOverlay();
-  announce('Board revived. Diagonal slides are available again.');
+  announce('Board revived. Diagonal slides and swaps are available again.');
   renderAll();
   checkEndConditions();
 }
@@ -2074,7 +2255,7 @@ function applyClearPowerup() {
 
 // =========================================================================
 // SHUFFLE POWER-UP — helpful-front reroll by exact simulation over every
-// legal slide and every candidate NOW colour, including shutward state.
+// legal slide/swap and every candidate NOW colour, including shutward state.
 // =========================================================================
 function spawnPotentialOn(grid, ctx, color, shutwardAfter) {
   let bestSpawn = 0;
@@ -2109,28 +2290,37 @@ function spawnPotentialOn(grid, ctx, color, shutwardAfter) {
 function doShuffleQueue() {
   const ctx = buildCtx();
   const slides = allLegalSlidesOn(state.grid, ctx);
+  const swaps = allLegalSwapsOn(state.grid, ctx);
   let bestColor = nextQueueColor();
   let bestScore = -Infinity;
-  let bestSlideScore = 0;
-  if (slides.length) {
-    const offset = nextInt(state.queueRng || Math.random, 4);
-    for (let ci = 0; ci < 4; ci++) {
-      const color = (offset + ci) % 4;
-      for (const slide of slides) {
-        const sim = simulateSlideOn(state.grid, ctx, slide.from, slide.to, state.shutward);
-        if (!sim) continue;
+  let bestActionScore = 0;
+  if (slides.length || swaps.length) {
+    const sims = [];
+    for (const slide of slides) {
+      const sim = simulateSlideOn(state.grid, ctx, slide.from, slide.to, state.shutward);
+      if (sim) sims.push(sim);
+    }
+    for (const swap of swaps) {
+      const sim = simulateSwapOn(state.grid, ctx, swap.from, swap.to, state.shutward);
+      if (sim) sims.push(sim);
+    }
+    const pal = state.palette && state.palette.length ? state.palette : paletteForLevel(state.level || 1);
+    const offset = nextInt(state.queueRng || Math.random, pal.length);
+    for (let ci = 0; ci < pal.length; ci++) {
+      const color = pal[(offset + ci) % pal.length];
+      for (const sim of sims) {
         const score = sim.totalScore * 2 + spawnPotentialOn(sim.gridAfterChain, ctx, color, sim.shutwardAfter);
         if (score > bestScore) {
           bestScore = score;
           bestColor = color;
-          bestSlideScore = sim.totalScore;
+          bestActionScore = sim.totalScore;
         }
       }
     }
   }
   state.queue = [bestColor, nextQueueColor(), nextQueueColor()];
   renderQueue(true);
-  return slides.length && bestSlideScore > 0 ? 'Queue shuffled. NOW can complete a diagonal.' : 'Queue shuffled.';
+  return (slides.length || swaps.length) && bestActionScore > 0 ? 'Queue shuffled. NOW can complete a diagonal.' : 'Queue shuffled.';
 }
 
 // =========================================================================
@@ -2144,21 +2334,13 @@ function updatePowerupButtons() {
   const bar = document.getElementById('powerup-bar');
   const shuffleButton = document.getElementById('btn-shuffle');
   const clearButton = document.getElementById('btn-clear');
-  const wildButton = document.getElementById('btn-wild');
   if (!bar || !shuffleButton || !clearButton) return;
   const visible = state.level >= 2;
   bar.classList.toggle('powerup-bar-hidden', !visible);
   if (visible) bar.removeAttribute('aria-hidden'); else bar.setAttribute('aria-hidden', 'true');
   shuffleButton.disabled = false;
   clearButton.disabled = false;
-  if (wildButton) {
-    const showWild = visible && (state.wildLeft > 0 || state.wildMode);
-    wildButton.classList.toggle('hidden', !showWild);
-    wildButton.disabled = false;
-    wildButton.classList.toggle('powerup-mode-active', state.wildMode);
-    const badge = document.getElementById('wild-count-badge');
-    if (badge) badge.textContent = String(Math.max(0, state.wildLeft));
-  }
+
 }
 function applyReadyRewardedPowerup() {
   if (state.isResolving || state.rewardedPending === null || !state.rewardedPendingReady) return;
@@ -2261,10 +2443,10 @@ function requestRevive() {
     const cbSession = state.revivePendingSessionId;
     const cbLevel = state.revivePendingLevel;
     clearPendingRevive();
-    if (granted !== true) return;
     if (cbSession !== state.levelSessionId || cbLevel !== state.level) return;
     if (state.isResolving) return;
     trackEvent('revive_granted', { level: state.level });
+    state.actionBonus = (state.actionBonus || 0) + 10;
     reviveBoard();
   };
   window[callbackName] = complete;
@@ -2311,7 +2493,7 @@ function closeLevelModal() {
 function renderHUD() {
   const level = getCurrentLevel();
   if (!level) return;
-  JPH.updateHUD({level: state.level, score: state.score, target: level.targetScore, placements: state.moves});
+  JPH.updateHUD({level: state.level, score: state.score, target: level.targetScore, placements: state.moves, actionsLeft: JPH.actionsLeftFor(state.level, level.targetScore, AVG_POINTS_PER_PLACEMENT, state.moves, state.actionBonus || 0)});
   const keyBadge = document.getElementById('hud-keystone-badge');
   if (keyBadge) {
     if (state.keystoneRequired) {
@@ -2327,7 +2509,7 @@ function renderQueue(animateShift) {
   JPH.renderQueue(document.getElementById('queue-container'), state.queue, {
     animate: !!animateShift,
     consumed: 1,
-    label: (color, idx) => (idx === 0 ? 'NOW ' + colorDesc(color) + ' tile spawns on a random empty square after the next slide' : 'NEXT ' + colorDesc(color) + ' tile'),
+    label: (color, idx) => (idx === 0 ? 'NOW ' + colorDesc(color) + ' tile spawns on a random empty square after the next slide or swap' : 'NEXT ' + colorDesc(color) + ' tile'),
     tag: (t, i) => (i === 0 ? 'NOW' : 'NEXT')
   });
 }
@@ -2355,10 +2537,11 @@ function cellAriaLabel(r, c, tc, tile, extras) {
   const suffix = bits.length ? (' ' + bits.join(', ') + ' at') : '';
   if (tile) {
     let label = colorDesc(tile.color) + ' tile' + suffix + ' row ' + row + ', column ' + col;
-    if (tile.anchored) label += '. Anchored: cannot slide';
+    if (tile.anchored) label += '. Anchored: cannot slide, swap, or be pulled';
     if (tile.sealed) label += '. Sealed: survives its first diagonal clear';
     if (tile.keystone) label += '. Keystone tile';
-    if (extras && extras.selected) label += '. Selected with ' + (extras.legalCount || 0) + ' legal diagonal landing' + (extras.legalCount === 1 ? '' : 's');
+    if (extras && extras.swapTarget) label += '. Can swap diagonally with the selected tile';
+    if (extras && extras.selected) label += '. Selected with ' + (extras.legalCount || 0) + ' legal diagonal landing' + (extras.legalCount === 1 ? '' : 's') + ' and ' + (extras.swapCount || 0) + ' swap target' + (extras.swapCount === 1 ? '' : 's');
     if (extras && extras.tutorialSource) label += '. Tutorial suggestion: slide this tile diagonally';
     return label;
   }
@@ -2381,9 +2564,13 @@ function renderBoard() {
   const cue = state.tutorialActive && !state.isResolving ? currentTutorialSuggestion() : null;
   let legalList = [];
   let legalMap = new Map();
+  let swapList = [];
+  let swapMap = new Map();
   if (state.selected && isTileAt(state.selected.r, state.selected.c)) {
     legalList = legalLandingsOn(state.grid, ctx, state.selected.r, state.selected.c);
     legalMap = new Map(legalList.map((l) => [key2(l.r, l.c), l]));
+    swapList = legalSwapTargetsOn(state.grid, ctx, state.selected.r, state.selected.c);
+    swapMap = new Map(swapList.map((l) => [key2(l.r, l.c), l]));
   } else if (state.selected) {
     state.selected = null;
   }
@@ -2434,22 +2621,26 @@ function renderBoard() {
       const isSelected = !!(state.selected && state.selected.r === r && state.selected.c === c);
       const legal = legalMap.get(key2(r, c));
       const isLegal = !!legal;
+      const isSwapTarget = !!swapMap.get(key2(r, c)) && !!tile && !isSelected;
       const isPreviewLanding = !!(state.previewLanding && legal && state.previewLanding.r === r && state.previewLanding.c === c);
       const isCueSource = !!(cue && cue.from.r === r && cue.from.c === c);
       const isCueLanding = !!(cue && cue.to.r === r && cue.to.c === c);
       let cls = 'board-cell';
       if (isSelected) cls += ' cell-selected';
       else if (isLegal) cls += ' cell-legal';
+      if (isSwapTarget) cls += ' cell-swap-target';
       if (pathSet.has(key2(r, c))) cls += ' cell-path';
       if (isPreviewLanding) cls += ' cell-preview-landing';
-      if (state.wildMode && tile) cls += ' cell-preview-landing';
       if (isCueSource) cls += ' tutorial-hint';
       if (isCueLanding) cls += ' tutorial-landing';
       btn.className = cls;
       if (isSelected) tileCell.classList.add('cell-selected');
+      if (isSwapTarget) tileCell.classList.add('cell-swap-target');
       btn.setAttribute('aria-label', cellAriaLabel(r, c, tc, tile, {
         selected: isSelected,
         legalCount: legalList.length,
+        swapCount: swapList.length,
+        swapTarget: isSwapTarget,
         legalDirLabel: legal ? DIAG_DIRS.find((d) => d.key === legal.dir).label : null,
         tutorialSource: isCueSource
       }));
@@ -2470,6 +2661,13 @@ function renderBoard() {
         const dot = document.createElement('span');
         dot.className = 'legal-dot';
         noteCell.appendChild(dot);
+      }
+      if (isSwapTarget) {
+        const badge = document.createElement('span');
+        badge.className = 'swap-badge';
+        badge.textContent = '⇄';
+        badge.setAttribute('aria-hidden', 'true');
+        noteCell.appendChild(badge);
       }
       if (tc.bonus) {
         const star = document.createElement('span');
@@ -2509,6 +2707,11 @@ function renderBoard() {
         }
         const wrap = document.createElement('div');
         wrap.className = 'tile-wrap';
+        // While this tile is being dragged (or is the swap partner being
+        // pulled toward the source), show it as a semi-transparent
+        // placeholder — even if the board re-renders mid-drag.
+        if ((dragHiddenSource && dragHiddenSource.r === r && dragHiddenSource.c === c) ||
+            (dragSwapPartner && dragSwapPartner.r === r && dragSwapPartner.c === c)) wrap.style.opacity = '0.28';
         if (tile.anim === 'place') wrap.classList.add('animate-place');
         else if (tile.anim === 'slide' && tile.slideFrom) {
           wrap.style.setProperty('--slide-from-x', (tile.slideFrom.dc * cellPx) + 'px');
@@ -2619,16 +2822,18 @@ function selectTile(r, c) {
   if (!tile0 || tile0.anchored) {
     sound.playBlocked();
     nudgeCellButton(r, c);
-    if (tile0) announce(colorDesc(tile0.color) + ' tile is anchored and cannot slide.');
+    if (tile0) announce(colorDesc(tile0.color) + ' tile is anchored and cannot slide, swap, or be pulled.');
     return false;
   }
-  const landings = legalLandingsOn(state.grid, buildCtx(), r, c);
+  const ctx = buildCtx();
+  const landings = legalLandingsOn(state.grid, ctx, r, c);
+  const swaps = legalSwapTargetsOn(state.grid, ctx, r, c);
   state.selected = { r, c };
   state.previewLanding = null;
   sound.playSelect();
   const tile = state.grid[r][c];
   announce(colorDesc(tile.color) + ' tile selected at row ' + (r + 1) + ', column ' + (c + 1) +
-    '. ' + landings.length + ' legal diagonal landings.');
+    '. ' + landings.length + ' legal diagonal landings, ' + swaps.length + (swaps.length === 1 ? ' swap target' : ' swap targets') + '.');
   return true;
 }
 function cancelSelection() {
@@ -2640,25 +2845,6 @@ function handleCellTap(r, c) {
   sound.ensureContext();
   const tc = state.terrain[r][c];
   const tile = state.grid[r][c];
-  if (state.wildMode) {
-    state.wildMode = false;
-    if (tile && !isTerrainBlockedCell(tc)) {
-      state.queue[0] = tile.color;
-      state.wildLeft = Math.max(0, state.wildLeft - 1);
-      sound.playSelect();
-      showPowerupFeedback('NOW set to ' + colorDesc(tile.color) + '.');
-      announce('NOW set to ' + colorDesc(tile.color) + '.');
-      trackEvent('wild_used', { level: state.level });
-      renderQueue(true);
-      renderBoard();
-      updatePowerupButtons();
-    } else {
-      showPowerupFeedback('Wild NOW cancelled.');
-      renderBoard();
-      updatePowerupButtons();
-    }
-    return;
-  }
   if (state.selected) {
     if (state.selected.r === r && state.selected.c === c) {
       cancelSelection();
@@ -2680,6 +2866,13 @@ function handleCellTap(r, c) {
       return;
     }
     if (tile) {
+      const from = Object.assign({}, state.selected);
+      const isSwap = legalSwapTargetsOn(state.grid, buildCtx(), from.r, from.c)
+        .some((t) => t.r === r && t.c === c);
+      if (isSwap) {
+        commitSwap(from, { r, c });
+        return;
+      }
       if (selectTile(r, c)) renderBoard();
       return;
     }
@@ -2761,7 +2954,7 @@ const CELL_HINTS = {
   "stone": "Stone blockers — block diagonal slides",
   "shutter": "Timed shutters — empty cells close 2 turns",
   "charged": "Charged cells — slide over 3x for +40",
-  "anchored": "Anchored tiles — cannot slide or be pulled",
+  "anchored": "Anchored tiles — cannot slide, swap, or be pulled",
   "brittle": "Brittle walls — 2 adjacent clears break it",
   "bonus": "Bonus glyphs — cleared here pays +40",
   "pulse": "Pulse lane — 3 charged cells on a diagonal",
@@ -2775,7 +2968,7 @@ const CELL_HINTS = {
   "keystone": "Keystone objective — clear gold tile too",
   "glyph": "Glyphs — clearing here pays bonus points"
 };
-const IDLE_HINT_TEXT = "Slide on diagonals to line up three of one colour.";
+const IDLE_HINT_TEXT = "Slide into empty diagonal squares, or swap with a tile on your diagonal, to line up three of one colour.";
 function cellHintAt(r, c, el) {
   if (state.isResolving || state.isGameOver || state.levelCompletedBannerShown) return null;
   const cell = (state.grid && state.grid[r]) ? state.grid[r][c] : undefined;
@@ -2827,21 +3020,126 @@ JPH.bindHintTaps(boardGridEl, cellHintAt);
     return __result;
   };
 })();
+// While a tile is dragged diagonally toward a legal swap partner, the
+// partner tile animates toward the source cell in step with the drag
+// (up to 85% of the step), semi-transparent like the dragged tile's
+// origin placeholder, and its cell shows a ghost of the dragged tile
+// marking the drop target; releasing elsewhere or cancelling springs it
+// back to full opacity. The shell's drag ghost carries the source tile.
+let dragSwapPartner = null;
+let dragHiddenTileEl = null;
+let dragHiddenSource = null;
+function dragSourceFromInfo(info) {
+  const startCoords = info && info.from;
+  return (startCoords && isTileAt(startCoords.r, startCoords.c)) ? startCoords : state.selected;
+}
+// The shell's drag ghost clones the source tile and carries it at full
+// opacity; fade the original to a semi-transparent placeholder for the
+// duration of the drag so the origin stays visible without looking like
+// a second copy of the dragged tile.
+function hideDraggedSourceTile(info) {
+  const source = dragSourceFromInfo(info);
+  if (!source) return;
+  dragHiddenSource = { r: source.r, c: source.c };
+  const el = tileWrapEl(source.r, source.c);
+  if (el) { el.style.opacity = '0.28'; dragHiddenTileEl = el; }
+}
+function restoreDraggedSourceTile() {
+  dragHiddenSource = null;
+  if (!dragHiddenTileEl) return;
+  if (dragHiddenTileEl.isConnected) dragHiddenTileEl.style.opacity = '';
+  dragHiddenTileEl = null;
+}
+function tileWrapEl(r, c) {
+  const cell = boardGridEl.querySelector('.board-overlay--tiles .board-overlay-cell[data-row="' + r + '"][data-col="' + c + '"]');
+  return cell ? (cell.querySelector('.tile-wrap') || cell) : null;
+}
+function ensureDragSwapGhost(source, tr, tc) {
+  const cell = boardGridEl.querySelector('.board-overlay--tiles .board-overlay-cell[data-row="' + tr + '"][data-col="' + tc + '"]');
+  if (!cell) return null;
+  let ghost = cell.querySelector('.drag-swap-ghost');
+  if (!ghost) {
+    const srcTile = state.grid[source.r] && state.grid[source.r][source.c];
+    ghost = document.createElement('div');
+    ghost.className = 'drag-swap-ghost';
+    ghost.setAttribute('aria-hidden', 'true');
+    ghost.appendChild(createTileSVG(srcTile ? srcTile.color : 0, { ghost: true }));
+    cell.appendChild(ghost);
+  }
+  return ghost;
+}
+function clearDragSwapPartner(animateBack) {
+  if (!dragSwapPartner) return;
+  const el = dragSwapPartner.el;
+  const ghostEl = dragSwapPartner.ghostEl;
+  dragSwapPartner = null;
+  if (ghostEl && ghostEl.isConnected) ghostEl.remove();
+  if (el && el.isConnected) {
+    if (animateBack && typeof el.animate === 'function' && !reducedMotion()) {
+      try { el.animate([{ transform: el.style.transform || 'none', opacity: el.style.opacity || '1' }, { transform: 'none', opacity: '1' }], { duration: 160, easing: 'ease-out' }); } catch {}
+    }
+    el.style.transition = '';
+    el.style.transform = '';
+    el.style.opacity = '';
+  }
+}
+function updateDragSwapPartner(info) {
+  if (!info || reducedMotion() || state.isResolving) { clearDragSwapPartner(true); return; }
+  const source = dragSourceFromInfo(info);
+  if (!source) { clearDragSwapPartner(true); return; }
+  const sx = Math.sign(info.dx || 0), sy = Math.sign(info.dy || 0);
+  if (!sx || !sy) { clearDragSwapPartner(true); return; }
+  const tgt = legalSwapTargetsOn(state.grid, buildCtx(), source.r, source.c)
+    .find((t) => Math.sign(t.r - source.r) === sy && Math.sign(t.c - source.c) === sx);
+  if (!tgt) { clearDragSwapPartner(true); return; }
+  const tr = tgt.r, tc = tgt.c;
+  const dist = tgt.dist || Math.max(1, Math.abs(tr - source.r));
+  if (dragSwapPartner && (dragSwapPartner.r !== tr || dragSwapPartner.c !== tc)) clearDragSwapPartner(true);
+  if (dragSwapPartner && !dragSwapPartner.el.isConnected) dragSwapPartner = null;
+  if (!dragSwapPartner) {
+    const el = tileWrapEl(tr, tc);
+    if (!el) return;
+    dragSwapPartner = { r: tr, c: tc, el };
+  }
+  // Ghost of the dragged tile in the partner cell: marks the drop target
+  // in place of the partner's original tile (which is sliding away).
+  dragSwapPartner.ghostEl = ensureDragSwapGhost(source, tr, tc);
+  const cols = state.grid[0] ? state.grid[0].length : 1;
+  const cellW = boardGridEl.clientWidth ? boardGridEl.clientWidth / cols : 44;
+  const cellH = boardGridEl.clientHeight ? boardGridEl.clientHeight / state.grid.length : cellW;
+  const fullDist = Math.hypot(cellW, cellH) * dist || 1;
+  const along = ((info.dx || 0) * sx + (info.dy || 0) * sy) / Math.SQRT2;
+  const frac = Math.max(0, Math.min(1, along / fullDist)) * 0.85;
+  dragSwapPartner.el.style.transform = 'translate(' + (-sx * frac * dist * cellW) + 'px,' + (-sy * frac * dist * cellH) + 'px)';
+  dragSwapPartner.el.style.opacity = '0.28';
+}
 JPH.input.bindBoard(boardGridEl, {
   drag: true,
+  fadeSource: false,
   ghostThreshold: 24,
   tapThreshold: 24,
   canInteract: () => !state.isResolving && !state.isGameOver && !state.levelCompletedBannerShown,
-  onTap: (info) => handleCellTap(info.from.r, info.from.c),
+  onTap: (info) => { restoreDraggedSourceTile(); handleCellTap(info.from.r, info.from.c); },
+  onDragStart: (info) => hideDraggedSourceTile(info),
+  onDragMove: (info) => { hideDraggedSourceTile(info); updateDragSwapPartner(info); },
+  onCancel: () => { restoreDraggedSourceTile(); clearDragSwapPartner(true); },
   onDragEnd: (info) => {
+    restoreDraggedSourceTile();
+    clearDragSwapPartner(true);
     const startCoords = info.from;
     const startTile = isTileAt(startCoords.r, startCoords.c) ? startCoords : null;
     const source = startTile || state.selected;
     if (!source) return false;
-    const landings = legalLandingsOn(state.grid, buildCtx(), source.r, source.c);
-    if (!landings.length) return false;
+    const ctx = buildCtx();
+    const swaps = legalSwapTargetsOn(state.grid, ctx, source.r, source.c);
     let endCoords = info.endCell;
     if (endCoords && endCoords.r === source.r && endCoords.c === source.c) endCoords = null;
+    if (endCoords && swaps.some((t) => t.r === endCoords.r && t.c === endCoords.c)) {
+      commitSwap({ r: source.r, c: source.c }, { r: endCoords.r, c: endCoords.c });
+      return true;
+    }
+    const landings = legalLandingsOn(state.grid, ctx, source.r, source.c);
+    if (!landings.length && !swaps.length) return false;
     const chosen = swipeLandingFor(source, landings, info.dx, info.dy, endCoords);
     if (chosen) {
       commitSlide({ r: source.r, c: source.c }, { r: chosen.r, c: chosen.c });
@@ -2885,28 +3183,6 @@ document.getElementById('btn-clear').addEventListener('click', () => {
   sound.ensureContext();
   requestRewardedPowerup('clear');
 });
-const wildBtnEl = document.getElementById('btn-wild');
-if (wildBtnEl) {
-  wildBtnEl.addEventListener('click', () => {
-    sound.ensureContext();
-    if (state.isResolving || state.isGameOver || state.levelCompletedBannerShown) return;
-    if (state.wildLeft <= 0 && !state.wildMode) {
-      showPowerupFeedback('Wild NOW is no longer available this level.');
-      return;
-    }
-    state.wildMode = !state.wildMode;
-    if (state.wildMode) {
-      cancelSelection();
-      showPowerupFeedback('Tap a tile to set NOW to its colour.');
-      announce('Wild NOW active. Tap a tile to set NOW to its colour.');
-    } else {
-      showPowerupFeedback('Wild NOW cancelled.');
-    }
-    sound.playSelect();
-    renderBoard();
-    updatePowerupButtons();
-  });
-}
 document.getElementById('game-back-btn').addEventListener('click', () => {
   if (!JPH.bridge.exitGame()) openLevelModal();
 });
@@ -2920,7 +3196,7 @@ function scheduleBoardFit() {
 }
 JPH.input.watchBoardFit(scheduleBoardFit);
 
-JPH.tutorial.init({ rule: 'Slide on diagonals to line up three of one colour.' });
+JPH.tutorial.init({ rule: 'Slide into empty diagonal squares, or swap with a tile on your diagonal, to line up three of one colour.' });
 
 // Boot into the highest unlocked level.
 startLevel(state.unlockedLevel);

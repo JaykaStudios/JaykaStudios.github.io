@@ -25,13 +25,30 @@
     var m = location.pathname.match(/\/games\/([a-z0-9-]+)(?:\.html)?\/?$/i);
     return m ? m[1] : null;
   }
+  function gameName(gid) {
+    var t = "";
+    try {
+      var el = document.querySelector(".jph-title");
+      if (el && el.textContent) t = el.textContent.trim();
+      if (!t && document.title) t = document.title.split("\u2014")[0].trim();
+    } catch (e) { /* fall through to the slug */ }
+    return t ? t.slice(0, 100) : gid;
+  }
   function enrich(data) {
     var out = {}, gid = gameId(), n = 1;
     if (gid) { out.game_id = gid; n++; }
+    var gn = gid ? gameName(gid)
+      : (data && typeof data.game_name === "string" && data.game_name ? data.game_name.slice(0, 100) : null);
+    if (gn) { out.game_name = gn; n++; }
+    var lvl = data ? data.level : null;
+    var lvlNum = (typeof lvl === "number" && isFinite(lvl)) ? lvl
+      : (typeof lvl === "string" && /^\d+$/.test(lvl.trim()) ? parseInt(lvl, 10) : null);
+    if (lvlNum !== null) { out.level_name = "Level " + lvlNum; n++; }
+    else if (data && typeof data.level_name === "string" && data.level_name) { out.level_name = data.level_name.slice(0, 100); n++; }
     out.platform = "web";
     for (var k in data) {
       if (n >= 25) break;
-      if (k === "game_id" || k === "platform") continue;
+      if (k === "game_id" || k === "game_name" || k === "level_name" || k === "platform") continue;
       var v = data[k], t = typeof v;
       if (t === "string") out[k] = v.slice(0, 100);
       else if (t === "number" || t === "boolean") out[k] = v;

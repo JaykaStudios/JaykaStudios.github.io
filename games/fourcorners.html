@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>Fourcorners — Four-Corner Toll Puzzle</title>
+<title>Fourcorners — Four-Corner Drop Puzzle</title>
 <link rel="stylesheet" href="jph-common.css" />
 <style>
   :root {
@@ -15,22 +15,15 @@
     --tile2-fill: #4049b8; --tile2-stroke: #f2f5fc;
     --tile3-fill: #b18726; --tile3-stroke: #fffaf0;
     --tile4-fill: #2f9e44; --tile4-stroke: #f4faef;
+    --tile5-fill: #8e44ad; --tile5-stroke: #faf0ff;
+    --tile6-fill: #3a3f4a; --tile6-stroke: #f5f5f5;
   }
-.cell-dest-chosen { box-shadow: 0 0 0 3px #1f2421 !important; z-index: 5; }
-.cell-actual-dest { box-shadow: inset 0 0 0 2.5px #316f78, 0 0 0 2px rgba(47,122,120,0.28) !important; }
-.cell-dest-invalid { opacity: 0.6; }
 .preview-set-ring { box-shadow: inset 0 0 0 3px #316f78, 0 0 0 2px rgba(47,122,120,0.30) !important; }
-.toll-badge {
-    position: absolute; top: -5px; right: -5px; z-index: 12; padding: 0 4px; border-radius: 9999px;
-    font-size: 9px; font-weight: 800; line-height: 1.5; letter-spacing: -1px; pointer-events: none;
-    background: #316f78; color: #fbf9f5; box-shadow: 0 1px 2px rgba(31,36,33,0.22); white-space: nowrap;
-  }
-.toll-badge-chain { background: #d54763; }
-.dir-badge {
-    position: absolute; left: 50%; top: 50%; width: 24px; height: 24px; margin: -12px 0 0 -12px; z-index: 13;
-    border-radius: 9999px; background: #1f2421; color: #fbf9f5; display: grid; place-items: center;
-    font-size: 14px; font-weight: 800; line-height: 1; pointer-events: none; box-shadow: 0 1px 3px rgba(31,36,33,0.3);
-  }
+.preview-rect { box-shadow: inset 0 0 0 2px rgba(49,111,120,0.55) !important; }
+.preview-corner { box-shadow: inset 0 0 0 3px #316f78, 0 0 0 2px rgba(47,122,120,0.35) !important; z-index: 4; }
+.tutorial-landing { box-shadow: inset 0 0 0 2.5px rgba(49,111,120,0.7) !important; }
+/* Tap, don't drag: never run the shell's hand-slide animation here. */
+#board-grid .tutorial-hand-cue.tutorial-hand-slide { animation: tutorialHandBob 1.15s ease-in-out infinite !important; }
 </style>
 </head>
 <body>
@@ -53,7 +46,7 @@
     <section class="card jph-hud" aria-label="Score and target">
       <div class="hud-row">
         <div class="hud-metric"><span class="k">Score</span><span id="hud-score" class="v">0</span></div>
-        <div class="jph-hud-c"><span class="jph-hud-i"><span class="k">Moves</span><span class="v" id="hud-placements">0</span></span></div>
+        <div class="jph-hud-c"><span class="jph-hud-i"><span class="k">Moves Left</span><span class="v" id="hud-placements">0</span></span></div>
         <div class="hud-metric target"><span class="k">Target</span><span id="hud-target" class="v">80</span></div>
       </div>
       <div class="progress-track"><div id="hud-progress-bar" style="width: 0%"></div></div>
@@ -73,10 +66,9 @@
     <section class="card jph-queue-section" aria-label="Next tiles">
       <span class="jph-queue-label">Next</span>
       <div id="queue-container" aria-label="Tile queue"></div>
-      <div class="cycle-hint" role="img" aria-label="Colour cycle: red, blue, yellow, green, back to red"><span class="cycle-hint-swatch" style="background:var(--tile1-fill)" aria-hidden="true"></span><span class="cycle-hint-arrow" aria-hidden="true">→</span><span class="cycle-hint-swatch" style="background:var(--tile2-fill)" aria-hidden="true"></span><span class="cycle-hint-arrow" aria-hidden="true">→</span><span class="cycle-hint-swatch" style="background:var(--tile3-fill)" aria-hidden="true"></span><span class="cycle-hint-arrow" aria-hidden="true">→</span><span class="cycle-hint-swatch" style="background:var(--tile4-fill)" aria-hidden="true"></span><span class="cycle-hint-arrow cycle-hint-loop" aria-hidden="true">↺</span></div>
     </section>
     <button id="btn-cancel-preview" type="button" class="preview-btn btn-cancel hidden" aria-label="Cancel preview">Cancel</button>
-    <div class="jph-queue-status-hidden hidden" aria-hidden="true"><span id="queue-subhint" class="queue-subhint">Landing spot is random</span></div>
+    <div class="jph-queue-status-hidden hidden" aria-hidden="true"><span id="queue-subhint" class="queue-subhint">Tap a cell to drop the Now tile</span></div>
 
     <div id="powerup-feedback" class="powerup-feedback hidden" role="status" aria-live="polite"></div>
 
@@ -92,10 +84,10 @@
             <h2 id="overlay-title">Target Reached!</h2>
             <p id="overlay-desc" class="overlay-desc">You hit the level score goal.</p>
             <div class="overlay-btns">
+              <button id="overlay-revive-btn" type="button" class="obtn obtn--revive hidden">Revive<span class="queue-powerup-video-badge" aria-hidden="true"><svg viewBox="0 0 20 16" fill="none"><rect x="1" y="1" width="18" height="14" rx="3" stroke="currentColor" stroke-width="2"/><path d="m8 4.5 5 3.5-5 3.5z" fill="currentColor"/></svg></span></button>
               <button id="overlay-continue-btn" type="button" class="obtn obtn--cont hidden">Continue</button>
               <button id="overlay-next-btn" type="button" class="obtn obtn--next">Next Level</button>
               <button id="overlay-restart-btn" type="button" class="obtn obtn--main">Replay</button>
-              <button id="overlay-revive-btn" type="button" class="obtn obtn--revive hidden">Revive</button>
             </div>
           </div>
         </div>
@@ -117,14 +109,15 @@
 <script src="jph-shell.js"></script>
 <script>
 /**
- * FOURCORNERS — cover / displace, four-corner sets, per-contact tolls.
- * Cycle: red -> blue -> yellow -> green -> red.
- * Turn: preview cover (+displacement) -> commit -> LANDS spawns on a random
- * empty cell (color known, spot unknown) -> simultaneous corner-set waves,
- * each surviving neighbour of a cleared corner advancing 1 step per cleared
- * corner contact across all sets in the wave -> queue advances by 2.
- * 40 pts per set x wave. Win at target; lose only when fewer than 2 open
- * cells remain (cover + displacement + landing cannot all be accommodated).
+ * FOURCORNERS — drop the Now tile into a column, match rectangle corners.
+ * Turn: tap a cell -> the Now tile is placed in that cell, gravity pulls
+ * it down to the lowest empty cell of the column ->
+ * every rectangle (>=2x2 cells) whose 4 corners share one colour clears
+ * entirely (all tiles inside its bounds), tiles above fall, and the board
+ * rescans for cascades -> queue advances by 1.
+ * Score per wave: 40 per rectangle + 10 per cleared non-corner tile,
+ * times the chain multiplier. Win at target; lose when moves run out or
+ * no empty space (open column) remains.
  */
 
 // =========================================================================
@@ -139,12 +132,14 @@ const COLOR_META = [
   { name: 'Red', symbol: 'circle', fill: '#cb3c58', stroke: '#fff7f2' },
   { name: 'Blue', symbol: 'diamond', fill: '#4049b8', stroke: '#f2f5fc' },
   { name: 'Yellow', symbol: 'triangle', fill: '#b18726', stroke: '#fffaf0' },
-  { name: 'Green', symbol: 'square', fill: '#2f9e44', stroke: '#f4faef' }
+  { name: 'Green', symbol: 'square', fill: '#2f9e44', stroke: '#f4faef' },
+  { name: 'Wild', symbol: 'star', fill: '#8e44ad', stroke: '#faf0ff' },
+  { name: 'Bomb', symbol: 'bomb', fill: '#3a3f4a', stroke: '#f5f5f5' }
 ];
 function cellKey(r, c) { return r + ',' + c; }
 function inBoundsG(grid, r, c) { return grid.length > 0 && r >= 0 && r < grid.length && c >= 0 && c < grid[0].length; }
 function isPlayableTerrain(cell) { return !!cell && cell.type !== 'stone' && cell.type !== 'void'; }
-function cloneGridPure(grid) { return grid.map((row) => row.map((t) => (t ? { color: t.color, anchored: !!t.anchored } : null))); }
+function cloneGridPure(grid) { return grid.map((row) => row.map((t) => (t ? { color: t.color, anchored: !!t.anchored, bomb: !!t.bomb } : null))); }
 function countEmptyPlayable(grid, terrain) {
   let n = 0;
   for (let r = 0; r < grid.length; r++) for (let c = 0; c < grid[0].length; c++) {
@@ -159,68 +154,159 @@ function getEmptyPlayableCells(grid, terrain) {
   }
   return list;
 }
-// Four same-color tiles at the corners of an axis-aligned 3x3 square.
-// Center and edge cells are irrelevant (even if stone / empty).
-function findCornerSets(grid) {
+// Every axis-aligned rectangle at least 2x2 cells whose four corners match:
+// all corners the same colour, or any mix with Wild tiles (colour 4, which
+// counts as any colour). Bomb tiles (colour 5) never match as corners.
+// Interior/border contents are irrelevant to matching.
+function findRectangles(grid) {
   const rows = grid.length; const cols = grid[0].length;
-  const sets = [];
-  for (let top = 0; top + 2 < rows; top++) {
-    for (let left = 0; left + 2 < cols; left++) {
-      const corners = [
-        { r: top, c: left }, { r: top, c: left + 2 },
-        { r: top + 2, c: left }, { r: top + 2, c: left + 2 }
-      ];
-      const tiles = corners.map((p) => grid[p.r][p.c]);
-      if (tiles.some((t) => t === null)) continue;
-      const col = tiles[0].color;
-      if (tiles.every((t) => t.color === col)) sets.push({ color: col, top, left, corners });
-    }
-  }
-  return sets;
-}
-// One simultaneous wave: union of cleared corners (shared tile clears once),
-// tolls counted per cleared-corner contact across ALL sets in the wave.
-function waveStep(grid) {
-  const sets = findCornerSets(grid);
-  if (sets.length === 0) return null;
-  const clearedByKey = {};
-  const clearedCells = [];
-  for (const s of sets) {
-    for (const pt of s.corners) {
-      const k = cellKey(pt.r, pt.c);
-      if (!clearedByKey[k]) { clearedByKey[k] = { r: pt.r, c: pt.c }; clearedCells.push(clearedByKey[k]); }
-    }
-  }
-  const tollByKey = {};
-  for (const s of sets) {
-    for (const pt of s.corners) {
-      for (const [dr, dc] of ORTHO) {
-        const nr = pt.r + dr; const nc = pt.c + dc;
-        if (!inBoundsG(grid, nr, nc)) continue;
-        const t = grid[nr][nc];
-        if (!t) continue;
-        const k = cellKey(nr, nc);
-        if (clearedByKey[k]) continue; // only surviving tiles toll
-        if (!tollByKey[k]) tollByKey[k] = { r: nr, c: nc, count: 0, from: t.color };
-        tollByKey[k].count += 1;
+  const rects = [];
+  for (let top = 0; top + 1 < rows; top++) {
+    for (let bottom = top + 1; bottom < rows; bottom++) {
+      for (let left = 0; left + 1 < cols; left++) {
+        for (let right = left + 1; right < cols; right++) {
+          const cornersTiles = [grid[top][left], grid[top][right], grid[bottom][left], grid[bottom][right]];
+          if (cornersTiles.some((t) => !t || t.bomb || t.color === 5)) continue;
+          let col = -1;
+          let ok = true;
+          for (const t of cornersTiles) {
+            if (t.color === 4) continue; // Wild: any colour
+            if (col === -1) col = t.color;
+            else if (t.color !== col) { ok = false; break; }
+          }
+          if (!ok) continue;
+          if (col === -1) col = 4; // all-Wild corners
+          const tl = cornersTiles[0];
+          rects.push({
+            color: col, top, bottom, left, right,
+            width: right - left + 1, height: bottom - top + 1,
+            corners: [
+              { r: top, c: left }, { r: top, c: right },
+              { r: bottom, c: left }, { r: bottom, c: right }
+            ]
+          });
+        }
       }
     }
   }
-  const tolls = Object.keys(tollByKey).map((k) => {
-    const t = tollByKey[k];
-    return { r: t.r, c: t.c, count: t.count, from: t.from, to: (t.from + t.count) % 4 };
-  });
-  return { sets, clearedCells, tolls, scoreBase: 40 * sets.length };
+  return rects;
 }
-function applyWaveToGrid(grid, step) {
-  for (const p of step.clearedCells) grid[p.r][p.c] = null;
-  for (const t of step.tolls) {
-    const tile = grid[t.r] && grid[t.r][t.c];
-    if (tile) tile.color = t.to;
+// One simultaneous wave: the entire bounds of every matching rectangle
+// clear (a shared tile clears/scores once). Bonus tiles are the cleared
+// tiles that are not a corner of any rectangle in this wave.
+function waveStep(grid) {
+  const rects = findRectangles(grid);
+  if (rects.length === 0) return null;
+  const cornerByKey = {};
+  const clearedByKey = {};
+  const clearedCells = [];
+  for (const rc of rects) {
+    for (const pt of rc.corners) cornerByKey[cellKey(pt.r, pt.c)] = true;
+    for (let r = rc.top; r <= rc.bottom; r++) {
+      for (let c = rc.left; c <= rc.right; c++) {
+        if (!grid[r][c]) continue;
+        const k = cellKey(r, c);
+        if (!clearedByKey[k]) { clearedByKey[k] = { r, c }; clearedCells.push(clearedByKey[k]); }
+      }
+    }
   }
+  // Bombs caught in a clearing rectangle detonate: their 3x3 neighbourhood
+  // also clears, chaining any further bombs. Stones hold no tiles, so they
+  // are naturally immune; anchored tiles in the blast do clear.
+  const bombQueue = clearedCells.filter((p) => grid[p.r][p.c] && grid[p.r][p.c].bomb);
+  const detonated = {};
+  while (bombQueue.length > 0) {
+    const b = bombQueue.shift();
+    const bk = cellKey(b.r, b.c);
+    if (detonated[bk]) continue;
+    detonated[bk] = true;
+    for (let r = Math.max(0, b.r - 1); r <= Math.min(grid.length - 1, b.r + 1); r++) {
+      for (let c = Math.max(0, b.c - 1); c <= Math.min(grid[0].length - 1, b.c + 1); c++) {
+        if (!grid[r][c]) continue;
+        const k = cellKey(r, c);
+        if (!clearedByKey[k]) {
+          clearedByKey[k] = { r, c };
+          clearedCells.push(clearedByKey[k]);
+          if (grid[r][c].bomb) bombQueue.push(clearedByKey[k]);
+        }
+      }
+    }
+  }
+  let bonusTiles = 0;
+  for (const p of clearedCells) if (!cornerByKey[cellKey(p.r, p.c)]) bonusTiles++;
+  return {
+    rects, clearedCells, bonusTiles,
+    scoreBase: 40 * rects.length + 10 * bonusTiles
+  };
 }
-function simulateResolution(gridIn) {
+// Fixed cells split a column into independent gravity segments: stone
+// terrain and anchored tiles never move, and tiles only settle within the
+// segment between two fixed cells (or a board edge).
+function allFloorTerrain(rows, cols) {
+  return Array.from({ length: rows }, () => Array.from({ length: cols }, () => ({ type: 'floor', pairR: null, pairC: null })));
+}
+function isFixedCell(grid, terrain, r, c) {
+  return !isPlayableTerrain(terrain[r][c]) || (grid[r][c] && grid[r][c].anchored);
+}
+function getColumnSegments(grid, terrain, c) {
+  const rows = grid.length;
+  const segments = [];
+  let start = null;
+  for (let r = 0; r <= rows; r++) {
+    const fixed = r === rows || isFixedCell(grid, terrain, r, c);
+    if (fixed) {
+      if (start !== null) segments.push({ top: start, bottom: r - 1 });
+      start = null;
+    } else if (start === null) {
+      start = r;
+    }
+  }
+  return segments;
+}
+function segmentDestR(grid, terrain, c, seg) {
+  for (let r = seg.bottom; r >= seg.top; r--) {
+    if (isPlayableTerrain(terrain[r][c]) && grid[r][c] === null) return r;
+  }
+  return null;
+}
+// The segment a tap belongs to: the segment containing the tapped row, or
+// the segment above a tapped stone / anchored tile. Null when none exists.
+function getTapSegment(grid, terrain, r, c) {
+  if (!inBoundsG(grid, r, c)) return null;
+  const segments = getColumnSegments(grid, terrain, c);
+  if (!isPlayableTerrain(terrain[r][c]) || (grid[r][c] && grid[r][c].anchored)) {
+    return segments.find((s) => s.bottom === r - 1) || null;
+  }
+  return segments.find((s) => r >= s.top && r <= s.bottom) || null;
+}
+// Gravity within each segment: tiles keep top-to-bottom order and compact
+// onto the segment bottom. Returns the moves made (for fall animation).
+function applyGravity(grid, terrain) {
+  const terr = terrain || allFloorTerrain(grid.length, grid[0].length);
+  const moves = [];
+  for (let c = 0; c < grid[0].length; c++) {
+    for (const seg of getColumnSegments(grid, terr, c)) {
+      const stack = [];
+      for (let r = seg.top; r <= seg.bottom; r++) {
+        if (grid[r][c]) stack.push({ tile: grid[r][c], fromR: r });
+        grid[r][c] = null;
+      }
+      for (let i = 0; i < stack.length; i++) {
+        const destR = seg.bottom - (stack.length - 1 - i);
+        grid[destR][c] = stack[i].tile;
+        if (stack[i].fromR !== destR) moves.push({ fromR: stack[i].fromR, toR: destR, c, color: stack[i].tile.color });
+      }
+    }
+  }
+  return moves;
+}
+function applyWaveToGrid(grid, step, terrain) {
+  for (const p of step.clearedCells) grid[p.r][p.c] = null;
+  return applyGravity(grid, terrain);
+}
+function simulateResolution(gridIn, terrainIn) {
   const grid = cloneGridPure(gridIn);
+  const terrain = terrainIn || allFloorTerrain(grid.length, grid[0].length);
   const waves = [];
   let totalScore = 0;
   let guard = 0;
@@ -229,147 +315,132 @@ function simulateResolution(gridIn) {
     if (!step) break;
     const wave = waves.length + 1;
     const score = step.scoreBase * JPH.chainMultiplier(wave);
-    waves.push({ wave, sets: step.sets, setCount: step.sets.length, clearedCells: step.clearedCells, tolls: step.tolls, score });
+    const fallMoves = applyWaveToGrid(grid, step, terrain);
+    waves.push({ wave, rects: step.rects, rectCount: step.rects.length, clearedCells: step.clearedCells, bonusTiles: step.bonusTiles, fallMoves, score });
     totalScore += score;
-    applyWaveToGrid(grid, step);
   }
   return { waves, totalScore, maxWave: waves.length, finalGrid: grid };
 }
-// Resolve a chosen displacement destination. choice is an orthogonal empty
-// neighbour of the source; a portal choice exits at its paired empty mouth.
-function resolveDisplacementDest(grid, terrain, sr, sc, choiceR, choiceC) {
-  const tile = grid[sr] && grid[sr][sc];
-  if (!tile || tile.anchored) return null;
-  if (!inBoundsG(grid, choiceR, choiceC)) return null;
-  if (!isPlayableTerrain(terrain[choiceR][choiceC]) || grid[choiceR][choiceC] !== null) return null;
-  const cell = terrain[choiceR][choiceC];
-  if (cell.type === 'portal' && cell.pairR !== null && cell.pairR !== undefined) {
-    const ar = cell.pairR; const ac = cell.pairC;
-    if (ar === sr && ac === sc) return null;
-    if (!inBoundsG(grid, ar, ac)) return null;
-    if (!isPlayableTerrain(terrain[ar][ac]) || grid[ar][ac] !== null) return null;
-    return { choiceR, choiceC, r: ar, c: ac, portal: true };
-  }
-  return { choiceR, choiceC, r: choiceR, c: choiceC, portal: false };
+// The row a tile dropped into the TOP segment of column c settles on: the
+// lowest empty playable cell of that segment, or null when it is full.
+function findDropRow(grid, terrain, c) {
+  if (!grid.length || c < 0 || c >= grid[0].length) return null;
+  const segments = getColumnSegments(grid, terrain, c);
+  if (segments.length === 0) return null;
+  return segmentDestR(grid, terrain, c, segments[0]);
 }
-function getDisplacementOptions(grid, terrain, r, c) {
+// Every legal drop: one per open segment (tapping any cell of the segment
+// drops onto its stack). destR is the lowest empty cell of the segment.
+function getDropMoves(grid, terrain) {
   const list = [];
-  const tile = grid[r] && grid[r][c];
-  if (!tile || tile.anchored) return list;
-  for (const [dr, dc] of ORTHO) {
-    const opt = resolveDisplacementDest(grid, terrain, r, c, r + dr, c + dc);
-    if (opt) list.push(opt);
-  }
-  return list;
-}
-// A move needs its destination cell; the random landing is skipped when no
-// empty playable cell remains after the cover/displacement.
-function getLegalCoverCells(grid, terrain) {
-  const list = [];
-  const empties = countEmptyPlayable(grid, terrain);
-  if (empties < 2) return list;
-  for (let r = 0; r < grid.length; r++) {
-    for (let c = 0; c < grid[0].length; c++) {
-      if (!isPlayableTerrain(terrain[r][c])) continue;
-      if (grid[r][c] === null) {
-        list.push({ r, c, kind: 'empty', options: [] });
-      } else if (!grid[r][c].anchored) {
-        const options = getDisplacementOptions(grid, terrain, r, c);
-        if (options.length > 0) list.push({ r, c, kind: 'occupied', options });
-      }
+  if (!grid.length) return list;
+  for (let c = 0; c < grid[0].length; c++) {
+    for (const seg of getColumnSegments(grid, terrain, c)) {
+      const destR = segmentDestR(grid, terrain, c, seg);
+      if (destR !== null) list.push({ c, r: destR, segTop: seg.top, segBottom: seg.bottom });
     }
   }
   return list;
 }
-// Apply COVER (+ optional displacement choice {choiceR,choiceC}) to a clone.
-// Returns null when structurally illegal. Landing is NOT applied here.
-function applyCoverMove(grid, terrain, coverColor, r, c, destChoice) {
-  if (!inBoundsG(grid, r, c) || !isPlayableTerrain(terrain[r][c])) return null;
-  if (countEmptyPlayable(grid, terrain) === 0) return null;
-  const clone = cloneGridPure(grid);
-  if (clone[r][c] === null) {
-    if (destChoice) return null;
-    clone[r][c] = { color: coverColor, anchored: false };
-    return clone;
+function getLegalDropColumns(grid, terrain) {
+  const seen = {};
+  const list = [];
+  for (const m of getDropMoves(grid, terrain)) {
+    if (!seen[m.c]) { seen[m.c] = true; list.push({ c: m.c, r: m.r }); }
   }
-  if (!destChoice) return null;
-  const actual = resolveDisplacementDest(grid, terrain, r, c, destChoice.choiceR, destChoice.choiceC);
-  if (!actual) return null;
-  clone[actual.r][actual.c] = { color: clone[r][c].color, anchored: clone[r][c].anchored };
-  clone[r][c] = { color: coverColor, anchored: false };
+  return list;
+}
+// Apply a drop to a clone: the tile settles on the lowest empty cell of the
+// tapped cell's segment (tapR undefined = top segment). Null when full.
+function applyDropMove(grid, terrain, color, c, tapR) {
+  const seg = tapR === undefined
+    ? (getColumnSegments(grid, terrain, c)[0] || null)
+    : getTapSegment(grid, terrain, tapR, c);
+  if (!seg) return null;
+  const r = segmentDestR(grid, terrain, c, seg);
+  if (r === null) return null;
+  const clone = cloneGridPure(grid);
+  clone[r][c] = { color, anchored: false, bomb: false };
   return clone;
 }
-function hasThreeCornerSetup(grid, terrain) {
-  const rows = grid.length; const cols = grid[0].length;
-  for (let top = 0; top + 2 < rows; top++) {
-    for (let left = 0; left + 2 < cols; left++) {
-      const corners = [[top, left], [top, left + 2], [top + 2, left], [top + 2, left + 2]];
-      for (let col = 0; col < 4; col++) {
-        let same = 0; let emptyOk = 0;
-        for (const [cr, cc] of corners) {
-          const t = grid[cr][cc];
-          if (t && t.color === col) same++;
-          else if (!t && isPlayableTerrain(terrain[cr][cc])) emptyOk++;
-        }
-        if (same === 3 && emptyOk === 1) return true;
-      }
+// Best-scoring drop of `color` in any segment (exact resolution simulation).
+// Returns {c, r (settling row), segTop, segBottom, score, sim} or null.
+function findBestDropColumn(grid, terrain, color) {
+  let best = null;
+  for (const move of getDropMoves(grid, terrain)) {
+    const moved = applyDropMove(grid, terrain, color, move.c, move.segBottom);
+    if (!moved) continue;
+    const sim = simulateResolution(moved, terrain);
+    if (!best || sim.totalScore > best.score) {
+      best = { c: move.c, r: move.r, segTop: move.segTop, segBottom: move.segBottom, score: sim.totalScore, sim };
+    }
+  }
+  return best;
+}
+// True when some single drop (any segment, any colour) completes a rectangle.
+function hasCompletableRectangle(grid, terrain) {
+  for (const move of getDropMoves(grid, terrain)) {
+    for (let color = 0; color < 4; color++) {
+      const moved = applyDropMove(grid, terrain, color, move.c, move.segBottom);
+      if (moved && findRectangles(moved).length > 0) return true;
     }
   }
   return false;
 }
+
 /*PURE_END*/
 
 // =========================================================================
-// LEVEL GENERATION — seeded, rejects live sets / no-move starts.
-// Early unlocks faithful (L5 stones, L10 anchored, L15 portals simplified);
-// later levels keep at most two modifiers active (stones + one other).
+// LEVEL GENERATION — seeded, gravity-settled segment stacks, rejects live
+// rectangles / no completable opening. Unlocks every 15 levels:
+// L15 Stones, L30 Anchored, L45 Wild (preplaced), L60 Bomb (preplaced);
+// counts ramp every 15 levels after each unlock (capped).
 // =========================================================================
 const MECHANIC_TABLE = [
-  { level: 5, key: 'stones', label: 'Stones' },
-  { level: 10, key: 'anchored', label: 'Anchored' },
-  { level: 15, key: 'portals', label: 'Portals' }
+  { level: 15, key: 'stones', label: 'Stones' },
+  { level: 30, key: 'anchored', label: 'Anchored' },
+  { level: 45, key: 'wild', label: 'Wild tiles' },
+  { level: 60, key: 'bombs', label: 'Bomb tiles' }
 ];
 function getLevelMechanics(level, rng) {
-  if (level < 5) return [];
-  if (level === 5) return ['stones'];
-  if (level === 10) return ['stones', 'anchored'];
-  if (level === 15) return ['stones', 'portals'];
-  const pool = [];
-  if (level >= 10) pool.push('anchored');
-  if (level >= 15) pool.push('portals');
-  const result = ['stones'];
-  if (pool.length > 0) result.push(pool[nextInt(rng, pool.length)]);
-  return result;
+  const out = [];
+  for (const m of MECHANIC_TABLE) if (level >= m.level) out.push(m.key);
+  return out;
 }
-// 1 placement = 1 committed turn: consume the NOW/cover tile (plus optional
-// displacement) and spawn the random LANDS tile; the queue then advances by 2.
-// Scoring is 40 pts per four-corner set x wave (scoreBase in waveStep). A
-// competent casual player, helped by exact cover/displacement preview and
-// planted three-corner setups, finishes a set on ~30% of turns (the four
-// exact 3x3 corners, one colour, are rarely all aligned by chance); ~20% of
-// scoring turns chain to wave 2 (avg wave factor ~1.2) and ~5% clear two
-// sets at once (avg 1.05 sets/scoring turn, no other scoring bonuses).
-// P ~= 40 * 0.30 * 1.2 * 1.05 ~= 15.1, so AVG_POINTS_PER_PLACEMENT = 15.
-const AVG_POINTS_PER_PLACEMENT = 15;
-function targetMultiplierForLevelBase(level) {
-  const lv = Math.max(1, Math.floor(level) || 1);
-  if (lv >= 31) {
-    const rng = mulberry32((Math.imul(lv, 2654435761) ^ 0x51ab) >>> 0);
-    return 50 + Math.floor(rng() * 36);
-  }
-  return 15 + 2 * (lv - 1) - 4 * Math.floor((lv - 1) / 5);
+function stoneCountForLevel(level) {
+  return level < 15 ? 0 : Math.min(6, 2 + Math.floor((level - 15) / 15));
 }
+function anchoredCountForLevel(level) {
+  return level < 30 ? 0 : Math.min(4, 1 + Math.floor((level - 30) / 15));
+}
+function wildCountForLevel(level) {
+  return level < 45 ? 0 : Math.min(4, 1 + Math.floor((level - 45) / 15));
+}
+function bombCountForLevel(level) {
+  return level < 60 ? 0 : Math.min(3, 1 + Math.floor((level - 60) / 15));
+}
+// 1 placement = 1 committed turn: consume the NOW tile only; the queue then
+// advances by 1. Retuned by bot simulation on L24/L54 (median final scores
+// 101.5% / 93.5% of target at epp 11; see build notes in commit history).
+const AVG_POINTS_PER_PLACEMENT = 11;
+function targetMultiplierForLevelBase(level) { return JPH.targetMultiplierBase(level); }
     function targetMultiplierForLevel(...args) { return JPH.applyTargetFactor(args[0], targetMultiplierForLevelBase(...args)); }
 function computeTargetScore(level) {
   const m = targetMultiplierForLevel(level);
   return Math.ceil(m * AVG_POINTS_PER_PLACEMENT / 10) * 10;
 }
 function boardDimsForLevel(level) { return JPH.boardDims(level); }
-// SOFT tutorial (features_design overrides the GDD scripted tutorial):
-// prepopulated board + full queue; every valid committed move advances the
-// cue regardless of where the player acts; unavailable cue -> random valid.
+// SCRIPTED tutorial (Level 1): three beats on a settled board.
+// Step 1 (any placement advances): tap a cell in the cued column — the Now
+// tile is placed there, then gravity pulls it to the lowest empty cell.
+// Step 2: complete a small rectangle - the whole block clears and tiles
+// above fall. Step 3: a bigger, fuller rectangle earns +10 per cleared
+// non-corner tile. Steps 2-3 advance on a clear; the cue falls back to the
+// best completing column if the player deviates.
 const TUTORIAL_STEPS = [
-  { r: 2, c: 2 }, { r: 4, c: 4 }, { r: 0, c: 4 }
+  { c: 2, text: 'Match 4 corners to clear the whole rectangle.' },
+  { c: 1, text: 'Match 4 corners of a rectangle — the whole rectangle clears!' },
+  { c: 4, text: 'Tiles above fall after a clear. Fuller rectangles earn +10 per tile inside!' }
 ];
 function floorTerrain(rows, cols) {
   return Array.from({ length: rows }, () => Array.from({ length: cols }, () => ({ type: 'floor', pairR: null, pairC: null })));
@@ -382,14 +453,19 @@ function countPlayableTerrain(terrain) {
 function buildFallbackLevel(level) {
   const { rows, cols } = boardDimsForLevel(level);
   const terrain = floorTerrain(rows, cols);
-  if (level >= 5) { terrain[1][cols - 2] = { type: 'stone', pairR: null, pairC: null }; terrain[rows - 2][1] = { type: 'stone', pairR: null, pairC: null }; }
-  const raw = [[0, 0, 0], [0, 2, 0], [2, 0, 0], [2, 2, 1], [0, cols - 1, 3], [rows - 1, 0, 1], [rows - 1, 2, 2], [2, cols - 1, 0], [3, 3, 3], [rows - 3, cols - 3, 2]];
-  const initialTiles = raw
-    .filter(([r, c]) => r >= 0 && r < rows && c >= 0 && c < cols && isPlayableTerrain(terrain[r][c]))
-    .map(([r, c, color]) => ({ r, c, color, anchored: false }));
+  // Sparse settled stacks, one solid colour per column. Columns past the
+  // first two repeat colours but are only 1 high, so no same-colour column
+  // pair shares the two rows a live rectangle would need.
+  const initialTiles = [];
+  for (let c = 0; c < cols; c++) {
+    const height = c < 2 ? 2 : 1;
+    for (let i = 0; i < height; i++) {
+      initialTiles.push({ r: rows - 1 - i, c, color: c % 4, anchored: false });
+    }
+  }
   return {
     level, rows, cols, terrain, initialTiles,
-    initialQueue: [0, 1, 2], scriptedDraws: [], mechanics: level >= 5 ? ['stones'] : [],
+    initialQueue: [0, 1, 2], scriptedDraws: [], mechanics: [],
     targetScore: computeTargetScore(level), seed: (Math.imul(level, 2654435761) ^ 0x51ab) >>> 0, isTutorial: false
   };
 }
@@ -397,21 +473,25 @@ function generateLevel(requestedLevel) {
   const level = Math.max(1, Math.floor(requestedLevel));
   if (level === 1) {
     const { rows, cols } = boardDimsForLevel(level);
-    // 5x5 crop of the former 6x6 tutorial: tiles at r/c 5 are dropped. The
-    // hero move is unchanged -- covering (2,2) with red queue[0] completes
-    // the red corners (0,0),(0,2),(2,0),(2,2) and scores 40. No live set.
+    // Settled stacks only (no floating tiles, no live rectangle).
+    // Lesson: 1) green Now dropped in col 2 lands on row 0 (no clear);
+    // 2) red Now dropped in col 1 lands row 2, completing the red rectangle
+    //    cols0-1 x rows2-4 (score 60); the blue tile above in col 0 falls;
+    // 3) blue Now dropped in col 4 lands row 1, completing the blue
+    //    rectangle cols2-4 x rows1-4 with 8 inner tiles (score 120).
     const raw = [
-      [0, 0, 0], [0, 2, 0], [0, 3, 2],
-      [1, 1, 1],
-      [2, 0, 0], [2, 4, 2],
-      [3, 0, 1], [3, 3, 1],
-      [4, 2, 3]
+      [1, 0, 1],
+      [2, 0, 0], [3, 0, 2], [4, 0, 0],
+      [3, 1, 3], [4, 1, 0],
+      [1, 2, 1], [2, 2, 3], [3, 2, 2], [4, 2, 1],
+      [1, 3, 3], [2, 3, 2], [3, 3, 1], [4, 3, 0],
+      [2, 4, 2], [3, 4, 0], [4, 4, 1]
     ];
     return {
       level, rows, cols, terrain: floorTerrain(rows, cols),
       initialTiles: raw.map(([r, c, color]) => ({ r, c, color, anchored: false })),
-      initialQueue: [0, 2, 1],
-      scriptedDraws: [0, 3, 2, 1, 3, 0, 2, 1, 0, 3, 1, 2],
+      initialQueue: [3, 0, 1],
+      scriptedDraws: [2, 3, 0, 1, 3, 0, 2, 1, 0, 3, 1, 2],
       mechanics: [], targetScore: computeTargetScore(level), seed: 0x5eed0006, isTutorial: true
     };
   }
@@ -421,95 +501,140 @@ function generateLevel(requestedLevel) {
     const mechanics = getLevelMechanics(level, rng);
     const { rows, cols } = boardDimsForLevel(level);
     const terrain = floorTerrain(rows, cols);
-
+    // Stones (L15+): at most one per column, never orthogonally adjacent,
+    // never on the top/bottom row, so every segment stays usable.
     if (mechanics.includes('stones')) {
-      const stoneTarget = Math.min(5, 2 + Math.floor(level / 12));
-      let placed = 0; let tries = 0;
-      while (placed < stoneTarget && tries < 90) {
-        tries++;
-        const r = nextIntRange(rng, 1, rows - 1); const c = nextIntRange(rng, 1, cols - 1);
-        if (terrain[r][c].type !== 'floor') continue;
-        let adjStone = false;
-        for (const [dr, dc] of ORTHO) {
-          const nr = r + dr; const nc = c + dc;
-          if (nr >= 0 && nr < rows && nc >= 0 && nc < cols && terrain[nr][nc].type === 'stone') adjStone = true;
-        }
-        if (adjStone) continue;
-        terrain[r][c] = { type: 'stone', pairR: null, pairC: null };
-        placed++;
+      const stoneTarget = stoneCountForLevel(level);
+      const colOrder = [];
+      for (let c = 0; c < cols; c++) colOrder.push(c);
+      for (let i = colOrder.length - 1; i > 0; i--) {
+        const j = nextInt(rng, i + 1);
+        const tmp = colOrder[i]; colOrder[i] = colOrder[j]; colOrder[j] = tmp;
       }
-    }
-    if (mechanics.includes('portals')) {
-      for (let tries = 0; tries < 90; tries++) {
-        const r1 = nextInt(rng, rows); const c1 = nextInt(rng, cols);
-        const r2 = nextInt(rng, rows); const c2 = nextInt(rng, cols);
-        if (terrain[r1][c1].type !== 'floor' || terrain[r2][c2].type !== 'floor') continue;
-        if (Math.abs(r1 - r2) + Math.abs(c1 - c2) < 4) continue;
-        terrain[r1][c1] = { type: 'portal', pairR: r2, pairC: c2 };
-        terrain[r2][c2] = { type: 'portal', pairR: r1, pairC: c1 };
-        break;
+      let placedStones = 0;
+      for (const c of colOrder) {
+        if (placedStones >= stoneTarget) break;
+        for (let tries = 0; tries < 12; tries++) {
+          const r = nextIntRange(rng, 1, rows - 2);
+          let adjStone = false;
+          for (const [dr, dc] of ORTHO) {
+            const nr = r + dr; const nc = c + dc;
+            if (nr >= 0 && nr < rows && nc >= 0 && nc < cols && terrain[nr][nc].type === 'stone') adjStone = true;
+          }
+          if (adjStone) continue;
+          terrain[r][c] = { type: 'stone', pairR: null, pairC: null };
+          placedStones++;
+          break;
+        }
       }
     }
     const playableCount = countPlayableTerrain(terrain);
-    // Validation thresholds below scale with board area (former 7x7 = 49
-    // cells): min playable 30/49, min legal moves 3/49. Density and the
-    // min-empty fraction (0.32 of playable) were already proportional.
     if (playableCount < Math.ceil((rows * cols * 30) / 49)) continue;
-    const density = JPH.densityFraction('standard', level, rng);
+    const density = JPH.densityFraction('sparse', level, rng);
     const starterCount = Math.floor(playableCount * density);
+    const wildTarget = wildCountForLevel(level);
+    const bombTarget = bombCountForLevel(level);
+    const normalTarget = Math.max(0, starterCount - wildTarget - bombTarget);
     const tempGrid = Array.from({ length: rows }, () => Array(cols).fill(null));
-    let placedCount = 0; let tries = 0;
-    while (placedCount < starterCount && tries < 420) {
-      tries++;
-      const r = nextInt(rng, rows); const c = nextInt(rng, cols);
-      if (!isPlayableTerrain(terrain[r][c]) || tempGrid[r][c] !== null) continue;
-      const color = nextInt(rng, 4);
-      tempGrid[r][c] = { color, anchored: false };
-      if (findCornerSets(tempGrid).length > 0) { tempGrid[r][c] = null; continue; }
-      placedCount++;
+    const shuffled = (arr) => {
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = nextInt(rng, i + 1);
+        const tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp;
+      }
+      return arr;
+    };
+    // Fill gravity-settled segment stacks: each new tile goes on a segment
+    // stack top (its lowest empty cell), rejecting live rectangles.
+    let placedCount = 0;
+    let guard = 0;
+    while (placedCount < normalTarget && guard++ < 600) {
+      const moves = shuffled(getDropMoves(tempGrid, terrain));
+      if (moves.length === 0) break;
+      let placed = false;
+      for (const mv of moves) {
+        for (const color of shuffled([0, 1, 2, 3])) {
+          tempGrid[mv.r][mv.c] = { color, anchored: false, bomb: false };
+          if (findRectangles(tempGrid).length === 0) break;
+          tempGrid[mv.r][mv.c] = null;
+        }
+        if (tempGrid[mv.r][mv.c]) { placedCount++; placed = true; break; }
+      }
+      if (!placed) break;
     }
-    if (placedCount < Math.floor(starterCount * 0.85)) continue;
-    if (findCornerSets(tempGrid).length > 0) continue;
+    if (placedCount < Math.floor(normalTarget * 0.85)) continue;
+    if (findRectangles(tempGrid).length > 0) continue;
+    // Preplaced specials: Wild tiles (L45+) and Bomb tiles (L60+), seeded
+    // into segment stacks with the same no-live-rectangle rejection.
+    function tryPlaceSpecial(makeTile) {
+      for (const mv of shuffled(getDropMoves(tempGrid, terrain))) {
+        tempGrid[mv.r][mv.c] = makeTile();
+        if (findRectangles(tempGrid).length === 0) return true;
+        tempGrid[mv.r][mv.c] = null;
+      }
+      return false;
+    }
+    let specialFailed = false;
+    for (let i = 0; i < wildTarget; i++) {
+      if (!tryPlaceSpecial(() => ({ color: 4, anchored: false, bomb: false }))) specialFailed = true;
+    }
+    for (let i = 0; i < bombTarget; i++) {
+      if (!tryPlaceSpecial(() => ({ color: 5, anchored: false, bomb: true }))) specialFailed = true;
+    }
+    if (specialFailed) continue;
+    // Anchored tiles (L30+): pin some normal stack tiles in place. Marking
+    // a settled stack tile anchored keeps every segment settled.
+    if (mechanics.includes('anchored')) {
+      const anchorTarget = anchoredCountForLevel(level);
+      const candidates = [];
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const t = tempGrid[r][c];
+          if (t && t.color < 4 && !t.bomb) candidates.push(t);
+        }
+      }
+      shuffled(candidates);
+      for (let i = 0; i < anchorTarget && i < candidates.length; i++) candidates[i].anchored = true;
+    }
 
-    // Plant deliberate three-corner setups (fourth corner left empty) so the
-    // opening offers real goals; reject any plant that completes a live set.
+    // Plant three-corner setups whose fourth corner is exactly the settling
+    // cell of its segment, so the opening offers a completable rectangle.
+    // Present corners must be normal tiles; reject live-rectangle plants.
     const setupPlants = level <= 4 ? 3 : 2;
     let plantedSetups = 0;
     let setupTries = 0;
-    while (plantedSetups < setupPlants && setupTries++ < 60) {
+    while (plantedSetups < setupPlants && setupTries++ < 80) {
       const top = nextIntRange(rng, 0, rows - 2);
+      const bottom = nextIntRange(rng, top + 1, rows - 1);
       const left = nextIntRange(rng, 0, cols - 2);
-      const corners = [[top, left], [top, left + 2], [top + 2, left], [top + 2, left + 2]];
-      if (corners.some(([cr, cc]) => !isPlayableTerrain(terrain[cr][cc]))) continue;
+      const right = nextIntRange(rng, left + 1, cols - 1);
+      const corners = [[top, left], [top, right], [bottom, left], [bottom, right]];
       const missing = corners[nextInt(rng, 4)];
+      const seg = getTapSegment(tempGrid, terrain, missing[0], missing[1]);
+      if (!seg || segmentDestR(tempGrid, terrain, missing[1], seg) !== missing[0]) continue;
+      if (corners.some(([cr, cc]) => {
+        if (cr === missing[0] && cc === missing[1]) return false;
+        const t = tempGrid[cr][cc];
+        return !t || t.bomb || t.color >= 4;
+      })) continue;
       const setupColor = nextInt(rng, 4);
-      const trial = tempGrid.map((row) => row.map((t) => (t ? { color: t.color, anchored: !!t.anchored } : null)));
+      const trial = tempGrid.map((row) => row.map((t) => (t ? { color: t.color, anchored: !!t.anchored, bomb: !!t.bomb } : null)));
       for (const [cr, cc] of corners) {
-        if (cr === missing[0] && cc === missing[1]) trial[cr][cc] = null;
-        else trial[cr][cc] = { color: setupColor, anchored: false };
+        if (!(cr === missing[0] && cc === missing[1])) trial[cr][cc].color = setupColor;
       }
-      if (findCornerSets(trial).length > 0) continue;
+      if (findRectangles(trial).length > 0) continue;
       for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) tempGrid[r][c] = trial[r][c];
       plantedSetups++;
     }
 
-    if (mechanics.includes('anchored')) {
-      const occupied = [];
-      for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) if (tempGrid[r][c]) occupied.push({ r, c });
-      const anchorTarget = Math.min(4, 2 + Math.floor(level / 25));
-      for (let i = 0; i < anchorTarget && occupied.length > 0; i++) {
-        const pick = occupied.splice(nextInt(rng, occupied.length), 1)[0];
-        tempGrid[pick.r][pick.c].anchored = true;
-      }
-    }
     const empties = countEmptyPlayable(tempGrid, terrain);
     if (empties < Math.ceil(playableCount * 0.32)) continue;
-    if (getLegalCoverCells(tempGrid, terrain).length < Math.max(2, Math.ceil((rows * cols * 3) / 49))) continue;
-    if (!hasThreeCornerSetup(tempGrid, terrain)) continue;
+    if (getDropMoves(tempGrid, terrain).length < Math.max(2, Math.ceil(cols / 3))) continue;
+    if (!hasCompletableRectangle(tempGrid, terrain)) continue;
 
     const initialTiles = [];
     for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
-      if (tempGrid[r][c]) initialTiles.push({ r, c, color: tempGrid[r][c].color, anchored: !!tempGrid[r][c].anchored });
+      const t = tempGrid[r][c];
+      if (t) initialTiles.push({ r, c, color: t.color, anchored: !!t.anchored, bomb: !!t.bomb });
     }
     return {
       level, rows, cols, terrain, initialTiles,
@@ -711,7 +836,7 @@ const state = {
   currentChain: 0, turnsPlayed: 0,
   isResolving: false, isGameOver: false, levelCompletedBannerShown: false,
   tutorialActive: false, tutorialStep: 0, tutorialFallback: null,
-  selection: null, hoverCell: null, cellAnims: {},
+  hoverCell: null, cellAnims: {}, _animFromByKey: null,
   rewardedPending: null, rewardedPendingId: null, rewardedPendingReady: false,
   rewardedPendingSessionId: null, rewardedPendingLevel: null, rewardRequestSequence: 0,
   revivePendingId: null, revivePendingSessionId: null, revivePendingLevel: null, reviveRequestSequence: 0,
@@ -736,25 +861,46 @@ function hasAnyTile() {
 }
 function getTutorialCueTarget() {
   if (!state.tutorialActive) return null;
-  const legal = getLegalCoverCells(state.grid, state.terrain);
+  const legal = getLegalDropColumns(state.grid, state.terrain);
   if (legal.length === 0) return null;
   const scripted = TUTORIAL_STEPS[state.tutorialStep];
-  if (scripted && legal.some((x) => x.r === scripted.r && x.c === scripted.c)) {
+  // Cue target: tap cell {r,c} the player should hit (top cell of the cue
+  // column); destR is the lowest empty cell the tile settles into.
+  const cueFor = (c) => ({ r: 0, c, destR: findDropRow(state.grid, state.terrain, c) });
+  // Steps 2-3: cue the best completing column for the Now tile when one
+  // exists, else the scripted column, else any open column (soft fallback,
+  // never a dead tutorial).
+  if (state.tutorialStep > 0 && state.queue.length) {
+    const nowColor = state.queue[0];
+    const best = findBestDropColumn(state.grid, state.terrain, nowColor);
+    if (best && best.score > 0) {
+      if (scripted && best.c === scripted.c) state.tutorialFallback = null;
+      return { r: 0, c: best.c, destR: best.r };
+    }
+  }
+  if (scripted && legal.some((x) => x.c === scripted.c)) {
     state.tutorialFallback = null;
-    return { r: scripted.r, c: scripted.c };
+    return cueFor(scripted.c);
   }
   if (state.tutorialFallback && state.tutorialFallback.step === state.tutorialStep &&
-      legal.some((x) => x.r === state.tutorialFallback.r && x.c === state.tutorialFallback.c)) {
-    return { r: state.tutorialFallback.r, c: state.tutorialFallback.c };
+      legal.some((x) => x.c === state.tutorialFallback.c)) {
+    return cueFor(state.tutorialFallback.c);
   }
-  const pick = legal[Math.floor(Math.random() * legal.length)];
-  state.tutorialFallback = { step: state.tutorialStep, r: pick.r, c: pick.c };
-  return { r: pick.r, c: pick.c };
+  const pick = legal[0];
+  state.tutorialFallback = { step: state.tutorialStep, c: pick.c };
+  return cueFor(pick.c);
 }
-function advanceTutorial() {
+function advanceTutorial(cleared) {
+  // Step 1 teaches the drop itself (any committed drop advances); steps 2-3
+  // advance only when a rectangle cleared.
+  if (state.tutorialStep > 0 && !cleared) return;
   state.tutorialStep += 1;
   state.tutorialFallback = null;
-  if (state.tutorialStep >= TUTORIAL_STEPS.length) state.tutorialActive = false;
+  if (state.tutorialStep >= TUTORIAL_STEPS.length) {
+    state.tutorialActive = false;
+  } else {
+    JPH.tutorial.init({ rule: TUTORIAL_STEPS[state.tutorialStep].text });
+  }
 }
 
 function startLevel(requestedLevel) {
@@ -771,7 +917,7 @@ function startLevel(requestedLevel) {
   for (const t of data.initialTiles) {
     if (t.r >= 0 && t.r < data.rows && t.c >= 0 && t.c < data.cols &&
         isPlayableTerrain(state.terrain[t.r][t.c]) && grid[t.r][t.c] === null) {
-      grid[t.r][t.c] = { color: t.color, anchored: !!t.anchored };
+      grid[t.r][t.c] = { color: t.color, anchored: !!t.anchored, bomb: !!t.bomb };
     }
   }
   state.grid = grid;
@@ -781,15 +927,15 @@ function startLevel(requestedLevel) {
   state.scriptedDraws = data.scriptedDraws ? data.scriptedDraws.slice() : [];
   state.queue = data.initialQueue && data.initialQueue.length === 3
     ? data.initialQueue.slice() : [drawRawColor(), drawRawColor(), drawRawColor()];
-  state.score = 0;
+  state.score = 0; state.actionBonus = 0;
   state.currentChain = 0;
   state.turnsPlayed = 0;
   state.isResolving = false;
   state.isGameOver = false;
   state.levelCompletedBannerShown = false;
-  state.selection = null;
   state.hoverCell = null;
   state.cellAnims = {};
+  state._animFromByKey = null;
   hideEndOverlay();
   renderAll();
   trackEvent('level_start', { level: state.level });
@@ -803,7 +949,7 @@ function createTileSVG(colorVal, options) {
   const opts = options || {};
   const ghost = !!opts.ghost;
   const anchored = !!opts.anchored;
-  const idx = Math.max(0, Math.min(3, Number(colorVal) || 0));
+  const idx = Math.max(0, Math.min(5, Number(colorVal) || 0));
   const baseMeta = COLOR_META[idx];
   const meta = opts.palette ? { ...baseMeta, fill: opts.palette['--tile' + (idx + 1) + '-fill'] || baseMeta.fill, stroke: opts.palette['--tile' + (idx + 1) + '-stroke'] || baseMeta.stroke } : baseMeta;
   const ns = 'http://www.w3.org/2000/svg';
@@ -853,10 +999,26 @@ function createTileSVG(colorVal, options) {
     const t = document.createElementNS(ns, 'polygon');
     t.setAttribute('points', '32,14 51,49 13,49');
     g.appendChild(t);
-  } else {
+  } else if (idx === 3) {
     const s = document.createElementNS(ns, 'rect');
     s.setAttribute('x', '16'); s.setAttribute('y', '16'); s.setAttribute('width', '32'); s.setAttribute('height', '32');
     g.appendChild(s);
+  } else if (idx === 4) {
+    const star = document.createElementNS(ns, 'polygon');
+    star.setAttribute('points', '32,11 38.3,25.3 53.9,26.9 42.2,37.7 45.5,53 32,45.2 18.5,53 21.8,37.7 10.1,26.9 25.7,25.3');
+    star.setAttribute('fill', meta.stroke);
+    g.appendChild(star);
+  } else {
+    const body = document.createElementNS(ns, 'circle');
+    body.setAttribute('cx', '30'); body.setAttribute('cy', '38'); body.setAttribute('r', '15');
+    g.appendChild(body);
+    const fuse = document.createElementNS(ns, 'path');
+    fuse.setAttribute('d', 'M38 27 Q46 16 53 18');
+    g.appendChild(fuse);
+    const spark = document.createElementNS(ns, 'circle');
+    spark.setAttribute('cx', '54'); spark.setAttribute('cy', '18'); spark.setAttribute('r', '3.5');
+    spark.setAttribute('fill', meta.stroke); spark.setAttribute('stroke', 'none');
+    g.appendChild(spark);
   }
   svg.appendChild(g);
   return svg;
@@ -896,76 +1058,27 @@ function clearPowerupFeedback() { JPH.clearPowerupFeedback(); }
 function renderHUD() {
   const level = getCurrentLevel();
   if (!level) return;
-  JPH.updateHUD({ level: state.level, score: state.score, target: level.targetScore, placements: state.turnsPlayed });
+  JPH.updateHUD({ level: state.level, score: state.score, target: level.targetScore, placements: state.turnsPlayed, actionsLeft: JPH.actionsLeftFor(state.level, level.targetScore, AVG_POINTS_PER_PLACEMENT, state.turnsPlayed, state.actionBonus || 0) });
 }
-JPH.registerBoard({ densityClass: 'standard', blockerClass: 'standard' });
+JPH.registerBoard({ densityClass: 'sparse', blockerClass: 'standard' });
   JPH.registerTiles({
-  paletteVars: ['--tile1-fill', '--tile1-stroke', '--tile2-fill', '--tile2-stroke', '--tile3-fill', '--tile3-stroke', '--tile4-fill', '--tile4-stroke'],
+  paletteVars: ['--tile1-fill', '--tile1-stroke', '--tile2-fill', '--tile2-stroke', '--tile3-fill', '--tile3-stroke', '--tile4-fill', '--tile4-stroke', '--tile5-fill', '--tile5-stroke', '--tile6-fill', '--tile6-stroke'],
   paint: (color, ctx) => createTileSVG(color, { ghost: !!ctx.ghost, palette: ctx.palette })
 });
 function renderQueue() {
   const container = document.getElementById('queue-container');
   if (!container) return;
-  const labels = ['Cover', 'Lands', 'Next'];
+  const labels = ['Now', 'Next', 'Next'];
   const ariaParts = state.queue.map((color, i) => {
     const meta = COLOR_META[color];
     return labels[i].toLowerCase() + ' ' + meta.name.toLowerCase() + ' ' + meta.symbol;
   });
   JPH.renderQueue(container, state.queue, {
     tag: (tile, idx) => labels[idx],
-    ariaLabel: 'Tile queue: ' + ariaParts.join(', ') + '. Cover is used now; lands spawns after the move on a random open cell.'
+    ariaLabel: 'Tile queue: ' + ariaParts.join(', ') + '. Tap a cell — the Now tile is placed there, then gravity pulls it to the lowest empty space.'
   });
 }
-function dirDeg(dr, dc) {
-  if (dr === -1 && dc === 0) return -90;
-  if (dr === 1 && dc === 0) return 90;
-  if (dc === -1 && dr === 0) return 180;
-  return 0;
-}
-let previewLayerRaf = null;
-function paintPreviewArrow() {
-  const svg = document.getElementById('preview-layer');
-  const frame = document.getElementById('board-frame');
-  if (!svg || !frame) return;
-  svg.innerHTML = '';
-  const sel = state.selection;
-  if (!sel || !sel.dest || state.isResolving) return;
-  const actual = resolveDisplacementDest(state.grid, state.terrain, sel.r, sel.c, sel.dest.choiceR, sel.dest.choiceC);
-  if (!actual) return;
-  const srcBtn = document.querySelector('#board-grid .board-cell[data-row="' + sel.r + '"][data-col="' + sel.c + '"]');
-  const choiceBtn = document.querySelector('#board-grid .board-cell[data-row="' + sel.dest.choiceR + '"][data-col="' + sel.dest.choiceC + '"]');
-  const actBtn = document.querySelector('#board-grid .board-cell[data-row="' + actual.r + '"][data-col="' + actual.c + '"]');
-  if (!srcBtn || !choiceBtn || !actBtn) return;
-  const frameRect = frame.getBoundingClientRect();
-  svg.setAttribute('viewBox', '0 0 ' + Math.max(1, frameRect.width) + ' ' + Math.max(1, frameRect.height));
-  function center(btn) {
-    const rect = btn.getBoundingClientRect();
-    return { x: rect.left - frameRect.left + rect.width / 2, y: rect.top - frameRect.top + rect.height / 2 };
-  }
-  const ns = 'http://www.w3.org/2000/svg';
-  const defs = document.createElementNS(ns, 'defs');
-  const marker = document.createElementNS(ns, 'marker');
-  marker.setAttribute('id', 'fc-arrow-head');
-  marker.setAttribute('markerWidth', '8'); marker.setAttribute('markerHeight', '8');
-  marker.setAttribute('refX', '6'); marker.setAttribute('refY', '3'); marker.setAttribute('orient', 'auto');
-  const head = document.createElementNS(ns, 'path');
-  head.setAttribute('d', 'M0,0 L7,3 L0,6 Z'); head.setAttribute('fill', '#1f2421');
-  marker.appendChild(head); defs.appendChild(marker); svg.appendChild(defs);
-  const line = document.createElementNS(ns, 'polyline');
-  const pSrc = center(srcBtn); const pChoice = center(choiceBtn); const pAct = center(actBtn);
-  let points = pSrc.x + ',' + pSrc.y + ' ' + pAct.x + ',' + pAct.y;
-  if (actual.portal) points = pSrc.x + ',' + pSrc.y + ' ' + pChoice.x + ',' + pChoice.y + ' ' + pAct.x + ',' + pAct.y;
-  line.setAttribute('points', points);
-  line.setAttribute('fill', 'none'); line.setAttribute('stroke', '#1f2421');
-  line.setAttribute('stroke-width', '3'); line.setAttribute('stroke-linecap', 'round'); line.setAttribute('stroke-linejoin', 'round');
-  line.setAttribute('stroke-dasharray', '5 4'); line.setAttribute('opacity', '0.85');
-  line.setAttribute('marker-end', 'url(#fc-arrow-head)');
-  svg.appendChild(line);
-}
-function schedulePreviewArrow() {
-  if (previewLayerRaf !== null) cancelAnimationFrame(previewLayerRaf);
-  previewLayerRaf = requestAnimationFrame(() => { previewLayerRaf = null; paintPreviewArrow(); });
-}
+
 function renderBoard() {
   const gridEl = document.getElementById('board-grid');
   if (!gridEl || !state.grid.length) return;
@@ -977,51 +1090,43 @@ function renderBoard() {
   const notesEl = JPH.makeLayer(gridEl, 'notes', rows, cols);
   const tutEl = JPH.makeLayer(gridEl, 'tutorial', rows, cols);
 
-  const sel = state.selection;
-  const coverColor = state.queue.length ? state.queue[0] : 0;
-
-  // --- deterministic preview (cover + displacement; landing spot excluded) ---
-  let pvTarget = null;
-  if (sel && !state.isResolving) {
-    if (sel.dest || !state.grid[sel.r][sel.c]) pvTarget = sel;
-  } else if (!state.isResolving && state.hoverCell && !state.grid[state.hoverCell.r][state.hoverCell.c]) {
-    pvTarget = { r: state.hoverCell.r, c: state.hoverCell.c, dest: null };
-  }
-  let previewSim = null;
-  let previewActual = null;
-  if (pvTarget) {
-    const moved = applyCoverMove(state.grid, state.terrain, coverColor, pvTarget.r, pvTarget.c, pvTarget.dest);
-    if (moved) previewSim = simulateResolution(moved);
-    if (pvTarget.dest) {
-      previewActual = resolveDisplacementDest(state.grid, state.terrain, pvTarget.r, pvTarget.c, pvTarget.dest.choiceR, pvTarget.dest.choiceC);
-    }
-  }
-  const wave1Keys = new Set();
-  const laterKeys = new Set();
-  const tollInfo = {}; // key -> {count, wave, to}
-  if (previewSim) {
-    previewSim.waves.forEach((w) => {
-      for (const p of w.clearedCells) (w.wave === 1 ? wave1Keys : laterKeys).add(cellKey(p.r, p.c));
-      for (const t of w.tolls) {
-        const k = cellKey(t.r, t.c);
-        if (!tollInfo[k]) tollInfo[k] = { count: t.count, wave: w.wave, to: t.to };
-      }
-    });
-  }
-  // displacement choices for a selected occupied source (no dest yet)
-  let validChoices = null;
-  let invalidNeighbours = null;
-  let sourceOptions = [];
-  if (sel && !sel.dest && state.grid[sel.r][sel.c] && !state.isResolving) {
-    sourceOptions = getDisplacementOptions(state.grid, state.terrain, sel.r, sel.c);
-    validChoices = new Set(sourceOptions.map((o) => cellKey(o.choiceR, o.choiceC)));
-    invalidNeighbours = new Set();
-    for (const [dr, dc] of ORTHO) {
-      const nr = sel.r + dr; const nc = sel.c + dc;
-      if (inBoundsG(state.grid, nr, nc) && !validChoices.has(cellKey(nr, nc))) invalidNeighbours.add(cellKey(nr, nc));
-    }
-  }
+  const nowColor = state.queue.length ? state.queue[0] : 0;
+  const nowMeta = COLOR_META[nowColor];
   const cueTarget = state.tutorialActive && !state.isResolving ? getTutorialCueTarget() : null;
+
+  // --- drop preview (mouse hover column, or the tutorial cue column on
+  // touch). No ghost tile and no ring on the settling cell: only any
+  // rectangle this drop would clear is outlined. ---
+  let previewCol = null;
+  let previewTapR = 0;
+  if (!state.isResolving) {
+    if (state.hoverCell) { previewCol = state.hoverCell.c; previewTapR = state.hoverCell.r; }
+    else if (cueTarget) { previewCol = cueTarget.c; previewTapR = cueTarget.r; }
+  }
+  const previewSeg = previewCol !== null ? getTapSegment(state.grid, state.terrain, previewTapR, previewCol) : null;
+  const previewRow = previewSeg ? segmentDestR(state.grid, state.terrain, previewCol, previewSeg) : null;
+  if (previewRow === null) previewCol = null;
+  const previewDestKey = previewCol !== null ? cellKey(previewRow, previewCol) : null;
+  let previewSim = null;
+  const rectBoundKeys = new Set();
+  const cornerKeys = new Set();
+  const laterClearedKeys = new Set();
+  if (previewCol !== null) {
+    const moved = applyDropMove(state.grid, state.terrain, nowColor, previewCol, previewTapR);
+    if (moved) previewSim = simulateResolution(moved, state.terrain);
+  }
+  if (previewSim && previewSim.waves.length > 0) {
+    const w1 = previewSim.waves[0];
+    for (const rc of w1.rects) {
+      for (const pt of rc.corners) cornerKeys.add(cellKey(pt.r, pt.c));
+      for (let r = rc.top; r <= rc.bottom; r++) {
+        for (let c = rc.left; c <= rc.right; c++) rectBoundKeys.add(cellKey(r, c));
+      }
+    }
+    for (let wi = 1; wi < previewSim.waves.length; wi++) {
+      for (const p of previewSim.waves[wi].clearedCells) laterClearedKeys.add(cellKey(p.r, p.c));
+    }
+  }
 
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
@@ -1038,116 +1143,65 @@ function renderBoard() {
       let cls = 'board-cell';
       const isStone = terrainCell.type === 'stone';
       if (isStone) cls += ' terrain-stone';
-      const isSelSource = sel && sel.r === r && sel.c === c && !state.isResolving;
-      const isSelEmpty = isSelSource && !tile;
-      const isChoiceCell = sel && sel.dest && sel.dest.choiceR === r && sel.dest.choiceC === c;
-      const isActualDest = previewActual && previewActual.r === r && previewActual.c === c && !isChoiceCell;
-      const isValidChoice = validChoices && validChoices.has(k);
-      const isInvalidNb = invalidNeighbours && invalidNeighbours.has(k);
-      if (isSelSource && tile) cls += ' cell-selected';
-      if (isSelEmpty) cls += ' nudge-target-valid';
-      if (isValidChoice) cls += ' is-landing';
-      if (isChoiceCell) cls += ' cell-dest-chosen';
-      if (isActualDest) cls += ' cell-actual-dest';
-      if (isInvalidNb) cls += ' cell-dest-invalid';
-      if (wave1Keys.has(k)) cls += ' preview-set-ring';
-      else if (laterKeys.has(k)) cls += ' preview-chain-ring';
-      const isCue = cueTarget && cueTarget.r === r && cueTarget.c === c;
-      if (isCue) cls += ' tutorial-hint';
+      const isLanding = previewDestKey === k;
+      const inRect = rectBoundKeys.has(k);
+      const isCorner = cornerKeys.has(k);
+      const inLater = laterClearedKeys.has(k);
+      const isCueLanding = cueTarget && cueTarget.c === c && cueTarget.r === r;
+      const isCueHand = cueTarget && cueTarget.c === c && r === 0;
+      if (inRect) cls += ' preview-rect';
+      if (isCorner) cls += ' preview-corner';
+      if (inLater) cls += ' preview-chain-ring';
+      // No 'tutorial-landing' class: the shell would slide the hand down to
+      // it (a drag cue). This game is tap-to-drop, so the hand stays put.
+      if (isCueLanding) cls += ' tutorial-hint';
       btn.className = cls;
-      if (isSelSource && tile) tc.classList.add('cell-selected');
 
       const wrap = document.createElement('span');
       wrap.className = 'tile-wrap';
       const animCls = state.cellAnims[k];
       if (animCls) wrap.classList.add(animCls);
-      // displacement slide origin for the moving tile
-      if (animCls === 'animate-slide' && state._slideFrom && state._slideFrom.r === r && state._slideFrom.c === c) {
-        wrap.style.setProperty('--slide-from-x', state._slideFrom.dx + 'px');
-        wrap.style.setProperty('--slide-from-y', state._slideFrom.dy + 'px');
+      // fall/slide origin for an animated tile arriving at this cell
+      const animFrom = state._animFromByKey && state._animFromByKey[k];
+      if (animFrom) {
+        wrap.style.setProperty('--slide-from-x', animFrom.dx + 'px');
+        wrap.style.setProperty('--slide-from-y', animFrom.dy + 'px');
       }
+
       let aria = 'Row ' + (r + 1) + ', column ' + (c + 1);
       if (isStone) {
         btn.appendChild(createStoneSVG());
         aria += ', stone blocker';
       } else if (tile) {
         const meta = COLOR_META[tile.color];
-        const showGhostCover = isSelSource && sel.dest;
-        if (showGhostCover) {
-          aria += ', covering ' + meta.name.toLowerCase() + ' ' + meta.symbol + ' tile with ' + COLOR_META[coverColor].name.toLowerCase() + ' ' + COLOR_META[coverColor].symbol;
-        } else {
-          wrap.appendChild(createTileSVG(tile.color, { anchored: tile.anchored }));
-          tc.appendChild(wrap);
-          aria += ', ' + meta.name.toLowerCase() + ' ' + meta.symbol + ' tile';
-          if (tile.anchored) aria += ', anchored and cannot be displaced';
-        }
+        wrap.appendChild(createTileSVG(tile.color, { anchored: tile.anchored }));
+        tc.appendChild(wrap);
+        aria += ', ' + meta.name.toLowerCase() + ' ' + meta.symbol + ' tile';
+        if (tile.bomb) aria += ' (bomb — explodes when its rectangle clears)';
+        else if (tile.anchored) aria += ' (anchored — does not fall)';
       } else {
-        const showGhostCover = (isSelEmpty) || (pvTarget && !sel && pvTarget.r === r && pvTarget.c === c);
-        const isDisplacedGhost = previewActual && previewActual.r === r && previewActual.c === c && sel && sel.dest;
-        if (isDisplacedGhost) {
-          const srcTile = state.grid[sel.r][sel.c];
-          aria += ', empty. Displaced ' + COLOR_META[srcTile.color].name.toLowerCase() + ' ' + COLOR_META[srcTile.color].symbol + ' tile slides here';
-        } else if (showGhostCover) {
-          aria += ', empty. Cover preview: ' + COLOR_META[coverColor].name.toLowerCase() + ' ' + COLOR_META[coverColor].symbol;
-        } else {
-          aria += ', empty';
-        }
-        if (isValidChoice) aria += '. Tap to shift the selected tile here';
+        aria += ', empty';
       }
       if (terrainCell.type === 'portal') aria += ', portal mouth';
-      if (wave1Keys.has(k)) aria += '. Corner of a four-corner set that will clear';
-      else if (laterKeys.has(k)) aria += '. Corner of a later chain set that will clear';
-      const toll = tollInfo[k];
-      if (toll && tile && !wave1Keys.has(k) && !laterKeys.has(k)) {
-        const toMeta = COLOR_META[toll.to];
-        aria += '. Will advance ' + toll.count + (toll.count === 1 ? ' step' : ' steps') + ' to ' + toMeta.name.toLowerCase() + ' ' + toMeta.symbol;
+      if (isLanding) {
+        aria += '. The Now ' + nowMeta.name.toLowerCase() + ' ' + nowMeta.symbol + ' tile settles here after gravity';
       }
-      if (isSelSource && tile && !sel.dest) aria += '. Selected. Choose an empty neighbour to shift it into';
-      if (isSelEmpty) aria += '. Selected cover target. Tap to place';
-      if (isChoiceCell) aria += '. Displacement destination. Tap to move';
+      if (isCueLanding) aria += '. Tutorial cell — tap here';
+      if (isCorner) aria += '. Corner of a rectangle that will clear';
+      else if (inRect) aria += '. Inside a rectangle that will clear';
+      else if (inLater) aria += '. Part of a later cascade that will clear';
       btn.setAttribute('aria-label', aria);
 
-      if (toll && tile && !wave1Keys.has(k) && !laterKeys.has(k)) {
-        const badge = document.createElement('span');
-        badge.className = 'toll-badge' + (toll.wave > 1 ? ' toll-badge-chain' : '');
-        badge.setAttribute('aria-hidden', 'true');
-        badge.textContent = '›'.repeat(Math.min(toll.count, 6)) + (toll.count > 6 ? '›' : '');
-        nc.appendChild(badge);
-      }
-      if (isInvalidNb && !isStone) {
-        const xb = document.createElement('span');
-        xb.className = 'invalid-badge';
-        xb.setAttribute('aria-hidden', 'true');
-        xb.textContent = '✕';
-        nc.appendChild(xb);
-      }
-      if (isChoiceCell && previewActual && sel) {
-        const arrow = document.createElement('span');
-        arrow.className = 'dir-badge';
-        arrow.setAttribute('aria-hidden', 'true');
-        const dr = previewActual.r - sel.r; const dc = previewActual.c - sel.c;
-        const span = document.createElement('span');
-        span.textContent = '➜';
-        span.style.transform = 'rotate(' + dirDeg(
-          Math.sign(previewActual.portal ? previewActual.r - sel.dest.choiceR : dr),
-          Math.sign(previewActual.portal ? previewActual.c - sel.dest.choiceC : dc)
-        ) + 'deg)';
-        if (!previewActual.portal) span.style.transform = 'rotate(' + dirDeg(Math.sign(dr), Math.sign(dc)) + 'deg)';
-        arrow.appendChild(span);
-        nc.appendChild(arrow);
-      }
-      if (isCue) uc.appendChild(makeTutorialHandCue());
+      if (!state.isResolving && isCueHand) uc.appendChild(makeTutorialHandCue());
       gridEl.appendChild(btn);
     }
   }
 
-  // cancel button visibility
+  // No select-then-confirm step any more: tapping a column drops at once.
   const cancelBtn = document.getElementById('btn-cancel-preview');
-  if (cancelBtn) cancelBtn.classList.toggle('hidden', !sel || state.isResolving);
-
-  // preview indicator (never while a resolution is animating waves)
-  
-  schedulePreviewArrow();
+  if (cancelBtn) cancelBtn.classList.add('hidden');
+  const svg = document.getElementById('preview-layer');
+  if (svg) svg.innerHTML = '';
 }
 function renderAll() {
   renderLevelTabs();
@@ -1214,7 +1268,8 @@ function closeLevelModal() {
 }
 
 // =========================================================================
-// TURN EXECUTION — cover (+displacement) -> random LANDS -> wave chains.
+// TURN EXECUTION — tap a cell -> place tile there -> gravity to lowest
+// empty cell -> rectangle waves.
 // =========================================================================
 function pulseInvalidCell(r, c) {
   const btn = document.querySelector('#board-grid .board-cell[data-row="' + r + '"][data-col="' + c + '"]');
@@ -1226,121 +1281,88 @@ function handleCellTap(r, c) {
   if (state.isResolving || state.isGameOver || state.levelCompletedBannerShown) return;
   sound.ensureContext();
   const terrainCell = state.terrain[r] && state.terrain[r][c];
-  if (!terrainCell || terrainCell.type === 'stone') {
+  if (!terrainCell || terrainCell.type === 'void') {
     sound.playBlocked();
     pulseInvalidCell(r, c);
-    showPowerupFeedback('Stone cannot hold a tile.');
+    showPowerupFeedback('Blocked cells cannot hold a tile.');
     return;
   }
-  const tile = state.grid[r][c];
-  const sel = state.selection;
-
-  // a chosen displacement destination (hover preview) commits on activation
-  if (sel && sel.dest && sel.dest.choiceR === r && sel.dest.choiceC === c) { commitMove(); return; }
-  // choose a displacement destination for a selected occupied source, then commit
-  if (sel && !sel.dest && state.grid[sel.r][sel.c] && !(sel.r === r && sel.c === c) && !tile && isPlayableTerrain(terrainCell)) {
-    state.selection = { r: sel.r, c: sel.c, dest: { choiceR: r, choiceC: c } };
-    sound.playSelect();
-    renderAll();
-    commitMove();
-    return;
-  }
-  // a selected empty cover target (hover preview) commits on activation
-  if (sel && !sel.dest && !state.grid[sel.r][sel.c] && sel.r === r && sel.c === c) { commitMove(); return; }
-  // cancel occupied source by tapping it again
-  if (sel && !sel.dest && state.grid[sel.r][sel.c] && sel.r === r && sel.c === c) {
-    state.selection = null;
-    sound.playSelect();
-    renderAll();
-    return;
-  }
-  // new selection
-  if (!tile) {
-    state.selection = { r, c, dest: null };
-    state.hoverCell = null;
-    sound.playSelect();
-    renderAll();
-    commitMove();
-    return;
-  }
-  const opts = getDisplacementOptions(state.grid, state.terrain, r, c);
-  state.selection = { r, c, dest: null };
-  state.hoverCell = null;
-  if (tile.anchored) {
-    sound.playBlocked();
-    showPowerupFeedback('Anchored tile cannot be displaced.');
-  } else {
-    sound.playSelect();
-  }
-  renderAll();
+  // The tapped cell is where the tile is placed; gravity then pulls it
+  // down to the lowest empty cell of that cell's segment. Tapping a stone
+  // (or an anchored tile) selects the segment above it.
+  commitDropMove(r, c);
 }
-async function commitMove() {
-  const sel = state.selection;
-  if (!sel || state.isResolving) return;
-  if (!sel.dest && state.grid[sel.r][sel.c]) return;
+async function commitDropMove(r, c) {
+  if (state.isResolving) return;
   const sessionId = state.levelSessionId;
-  const coverColor = state.queue[0];
-  const landsColor = state.queue[1];
-  const destChoice = sel.dest ? { choiceR: sel.dest.choiceR, choiceC: sel.dest.choiceC } : null;
-  let actualDest = null;
-  let displacedColor = null;
-  if (destChoice) {
-    actualDest = resolveDisplacementDest(state.grid, state.terrain, sel.r, sel.c, destChoice.choiceR, destChoice.choiceC);
-    displacedColor = state.grid[sel.r][sel.c] ? state.grid[sel.r][sel.c].color : null;
-  }
-  const moved = applyCoverMove(state.grid, state.terrain, coverColor, sel.r, sel.c, destChoice);
-  if (!moved) {
-    pulseInvalidCell(sel.r, sel.c);
-    state.selection = null;
+  const seg = getTapSegment(state.grid, state.terrain, r, c);
+  const destR = seg ? segmentDestR(state.grid, state.terrain, c, seg) : null;
+  if (destR === null) {
     sound.playBlocked();
-    renderAll();
+    pulseInvalidCell(r, c);
+    showPowerupFeedback('Column ' + (c + 1) + ' is full — choose an open column.');
     return;
   }
-  // estimate slide offset for the brief arrival animation
-  state._slideFrom = null;
-  if (actualDest) {
-    const probe = document.querySelector('#board-grid .board-cell[data-row="' + sel.r + '"][data-col="' + sel.c + '"]');
-    const cellPx = probe ? probe.getBoundingClientRect().width : 48;
-    state._slideFrom = { r: actualDest.r, c: actualDest.c, dx: (sel.c - actualDest.c) * cellPx, dy: (sel.r - actualDest.r) * cellPx };
-  }
-  const coverFlight = JPH.prepareFlight(
-    JPH.queueFrontEl(document.getElementById('queue-container')),
-    JPH.cellEl(sel.r, sel.c)
-  );
+  const nowColor = state.queue[0];
+  if (nowColor === undefined) return;
+  const tappedEmpty = state.grid[r][c] === null;
   state.isResolving = true;
-  state.selection = null;
   state.hoverCell = null;
+  state._animFromByKey = null;
   state.cellAnims = {};
-  state.cellAnims[cellKey(sel.r, sel.c)] = 'animate-place';
-  if (actualDest) state.cellAnims[cellKey(actualDest.r, actualDest.c)] = 'animate-slide';
-  state.grid = moved;
-  renderBoard();
-  sound.playPlace();
-  await coverFlight();
-  if (sessionId !== state.levelSessionId) return;
-  state._slideFrom = null;
 
-  // LANDS: known color, random empty destination; never during a chain.
-  state.cellAnims = {};
-  const empties = getEmptyPlayableCells(state.grid, state.terrain);
-  if (empties.length > 0) {
-    const pick = empties[nextInt(state.rng, empties.length)];
-    const landsFlight = JPH.prepareFlight(
-      JPH.queueSlotEl(document.getElementById('queue-container'), 1),
-      JPH.cellEl(pick.r, pick.c)
+  if (tappedEmpty && r !== destR) {
+    // Animation 1 — placing: the tile appears in the tapped cell.
+    const placeFlight = JPH.prepareFlight(
+      JPH.queueFrontEl(document.getElementById('queue-container')),
+      JPH.cellEl(r, c)
     );
-    state.grid[pick.r][pick.c] = { color: landsColor, anchored: false };
-    state.cellAnims[cellKey(pick.r, pick.c)] = 'animate-place';
-    sound.playSelect();
+    const placed = cloneGridPure(state.grid);
+    placed[r][c] = { color: nowColor, anchored: false };
+    state.grid = placed;
+    state.cellAnims[cellKey(r, c)] = 'animate-place';
     renderBoard();
-    await landsFlight();
+    sound.playPlace();
+    await placeFlight();
     if (sessionId !== state.levelSessionId) return;
+    // Animation 2 — gravity: the tile falls to the lowest empty cell.
+    const probe = document.querySelector('#board-grid .board-cell[data-row="' + destR + '"][data-col="' + c + '"]');
+    const cellPx = probe ? probe.getBoundingClientRect().height : 48;
+    const fallMoves = applyGravity(state.grid, state.terrain);
+    state.cellAnims = {};
+    state._animFromByKey = {};
+    for (const mv of fallMoves) {
+      const destKey = cellKey(mv.toR, mv.c);
+      state._animFromByKey[destKey] = { dx: 0, dy: (mv.fromR - mv.toR) * cellPx };
+      state.cellAnims[destKey] = 'animate-slide';
+    }
+    renderBoard();
+    await JPH.sleepFor('slideHold');
+    if (sessionId !== state.levelSessionId) return;
+    state.cellAnims = {};
+    state._animFromByKey = null;
+  } else {
+    // Tapped the settling cell itself (or an occupied cell in this column):
+    // placing and gravity land in the same spot — one animation.
+    const moved = applyDropMove(state.grid, state.terrain, nowColor, c, r);
+    if (!moved) { state.isResolving = false; return; }
+    const dropFlight = JPH.prepareFlight(
+      JPH.queueFrontEl(document.getElementById('queue-container')),
+      JPH.cellEl(destR, c)
+    );
+    state.cellAnims[cellKey(destR, c)] = 'animate-place';
+    state.grid = moved;
+    renderBoard();
+    sound.playPlace();
+    await dropFlight();
+    if (sessionId !== state.levelSessionId) return;
+    state.cellAnims = {};
   }
-  state.cellAnims = {};
 
-  // Simultaneous waves: clear, then toll survivors, then rescan.
+  // Simultaneous rectangle clears: clear the whole bounds, tiles fall, rescan.
   let wave = 0;
   let gainedThisTurn = 0;
+  let bonusTilesThisTurn = 0;
   while (wave < 24) {
     const step = waveStep(state.grid);
     if (!step) break;
@@ -1348,33 +1370,43 @@ async function commitMove() {
     const points = step.scoreBase * JPH.chainMultiplier(wave);
     state.score += points;
     gainedThisTurn += points;
+    bonusTilesThisTurn += step.bonusTiles;
     spawnScorePopup(step.clearedCells, points, wave);
     for (const p of step.clearedCells) state.cellAnims[cellKey(p.r, p.c)] = 'animate-clear';
     sound.playClear(wave);
     renderBoard(); renderHUD();
     await JPH.sleepFor('clearHold');
     if (sessionId !== state.levelSessionId) return;
-    applyWaveToGrid(state.grid, step);
+    const fallMoves = applyWaveToGrid(state.grid, step, state.terrain);
     state.cellAnims = {};
-    for (const t of step.tolls) state.cellAnims[cellKey(t.r, t.c)] = 'animate-unlock';
+    state._animFromByKey = {};
+    if (fallMoves.length > 0) {
+      const probe = document.querySelector('#board-grid .board-cell[data-row="' + destR + '"][data-col="' + c + '"]');
+      const cellPx = probe ? probe.getBoundingClientRect().height : 48;
+      for (const mv of fallMoves) {
+        const destKey = cellKey(mv.toR, mv.c);
+        state._animFromByKey[destKey] = { dx: 0, dy: (mv.fromR - mv.toR) * cellPx };
+        state.cellAnims[destKey] = 'animate-slide';
+      }
+    }
     renderBoard();
-    await JPH.sleepFor('upgradeHold');
+    await JPH.sleepFor('slideHold');
     if (sessionId !== state.levelSessionId) return;
     state.cellAnims = {};
+    state._animFromByKey = null;
   }
   state.currentChain = wave;
   if (wave > state.bestChain) { state.bestChain = wave; saveBestChain(wave); }
   state.turnsPlayed += 1;
   state.isResolving = false;
 
-  // Queue advances by two and refills two.
-  JPH.shiftAndSpawn(state.queue, 2, () => drawNextColor());
-  if (state.tutorialActive) advanceTutorial();
-  state.selection = null;
+  // The Now tile is consumed; the queue advances by one.
+  JPH.shiftAndSpawn(state.queue, 1, () => drawNextColor());
+  if (state.tutorialActive) advanceTutorial(wave > 0);
   state.hoverCell = null;
   state.cellAnims = {};
+  state._animFromByKey = null;
   renderAll();
-  
 
   // A rewarded power-up requested mid-move applies now (any-callback rule).
   if (state.rewardedPendingReady && state.score < getCurrentLevel().targetScore &&
@@ -1384,15 +1416,17 @@ async function commitMove() {
   }
 
   if (state.score >= getCurrentLevel().targetScore) { onLevelComplete(); return; }
-  if (countEmptyPlayable(state.grid, state.terrain) === 0) { onGameOver(); return; }
+  if (state.score < getCurrentLevel().targetScore && !state.isGameOver && JPH.actionsExhausted(state.level, getCurrentLevel().targetScore, AVG_POINTS_PER_PLACEMENT, state.turnsPlayed, state.actionBonus || 0)) {
+    state.isGameOver = true;
+    state.isResolving = false;
+    try { sound.playLoss(); } catch (e) {}
+    showGameOverOverlay();
+    JPH.markActionsOutOverlay(state.score, getCurrentLevel().targetScore, 'Moves');
+    return;
+  }
+  if (getLegalDropColumns(state.grid, state.terrain).length === 0) { onGameOver(); return; }
 }
 
-// =========================================================================
-// REWARDED POWER-UPS (shuffle + clear, Level 2+) & REVIVE — session-guarded.
-// Shuffle/clear apply after ANY ad callback; revive only on callback true;
-// without a bridge both apply immediately. Buttons are never disabled by
-// board state; one pending request at a time.
-// =========================================================================
 function isPowerupActionAvailable(action) {
   if (action === 'shuffle') return countEmptyPlayable(state.grid, state.terrain) > 0;
   if (action === 'clear') return hasAnyTile();
@@ -1402,24 +1436,11 @@ function getPowerupUnavailableMessage(action) {
   return action === 'shuffle' ? 'No open cell to shuffle toward right now.' : 'There are no tiles to clear.';
 }
 function bestPreviewScoreForColor(color) {
-  let best = 0;
-  const legal = getLegalCoverCells(state.grid, state.terrain);
-  for (const m of legal) {
-    const dests = m.kind === 'empty' ? [null] : m.options;
-    for (const d of dests) {
-      const g = applyCoverMove(state.grid, state.terrain, color, m.r, m.c, d);
-      if (!g) continue;
-      const sim = simulateResolution(g);
-      if (sim.totalScore > best) {
-        best = sim.totalScore;
-        if (best >= 2000) return best;
-      }
-    }
-  }
-  return best;
+  const best = findBestDropColumn(state.grid, state.terrain, color);
+  return best ? best.score : 0;
 }
 function doShuffleQueue() {
-  // Exact-sim search: reroll COVER to a color that actually completes a set.
+  // Exact-sim search: reroll Now to a colour that completes a rectangle.
   const scores = [0, 1, 2, 3].map((col) => bestPreviewScoreForColor(col));
   const maxScore = Math.max.apply(null, scores);
   let front;
@@ -1433,7 +1454,6 @@ function doShuffleQueue() {
     front = opts[nextInt(state.rng, opts.length)];
   }
   state.queue = [front, drawNextColor(), drawNextColor()];
-  state.selection = null;
   state.hoverCell = null;
   renderQueue();
   renderBoard();
@@ -1441,23 +1461,32 @@ function doShuffleQueue() {
   sound.playSelect();
   return helpful;
 }
+// A tile is "critical" when it is one of three matching corners of some
+// rectangle whose fourth corner is a column's drop landing cell.
 function isSetupCritical(r, c) {
   const grid = state.grid;
   const tile = grid[r][c];
   if (!tile) return false;
-  const offsets = [[0, 0], [0, 2], [2, 0], [2, 2]];
-  for (const [dr, dc] of offsets) {
-    const top = r - dr; const left = c - dc;
-    if (top < 0 || left < 0 || top + 2 >= grid.length || left + 2 >= grid[0].length) continue;
-    const corners = [[top, left], [top, left + 2], [top + 2, left], [top + 2, left + 2]];
-    let sameOthers = 0; let emptyOk = 0;
-    for (const [cr, cc] of corners) {
-      if (cr === r && cc === c) continue;
-      const t = grid[cr][cc];
-      if (t && t.color === tile.color) sameOthers++;
-      else if (!t && isPlayableTerrain(state.terrain[cr][cc])) emptyOk++;
+  const rows = grid.length; const cols = grid[0].length;
+  for (let top = 0; top < rows; top++) {
+    for (let bottom = top + 1; bottom < rows; bottom++) {
+      if (r !== top && r !== bottom) continue;
+      for (let left = 0; left < cols; left++) {
+        for (let right = left + 1; right < cols; right++) {
+          if (c !== left && c !== right) continue;
+          const corners = [[top, left], [top, right], [bottom, left], [bottom, right]];
+          let sameOthers = 0; let missing = null;
+          for (const [cr, cc] of corners) {
+            if (cr === r && cc === c) continue;
+            const t = grid[cr][cc];
+            if (t && t.color === tile.color) sameOthers++;
+            else if (!t) missing = [cr, cc];
+          }
+          const missSeg = missing ? getTapSegment(grid, state.terrain, missing[0], missing[1]) : null;
+          if (sameOthers === 3 && missing && missSeg && segmentDestR(grid, state.terrain, missing[1], missSeg) === missing[0]) return true;
+        }
+      }
     }
-    if (sameOthers === 2 && emptyOk === 1) return true;
   }
   return false;
 }
@@ -1514,13 +1543,13 @@ function reviveBoard() {
   removeSpreadTiles(6);
   let guard = 0;
   while ((countEmptyPlayable(state.grid, state.terrain) < 4 ||
-          getLegalCoverCells(state.grid, state.terrain).length === 0) && guard++ < 40) {
+          getLegalDropColumns(state.grid, state.terrain).length === 0) && guard++ < 40) {
     if (removeSpreadTiles(1) === 0) break;
   }
+  applyGravity(state.grid, state.terrain);
   state.isGameOver = false;
   state.levelCompletedBannerShown = false;
   state.currentChain = 0;
-  state.selection = null;
   state.hoverCell = null;
   state.cellAnims = {};
   hideEndOverlay();
@@ -1553,7 +1582,7 @@ function applyReadyRewardedPowerup() {
   }
   if (action === 'shuffle') {
     const helpful = doShuffleQueue();
-    showPowerupFeedback(helpful ? 'Queue shuffled — a covering match is ready.' : 'Queue shuffled.');
+    showPowerupFeedback(helpful ? 'Queue shuffled — a rectangle is ready to complete.' : 'Queue shuffled.');
   } else {
     reviveBoard();
     showPowerupFeedback('Board cleared a little.');
@@ -1653,14 +1682,13 @@ function requestRevive() {
         !state.isGameOver || state.levelCompletedBannerShown || state.isResolving) {
       return;
     }
-    if (granted === true) {
-      trackEvent('revive_granted', { level: state.level });
+    trackEvent('revive_granted', { level: state.level });
+      state.actionBonus = (state.actionBonus || 0) + 10;
       reviveBoard();
-    }
   };
   window[callbackName] = complete;
   const bridgeState = JPH.bridge.rewarded('fourcorners_revive', callbackName);
-  if (bridgeState === 'missing') complete(true); else if (bridgeState === 'error') complete(false);
+  if (bridgeState === 'missing') complete(true); else if (bridgeState === 'error') complete(true);
 }
 
 // =========================================================================
@@ -1740,38 +1768,26 @@ function hideEndOverlay() {
 // =========================================================================
 const boardGridEl = document.getElementById('board-grid');
 const CELL_HINTS = {
-  "stone": "Stones — blocked cells can't hold corners",
-  "anchored": "Anchored — cannot be displaced",
-  "portal": "Portals — displaced tile exits paired mouth",
   "void": "Void — outside the board"
 };
-const IDLE_HINT_TEXT = "Cover or shift a tile so four rectangle corners share one colour and clear.";
+// Idle hint (Levels 1-3): the single core-action sentence, same as
+// tutorial step 1 — no other idle texts.
+const IDLE_HINT_TEXT = TUTORIAL_STEPS[0].text;
 function cellHintAt(r, c, el) {
   if (state.isResolving || state.isGameOver || state.levelCompletedBannerShown) return null;
-  const cell = (state.grid && state.grid[r]) ? state.grid[r][c] : undefined;
-    if (cell && typeof cell === 'object' && cell.anchored) return CELL_HINTS.anchored;
-    const terr = state.terrain && state.terrain[r] ? state.terrain[r][c] : null;
-    if (terr) {
-      const tt = terr.type || terr.kind;
-      if (tt === 'stone' || tt === 'block') return CELL_HINTS.stone;
-      if (tt === 'void' || tt === 'missing') return CELL_HINTS.void;
-      if (tt === 'portal') return { text: CELL_HINTS.portal, allow: true };
-    }
-    const kt = (cell && typeof cell === 'object') ? (cell.kind || cell.type) : null;
-    if (kt) {
-      if (kt === 'stone') return CELL_HINTS.stone;
-      if (kt === 'void') return CELL_HINTS.void;
-      if (kt === 'portal') return { text: CELL_HINTS.portal, allow: true };
-    }
-    // DOM fallback: classes / aria-labels / badges rendered on the cell.
-    if (el) {
-      const hay = (String(el.className || '') + ' ' + String(el.getAttribute('aria-label') || '')).toLowerCase();
-      const has = (t) => !!CELL_HINTS[t];
-      if (/cell-void|is-void|terrain-void|cell-missing|missing-cell/.test(hay) && has('void')) return CELL_HINTS.void;
-      if (/is-blocked|is-block|cell-blocked|block-cell|stone-cell|cell-stone|seam-stone|terrain-stone|cell-void|is-void|terrain-void|cell-missing|missing-cell/.test(hay) || /stone blocker|blocked cell/.test(hay)) return has('stone') ? CELL_HINTS.stone : 'Blocked — this cell is out of play';
-      if (/anchored/.test(hay) && has('anchored')) return CELL_HINTS.anchored;
-      if (/portal/.test(hay) && has('portal')) return { text: CELL_HINTS.portal, allow: true };
-    }
+  const terr = state.terrain && state.terrain[r] ? state.terrain[r][c] : null;
+  if (terr) {
+    const tt = terr.type || terr.kind;
+    if (tt === 'void' || tt === 'missing') return CELL_HINTS.void;
+    // Stones: no toast — tapping a stone drops into the segment above it.
+  }
+  // DOM fallback: classes / aria-labels rendered on the cell.
+  if (el) {
+    const hay = (String(el.className || '') + ' ' + String(el.getAttribute('aria-label') || '')).toLowerCase();
+    if (/cell-void|is-void|terrain-void|cell-missing|missing-cell/.test(hay)) return CELL_HINTS.void;
+  }
+  // Playable cells need no toast: tapping a cell places the Now tile
+  // there, and a full column reports itself from the tap handler.
   return null;
 }
 JPH.bindHintTaps(boardGridEl, cellHintAt);
@@ -1789,9 +1805,19 @@ JPH.input.bindBoard(boardGridEl, {
   onTap: (info) => handleCellTap(info.from.r, info.from.c)
 });
 JPH.input.bindHover(boardGridEl, {
-  onHover: () => {},
+  // Desktop/mouse only (the shell clears hover for touch): preview the
+  // settling cell and any rectangle dropping here would clear.
+  onHover: (cell) => {
+    const next = cell ? { r: cell.r, c: cell.c } : null;
+    const cur = state.hoverCell;
+    const same = (cur === null && next === null) || (cur && next && cur.r === next.r && cur.c === next.c);
+    if (!same && !state.isResolving) {
+      state.hoverCell = next;
+      renderBoard();
+    }
+  },
   onLeave: () => {
-    if (state.hoverCell) { state.hoverCell = null; renderBoard(); }
+    if (state.hoverCell !== null) { state.hoverCell = null; renderBoard(); }
   }
 });
 document.addEventListener('pointerdown', () => { sound.ensureContext(); }, { passive: true });
@@ -1799,15 +1825,14 @@ document.addEventListener('keydown', (event) => {
   if (event.key === 'Escape') {
     const modal = document.getElementById('level-modal');
     if (modal && !modal.classList.contains('hidden')) { closeLevelModal(); return; }
-    if (state.selection && !state.isResolving) {
-      state.selection = null;
-      renderAll();
+    if (state.hoverCell !== null && !state.isResolving) {
+      state.hoverCell = null;
+      renderBoard();
     }
   }
 });
 document.getElementById('btn-cancel-preview').addEventListener('click', () => {
   if (state.isResolving) return;
-  state.selection = null;
   state.hoverCell = null;
   sound.playSelect();
   renderAll();
@@ -1837,8 +1862,8 @@ function scheduleBoardFit() {
 }
 JPH.input.watchBoardFit(scheduleBoardFit);
 
-// Boot into the highest unlocked level (Level 1 shows the soft tutorial cue).
-JPH.tutorial.init({ rule: 'Cover or shift a tile so four rectangle corners share one colour and clear.' });
+// Boot into the highest unlocked level (Level 1 shows the scripted tutorial).
+JPH.tutorial.init({ rule: TUTORIAL_STEPS[0].text });
 
 startLevel(state.unlockedLevel);
 scheduleBoardFit();

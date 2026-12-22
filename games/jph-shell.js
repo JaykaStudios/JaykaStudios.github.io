@@ -152,13 +152,96 @@
      DOM contract: slots in game order (front first); CSS row-reverse
      puts the front (NOW) at the right end. `consumed` tiles left the
      front; survivors FLIP from their old rects; the newly spawned
-     tail tiles slide in. `largeCount` slots get NOW sizing (Pluck: 2). */
+     tail tiles slide in. `largeCount` slots get NOW sizing (Pluck: 2).
+     While a queue->cell flight from this container is pending, a
+     renderQueue call is deferred (latest snapshot kept) and replayed
+     once every pending flight settles, so the queue never shows the
+     next tile in front while the placed tile is still flying/duplicated
+     on the board; the FLIP shift then plays from the pre-flight slots.
+     A landed queue flight also leaves its source slot hidden until the
+     shift render (games that shift after waves keep the placed tile
+     from reappearing in the queue); a paint detected as a front-shift
+     of the last painted queue auto-plays FLIP, and identical repaints
+     during a running FLIP are skipped so they cannot cancel it. */
+  var flightEntries = [];
+  function findFlightEntry(container) {
+    for (var i = 0; i < flightEntries.length; i++) {
+      if (flightEntries[i].container === container) return flightEntries[i];
+    }
+    return null;
+  }
+  function queueContainerOf(el) {
+    try {
+      if (!el || typeof el.closest !== 'function') return null;
+      var slot = el.closest('.jph-qslot');
+      if (slot && slot.parentElement) return slot.parentElement;
+      return el.closest('#queue-container');
+    } catch (e) { return null; }
+  }
+  function settleFlightEntry(entry) {
+    entry.count--;
+    if (entry.count > 0) return;
+    var idx = flightEntries.indexOf(entry);
+    if (idx >= 0) flightEntries.splice(idx, 1);
+    if (entry.deferred) {
+      var deferred = entry.deferred;
+      entry.deferred = null;
+      renderQueue(entry.container, deferred.queue, deferred.opts);
+    }
+  }
+  /* Last painted queue per container + FLIP lease. Used to (a) auto-play
+     the shift FLIP when a paint is detected to be the previous queue
+     front-shifted (games that shift via renderAll()->renderQueue(false)
+     after flight/waves would otherwise jump), and (b) skip identical
+     repaints while a FLIP is running, so a trailing renderAll(false)
+     rebuild cannot cancel the just-started slot animations. */
+  var queuePaintStates = [];
+  function findQueuePaintState(container) {
+    for (var i = 0; i < queuePaintStates.length; i++) {
+      if (queuePaintStates[i].container === container) return queuePaintStates[i];
+    }
+    var state = { container: container, snapshot: null, flipUntil: 0 };
+    queuePaintStates.push(state);
+    return state;
+  }
+  function sameQueueValues(a, b) {
+    if (!a || !b || a.length !== b.length) return false;
+    for (var i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+    return true;
+  }
+  function isFrontShift(prev, next, consumed) {
+    if (!prev || !next || consumed < 1) return false;
+    var survivors = prev.length - consumed;
+    if (survivors < 1 || next.length < survivors) return false;
+    for (var i = 0; i < survivors; i++) {
+      if (next[i] !== prev[i + consumed]) return false;
+    }
+    return true;
+  }
   function renderQueue(container, queue, opts) {
     if (!container) return;
     opts = opts || {};
+    if (!opts.__jphFlightReplay) {
+      var pendingFlight = findFlightEntry(container);
+      if (pendingFlight) {
+        pendingFlight.deferred = {
+          queue: (queue || []).slice(),
+          opts: Object.assign({}, opts, { __jphFlightReplay: true })
+        };
+        return;
+      }
+    }
     var consumed = opts.consumed != null ? opts.consumed : 1;
     var largeCount = opts.largeCount != null ? opts.largeCount : 1;
+    var paintState = findQueuePaintState(container);
+    var queueArr = queue || [];
+    if (paintState.snapshot && sameQueueValues(paintState.snapshot, queueArr) && Date.now() < paintState.flipUntil) {
+      return;
+    }
     var animate = !!opts.animate && !reducedMotion();
+    if (!animate && !reducedMotion() && paintState.snapshot && !sameQueueValues(paintState.snapshot, queueArr) && isFrontShift(paintState.snapshot, queueArr, consumed)) {
+      animate = true;
+    }
     var previousRects = animate
       ? Array.prototype.slice.call(container.children).slice(consumed).map(function (s) { return s.getBoundingClientRect(); })
       : [];
@@ -176,8 +259,35 @@
         tileBox.style.width = opts.sizes[idx] + 'px';
         tileBox.style.height = opts.sizes[idx] + 'px';
       }
-      var painted = paintTile(tile, { isNow: idx < largeCount, index: idx });
-      if (painted) tileBox.appendChild(painted);
+      /* Opt-in paired queue items: pairOf(tile, idx) ->
+         {orient:'H'|'V', tiles:[anchorSubtile, partnerSubtile]} paints
+         two subtiles spaced inside the original slot box (see
+         .jph-qpair in jph-common.css). Games not passing pairOf get
+         the historical single-tile path unchanged. Logical order is
+         [anchor, partner]; CSS column-reverse puts the anchor (first
+         part) at the bottom for vertical pairs. */
+      var pair = null;
+      if (typeof opts.pairOf === 'function') {
+        try { pair = opts.pairOf(tile, idx); } catch (e) { pair = null; }
+      }
+      if (pair && pair.tiles && pair.tiles.length) {
+        var orient = pair.orient === 'V' ? 'V' : 'H';
+        slot.className += ' is-pair is-pair-' + orient.toLowerCase();
+        var pairEl = document.createElement('div');
+        pairEl.className = 'jph-tilepaint jph-qpair';
+        pairEl.dataset.orient = orient;
+        pair.tiles.forEach(function (sub) {
+          var part = document.createElement('span');
+          part.className = 'jph-pair-part';
+          var paintedSub = paintTile(sub, { isNow: idx < largeCount, index: idx, pairPart: true });
+          if (paintedSub) part.appendChild(paintedSub);
+          pairEl.appendChild(part);
+        });
+        tileBox.appendChild(pairEl);
+      } else {
+        var painted = paintTile(tile, { isNow: idx < largeCount, index: idx });
+        if (painted) tileBox.appendChild(painted);
+      }
       slot.appendChild(tileBox);
       var tagText = opts.tag ? opts.tag(tile, idx) : (label != null && label !== '' ? label : (idx === 0 ? 'NOW' : 'NEXT'));
       if (tagText) {
@@ -189,7 +299,9 @@
       container.appendChild(slot);
     });
     if (opts.ariaLabel) container.setAttribute('aria-label', opts.ariaLabel);
+    paintState.snapshot = queueArr.slice();
     if (!animate) return;
+    paintState.flipUntil = Date.now() + DUR.flip + 40;
     var slots = Array.prototype.slice.call(container.children);
     previousRects.forEach(function (oldRect, index) {
       var slot = slots[index];
@@ -235,8 +347,37 @@
     var slot = container.children[idx];
     return slot ? (slot.querySelector('.jph-tilepaint') || slot.firstElementChild) : null;
   }
+  /* Child part elements of a paired queue paint (.jph-qpair), in
+     logical [anchor, partner, ...] order; [] for single-tile paints. */
+  function pairPartsOf(el) {
+    if (!el || !el.classList || !el.classList.contains('jph-qpair')) return [];
+    return Array.prototype.slice.call(el.querySelectorAll('.jph-pair-part'));
+  }
+  function queueFrontParts(container) {
+    var front = queueFrontEl(container);
+    if (!front) return [];
+    var parts = pairPartsOf(front);
+    return parts.length ? parts : [front];
+  }
   function cellEl(r, c) {
     return document.querySelector('#board-grid .board-cell[data-row="' + r + '"][data-col="' + c + '"]');
+  }
+  /* Tile element inside a cell container, across painter styles:
+     shell-painted (.jph-tilepaint), wrap-painted (.tile-wrap /
+     .cell-tile-wrap), DOM-painted (.tile-face), or a bare tile svg. */
+  function tileElIn(container) {
+    if (!container || typeof container.querySelector !== 'function') return null;
+    var sels = ['.jph-tilepaint', '.tile-wrap', '.cell-tile-wrap', '.tile-face'];
+    for (var i = 0; i < sels.length; i++) {
+      var el = container.querySelector(sels[i]);
+      if (el) return el;
+    }
+    return container.querySelector('svg:not(.terrain-deco)');
+  }
+  function tileWrapElIn(container) {
+    if (!container || typeof container.querySelector !== 'function') return null;
+    var wrap = container.querySelector('.tile-wrap') || container.querySelector('.cell-tile-wrap');
+    return wrap || tileElIn(container);
   }
 
   /* ---------- Flight animation (queue tile -> board cell) ----------
@@ -264,16 +405,78 @@
     });
     var sourceHost = sourceEl.parentElement;
     if (sourceHost) sourceHost.style.visibility = 'hidden';
+    /* Register a pending flight for queue deferral (see renderQueue).
+       Settles exactly once: when the run finishes, or via failsafe if a
+       caller prepares but never runs the flight. */
+    var queueContainer = queueContainerOf(sourceEl);
+    var flightEntry = null;
+    var flightSettled = false;
+    function settleFlightOnce() {
+      if (flightSettled) return;
+      flightSettled = true;
+      if (flightEntry) settleFlightEntry(flightEntry);
+    }
+    if (queueContainer) {
+      flightEntry = findFlightEntry(queueContainer);
+      if (!flightEntry) {
+        flightEntry = { container: queueContainer, count: 0, deferred: null };
+        flightEntries.push(flightEntry);
+      }
+      flightEntry.count++;
+      /* Failsafe (run never called): un-hide the source slot -- the only
+         path that restores it for queue flights. A completed flight
+         deliberately leaves the slot hidden until the next queue paint
+         rebuilds it, so the landed tile is never duplicated in the
+         queue while waves resolve before the shift. */
+      setTimeout(function () {
+        if (sourceHost && sourceHost.isConnected) sourceHost.style.visibility = '';
+        settleFlightOnce();
+      }, 3000);
+    }
+    /* Hide the settled destination tile (games that place into state and
+       re-render before running) so only the flying clone is visible;
+       restored in done() in the same block that removes the clone. */
+    function suppressTargetTiles(targetEl) {
+      var out = [];
+      var hide = function (el) {
+        if (!el) return;
+        for (var i = 0; i < out.length; i++) if (out[i].el === el) return;
+        out.push({ el: el, prev: el.style.visibility });
+        el.style.visibility = 'hidden';
+      };
+      try {
+        var r = targetEl && targetEl.dataset ? targetEl.dataset.row : null;
+        var c = targetEl && targetEl.dataset ? targetEl.dataset.col : null;
+        if (r != null && c != null) {
+          hide(tileElIn(document.querySelector('.board-overlay--tiles .board-overlay-cell[data-row="' + r + '"][data-col="' + c + '"]')));
+        }
+        if (targetEl && typeof targetEl.querySelector === 'function') {
+          hide(tileElIn(targetEl));
+        }
+      } catch (e) { /* suppression is cosmetic; flight continues */ }
+      return out;
+    }
     // Capture the target rect NOW: callers re-render the board between
     // prepare and run, detaching the captured cell element (its live
     // rect would read 0x0). The run re-queries a live cell when possible
     // and falls back to this captured rect.
     var capturedTargetRect = targetEl.getBoundingClientRect();
     return async function runFlight() {
+      var suppressedTiles = [];
       var done = function () {
+        for (var i = 0; i < suppressedTiles.length; i++) {
+          try { suppressedTiles[i].el.style.visibility = suppressedTiles[i].prev; } catch (e) {}
+        }
+        suppressedTiles = [];
         clone.remove();
-        if (sourceHost && sourceHost.isConnected) sourceHost.style.visibility = '';
-        else if (sourceEl.isConnected && sourceEl.parentElement) sourceEl.parentElement.style.visibility = '';
+        /* Board-sourced flights restore their source tile. Queue-sourced
+           flights do NOT: the slot stays hidden until the shift render
+           rebuilds the queue (see failsafe above for never-run flights). */
+        if (!queueContainer) {
+          if (sourceHost && sourceHost.isConnected) sourceHost.style.visibility = '';
+          else if (sourceEl.isConnected && sourceEl.parentElement) sourceEl.parentElement.style.visibility = '';
+        }
+        settleFlightOnce();
       };
       if (reducedMotion()) { done(); return; }
       var liveTarget = targetEl;
@@ -283,6 +486,7 @@
       var targetRect = liveTarget.getBoundingClientRect();
       if (!targetRect.width || !targetRect.height) targetRect = capturedTargetRect;
       if (!targetRect.width || !targetRect.height) { done(); return; }
+      suppressedTiles = suppressTargetTiles(liveTarget);
       document.body.appendChild(clone);
       var dx = targetRect.left - sourceRect.left;
       var dy = targetRect.top - sourceRect.top;
@@ -293,6 +497,19 @@
         dx += (targetRect.width - sourceRect.width * s) / 2;
         dy += (targetRect.height - sourceRect.height * s) / 2;
         scaleX = s; scaleY = s;
+      } else if (opts && opts.pairPartFit) {
+        /* Queue pair part: the painted tile meet-fits a square inside
+           the (non-square) part box. Scale uniformly from that drawn
+           square to the target cell's meet square so the glyph lands
+           exactly on the cell without distortion. */
+        var drawnSide = Math.min(sourceRect.width, sourceRect.height);
+        var ox = (sourceRect.width - drawnSide) / 2;
+        var oy = (sourceRect.height - drawnSide) / 2;
+        var targetSide = Math.min(targetRect.width, targetRect.height);
+        var pairScale = drawnSide > 0 ? targetSide / drawnSide : 1;
+        dx = (targetRect.left + (targetRect.width - targetSide) / 2) - sourceRect.left - ox * pairScale;
+        dy = (targetRect.top + (targetRect.height - targetSide) / 2) - sourceRect.top - oy * pairScale;
+        scaleX = pairScale; scaleY = pairScale;
       }
       var midX = dx * 0.58;
       var midY = dy * 0.58 + lift;
@@ -312,6 +529,22 @@
   }
   function flightAll(pairs) {
     var runs = pairs.map(function (p) { return prepareFlight(p.source, p.target, p.opts); });
+    return function () { return Promise.all(runs.map(function (run) { return run(); })); };
+  }
+  /* Paired queue flight: sourceEl is the whole .jph-qpair paint and
+     targetEls are the destination cells in logical [anchor, partner,
+     ...] order matching the .jph-pair-part children. Each part flies
+     separately (uniform pairPartFit scaling) to its own cell. Falls
+     back to a single whole-pair flight when counts mismatch. */
+  function preparePairFlight(sourceEl, targetEls, opts) {
+    var parts = pairPartsOf(sourceEl);
+    if (!parts.length || !targetEls || targetEls.length !== parts.length) {
+      return prepareFlight(sourceEl, targetEls && targetEls[0] ? targetEls[0] : null, opts);
+    }
+    var runs = parts.map(function (part, i) {
+      var partOpts = Object.assign({}, opts, { pairPartFit: true });
+      return prepareFlight(part, targetEls[i], partOpts);
+    });
     return function () { return Promise.all(runs.map(function (run) { return run(); })); };
   }
 
@@ -461,6 +694,15 @@
       if (bar) bar.style.width = pct + '%';
     }
     if (vals.placements != null) set('hud-placements', String(vals.placements));
+    if (vals.actionsLeft != null) {
+      var left = Math.max(0, Math.floor(Number(vals.actionsLeft) || 0));
+      set('hud-placements', String(left));
+      var counterEl = document.querySelector('.jph-hud-c .v');
+      if (counterEl) {
+        counterEl.textContent = String(left);
+        if (counterEl.classList) counterEl.classList.toggle('hud-actions-low', left <= 3);
+      }
+    }
   }
   var feedbackTimer = null;
   function showPowerupFeedback(message) {
@@ -828,6 +1070,11 @@
      - ignore secondary pointers; cancel cleanly
      - suppress the synthetic click after a handled drag
      - hover only for mouse/pen, never mid-gesture, never for touch
+     - once a real drag begins, the source tile fades to a placeholder
+       (tap/press never fades); opt out per game with fadeSource:false
+     - optional callbacks.partnerFor(info) -> {r,c}: shell slides the
+       partner tile toward the source in step with the drag and shows
+       a dashed ghost of the dragged tile in the partner/landing cell
      Games own commit policy via callbacks; shell owns mechanics. */
   var lastModality = 'mouse';
   var suppressClickUntil = 0;
@@ -871,16 +1118,36 @@
     return clone;
   }
   function dragGhost(sourceEl) {
-    if (!sourceEl) return { move: function () {}, end: function () {} };
+    if (!sourceEl) return { move: function () {}, end: function () {}, setFinalSize: function () {} };
     var rect = sourceEl.getBoundingClientRect();
     var clone = cloneFixedEl(sourceEl);
     clone.style.width = rect.width + 'px';
     clone.style.height = rect.height + 'px';
     document.body.appendChild(clone);
     var alive = true;
+    /* Paired paints (.jph-qpair) start at queue size inside the
+       original slot; games resize the ghost to its final board
+       footprint via setFinalSize (board-cell sized tiles) anchored
+       by fraction (anchor tile center) instead of bbox center. */
+    var isPair = !!(clone.classList && clone.classList.contains('jph-qpair'));
+    var anchorFx = 0.5, anchorFy = 0.5, finalSized = false;
+    if (isPair && !reducedMotion()) clone.style.transition = 'width 180ms ease, height 180ms ease';
     return {
       move: function (x, y) {
-        if (alive) clone.style.transform = 'translate(' + x + 'px,' + y + 'px) translate(-50%,-50%) scale(1.04)';
+        if (!alive) return;
+        if (isPair && finalSized) {
+          clone.style.transform = 'translate(' + x + 'px,' + y + 'px) translate(-' + (anchorFx * 100) + '%,-' + (anchorFy * 100) + '%)';
+        } else {
+          clone.style.transform = 'translate(' + x + 'px,' + y + 'px) translate(-50%,-50%) scale(1.04)';
+        }
+      },
+      setFinalSize: function (w, h, fx, fy) {
+        if (!alive || !isPair) return;
+        if (w > 0) clone.style.width = w + 'px';
+        if (h > 0) clone.style.height = h + 'px';
+        if (typeof fx === 'number') anchorFx = fx;
+        if (typeof fy === 'number') anchorFy = fy;
+        finalSized = true;
       },
       end: function () {
         if (!alive) return;
@@ -911,16 +1178,168 @@
     function finishGhost() {
       if (active && active.ghost) { active.ghost.end(); active.ghost = null; }
     }
+    /* Source fade (drag-only): once a real drag begins (past
+       ghostThreshold) the full-opacity ghost follows the pointer while
+       the original tile becomes a semi-transparent placeholder, so the
+       origin is visible but clearly not the dragged tile. Press/tap
+       never reach this (only the dragging branch calls it), keeping
+       taps clean. Re-resolved every drag tick so it survives games
+       that re-render the board mid-drag. Opt out with fadeSource:false
+       in callbacks (games with their own drag-source handling). */
+    var fadeSourceEnabled = dragEnabled && !(cb && cb.fadeSource === false);
+    function resolveSourcePaint(info) {
+      if (typeof cb.ghostSource === 'function') {
+        var ghostEl = null;
+        try { ghostEl = cb.ghostSource(info); } catch (e) {}
+        if (ghostEl) return ghostEl;
+      }
+      if (info && info.from && info.from.el && info.from.el.dataset && info.from.el.dataset.row != null) {
+        var layered = tileElIn(document.querySelector('.board-overlay--tiles .board-overlay-cell[data-row="' + info.from.el.dataset.row + '"][data-col="' + info.from.el.dataset.col + '"]'));
+        if (layered) return layered;
+      }
+      if (info && info.from && info.from.el && typeof info.from.el.querySelector === 'function') {
+        return tileElIn(info.from.el);
+      }
+      return null;
+    }
+    function applySourceFade(info) {
+      if (!fadeSourceEnabled || !active) return;
+      var el = null;
+      try { el = resolveSourcePaint(info); } catch (e) {}
+      if (!el) return;
+      active.sourcePaintEl = el;
+      for (var i = 0; i < active.faded.length; i++) {
+        if (active.faded[i].el === el) return;
+      }
+      active.faded.push({ el: el, prev: el.style.opacity });
+      el.style.opacity = '0.28';
+    }
+    function restoreSourceFade() {
+      if (!active) return;
+      for (var i = 0; i < active.faded.length; i++) {
+        try { active.faded[i].el.style.opacity = active.faded[i].prev; } catch (e) {}
+      }
+      active.faded = [];
+    }
+    /* Partner reaction (opt-in via callbacks.partnerFor(info) ->
+       {r,c}|null; the game owns which cell is a legal swap/merge
+       partner or landing, the shell owns the visuals): the partner
+       tile slides toward the source cell in step with the drag
+       (semi-transparent, up to 85% of the way) and its cell shows a
+       dashed ghost clone of the dragged tile previewing the landing.
+       Empty landing cells get the ghost only. */
+    function freshPartnerState() { return { r: null, c: null, ghostEl: null, styled: [] }; }
+    function finishPartnerState(state, animateBack) {
+      if (!state) return;
+      if (state.ghostEl) {
+        try { state.ghostEl.remove(); } catch (e) {}
+        state.ghostEl = null;
+      }
+      for (var i = 0; i < state.styled.length; i++) {
+        var s = state.styled[i];
+        try {
+          if (animateBack && s.el.isConnected && typeof s.el.animate === 'function' && !reducedMotion()) {
+            try {
+              s.el.animate(
+                [{ transform: s.el.style.transform || 'none', opacity: s.el.style.opacity || '1' }, { transform: 'none', opacity: '1' }],
+                { duration: 160, easing: 'ease-out' }
+              );
+            } catch (e) {}
+          }
+          s.el.style.opacity = s.prevOpacity;
+          s.el.style.transform = s.prevTransform;
+        } catch (e) {}
+      }
+      state.styled = [];
+      state.r = null;
+      state.c = null;
+    }
+    function clearPartner(animateBack) {
+      if (!active || !active.partnerState) return;
+      finishPartnerState(active.partnerState, animateBack);
+    }
+    function partnerCellEl(r, c) {
+      var cell = document.querySelector('.board-overlay--tiles .board-overlay-cell[data-row="' + r + '"][data-col="' + c + '"]');
+      if (cell) return cell;
+      return document.querySelector('#board-grid .board-cell[data-row="' + r + '"][data-col="' + c + '"]');
+    }
+    function updatePartner(info) {
+      if (!active) return;
+      if (reducedMotion() || typeof cb.partnerFor !== 'function' || !info || !info.from || info.from.r == null || info.from.c == null) {
+        clearPartner(true);
+        return;
+      }
+      var target = null;
+      try { target = cb.partnerFor(info); } catch (e) { target = null; }
+      if (!target || target.r == null || target.c == null || (target.r === info.from.r && target.c === info.from.c)) {
+        clearPartner(true);
+        return;
+      }
+      var state = active.partnerState;
+      if (state.r !== target.r || state.c !== target.c) finishPartnerState(state, true);
+      var cellEl = partnerCellEl(target.r, target.c);
+      if (!cellEl) { clearPartner(true); return; }
+      state.r = target.r;
+      state.c = target.c;
+      if (!state.ghostEl || !state.ghostEl.isConnected) {
+        var srcPaint = active.sourcePaintEl || resolveSourcePaint(info);
+        if (srcPaint) {
+          var ghost = document.createElement('div');
+          ghost.className = 'jph-drag-target-ghost';
+          ghost.setAttribute('aria-hidden', 'true');
+          var clone = srcPaint.cloneNode(true);
+          clone.removeAttribute('id');
+          try { clone.style.opacity = ''; clone.style.transform = ''; } catch (e) {}
+          ghost.appendChild(clone);
+          cellEl.appendChild(ghost);
+          state.ghostEl = ghost;
+        }
+      } else if (state.ghostEl.parentElement !== cellEl) {
+        cellEl.appendChild(state.ghostEl);
+      }
+      var tileEl = tileWrapElIn(cellEl);
+      if (!tileEl) return;
+      var tracked = false;
+      for (var i = 0; i < state.styled.length; i++) if (state.styled[i].el === tileEl) { tracked = true; break; }
+      if (!tracked) state.styled.push({ el: tileEl, prevOpacity: tileEl.style.opacity, prevTransform: tileEl.style.transform });
+      var rect = cellEl.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      var dr = target.r - info.from.r, dc = target.c - info.from.c;
+      var vx = dc * rect.width, vy = dr * rect.height;
+      var fullDist = Math.hypot(vx, vy);
+      if (!fullDist) return;
+      var along = ((info.dx || 0) * vx + (info.dy || 0) * vy) / fullDist;
+      var frac = Math.max(0, Math.min(1, along / fullDist)) * 0.85;
+      try {
+        tileEl.style.opacity = '0.28';
+        tileEl.style.transform = 'translate(' + (-vx * frac) + 'px,' + (-vy * frac) + 'px)';
+      } catch (e) {}
+    }
     function endGesture() {
       finishGhost();
+      restoreSourceFade();
       active = null;
+    }
+    /* Optional pair ghost sizing: cb.pairGhostSize(info) ->
+       {width, height, anchorFx, anchorFy} resizes a paired drag ghost
+       to its final footprint (see dragGhost.setFinalSize). No-op for
+       single-tile drags and games without the callback. */
+    function applyPairGhostSize(info) {
+      if (!active || !active.ghost || typeof active.ghost.setFinalSize !== 'function' ||
+          typeof cb.pairGhostSize !== 'function') return;
+      var size = null;
+      try { size = cb.pairGhostSize(info); } catch (e) { size = null; }
+      if (size) active.ghost.setFinalSize(size.width, size.height, size.anchorFx, size.anchorFy);
     }
     function scheduleDragMove(info) {
       if (active.raf != null) return;
       active.raf = window.requestAnimationFrame(function () {
         active.raf = null;
-        if (!active || typeof cb.onDragMove !== 'function') return;
-        cb.onDragMove(info);
+        if (!active) return;
+        if (typeof cb.onDragMove === 'function') cb.onDragMove(info);
+        applyPairGhostSize(info);
+        applySourceFade(info);
+        updatePartner(info);
       });
     }
     function onDown(event) {
@@ -937,7 +1356,7 @@
         endCell: null, release: null, swipeDir: null, dragging: false
       };
       if (!canStart(info)) return;
-      active = { info: info, ghost: null, raf: null };
+      active = { info: info, ghost: null, raf: null, faded: [], partnerState: freshPartnerState(), sourcePaintEl: null };
       try { downEl.setPointerCapture(event.pointerId); } catch (e) { /* capture is best-effort */ }
       if (typeof cb.onPress === 'function') cb.onPress(info);
     }
@@ -960,6 +1379,8 @@
         }
         active.ghost = dragGhost(srcEl);
         if (typeof cb.onDragStart === 'function') cb.onDragStart(info);
+        applyPairGhostSize(info);
+        applySourceFade(info);
       }
       if (info.dragging) {
         if (active.ghost) active.ghost.move(info.x, info.y);
@@ -977,12 +1398,17 @@
       info.swipeDir = swipeDir(dx, dy, tapThreshold);
       var wasDragging = info.dragging;
       var raf = active.raf;
+      var partnerState = active.partnerState;
       endGesture();
       if (raf != null) window.cancelAnimationFrame(raf);
       if (wasDragging && typeof cb.onDragEnd === 'function') {
-        if (cb.onDragEnd(info) === true) suppressClickUntil = Date.now() + suppressMs;
+        var dragResult;
+        try { dragResult = cb.onDragEnd(info); }
+        finally { finishPartnerState(partnerState, dragResult !== true); }
+        if (dragResult === true) suppressClickUntil = Date.now() + suppressMs;
         return;
       }
+      finishPartnerState(partnerState, true);
       if (!wasDragging && typeof cb.onTap === 'function') {
         var tapCell = null;
         if (info.from && info.from.el) {
@@ -1003,9 +1429,11 @@
       if (event && event.pointerId != null && event.pointerId !== active.info.pointerId) return;
       var info = active.info;
       var raf = active.raf;
+      var partnerState = active.partnerState;
       endGesture();
       if (raf != null) window.cancelAnimationFrame(raf);
-      if (typeof cb.onCancel === 'function') cb.onCancel(info);
+      try { if (typeof cb.onCancel === 'function') cb.onCancel(info); }
+      finally { finishPartnerState(partnerState, true); }
     }
     downEl.addEventListener('pointerdown', onDown);
     downEl.addEventListener('pointermove', onMove);
@@ -1039,7 +1467,9 @@
         downEl.removeEventListener('pointercancel', onCancel);
         document.removeEventListener('pointerup', onUp);
         document.removeEventListener('pointercancel', onCancel);
+        var partnerState = active ? active.partnerState : null;
         endGesture();
+        finishPartnerState(partnerState, false);
       }
     };
   }
@@ -1493,15 +1923,9 @@
   function boardDims(level) {
     var lv = Math.max(1, Math.floor(Number(level)) || 1);
     if (lv <= 1) return { rows: 5, cols: 5 };
-    if (lv === 2) return { rows: 7, cols: 7 };
-    if (lv === 3) return { rows: 7, cols: 8 };
-    if (lv === 4) return { rows: 8, cols: 7 };
-    if (lv === 5) return { rows: 8, cols: 8 };
-    if (lv === 6) return { rows: 8, cols: 9 };
-    if (lv === 7) return { rows: 9, cols: 8 };
-    if (lv === 8) return { rows: 8, cols: 9 };
-    if (lv === 9) return { rows: 9, cols: 8 };
-    return { rows: 9, cols: 9 };
+    var CYCLE = [{ rows: 7, cols: 7 }, { rows: 7, cols: 8 }, { rows: 8, cols: 8 }, { rows: 8, cols: 7 }];
+    var d = CYCLE[(lv - 2) % 4];
+    return { rows: d.rows, cols: d.cols };
   }
   function sawtoothOffset(level, rise, startLevel) {
     var lv = Math.max(1, Math.floor(Number(level)) || 1);
@@ -1596,17 +2020,70 @@
     if (lv <= 1) return baseMultiplier;
     return baseMultiplier * targetClassFactor();
   }
-  function targetMultiplier(level, densityClass, rng) {
+  /* Canonical base multiplier (pre-density-factor), shared by all games:
+     Levels 1-30 sawtooth (+1 per level, -3 cumulative after every 5th
+     level, i.e. net -2 at each block start: 15, 16, ..., 19, 17, ...,
+     29 at L30); Level 31+ a seeded 25+-3 band (22..28, deterministic
+     per level). Games delegate their local ...Base functions here and
+     apply JPH.applyTargetFactor (or targetMultiplier) on top. */
+  function targetMultiplierBase(level, rng) {
     var lv = Math.max(1, Math.floor(Number(level)) || 1);
-    var base;
     if (lv >= 31) {
       var r = rng ? rng() : mulberry32(((lv * 2654435761) >>> 0))();
-      base = 50 + Math.floor(r * 36);
-    } else {
-      base = 15 + 2 * (lv - 1) - 4 * Math.floor((lv - 1) / 5);
+      return 22 + Math.floor(r * 7);
     }
+    return 15 + (lv - 1) - 3 * Math.floor((lv - 1) / 5);
+  }
+  function targetMultiplier(level, densityClass, rng) {
+    var lv = Math.max(1, Math.floor(Number(level)) || 1);
+    var base = targetMultiplierBase(lv, rng);
     if (lv <= 1) return base;
     return base * targetClassFactor(densityClass);
+  }
+  /* Action budget: a sawtooth on the same 5-level cycle as the scoring
+     sawtooth — 1.6x expected placements at cycle start (levels 1, 6, 11…)
+     falling linearly to 1.2x at every 5th level, so a perfect player
+     (scoring exactly epp per action) finishes having used 62.5% -> 83.3%
+     of the budget. Expected placements =
+     targetScore / epp, where epp is the game's AVG_POINTS_PER_PLACEMENT
+     (already folds in the expected JPH.chainMultiplier wave factor).
+     Level 1 is a flat 100. epp falsy (games without an epp model) falls
+     back to the canonical targetMultiplier placements.
+     actionFraction (0.60 -> 0.85) is retained exported for compatibility
+     but no longer drives the budget. */
+  function actionFraction(level) {
+    var lv = Math.max(1, Math.floor(Number(level)) || 1);
+    return 0.60 + 0.0625 * ((lv - 1) % 5);
+  }
+  function actionMultiplier(level) {
+    var lv = Math.max(1, Math.floor(Number(level)) || 1);
+    return (16 - ((lv - 1) % 5)) / 10;
+  }
+  function actionBudget(level, targetScore, epp) {
+    var lv = Math.max(1, Math.floor(Number(level)) || 1);
+    if (lv <= 1) return 100;
+    var placements = (Number(epp) > 0)
+      ? (Number(targetScore) || 0) / Number(epp)
+      : targetMultiplier(lv);
+    return Math.ceil(actionMultiplier(lv) * placements - 1e-9);
+  }
+  function actionsLeftFor(level, targetScore, epp, used, bonus) {
+    return Math.max(0, actionBudget(level, targetScore, epp) + (Number(bonus) || 0) - (Number(used) || 0));
+  }
+  function actionsExhausted(level, targetScore, epp, used, bonus) {
+    return (Number(used) || 0) >= actionBudget(level, targetScore, epp) + (Number(bonus) || 0);
+  }
+  /* After a game's own showGameOverOverlay(), rewrite its texts for an
+     out-of-actions loss (overlay element ids are the shared contract). */
+  function markActionsOutOverlay(score, targetScore, actionWord) {
+    try {
+      var ey = document.getElementById('overlay-eyebrow');
+      var ti = document.getElementById('overlay-title');
+      var de = document.getElementById('overlay-desc');
+      if (ey) ey.textContent = 'Out of Actions';
+      if (ti) ti.textContent = 'No ' + (actionWord || 'Moves') + ' Left';
+      if (de) de.textContent = 'Revive for +10 moves.';
+    } catch (e) { /* cosmetic */ }
   }
 /*BOARD_PRESETS_END*/
 
@@ -1643,17 +2120,26 @@
     TARGET_CLASS_FACTORS: TARGET_CLASS_FACTORS,
     targetClassFactor: targetClassFactor,
     applyTargetFactor: applyTargetFactor,
+    targetMultiplierBase: targetMultiplierBase,
     targetMultiplier: targetMultiplier,
+    actionFraction: actionFraction,
+    actionMultiplier: actionMultiplier,
+    actionBudget: actionBudget,
+    actionsLeftFor: actionsLeftFor,
+    actionsExhausted: actionsExhausted,
+    markActionsOutOverlay: markActionsOutOverlay,
     paintTile: paintTile,
     palette: resolvePalette,
     paintDecor: paintDecor,
     renderQueue: renderQueue,
     queueFrontEl: queueFrontEl,
+    queueFrontParts: queueFrontParts,
     queueSlotEl: queueSlotEl,
     cellEl: cellEl,
     makeLayer: makeLayer,
     layerCell: layerCell,
     prepareFlight: prepareFlight,
+    preparePairFlight: preparePairFlight,
     flightAll: flightAll,
     shiftAndSpawn: shiftAndSpawn,
     usefulFrontQueue: usefulFrontQueue,

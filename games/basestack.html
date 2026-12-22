@@ -12,6 +12,16 @@
     --power-clear: #d54782; --power-clear-hover: #be4075;
     --tile1-fill: #d84060; --tile2-fill: #d69c24; --tile3-fill: #2d7fb8; --tile4-fill: #9db32d;
   }
+  /* Band numbers must fit the band, not the viewport: --bs-band-font is
+     measured per pile in renderBoard. The vw clamps in jph-common.css
+     overflow whenever cells are small (worst on the top band). */
+  .buried-band .band-num { font-size: var(--bs-band-font, clamp(10px, 3.2vw, 15px)); }
+  .top-band .band-num { font-size: calc(var(--bs-band-font, 12px) * 1.18); }
+  /* Queue: no black frame/pill on the NOW tile — size alone marks it, the
+     tag carries the accent colour instead of the shell's ink background. */
+  .jph-qslot.is-now .jph-qtile { border: 1px solid var(--line); background: rgba(244,241,234,.7); box-shadow: none; }
+  .jph-qslot.is-now .jph-qtile > .qpaint { border-radius: calc(var(--jph-radius-outer) - 1px); }
+  .jph-qtag.is-now-tag { background: var(--accent); color: #fff7f2; }
 </style>
 </head>
 <body>
@@ -34,7 +44,7 @@
     <section class="card jph-hud" aria-label="Score and target">
       <div class="hud-row">
         <div class="hud-metric"><span class="k">Score</span><span id="hud-score" class="v">0</span></div>
-        <div class="jph-hud-c"><span class="jph-hud-i"><span class="k">Stacks</span><span class="v" id="hud-placements">0</span></span></div>
+        <div class="jph-hud-c"><span class="jph-hud-i"><span class="k">Stacks Left</span><span class="v" id="hud-placements">0</span></span></div>
 <div class="hud-metric target"><span class="k">Target</span><span id="hud-target" class="v">200</span></div>
       </div>
       <div class="progress-track"><div id="hud-progress-bar"></div></div>
@@ -70,10 +80,10 @@
             <h2 id="overlay-title">Target Reached!</h2>
             <p id="overlay-desc" class="overlay-desc">You hit the level score goal.</p>
             <div class="overlay-btns">
+              <button id="overlay-revive-btn" type="button" class="obtn obtn--revive hidden">Revive<span class="queue-powerup-video-badge" aria-hidden="true"><svg viewBox="0 0 20 16" fill="none"><rect x="1" y="1" width="18" height="14" rx="3" stroke="currentColor" stroke-width="2"/><path d="m8 4.5 5 3.5-5 3.5z" fill="currentColor"/></svg></span></button>
               <button id="overlay-continue-btn" type="button" class="obtn obtn--cont hidden">Continue</button>
               <button id="overlay-next-btn" type="button" class="obtn obtn--next">Next Level</button>
               <button id="overlay-restart-btn" type="button" class="obtn obtn--main hidden">Retry</button>
-              <button id="overlay-revive-btn" type="button" class="obtn obtn--revive hidden">Revive</button>
             </div>
           </div>
         </div>
@@ -107,16 +117,19 @@
  * 100 pts per pile x wave (+50 on a bonus glyph, charged burst at 3 charges).
  *
  * Helpful neighbour assist, once per neighbouring pile per wave, decided from
- * the pre-clear board and applied on TOP of the neighbour (never destructive,
- * never breaks a clear, existing layers never move):
+ * the pre-clear board (never breaks a clear):
  *  - 1-tile pile x: add x+1 on top, or x-1 on a falling clear (edges clamp to
  *    the in-range neighbour number: 1 gains 2, 4 gains 3).
  *  - 2-tile rising setup [1,2] / [2,3]: add the missing next number (3 / 4)
  *    on top, completing a rising run that clears in the next wave.
  *  - 2-tile pair [x,x]: add x on top, completing three of a kind that
  *    clears as a cascade in the next wave.
- *  - 2-tile non-rising/non-matching or 3-tile non-clearing piles: left intact.
- *  - anchored piles (L15+) receive no assist tile but still clear normally.
+ *  - 2-tile non-rising/non-matching piles: left intact.
+ *  - stuck full pile (3 tiles, no rise/lower/triple reading): remove its
+ *    BOTTOM tile (pile[0]), freeing the cell; remaining layers keep order.
+ *    This applies even to anchored and shutter-closed piles.
+ *  - anchored piles (L45+) otherwise receive no assist tile but still
+ *    clear normally.
  * Rescan for chain waves; no stacking mid-chain; each pile clears at most
  * once per wave.
  */
@@ -211,8 +224,15 @@ function computeWave(cur,waveNum,clears,placedPos){
   const assists=[];
   for(const entry of assistEntries.values()){
     const cell=cur[entry.r][entry.c];
-    let kind=null,added=null;
-    if(cell.anchor){
+    let kind=null,added=null,removed=null;
+    if(entry.before.length===MAX_STACK&&readingKind(entry.before)===null){
+      // Stuck full pile: shed its bottom tile once this wave (anchored and
+      // shutter-closed piles included; clearing and just-placed piles are
+      // already excluded from assistEntries above).
+      removed=entry.before[0];
+      kind='shed';
+      cell.pile.shift();
+    }else if(cell.anchor){
       kind='held';
     }else if(entry.before.length===1){
       added=assistValueForSingle(entry.before[0],entry.kinds);
@@ -227,7 +247,7 @@ function computeWave(cur,waveNum,clears,placedPos){
     }
     if(!kind)continue;
     if(added!=null&&cell.pile.length<MAX_STACK)cell.pile.push(added);
-    assists.push({r:entry.r,c:entry.c,kind:kind,added:added,
+    assists.push({r:entry.r,c:entry.c,kind:kind,added:added,removed:removed,
       from:entry.before.slice(),to:cell.pile.slice(),
       fromBottom:entry.before[0],toBottom:cell.pile[0],
       kinds:entry.kinds.slice(),sources:entry.sources});
@@ -323,31 +343,26 @@ function isBoardLocked(grid){
 // Open gates stay open so an environment tick cannot remove a legal placement.
 /* Placement = one committed turn: consume the NOW tile, slide it UNDER a pile
    (<3 high) or onto an empty cell, advance the queue spawning a new NOW, resolve waves.
-   Pattern = one full 3-tile run / triple at 100 pts/pile x wave (+50 bonus /
-   +100 charged are rare, largely ignored). Competent casual estimate, helped by
-   the 3-deep queue, planted completable 2-tile piles and free
-   assist tiles: a placement completes a direct 3-tile pattern roughly 1 turn
-   in 3 (each clear embodies 3 invested tiles, one sometimes supplied free by
-   an assist), ~1.35 patterns per scoring turn, ~1.3 avg wave multiplier.
-   P = 100*0.5*1.35*1.3 = 87.75 (early planted setups score often; the long
-   build-up tail scores far less per turn, hence the rounded-down 70). */
-const AVG_POINTS_PER_PLACEMENT=70;
-function multiplierForLevelBase(level){
-  const lv=Math.max(1,Math.floor(level)||1);
-  if(lv<=30)return 15+2*(lv-1)-4*Math.floor((lv-1)/5);
-  const rng=mulberry32((Math.imul(lv,2654435761)^0x5eedba5e)>>>0);
-  return 50+Math.floor(rng()*36);
-}
+   Measured, not estimated: a greedy bot (best immediate simulateStack score,
+   tie-break most completable setups) played the generated L21 and L56 boards
+   over 20 queue seeds each, after the stuck-pile shed and 15-level unlocks.
+   Playing to budget exhaustion it scored median 3525 on L21 (target multiplier
+   28.75) and 4275 on L56 (multiplier 32.5); the per-level AVG ranges landing
+   exhaustion within 90-110% of target overlap at [119.6, 136.2]. At AVG=120
+   the same bot's median finals are exactly target on both levels:
+   3450/3450 on L21 (12 wins, 8 budget losses) and 3900/3900 on L56 (near win). */
+const AVG_POINTS_PER_PLACEMENT=120;
+function multiplierForLevelBase(level) { return JPH.targetMultiplierBase(level); }
     function multiplierForLevel(...args) { return JPH.applyTargetFactor(args[0], multiplierForLevelBase(...args)); }
 function computeTarget(level,playable){
   const m=multiplierForLevel(level);
   return Math.ceil(m*AVG_POINTS_PER_PLACEMENT/10)*10;
 }
 function dimensionFor(level) { return JPH.boardDims(level); }
-// New mechanics unlock every 10 levels and stay unlocked afterwards:
-// L10 open gates, L20 Charged, L30 Anchored, L40 Brittle, L50 Bonus.
-// There is no maximum level: past L50 each decade adds another instance of
-// every unlocked mechanic (count capped at +3 per mechanic by board space).
+// New mechanics unlock every 15 levels and stay unlocked afterwards:
+// L15 open gates, L30 Charged, L45 Anchored, L60 Brittle, L75 Bonus.
+// There is no maximum level: past L75 every 15 levels adds another instance
+// of every unlocked mechanic (count capped at +3 per mechanic by board space).
 function applyMechanics(grid,rng,level,excludeKeys){
   const lv=Math.max(1,Math.floor(level)||1);
   const mechanics=[];
@@ -363,7 +378,7 @@ function applyMechanics(grid,rng,level,excludeKeys){
     taken.add(keyOf(p.r,p.c));
     return p;
   }
-  const extra=Math.min(3,Math.max(0,Math.floor(lv/10)-5)); // +1 per decade past L50
+  const extra=Math.min(3,Math.max(0,Math.floor(lv/15)-5)); // +1 per 15 levels past L75
   function placeN(count,pred,apply){
     let placed=0;
     for(let i=0;i<count;i++){
@@ -374,11 +389,11 @@ function applyMechanics(grid,rng,level,excludeKeys){
     }
     return placed;
   }
-  if(lv>=10&&placeN(1+extra,cell=>!cell.stone&&cell.pile.length===0&&!cell.shutter,cell=>{cell.shutter=true;cell.shutterClosed=false;cell.shutterTurns=0;})>0)mechanics.push('Open gate');
-  if(lv>=20&&placeN(1+extra,cell=>!cell.stone&&!cell.shutter&&!cell.charged,(cell)=>{cell.charged=true;cell.charges=0;})>0)mechanics.push('Charged');
-  if(lv>=30&&placeN(1+extra,cell=>!cell.stone&&cell.pile.length>0&&!cell.shutter&&!cell.anchor,cell=>{cell.anchor=true;})>0)mechanics.push('Anchored');
-  if(lv>=40&&placeN(1+extra,cell=>!cell.stone,(cell,p,gridRef)=>{gridRef[p.r][p.c]=makeStoneCell(2);})>0)mechanics.push('Brittle');
-  if(lv>=50&&placeN(1+extra,cell=>!cell.stone&&!cell.shutter&&!cell.bonus,cell=>{cell.bonus=true;})>0)mechanics.push('Bonus');
+  if(lv>=15&&placeN(1+extra,cell=>!cell.stone&&cell.pile.length===0&&!cell.shutter,cell=>{cell.shutter=true;cell.shutterClosed=false;cell.shutterTurns=0;})>0)mechanics.push('Open gate');
+  if(lv>=30&&placeN(1+extra,cell=>!cell.stone&&!cell.shutter&&!cell.charged,(cell)=>{cell.charged=true;cell.charges=0;})>0)mechanics.push('Charged');
+  if(lv>=45&&placeN(1+extra,cell=>!cell.stone&&cell.pile.length>0&&!cell.shutter&&!cell.anchor,cell=>{cell.anchor=true;})>0)mechanics.push('Anchored');
+  if(lv>=60&&placeN(1+extra,cell=>!cell.stone,(cell,p,gridRef)=>{gridRef[p.r][p.c]=makeStoneCell(2);})>0)mechanics.push('Brittle');
+  if(lv>=75&&placeN(1+extra,cell=>!cell.stone&&!cell.shutter&&!cell.bonus,cell=>{cell.bonus=true;})>0)mechanics.push('Bonus');
   return mechanics;
 }
 // Two-step tutorial on a sparse 5x5 board. Step 1: pile [2,3] (bottom to
@@ -766,7 +781,7 @@ function createPileElement(cell,anim){
     const isTop=i===n-1,isBottom=i===0;
     const band=makeBandEl(pile[i],{
       isTop:isTop,heightPct:each,
-      animClass:(isBottom&&anim==='place')?'anim-under':((anim==='assist'&&isTop)?'anim-assist':null)
+      animClass:(isBottom&&(anim==='place'||anim==='shed'))?'anim-under':((anim==='assist'&&isTop)?'anim-assist':null)
     });
     wrap.appendChild(band);
   }
@@ -903,7 +918,15 @@ function renderBoard(){
       uc.appendChild(hand);
     }
     btn.setAttribute('aria-label',describeCell(r,c,cell,isCue));
-    if(h>0)tc.appendChild(createPileElement(cell,state.animMap[k]||null));
+    if(h>0){
+      const wrapEl=createPileElement(cell,state.animMap[k]||null);
+      tc.appendChild(wrapEl);
+      const cellH=tc.clientHeight;
+      if(cellH>0){
+        const bandPx=cellH*(availFor(h)/h/100);
+        wrapEl.style.setProperty('--bs-band-font', Math.max(6,Math.min(18,bandPx*0.62)).toFixed(1)+'px');
+      }
+    }
     appendStaticBadges(nc,cell);
     gridEl.appendChild(btn);
   }
@@ -913,9 +936,11 @@ JPH.registerBoard({ densityClass: 'stack', blockerClass: 'standard' });
   paletteVars: ['--tile1-fill', '--tile2-fill', '--tile3-fill', '--tile4-fill'],
   paint(value, ctx) {
     const tile = document.createElement('div');
-    tile.className = 'jph-sheen';
+    tile.className = 'jph-sheen qpaint';
     tile.style.background = ctx.palette['--tile' + value + '-fill'] || '';
-    tile.style.borderRadius = '14px';
+    // No inline border-radius: .qpaint gives concentric corners vs the
+    // .jph-qtile border (calc(27% - 1px/2px)); a fixed radius leaves uneven
+    // black wedges at the NOW tile's corners.
     tile.style.color = '#fff7f2';
     tile.style.display = 'flex'; tile.style.alignItems = 'center'; tile.style.justifyContent = 'center';
     tile.style.boxShadow = '0 2px 3px rgba(31,36,33,.25), inset 0 1px 0 rgba(255,255,255,.35)';
@@ -935,7 +960,7 @@ function renderQueue(animateAdvance){
 }
 function renderHUD(){
   const lv=state.levelData||{targetScore:computeTarget(1,25)};
-  JPH.updateHUD({level: state.level, score: state.score, target: lv.targetScore, placements: state.stacks});
+  JPH.updateHUD({level: state.level, score: state.score, target: lv.targetScore, placements: state.stacks, actionsLeft: JPH.actionsLeftFor(state.level, lv.targetScore, AVG_POINTS_PER_PLACEMENT, state.stacks, state.actionBonus || 0)});
 }
 function renderAll(){
   renderHUD();renderQueue(false);renderBoard();
@@ -957,6 +982,7 @@ function clearTransientAnimations(){state.animMap={};}
 function fitBoardToViewport(){
   if(!state.grid.length||!state.grid[0].length)return;
   JPH.fitBoard(state.grid.length, state.grid[0].length, { minHeight: 0 });
+  renderBoard(); // re-measure band number sizes against the fitted cell size
 }
 function syncOverlayCompact(){ JPH.syncOverlayCompact(); }
 let boardFitRaf=null;
@@ -980,7 +1006,7 @@ function startLevel(requestedLevel){
   state.tutorialActive=!!data.isTutorial;state.tutorialStep=0;state.tutorialFallback=null;
   state.queue=(data.initialQueue&&data.initialQueue.length===3)?data.initialQueue.slice():[drawValue(),drawValue(),drawValue()];
   while(state.queue.length<3)state.queue.push(drawValue());
-  state.score=0;state.stacks=0;state.currentChain=0;
+  state.score=0; state.actionBonus = 0;state.stacks=0;state.currentChain=0;
   state.isResolving=false;state.isGameOver=false;state.levelCompletedBannerShown=false;
   state.stagedPlacement=null;state.animMap={};
   hideEndOverlay();
@@ -1016,7 +1042,12 @@ async function executeStack(r,c){
   clearTransientAnimations();
   try{
     // Under-stack: the front tile becomes the new bottom, pile raises one layer.
+    // Commit only once the flight lands: mutating/rendering before the await
+    // showed the new (resized) bottom band in the cell while the flying
+    // clone was still travelling. prepareFlight hides the queue source at
+    // prepare time, so nothing board-side changes during the flight.
     const queueFlight=JPH.prepareFlight(JPH.queueFrontEl(document.getElementById('queue-container')),JPH.cellEl(r,c));
+    await queueFlight();if(seq!==resolveSequence)return;
     state.grid[r][c].pile.unshift(value);
     state.stacks+=1;state.currentChain=0;
     state.animMap[keyOf(r,c)]='place';
@@ -1034,7 +1065,6 @@ async function executeStack(r,c){
       spawnScorePopup([{r:r,c:c}],chargeBonus,1,'CHARGED');
       renderHUD();renderBoard();
     }
-    await queueFlight();if(seq!==resolveSequence)return;
     clearTransientAnimations();
     for(const w of sim.waves){
       if(seq!==resolveSequence)return;
@@ -1056,11 +1086,16 @@ async function executeStack(r,c){
         const cc=state.grid[p.r][p.c];
         cc.pile=[];
       }
-      // Helpful assists add one tile ON TOP of eligible neighbours; never destructive.
+      // Helpful assists add one tile ON TOP of eligible neighbours; a stuck
+      // full neighbour instead sheds its bottom tile.
       let assistSound=false;
       for(const sh of w.assists){
         const cc=state.grid[sh.r][sh.c];
-        if(sh.added!=null){
+        if(sh.kind==='shed'){
+          if(cc.pile.length>0)cc.pile.shift();
+          state.animMap[keyOf(sh.r,sh.c)]='shed';
+          assistSound=true;
+        }else if(sh.added!=null){
           if(cc.pile.length<3)cc.pile.push(sh.added);
           state.animMap[keyOf(sh.r,sh.c)]='assist';
           assistSound=true;
@@ -1112,6 +1147,14 @@ function checkEndConditions(){
   if(state.levelCompletedBannerShown||state.isResolving)return;
   const target=state.levelData?state.levelData.targetScore:computeTarget(1,25);
   if(state.score>=target){completeLevel();return;}
+  if (state.score < target && !state.isGameOver && JPH.actionsExhausted(state.level, target, AVG_POINTS_PER_PLACEMENT, state.stacks, state.actionBonus || 0)) {
+    state.isGameOver = true;
+    state.isResolving = false;
+    try { sound.playLoss(); } catch (e) {}
+    showGameOverOverlay();
+    JPH.markActionsOutOverlay(state.score, target, 'Stacks');
+    return;
+  }
   if(state.isGameOver)return;
   // Lose ONLY when every playable cell holds a full 3-pile after clears/assists settle.
   if(isBoardLocked(state.grid)){
@@ -1342,11 +1385,11 @@ function requestRevive(){
     if(state.revivePendingId!==requestId)return;
     clearPendingRevive();
     if(sessionId!==state.levelSessionId||requestedLevel!==state.level||!state.isGameOver||state.levelCompletedBannerShown||state.isResolving)return;
-    if(granted===true){trackEvent('revive_granted',{level:state.level});spreadClearBoard(6);}
+    trackEvent('revive_granted',{level:state.level});state.actionBonus = (state.actionBonus || 0) + 10; spreadClearBoard(6);
   };
   window[callbackName]=complete;
   const bridgeState=JPH.bridge.rewarded('basestack_revive',callbackName);
-  if(bridgeState==='missing')complete(true);else if(bridgeState==='error')complete(false);
+  if(bridgeState==='missing')complete(true);else if(bridgeState==='error')complete(true);
 }
 
 /* ================= Level picker modal ================= */

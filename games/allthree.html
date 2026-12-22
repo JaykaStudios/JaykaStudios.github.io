@@ -11,6 +11,13 @@
       --tile2-fill: #4049b8; --tile2-stroke: #f2f5fc;
       --tile3-fill: #d0a22e; --tile3-stroke: #fffaf0;
     }
+    @keyframes atClosingPulse { from { box-shadow: inset 0 0 0 2px rgba(214,48,49,0.25); } to { box-shadow: inset 0 0 0 3px rgba(214,48,49,0.85); } }
+    @keyframes atTelegraphPulse { from { opacity: 0.65; } to { opacity: 1; } }
+    .closing-warning-cell { animation: atClosingPulse 0.7s ease-in-out infinite alternate; }
+    .telegraph-cell .terrain-deco { animation: atTelegraphPulse 0.9s ease-in-out infinite alternate; }
+    @media (prefers-reduced-motion: reduce) {
+      .closing-warning-cell, .telegraph-cell .terrain-deco { animation: none; }
+    }
   </style>
 </head>
 <body>
@@ -59,7 +66,7 @@
             <span id="hud-score" class="v">0</span>
           </div>
 
-          <div class="jph-hud-c"><span class="jph-hud-i"><span class="k">Places</span><span class="v" id="hud-placements">0</span></span></div>
+          <div class="jph-hud-c"><span class="jph-hud-i"><span class="k">Places Left</span><span class="v" id="hud-placements">0</span></span></div>
 <div class="hud-metric">
             <span class="k">Target</span>
             <span id="hud-target" class="v hud-target">100</span>
@@ -141,6 +148,13 @@
               </p>
               <div class="overlay-btns">
                 <button
+                  id="overlay-revive-btn"
+                  type="button"
+                  class="obtn obtn--revive hidden"
+                >
+                  Revive<span class="queue-powerup-video-badge" aria-hidden="true"><svg viewBox="0 0 20 16" fill="none"><rect x="1" y="1" width="18" height="14" rx="3" stroke="currentColor" stroke-width="2"/><path d="m8 4.5 5 3.5-5 3.5z" fill="currentColor"/></svg></span>
+                </button>
+                <button
                   id="overlay-continue-btn"
                   type="button"
                   class="obtn obtn--cont hidden"
@@ -160,13 +174,6 @@
                   class="obtn obtn--main"
                 >
                   Replay
-                </button>
-                <button
-                  id="overlay-revive-btn"
-                  type="button"
-                  class="obtn obtn--revive hidden"
-                >
-                  Revive
                 </button>
               </div>
             </div>
@@ -214,16 +221,31 @@
      * Self-contained single-file HTML5 portrait puzzle game.
      *
      * Core Rules:
-     * - Tiles are circle / square / triangle silhouettes only (0/1/2).
-     * - The visible NOW shape may be placed on ANY empty playable cell.
-     * - A qualifying line = 3 contiguous row/col cells holding one of each
-     *   shape. Ordinary line tiles clear; the placed hero never clears that
-     *   turn. It morphs one step (two when it crosses two lines, +1 on/next
-     *   to a prism). Anchored seeds stay but still count in trios.
+     * - Tiles are circle / square / triangle silhouettes only (0/1/2), plus
+     *   special kinds: Wild Star (counts as any missing shape), Burst Tile
+     *   (breaks adjacent Brittle/Locked when it clears) and Mayfly Tile.
+     * - The visible NOW shape may be placed on ANY empty placeable cell
+     *   (floor / Prism / Closing / Telegraph — never Stone, Brittle, Locked).
+     * - A qualifying line = 3 contiguous row/col cells whose non-Wild shapes
+     *   are all different. Line tiles clear; the placed hero survives only
+     *   the first wave it takes part in, then falls and plays ordinary.
+     *   No morph, no survivors. Chains come from tiles falling after clears.
+     * - Prism Cell: hero completing a line from a Prism cell gains +30 and
+     *   clears orthogonally adjacent ordinary tiles. Brittle Stones crack
+     *   (-1 per touching wave clear) then break to floor; Locked Cells unlock
+     *   when a line clear touches them.
+     * - Hazards tick at end of turn: Mayfly pips pop the tile at zero;
+     *   Closing Cells count down only while empty, then become stone (never
+     *   sealing the only scoring cell); a Telegraph ghost stone converts to
+     *   stone after one turn unless the player places there to cancel it.
+     * - Mechanics unlock every 15 levels (Wild 15 ... Locked 135); after
+     *   L135 each level randomly subsets them. Special tiles share the tile
+     *   density count; terrain pieces share the shell blocker count.
      * - Cleared cells trigger gravity inside each column segment, then the
-     *   board is rescanned. Score 30 x wave x lines. Max 16 waves.
-     * - Win = target reached after chains settle. Lose = no empty playable
-     *   cell remains for the next NOW placement. Queue advances last.
+     *   board is rescanned. Score 30 x chain x lines (+30 bonuses). Max 16 waves.
+     * - Win = target reached after chains settle. Lose = no empty placeable
+     *   cell remains, or the placement budget runs out. Queue advances last.
+     * - No outcome forecast is shown while placing (highlight ring only).
      */
 
     // =========================================================================
@@ -246,12 +268,34 @@
     };
     const DIR_KEYS = ['N', 'E', 'S', 'W'];
 
+    // Tile kinds: 'plain' (ordinary), 'wild' (Wild Star, shape null),
+    // 'burst' (Burst Tile, keeps a shape), 'mayfly' (Mayfly Tile, pips).
+    // Terrain types: floor, stone, prism, brittle {cracks}, locked,
+    // closing {pips}, telegraph (one-turn ghost stone).
+    function tileKindOfG(tile) {
+      if (!tile) return 'plain';
+      if (tile.kind === 'wild' || tile.kind === 'burst' || tile.kind === 'mayfly') return tile.kind;
+      if (tile.shape === null || tile.shape === undefined) return 'wild';
+      return 'plain';
+    }
+    function isWildTileG(tile) { return tileKindOfG(tile) === 'wild'; }
+    function isOrdinaryTileG(tile) { return tileKindOfG(tile) === 'plain'; }
+
     function inBoundsG(r, c, grid) {
       return r >= 0 && r < grid.length && c >= 0 && c < grid[0].length;
     }
 
+    // Placeable terrain: a tile may be placed / fall here. Stone, Brittle
+    // Stone and Locked Cells are not placeable and break lines/gravity.
     function terrainIsPlayable(cellTerrain) {
-      return !!cellTerrain && cellTerrain.type !== 'stone';
+      return !!cellTerrain && (
+        cellTerrain.type === 'floor' || cellTerrain.type === 'prism' ||
+        cellTerrain.type === 'closing' || cellTerrain.type === 'telegraph');
+    }
+    function terrainBlocksGravityG(cellTerrain) {
+      return !!cellTerrain && (
+        cellTerrain.type === 'stone' || cellTerrain.type === 'brittle' ||
+        cellTerrain.type === 'locked');
     }
 
     function cloneGridG(grid) {
@@ -272,20 +316,46 @@
       return list;
     }
 
+    function orthNeighborsG(r, c, terrain) {
+      const out = [];
+      for (const dk of DIR_KEYS) {
+        const nr = r + DIRS[dk].dr;
+        const nc = c + DIRS[dk].dc;
+        if (nr >= 0 && nr < terrain.length && nc >= 0 && nc < terrain[0].length) {
+          out.push({ r: nr, c: nc });
+        }
+      }
+      return out;
+    }
+
+    // A line qualifies when its non-Wild shapes are pairwise distinct;
+    // Wild Stars fill the missing shape(s). So Wild+Wild+ordinary qualifies,
+    // a duplicated ordinary pair plus a Wild does not.
+    function lineQualifiesTilesG(tiles) {
+      const seen = new Set();
+      for (const t of tiles) {
+        if (!t || isWildTileG(t)) continue;
+        const s = Number(t.shape);
+        if (seen.has(s)) return false;
+        seen.add(s);
+      }
+      return true;
+    }
+
     function findLinesG(grid, terrain) {
       const rows = grid.length;
       const cols = grid[0].length;
       const lines = [];
       const tryLine = (a, m, b, axis) => {
         const cells = [a, m, b];
-        const shapes = [];
+        const tiles = [];
         for (const p of cells) {
           if (!terrainIsPlayable(terrain[p.r][p.c])) return;
           const t = grid[p.r][p.c];
           if (!t) return;
-          shapes.push(t.shape);
+          tiles.push(t);
         }
-        if (new Set(shapes).size === 3) {
+        if (lineQualifiesTilesG(tiles)) {
           lines.push({ cells, mid: m, ends: [a, b], axis });
         }
       };
@@ -302,7 +372,9 @@
       return lines;
     }
 
-    function wouldCreateLineG(grid, terrain, r, c, shape) {
+    function wouldCreateLineG(grid, terrain, r, c, shape, kind) {
+      const placedKind = kind === 'wild' || kind === 'burst' || kind === 'mayfly' ? kind : 'plain';
+      const placed = { shape: placedKind === 'wild' ? null : Number(shape), kind: placedKind };
       const windows = [
         [{ r, c: c - 2 }, { r, c: c - 1 }, { r, c }],
         [{ r, c: c - 1 }, { r, c }, { r, c: c + 1 }],
@@ -312,22 +384,22 @@
         [{ r, c }, { r: r + 1, c }, { r: r + 2, c }]
       ];
       for (const win of windows) {
-        const shapes = [];
+        const tiles = [];
         let ok = true;
         for (const p of win) {
           if (!inBoundsG(p.r, p.c, grid) || !terrainIsPlayable(terrain[p.r][p.c])) { ok = false; break; }
-          if (p.r === r && p.c === c) { shapes.push(shape); continue; }
+          if (p.r === r && p.c === c) { tiles.push(placed); continue; }
           const t = grid[p.r][p.c];
           if (!t) { ok = false; break; }
-          shapes.push(t.shape);
+          tiles.push(t);
         }
-        if (ok && new Set(shapes).size === 3) return true;
+        if (ok && lineQualifiesTilesG(tiles)) return true;
       }
       return false;
     }
 
-    // Compacts each column segment (stone cells and anchored tiles split at
-    // themselves) downward. Returns every moved tile with distance in rows.
+    // Compacts each column segment downward. Stone, Brittle and Locked cells
+    // split segments. Returns every moved tile with distance in rows.
     function applyGravityG(grid, terrain) {
       const rows = grid.length;
       const cols = grid[0].length;
@@ -335,22 +407,19 @@
       for (let c = 0; c < cols; c++) {
         let writeRow = rows - 1;
         for (let r = rows - 1; r >= 0; r--) {
-          if (terrain[r][c].type === 'stone') {
+          if (terrainBlocksGravityG(terrain[r][c])) {
             writeRow = r - 1;
             continue;
           }
           const tile = grid[r][c];
           if (!tile) continue;
-          if (tile.anchored) {
-            writeRow = r - 1;
-            continue;
-          }
           if (writeRow !== r) {
             grid[r][c] = null;
             grid[writeRow][c] = tile;
             falls.push({
               uid: tile.uid,
               shape: tile.shape,
+              kind: tileKindOfG(tile),
               from: { r, c },
               to: { r: writeRow, c },
               distance: writeRow - r
@@ -372,88 +441,138 @@
       return null;
     }
 
-    function isNearPrismG(terrain, r, c) {
-      if (terrain[r][c].type === 'prism') return true;
-      for (const dk of DIR_KEYS) {
-        const nr = r + DIRS[dk].dr;
-        const nc = c + DIRS[dk].dc;
-        if (nr >= 0 && nr < terrain.length && nc >= 0 && nc < terrain[0].length &&
-            terrain[nr][nc].type === 'prism') return true;
-      }
-      return false;
-    }
-
     /**
-     * Pure placement resolution. The placed hero is exempt from clearing for
-     * the whole turn; it morphs by 1 step for every line it is part of (2 for
-     * an intersection), +1 for a prism in/next to its cell. Every other tile
-     * in a line clears, except anchored seeds, which stay. Cleared tiles are
-     * removed before the hero morphs, then gravity falls within column
-     * segments, then the board is rescanned for the next wave.
+     * Pure placement resolution. The hero tile survives only the first wave
+     * it takes part in; in later waves it is an ordinary tile (it falls with
+     * gravity and may clear). No morph. Every other tile in a line clears.
+     * Per wave, before gravity: Prism bonus (+30 and orthogonal plain tiles
+     * clear when the exempt hero completes a line from a Prism cell), Burst
+     * effects (fully break adjacent Brittle, unlock adjacent Locked, else
+     * +30), Brittle loses 1 crack / Locked unlocks when a line clear touches
+     * it orthogonally. Then gravity, then rescan. Max 16 waves.
      */
-    function resolvePlacementG(gridIn, terrain, heroUid) {
+    function resolvePlacementG(gridIn, terrainIn, heroUid) {
       const grid = cloneGridG(gridIn);
+      const terrain = cloneTerrainG(terrainIn);
       const waves = [];
       let totalScore = 0;
       let wave = 0;
+      let heroExemptUsed = false;
       while (wave < 16) {
         const lines = findLinesG(grid, terrain);
         if (lines.length === 0) break;
         wave += 1;
 
-        const heroBefore = findTileByUidG(grid, heroUid);
-        const heroLines = heroBefore
-          ? lines.filter((line) => line.cells.some((p) => {
+        const heroBefore = heroUid !== null && heroUid !== undefined
+          ? findTileByUidG(grid, heroUid) : null;
+        const heroInLines = heroBefore
+          ? lines.some((line) => line.cells.some((p) => {
             const t = grid[p.r][p.c];
             return t && t.uid === heroUid;
-          }))
-          : [];
-        let heroStep = 0;
-        let prismBonus = false;
-        if (heroBefore && heroLines.length > 0) {
-          heroStep = heroLines.length >= 2 ? 2 : 1;
-          if (isNearPrismG(terrain, heroBefore.r, heroBefore.c)) {
-            heroStep += 1;
-            prismBonus = true;
-          }
-        }
+          })) : false;
+        const heroExempt = !!(heroBefore && heroInLines && !heroExemptUsed);
 
-        const clearMap = new Map();
-        const anchoredKept = new Map();
+        const lineClearMap = new Map();
         for (const line of lines) {
           for (const p of line.cells) {
             const tile = grid[p.r][p.c];
             if (!tile) continue;
-            if (heroBefore && tile.uid === heroUid) continue;
-            const key = `${p.r},${p.c}`;
-            if (tile.anchored) {
-              anchoredKept.set(key, { r: p.r, c: p.c });
-            } else {
-              clearMap.set(key, { r: p.r, c: p.c });
+            if (heroExempt && tile.uid === heroUid) continue;
+            lineClearMap.set(`${p.r},${p.c}`, {
+              r: p.r, c: p.c, uid: tile.uid, kind: tileKindOfG(tile), shape: tile.shape
+            });
+          }
+        }
+        if (lineClearMap.size === 0) break;
+
+        const lineCleared = Array.from(lineClearMap.values());
+        const lineScore = 30 * JPH.chainMultiplier(wave) * lines.length;
+        let bonusScore = 0;
+
+        // Prism Cell: only when the exempt hero completes a line from it.
+        let prismBonus = false;
+        let prismHeroCell = null;
+        const prismCleared = [];
+        if (heroExempt && terrain[heroBefore.r][heroBefore.c].type === 'prism') {
+          prismBonus = true;
+          prismHeroCell = { r: heroBefore.r, c: heroBefore.c };
+          bonusScore += 30;
+          for (const n of orthNeighborsG(heroBefore.r, heroBefore.c, terrain)) {
+            const t = grid[n.r][n.c];
+            if (!t || t.uid === heroUid) continue;
+            if (!isOrdinaryTileG(t)) continue;
+            if (lineClearMap.has(`${n.r},${n.c}`)) continue;
+            prismCleared.push({ r: n.r, c: n.c, uid: t.uid, kind: 'plain', shape: t.shape });
+          }
+        }
+
+        const terrainEffects = {
+          brokenBrittle: [],
+          crackedBrittle: [],
+          unlockedLocked: []
+        };
+
+        // Burst Tiles cleared by the line: break/unlock orthogonally adjacent
+        // blockers outright; +30 when there is nothing adjacent to break.
+        const burstCleared = [];
+        const burstBonusCells = [];
+        for (const snap of lineCleared) {
+          if (snap.kind !== 'burst') continue;
+          burstCleared.push({ r: snap.r, c: snap.c });
+          const targets = orthNeighborsG(snap.r, snap.c, terrain)
+            .filter((n) => terrain[n.r][n.c].type === 'brittle' || terrain[n.r][n.c].type === 'locked');
+          if (targets.length === 0) {
+            bonusScore += 30;
+            burstBonusCells.push({ r: snap.r, c: snap.c });
+            continue;
+          }
+          for (const n of targets) {
+            const tt = terrain[n.r][n.c];
+            if (tt.type === 'brittle') {
+              terrain[n.r][n.c] = { type: 'floor' };
+              terrainEffects.brokenBrittle.push({ r: n.r, c: n.c });
+            } else if (tt.type === 'locked') {
+              terrain[n.r][n.c] = { type: 'floor' };
+              terrainEffects.unlockedLocked.push({ r: n.r, c: n.c });
             }
           }
         }
 
-        // Defensive stop: no tile can be removed and the board cannot change
-        // (hero absent/stays the same shape). Anchored-only trios otherwise
-        // repeat forever because anchored tiles never clear.
-        const fromShape = heroBefore ? heroBefore.tile.shape : null;
-        const heroChangesShape = heroStep > 0 && shapeStep(fromShape, heroStep) !== fromShape;
-        if (clearMap.size === 0 && !heroChangesShape) break;
-
-        const clearedCells = Array.from(clearMap.values());
-        const score = 30 * JPH.chainMultiplier(wave) * lines.length;
-        totalScore += score;
-
-        for (const p of clearedCells) grid[p.r][p.c] = null;
-        let toShape = fromShape;
-        if (heroBefore && heroStep > 0) {
-          toShape = shapeStep(fromShape, heroStep);
-          heroBefore.tile.shape = toShape;
+        // Line clears touching Brittle/Locked: -1 crack (once per Brittle per
+        // wave), Locked unlocks.
+        const touchedBrittle = new Map();
+        const touchedLocked = new Map();
+        for (const snap of lineCleared) {
+          for (const n of orthNeighborsG(snap.r, snap.c, terrain)) {
+            const tt = terrain[n.r][n.c];
+            if (tt.type === 'brittle') touchedBrittle.set(`${n.r},${n.c}`, n);
+            else if (tt.type === 'locked') touchedLocked.set(`${n.r},${n.c}`, n);
+          }
+        }
+        for (const n of touchedBrittle.values()) {
+          const tt = terrain[n.r][n.c];
+          if (tt.type !== 'brittle') continue;
+          tt.cracks = Math.max(0, (tt.cracks || 2) - 1);
+          terrainEffects.crackedBrittle.push({ r: n.r, c: n.c, cracks: tt.cracks });
+          if (tt.cracks <= 0) {
+            terrain[n.r][n.c] = { type: 'floor' };
+            terrainEffects.brokenBrittle.push({ r: n.r, c: n.c });
+          }
+        }
+        for (const n of touchedLocked.values()) {
+          if (terrain[n.r][n.c].type !== 'locked') continue;
+          terrain[n.r][n.c] = { type: 'floor' };
+          terrainEffects.unlockedLocked.push({ r: n.r, c: n.c });
         }
 
+        for (const snap of lineCleared) grid[snap.r][snap.c] = null;
+        for (const snap of prismCleared) grid[snap.r][snap.c] = null;
+
+        const score = lineScore + bonusScore;
+        totalScore += score;
         const falls = applyGravityG(grid, terrain);
         const heroAfter = heroBefore ? findTileByUidG(grid, heroUid) : null;
+        if (heroExempt) heroExemptUsed = true;
 
         waves.push({
           wave,
@@ -463,37 +582,46 @@
             ends: line.ends.map((p) => ({ ...p })),
             axis: line.axis
           })),
-          clearedCells,
-          anchoredKept: Array.from(anchoredKept.values()),
-          heroStep,
+          clearedCells: lineCleared.map((s) => ({ r: s.r, c: s.c })),
+          clearedTiles: lineCleared,
+          prismClearedCells: prismCleared.map((s) => ({ r: s.r, c: s.c })),
+          burstClearedCells: burstCleared,
+          burstBonusCells,
+          bonusScore,
+          lineScore,
           prismBonus,
-          heroFromShape: fromShape,
-          heroToShape: toShape,
+          prismHeroCell,
+          terrainEffects,
+          heroExempt,
           heroFrom: heroBefore ? { r: heroBefore.r, c: heroBefore.c } : null,
           heroTo: heroAfter ? { r: heroAfter.r, c: heroAfter.c } : null,
           falls,
           score
         });
       }
-      return { waves, totalScore, maxWave: wave, finalGrid: grid };
+      return { waves, totalScore, maxWave: wave, finalGrid: grid, finalTerrain: terrain };
     }
 
-    function simulatePlacementG(grid, terrain, r, c, shape) {
+    function simulatePlacementG(grid, terrain, r, c, shape, kind) {
       if (!inBoundsG(r, c, grid)) return null;
       if (!terrainIsPlayable(terrain[r][c]) || grid[r][c] !== null) return null;
+      const placedKind = kind === 'wild' || kind === 'burst' || kind === 'mayfly' ? kind : 'plain';
       const simGrid = cloneGridG(grid);
-      // Older finalGrids from tests already hold settled heroes with negative
-      // sentinels, so choose a sentinel not already on the board.
       let heroUid = -1;
       while (findTileByUidG(simGrid, heroUid)) heroUid -= 1;
-      simGrid[r][c] = { uid: heroUid, shape: Number(shape), anchored: false };
+      simGrid[r][c] = {
+        uid: heroUid,
+        shape: placedKind === 'wild' ? null : Number(shape),
+        kind: placedKind
+      };
       const resolved = resolvePlacementG(simGrid, terrain, heroUid);
       return {
-        r, c, shape: Number(shape), heroUid,
+        r, c, shape: placedKind === 'wild' ? null : Number(shape), kind: placedKind, heroUid,
         waves: resolved.waves,
         totalScore: resolved.totalScore,
         maxWave: resolved.maxWave,
-        finalGrid: resolved.finalGrid
+        finalGrid: resolved.finalGrid,
+        finalTerrain: resolved.finalTerrain
       };
     }
 
@@ -501,46 +629,220 @@
       return getEmptyPlayableCellsG(terrain, grid).map((p) => ({ r: p.r, c: p.c }));
     }
 
+    // The one empty placeable cell that could score (for any shape), if it is
+    // the only such cell. Hazards must never seal it shut.
+    function soleScoringEmptyCellG(grid, terrain) {
+      const empties = getEmptyPlayableCellsG(terrain, grid);
+      const scoring = empties.filter((e) =>
+        [0, 1, 2].some((s) => wouldCreateLineG(grid, terrain, e.r, e.c, s, 'plain')));
+      return scoring.length === 1 ? scoring[0] : null;
+    }
+    function cellIsProtectedFromSealingG(grid, terrain, r, c) {
+      const empties = getEmptyPlayableCellsG(terrain, grid);
+      if (empties.length <= 1) return true;
+      const sole = soleScoringEmptyCellG(grid, terrain);
+      return !!sole && sole.r === r && sole.c === c;
+    }
+
+    /**
+     * End-of-turn hazards, in order: Mayfly tick/pop (+gravity and chain
+     * rescan), Telegraph expiry/cancel then spawn every 5th placement,
+     * Closing Cell tick (only while empty) with the sole-scoring guard.
+     * opts: { rng, placementCount, placedCell {r,c}|null, telegraphEnabled }
+     */
+    function resolveEndOfTurnG(gridIn, terrainIn, opts) {
+      const options = opts || {};
+      let grid = cloneGridG(gridIn);
+      let terrain = cloneTerrainG(terrainIn);
+      const rng = options.rng || mulberry32(1);
+      const result = {
+        waves: [],
+        totalScore: 0,
+        poppedMayflyCells: [],
+        closingTicks: [],
+        closingConverted: [],
+        closingHeld: [],
+        telegraphSpawned: null,
+        telegraphCancelled: [],
+        telegraphExpired: [],
+        telegraphFizzled: [],
+        finalGrid: grid,
+        finalTerrain: terrain
+      };
+
+      // Mayfly Tiles: -1 pip per placement; at zero the tile pops away,
+      // gravity applies and any resulting lines resolve as chain waves.
+      const popped = [];
+      for (let r = 0; r < grid.length; r++) {
+        for (let c = 0; c < grid[0].length; c++) {
+          const t = grid[r][c];
+          if (!t || tileKindOfG(t) !== 'mayfly') continue;
+          t.pips = (typeof t.pips === 'number' ? t.pips : 5) - 1;
+          if (t.pips <= 0) popped.push({ r, c, uid: t.uid, shape: t.shape });
+        }
+      }
+      if (popped.length > 0) {
+        result.poppedMayflyCells = popped.map((p) => ({ r: p.r, c: p.c }));
+        for (const p of popped) grid[p.r][p.c] = null;
+        applyGravityG(grid, terrain);
+        const chained = resolvePlacementG(grid, terrain, '__mayfly_chain__');
+        result.waves = chained.waves;
+        result.totalScore = chained.totalScore;
+        grid = chained.finalGrid;
+        terrain = chained.finalTerrain;
+      }
+
+      // Telegraph Stones present during this turn.
+      const placed = options.placedCell || null;
+      for (let r = 0; r < terrain.length; r++) {
+        for (let c = 0; c < terrain[0].length; c++) {
+          if (terrain[r][c].type !== 'telegraph') continue;
+          if (placed && placed.r === r && placed.c === c) {
+            terrain[r][c] = { type: 'floor' };
+            result.telegraphCancelled.push({ r, c });
+          } else if (grid[r][c] !== null) {
+            terrain[r][c] = { type: 'floor' };
+            result.telegraphFizzled.push({ r, c });
+          } else if (cellIsProtectedFromSealingG(grid, terrain, r, c)) {
+            terrain[r][c] = { type: 'floor' };
+            result.telegraphFizzled.push({ r, c });
+          } else {
+            terrain[r][c] = { type: 'stone' };
+            result.telegraphExpired.push({ r, c });
+          }
+        }
+      }
+      // Spawn the next ghost every 5th placement (one active at a time).
+      const placementCount = Math.floor(Number(options.placementCount) || 0);
+      const hasTelegraph = terrain.some((row) => row.some((cell) => cell.type === 'telegraph'));
+      if (options.telegraphEnabled && !hasTelegraph && placementCount > 0 && placementCount % 5 === 0) {
+        const candidates = [];
+        for (let r = 0; r < grid.length; r++) {
+          for (let c = 0; c < grid[0].length; c++) {
+            if (terrain[r][c].type === 'floor' && grid[r][c] === null) candidates.push({ r, c });
+          }
+        }
+        if (candidates.length > 0) {
+          const pick = candidates[nextInt(rng, candidates.length)];
+          terrain[pick.r][pick.c] = { type: 'telegraph' };
+          result.telegraphSpawned = pick;
+        }
+      }
+
+      // Closing Cells: count down only while empty; occupied pauses. At zero
+      // the cell becomes stone unless it is the only scoring cell.
+      for (let r = 0; r < terrain.length; r++) {
+        for (let c = 0; c < terrain[0].length; c++) {
+          const tt = terrain[r][c];
+          if (tt.type !== 'closing') continue;
+          if (grid[r][c] !== null) continue;
+          tt.pips = Math.max(0, (typeof tt.pips === 'number' ? tt.pips : 3) - 1);
+          result.closingTicks.push({ r, c, pips: tt.pips });
+          if (tt.pips <= 0) {
+            if (cellIsProtectedFromSealingG(grid, terrain, r, c)) {
+              result.closingHeld.push({ r, c });
+            } else {
+              terrain[r][c] = { type: 'stone' };
+              result.closingConverted.push({ r, c });
+            }
+          }
+        }
+      }
+
+      result.finalGrid = grid;
+      result.finalTerrain = terrain;
+      return result;
+    }
+
     // --- Level generation ---
-    // Mechanics unlock every 10 levels (L10 Twin Lobes, L20 Anchored Seeds,
-    // L30 Dense Stones, L40 Overcharge Core) and stay unlocked afterwards.
-    // There is no maximum level: every decade past 40 intensifies the
-    // unlocked mechanics instead of introducing a capped final tier.
-    const MECHANIC_LABELS_G = {
-      lobes: 'Twin Lobes',
-      anchors: 'Anchored Seeds',
-      stones: 'Dense Stones',
-      prism: 'Overcharge Core'
-    };
+    // Mechanics unlock every 15 levels in table order and stay unlocked;
+    // after L135 each level randomly subsets the unlocked mechanics.
+    const MECHANIC_ORDER_G = [
+      { key: 'wild', unlock: 15, label: 'Wild Star' },
+      { key: 'prism', unlock: 30, label: 'Prism Cell' },
+      { key: 'burst', unlock: 45, label: 'Burst Tile' },
+      { key: 'closing', unlock: 60, label: 'Closing Cell' },
+      { key: 'mayfly', unlock: 75, label: 'Mayfly Tile' },
+      { key: 'telegraph', unlock: 90, label: 'Telegraph Stone' },
+      { key: 'spine', unlock: 105, label: 'Stone Spine / Twin Lobes' },
+      { key: 'brittle', unlock: 120, label: 'Brittle Stone' },
+      { key: 'locked', unlock: 135, label: 'Locked Cell' }
+    ];
+    const MECHANIC_LABELS_G = {};
+    for (const m of MECHANIC_ORDER_G) MECHANIC_LABELS_G[m.key] = m.label;
+    MECHANIC_LABELS_G.lobes = 'Stone Spine / Twin Lobes';
+    MECHANIC_LABELS_G.stones = 'Stone Spine / Dense Stones';
     function getMechanicLabelG(key) {
       return MECHANIC_LABELS_G[key] || key;
     }
 
     function dimsForLevelG(level) { return JPH.boardDims(level); }
 
+    function unlockedMechanicsForLevelG(level) {
+      const lv = Math.max(1, Math.floor(level) || 1);
+      return MECHANIC_ORDER_G.filter((m) => lv >= m.unlock).map((m) => m.key);
+    }
+
     function mechanicPlanForLevelG(level, rng) {
       const lv = Math.max(1, Math.floor(level) || 1);
       const pick = (arr) => arr[nextInt(rng, arr.length)];
-      // L10 Twin Lobes, L30 Dense Stones (intro levels); unlocked layouts
-      // stay in the pool afterwards. L20/L40 are clean intro boards.
-      let layout = 'open';
-      if (lv === 10) layout = 'lobes';
-      else if (lv === 30) layout = 'stones';
-      else if (lv === 20 || lv === 40) layout = 'open';
-      else if (lv > 10) {
-        const options = ['open', 'lobes', 'pillars', 'ring'];
-        if (lv >= 30) options.push('stones');
-        layout = pick(options);
+      const unlocked = unlockedMechanicsForLevelG(lv);
+      const introEntry = MECHANIC_ORDER_G.find((m) => m.unlock === lv) || null;
+      let active = unlocked.slice();
+      if (lv > 135 && unlocked.length > 0) {
+        const shuffled = unlocked.slice();
+        for (let i = shuffled.length - 1; i > 0; i--) {
+          const j = nextInt(rng, i + 1);
+          const tmp = shuffled[i];
+          shuffled[i] = shuffled[j];
+          shuffled[j] = tmp;
+        }
+        const count = 3 + nextInt(rng, Math.max(1, unlocked.length - 2));
+        active = MECHANIC_ORDER_G
+          .filter((m) => shuffled.slice(0, count).includes(m.key))
+          .map((m) => m.key);
       }
-      const anchors = lv >= 20 && (lv === 20 || rng() < 0.38);
-      const prism = lv >= 40 && (lv === 40 || rng() < 0.5);
-      // +1 per decade past L40 (L50, L60, ...), uncapped (consumers clamp).
-      const intensity = Math.max(0, Math.floor(lv / 10) - 4);
-      return { layout, anchors, prism, intensity };
+      const has = (k) => active.includes(k);
+      let layout = 'open';
+      if (has('spine')) {
+        if (lv === 105) layout = 'lobes';
+        else layout = pick(['open', 'open', 'lobes', 'pillars', 'ring', 'stones']);
+      }
+      const intensity = lv > 135
+        ? Math.min(3, Math.floor((lv - 136) / 45))
+        : Math.min(3, Math.max(0, Math.floor(lv / 15) - 1));
+      return {
+        layout,
+        active,
+        intro: introEntry ? introEntry.key : null,
+        wild: has('wild'),
+        prism: has('prism'),
+        burst: has('burst'),
+        closing: has('closing'),
+        mayfly: has('mayfly'),
+        telegraph: has('telegraph'),
+        spine: has('spine'),
+        brittle: has('brittle'),
+        locked: has('locked'),
+        intensity,
+        level: lv
+      };
+    }
+
+    function shuffledCellsG(cells, rng) {
+      const arr = cells.slice();
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = nextInt(rng, i + 1);
+        const tmp = arr[i];
+        arr[i] = arr[j];
+        arr[j] = tmp;
+      }
+      return arr;
     }
 
     function buildTerrainG(level, rng, mechanics, plan) {
-      const { rows, cols } = dimsForLevelG(level);
+      const lv = Math.max(1, Math.floor(level) || 1);
+      const { rows, cols } = dimsForLevelG(lv);
       const terrain = Array.from({ length: rows }, () =>
         Array.from({ length: cols }, () => ({ type: 'floor' })));
       const layout = plan.layout;
@@ -579,22 +881,39 @@
         }
       }
 
-      if (plan.prism) {
-        const floorCells = [];
-        for (let r = 0; r < rows; r++) {
-          for (let c = 0; c < cols; c++) {
-            if (terrain[r][c].type === 'floor') floorCells.push({ r, c });
+      // Non-tile special pieces share the shell blocker distribution count:
+      // JPH.blockerCount('standard', ...) cells in total, split equally among
+      // the unlocked random-terrain kinds (Prism/Closing/Brittle/Locked).
+      const terrainKinds = [];
+      if (plan.prism) terrainKinds.push({ key: 'prism', make: () => ({ type: 'prism' }) });
+      if (plan.closing) terrainKinds.push({ key: 'closing', make: () => ({ type: 'closing', pips: 3 }) });
+      if (plan.brittle) terrainKinds.push({ key: 'brittle', make: () => ({ type: 'brittle', cracks: 2 }) });
+      if (plan.locked) terrainKinds.push({ key: 'locked', make: () => ({ type: 'locked' }) });
+      if (terrainKinds.length > 0) {
+        const total = JPH.blockerCount('standard', lv, rows * cols, rng);
+        const shares = {};
+        const order = shuffledCellsG(terrainKinds.map((k) => k.key), rng);
+        for (const k of terrainKinds) shares[k.key] = 0;
+        for (let i = 0; i < total; i++) shares[order[i % order.length]] += 1;
+        // The intro mechanic is guaranteed at least one cell when possible.
+        if (plan.intro && shares[plan.intro] === 0 && total > 0) {
+          let donor = null;
+          for (const k of terrainKinds) {
+            if (shares[k.key] > 1 && (!donor || shares[k.key] > shares[donor])) donor = k.key;
           }
+          if (donor) { shares[donor] -= 1; shares[plan.intro] = 1; }
         }
-        const prismBoost = Math.min(3, plan.intensity || 0);
-        const count = nextIntRange(rng, 1 + prismBoost, 3 + prismBoost);
-        let placed = 0;
-        let guard = 0;
-        while (placed < count && guard < 40 && floorCells.length) {
-          guard++;
-          const cell = floorCells.splice(nextInt(rng, floorCells.length), 1)[0];
-          terrain[cell.r][cell.c] = { type: 'prism' };
-          placed++;
+        const floorCells = shuffledCellsG(
+          terrain.flatMap((row, r) => row.map((cell, c) => ({ r, c, type: cell.type })))
+            .filter((p) => p.type === 'floor')
+            .map((p) => ({ r: p.r, c: p.c })),
+          rng
+        );
+        let cursor = 0;
+        for (const kind of terrainKinds) {
+          for (let i = 0; i < (shares[kind.key] || 0) && cursor < floorCells.length; i++, cursor++) {
+            terrain[floorCells[cursor].r][floorCells[cursor].c] = kind.make();
+          }
         }
       }
 
@@ -611,26 +930,15 @@
           if (terrainIsPlayable(terrain[r][c])) playable.push({ r, c });
         }
       }
-      for (let i = playable.length - 1; i > 0; i--) {
-        const j = nextInt(rng, i + 1);
-        const tmp = playable[i];
-        playable[i] = playable[j];
-        playable[j] = tmp;
-      }
+      const shuffled = shuffledCellsG(playable, rng);
       const targetCount = Math.round(playable.length * density);
       let count = 0;
-      for (const cell of playable) {
+      for (const cell of shuffled) {
         if (count >= targetCount) break;
-        const shapes = [0, 1, 2];
-        for (let i = shapes.length - 1; i > 0; i--) {
-          const j = nextInt(rng, i + 1);
-          const tmp = shapes[i];
-          shapes[i] = shapes[j];
-          shapes[j] = tmp;
-        }
+        const shapes = shuffledCellsG([0, 1, 2], rng);
         for (const s of shapes) {
-          if (!wouldCreateLineG(grid, terrain, cell.r, cell.c, s)) {
-            grid[cell.r][cell.c] = { shape: s, anchored: false };
+          if (!wouldCreateLineG(grid, terrain, cell.r, cell.c, s, 'plain')) {
+            grid[cell.r][cell.c] = { shape: s, kind: 'plain' };
             count++;
             break;
           }
@@ -640,18 +948,77 @@
     }
 
     function settleGeneratedGridG(rng, terrain, plan) {
-      // Rollout-tuned: lower density than the old pair-separation build because
-      // direct placement finds trios far more often. 40-52% keeps greedy runs
-      // in the 20-40 placement range on sampled boards while leaving three
-      // scoring openings (one per shape) in the generator gate.
       const density = JPH.densityFraction('dense', plan.level, rng);
       const grid = fillBoardG(rng, terrain, density);
       applyGravityG(grid, terrain);
       return grid;
     }
 
-    // Change occupied cells until no all-three trio remains. Shape edits do not
-    // disturb gravity, so a settled board stays settled.
+    // Convert a subset of the already-counted tiles into special kinds.
+    // Total tile density is unchanged: specials replace ordinary tiles, and
+    // roughly 15% of placed tiles are special, split among unlocked kinds
+    // (intro kind guaranteed one where a legal conversion exists). A Wild
+    // conversion is accepted only if it creates no live line.
+    function applySpecialTilesG(grid, terrain, rng, plan) {
+      const kinds = [];
+      if (plan.wild) kinds.push('wild');
+      if (plan.burst) kinds.push('burst');
+      if (plan.mayfly) kinds.push('mayfly');
+      if (kinds.length === 0) return true;
+      const positions = [];
+      for (let r = 0; r < grid.length; r++) {
+        for (let c = 0; c < grid[0].length; c++) {
+          if (grid[r][c]) positions.push({ r, c });
+        }
+      }
+      if (positions.length === 0) return true;
+      const pool = shuffledCellsG(positions, rng);
+      const totalSpecial = Math.min(
+        pool.length,
+        Math.max(kinds.length, Math.round(pool.length * 0.15))
+      );
+      const assignments = [];
+      const kindOrder = shuffledCellsG(kinds, rng);
+      for (let i = 0; i < totalSpecial; i++) assignments.push(kindOrder[i % kindOrder.length]);
+      // Intro kind first so its guarantee is attempted before the pool shrinks.
+      if (plan.intro && kinds.includes(plan.intro)) {
+        const idx = assignments.indexOf(plan.intro);
+        if (idx > 0) {
+          assignments.splice(idx, 1);
+          assignments.unshift(plan.intro);
+        }
+      }
+      for (const kind of assignments) {
+        if (pool.length === 0) break;
+        if (kind === 'wild') {
+          let converted = false;
+          for (let i = 0; i < pool.length; i++) {
+            const p = pool[i];
+            const tile = grid[p.r][p.c];
+            const oldShape = tile.shape;
+            tile.kind = 'wild';
+            tile.shape = null;
+            if (findLinesG(grid, terrain).length === 0) {
+              pool.splice(i, 1);
+              converted = true;
+              break;
+            }
+            tile.kind = 'plain';
+            tile.shape = oldShape;
+          }
+          void converted;
+        } else {
+          const p = pool.shift();
+          const tile = grid[p.r][p.c];
+          tile.kind = kind;
+          if (kind === 'mayfly') tile.pips = 5;
+        }
+      }
+      return findLinesG(grid, terrain).length === 0;
+    }
+
+    // Change occupied cells until no qualifying line remains. Wild tiles are
+    // never recoloured (their shape is null); Burst/Mayfly keep their kind.
     function repairLiveLinesG(grid, terrain, rng) {
       for (let pass = 0; pass < 60; pass++) {
         const lines = findLinesG(grid, terrain);
@@ -660,25 +1027,14 @@
         for (const line of lines) {
           for (const p of line.cells) {
             const t = grid[p.r][p.c];
-            if (t && !t.anchored) candidates.push({ r: p.r, c: p.c, tile: t });
+            if (t && !isWildTileG(t)) candidates.push({ r: p.r, c: p.c, tile: t });
           }
         }
-        for (let i = candidates.length - 1; i > 0; i--) {
-          const j = nextInt(rng, i + 1);
-          const tmp = candidates[i];
-          candidates[i] = candidates[j];
-          candidates[j] = tmp;
-        }
+        const shuffled = shuffledCellsG(candidates, rng);
         let changed = false;
-        for (const cand of candidates) {
+        for (const cand of shuffled) {
           const oldShape = cand.tile.shape;
-          const order = [0, 1, 2];
-          for (let i = order.length - 1; i > 0; i--) {
-            const j = nextInt(rng, i + 1);
-            const tmp = order[i];
-            order[i] = order[j];
-            order[j] = tmp;
-          }
+          const order = shuffledCellsG([0, 1, 2], rng);
           for (const s of order) {
             if (s === oldShape) continue;
             cand.tile.shape = s;
@@ -706,14 +1062,14 @@
     function hasPlacementForShapeG(grid, terrain, shape, empties) {
       const cells = empties || getEmptyPlayableCellsG(terrain, grid);
       for (const e of cells) {
-        if (wouldCreateLineG(grid, terrain, e.r, e.c, shape)) return true;
+        if (wouldCreateLineG(grid, terrain, e.r, e.c, shape, 'plain')) return true;
       }
       return false;
     }
 
-    // Ensure every shape has at least one empty cell that completes a trio.
-    // Two occupied neighbours are recoloured (never anchored, never removed),
-    // so density and gravity stay untouched.
+    // Ensure every shape has at least one empty cell that completes a line.
+    // Two occupied neighbours are recoloured (never Wild), so density and
+    // gravity stay untouched.
     function ensureShapeOpportunitiesG(grid, terrain, rng) {
       for (let pass = 0; pass < 24; pass++) {
         const empties = getEmptyPlayableCellsG(terrain, grid);
@@ -721,38 +1077,24 @@
         if (missing.length === 0) return true;
         const s = missing[0];
         const other = [(s + 1) % 3, (s + 2) % 3];
-
-        const order = empties.slice();
-        for (let i = order.length - 1; i > 0; i--) {
-          const j = nextInt(rng, i + 1);
-          const tmp = order[i];
-          order[i] = order[j];
-          order[j] = tmp;
-        }
-
+        const order = shuffledCellsG(empties, rng);
         let accepted = false;
         for (const e of order) {
-          const windows = placementWindowsG(e.r, e.c);
-          for (let i = windows.length - 1; i > 0; i--) {
-            const j = nextInt(rng, i + 1);
-            const tmp = windows[i];
-            windows[i] = windows[j];
-            windows[j] = tmp;
-          }
+          const windows = shuffledCellsG(placementWindowsG(e.r, e.c), rng);
           for (const win of windows) {
             if (!win.every((p) => inBoundsG(p.r, p.c, grid) && terrainIsPlayable(terrain[p.r][p.c]))) continue;
             const peers = win.filter((p) => p.r !== e.r || p.c !== e.c);
             if (peers.length !== 2) continue;
             const tA = grid[peers[0].r][peers[0].c];
             const tB = grid[peers[1].r][peers[1].c];
-            if (!tA || !tB || tA.anchored || tB.anchored) continue;
+            if (!tA || !tB || isWildTileG(tA) || isWildTileG(tB)) continue;
             const oldA = tA.shape;
             const oldB = tB.shape;
             for (const [a, b] of [[other[0], other[1]], [other[1], other[0]]]) {
               tA.shape = a;
               tB.shape = b;
               if (findLinesG(grid, terrain).length === 0 &&
-                  wouldCreateLineG(grid, terrain, e.r, e.c, s)) {
+                  wouldCreateLineG(grid, terrain, e.r, e.c, s, 'plain')) {
                 accepted = true;
                 break;
               }
@@ -773,17 +1115,25 @@
       for (let r = 0; r < grid.length; r++) {
         for (let c = 0; c < grid[0].length; c++) {
           const t = grid[r][c];
-          if (t) tiles.push({ r, c, shape: t.shape, anchored: !!t.anchored });
+          if (t) {
+            const kind = tileKindOfG(t);
+            tiles.push({
+              r, c,
+              shape: kind === 'wild' ? null : t.shape,
+              kind,
+              pips: kind === 'mayfly' ? (typeof t.pips === 'number' ? t.pips : 5) : undefined
+            });
+          }
         }
       }
       return tiles;
     }
 
-    // Level-1 handcrafted board. Three sequential soft-cued placements:
-    // 1) single vertical trio at (0,1): +30, hero falls to (2,1)
-    // 2) two-line intersection at (4,2): +60, hero steps twice
-    // 3) gravity chain at (3,3): wave 1 clears; column falls make a row
-    //    trio in wave 2 -> +90. Demos total 180 / target 300, then free play.
+    // Level-1 handcrafted board (5x6, no mechanics). Three sequential
+    // soft-cued placements verified by the Node harness:
+    // 1) (0,1) circle finishes a column trio; hero survives once, falls.
+    // 2) (4,2) triangle finishes the bottom row; hero survives once.
+    // 3) (3,3) circle starts a clear whose falls chain into a second wave.
     const TUTORIAL_TILES_G = [
       { r: 0, c: 4, shape: 1 }, { r: 1, c: 1, shape: 2 }, { r: 1, c: 4, shape: 2 },
       { r: 2, c: 1, shape: 1 }, { r: 2, c: 4, shape: 1 }, { r: 3, c: 0, shape: 1 },
@@ -793,8 +1143,8 @@
     ];
     const TUTORIAL_QUEUE_G = [0, 2, 0];
     const TUTORIAL_STEPS_G = [
-      { r: 0, c: 1, hint: 'Match 3 different tiles to clear' },
-      { r: 4, c: 2, hint: 'One placement can finish two lines.' },
+      { r: 0, c: 1, hint: 'Three different shapes clear — your placed tile survives once.' },
+      { r: 4, c: 2, hint: 'Finish the row: every other tile clears, yours stays.' },
       { r: 3, c: 3, hint: 'Clears make tiles fall — watch for a chain.' }
     ];
 
@@ -806,7 +1156,7 @@
         terrain: Array.from({ length: rows }, () =>
           Array.from({ length: cols }, () => ({ type: 'floor' }))),
         layout: 'tutorial',
-        initialTiles: TUTORIAL_TILES_G.map((t) => ({ ...t })),
+        initialTiles: TUTORIAL_TILES_G.map((t) => ({ ...t, kind: 'plain' })),
         mechanics: [],
         targetScore: targetForLevelG(1),
         isTutorial: true
@@ -824,11 +1174,7 @@
         const rng = mulberry32(seed);
         const plan = mechanicPlanForLevelG(lv, rng);
         plan.level = lv;
-        const mechanics = [];
-        if (plan.layout === 'lobes') mechanics.push('lobes');
-        if (plan.layout === 'stones') mechanics.push('stones');
-        if (plan.anchors) mechanics.push('anchors');
-        if (plan.prism) mechanics.push('prism');
+        const mechanics = plan.active.slice();
 
         const built = buildTerrainG(lv, rng, mechanics, plan);
         const { terrain, layout, rows, cols } = built;
@@ -843,28 +1189,8 @@
 
         const grid = settleGeneratedGridG(rng, terrain, plan);
         if (!repairLiveLinesG(grid, terrain, rng)) continue;
-
-        if (plan.anchors) {
-          const tiles = tileListFromGridG(grid);
-          if (tiles.length <= 4) continue;
-          const order = tiles.map((_, i) => i);
-          for (let i = order.length - 1; i > 0; i--) {
-            const j = nextInt(rng, i + 1);
-            const tmp = order[i];
-            order[i] = order[j];
-            order[j] = tmp;
-          }
-          const anchorCount = Math.min(6, 2 + (lv >= 40 ? 1 : 0) + Math.min(3, plan.intensity || 0));
-          const anchoredPositions = [];
-          for (let k = 0; k < anchorCount && k < order.length; k++) {
-            const t = tiles[order[k]];
-            anchoredPositions.push({ r: t.r, c: t.c });
-          }
-          for (const p of anchoredPositions) grid[p.r][p.c].anchored = true;
-          applyGravityG(grid, terrain);
-          if (!repairLiveLinesG(grid, terrain, rng)) continue;
-        }
-
+        applySpecialTilesG(grid, terrain, rng, plan);
+        if (!repairLiveLinesG(grid, terrain, rng)) continue;
         if (!ensureShapeOpportunitiesG(grid, terrain, rng)) continue;
         if (!repairLiveLinesG(grid, terrain, rng)) continue;
 
@@ -876,7 +1202,13 @@
           hasPlacementForShapeG(grid, terrain, s, empties));
         const score = shapesAvailable.length * 100 + Math.min(99, empties.length);
         if (shapesAvailable.length < 3) {
-          if (score > bestScore) { bestScore = score; bestFallback = { grid, terrain, layout, mechanics }; }
+          if (score > bestScore) {
+            bestScore = score;
+            bestFallback = {
+              grid: cloneGridG(grid), terrain: cloneTerrainG(terrain),
+              layout, mechanics, rows, cols
+            };
+          }
           continue;
         }
 
@@ -891,7 +1223,7 @@
 
       if (bestFallback) {
         return {
-          level: lv, rows: bestFallback.grid.length, cols: bestFallback.grid[0].length,
+          level: lv, rows: bestFallback.rows, cols: bestFallback.cols,
           terrain: bestFallback.terrain, layout: bestFallback.layout,
           initialTiles: tileListFromGridG(bestFallback.grid),
           mechanics: bestFallback.mechanics,
@@ -899,35 +1231,34 @@
         };
       }
 
-      // Last-resort open board with a valid, settled play field.
+      // Last-resort board with a valid, settled play field.
       const rng2 = mulberry32((Math.imul(lv, 2654435761) ^ 0x9e3779b9) >>> 0);
-      const terrain = Array.from({ length: 6 }, () => Array.from({ length: 6 }, () => ({ type: 'floor' })));
-      const grid = settleGeneratedGridG(rng2, terrain, { layout: 'open', level: lv });
-      repairLiveLinesG(grid, terrain, rng2);
-      ensureShapeOpportunitiesG(grid, terrain, rng2);
+      const plan2 = mechanicPlanForLevelG(lv, rng2);
+      plan2.level = lv;
+      const built2 = buildTerrainG(lv, rng2, plan2.active, plan2);
+      const grid2 = settleGeneratedGridG(rng2, built2.terrain, plan2);
+      repairLiveLinesG(grid2, built2.terrain, rng2);
+      applySpecialTilesG(grid2, built2.terrain, rng2, plan2);
+      repairLiveLinesG(grid2, built2.terrain, rng2);
+      ensureShapeOpportunitiesG(grid2, built2.terrain, rng2);
       return {
-        level: lv, rows: 6, cols: 6, terrain, layout: 'open',
-        initialTiles: tileListFromGridG(grid), mechanics: [],
+        level: lv, rows: built2.rows, cols: built2.cols, terrain: built2.terrain,
+        layout: built2.layout, initialTiles: tileListFromGridG(grid2),
+        mechanics: plan2.active.slice(),
         targetScore: targetForLevelG(lv), isTutorial: false
       };
     }
 
     // Canonical target: ceil(multiplier * AVG_POINTS_PER_PLACEMENT / 10) * 10.
-    // Multiplier L1-30 is the sawtooth below; from L31 it is a seeded-random
-    // 50-85 per level (deterministic per level, never Math.random). Measured
-    // average immediate score per placement is ~18-24 points, so AVG = 20.
-    const AVG_POINTS_PER_PLACEMENT = 20;
-    function targetMultiplierForLevelGBase(level) {
-      const lv = Math.max(1, Math.floor(level) || 1);
-      if (lv <= 30) return 15 + 2 * (lv - 1) - 4 * Math.floor((lv - 1) / 5);
-      const rng = mulberry32((Math.imul(lv, 2654435761) ^ 0x9e3779b9) >>> 0);
-      return 50 + Math.floor(rng() * 36); // seeded-random 50..85 per level
-    }
+    // AVG is the retuned knob (greedy rollouts on L21/L56); base points,
+    // chain multiplier and density are unchanged. Greedy measured needs:
+    // L21 ~23.5, L56 ~25.4 -> AVG 24 lands both within +/-10% of target.
+    const AVG_POINTS_PER_PLACEMENT = 24;
+    function targetMultiplierForLevelGBase(level) { return JPH.targetMultiplierBase(level); }
     function targetMultiplierForLevelG(...args) { return JPH.applyTargetFactor(args[0], targetMultiplierForLevelGBase(...args)); }
     function targetForLevelG(level) {
       return Math.ceil(targetMultiplierForLevelG(level) * AVG_POINTS_PER_PLACEMENT / 10) * 10;
     }
-    
     // === PURE-LOGIC-END ===
 
     // =========================================================================
@@ -1301,11 +1632,15 @@
 
     let nextTileUid = 1;
     function makeTile(shape, opts = {}) {
-      return {
+      const kind = opts.kind === 'wild' || opts.kind === 'burst' || opts.kind === 'mayfly'
+        ? opts.kind : 'plain';
+      const tile = {
         uid: nextTileUid++,
-        shape: Number(shape),
-        anchored: !!opts.anchored
+        shape: kind === 'wild' ? null : Number(shape),
+        kind
       };
+      if (kind === 'mayfly') tile.pips = typeof opts.pips === 'number' ? opts.pips : 5;
+      return tile;
     }
 
     // Soft tutorial cue destinations and one-line hints live in the pure
@@ -1450,7 +1785,7 @@
       const grid = Array.from({ length: data.rows }, () => Array(data.cols).fill(null));
       for (const t of data.initialTiles) {
         if (inBoundsG(t.r, t.c, grid) && terrainIsPlayable(state.terrain[t.r][t.c]) && grid[t.r][t.c] === null) {
-          grid[t.r][t.c] = makeTile(t.shape, { anchored: !!t.anchored });
+          grid[t.r][t.c] = makeTile(t.shape, { kind: t.kind, pips: t.pips });
         }
       }
       state.grid = grid;
@@ -1468,7 +1803,7 @@
       state.tutorialActive = !!data.isTutorial;
       state.tutorialStep = 0;
       state.tutorialFallback = null;
-      state.score = 0;state.placements = 0;
+      state.score = 0; state.actionBonus = 0;state.placements = 0;
       hudRenderedScore = 0;
       lastProgressPulseScore = 0;
       state.currentChain = 0;
@@ -1502,7 +1837,7 @@
       for (let r = 0; r < state.grid.length; r++) {
         for (let c = 0; c < state.grid[0].length; c++) {
           const tile = state.grid[r][c];
-          if (tile && !tile.anchored) return true;
+          if (tile && isOrdinaryTileG(tile)) return true;
         }
       }
       return false;
@@ -1529,6 +1864,14 @@
         sound.playLevelWin();
         renderLevelTabs();
         showLevelCompleteOverlay();
+        return;
+      }
+      if (state.score < target && !state.isGameOver && JPH.actionsExhausted(state.level, target, AVG_POINTS_PER_PLACEMENT, state.placements || 0, state.actionBonus || 0)) {
+        state.isGameOver = true;
+        state.isResolving = false;
+        try { sound.playLoss(); } catch (e) {}
+        showGameOverOverlay();
+        JPH.markActionsOutOverlay(state.score, target, 'Placements');
         return;
       }
       if (!state.levelCompletedBannerShown && getAllEmptyPlayableCells().length === 0) {
@@ -1593,8 +1936,11 @@
     });
     function createTileSVG(tileLike, options = {}) {
       const { ghost = false } = options;
+      const kind = tileLike && typeof tileLike === 'object' ? tileKindOfG(tileLike) : 'plain';
       const shape = tileLike && typeof tileLike.shape === 'number' ? tileLike.shape : 0;
-      const pal = getShapePalette(shape, options.palette);
+      const pal = kind === 'wild'
+        ? { fill: '#2b2b40', stroke: '#ffd75e' }
+        : getShapePalette(shape, options.palette);
       const ns = 'http://www.w3.org/2000/svg';
       const svg = document.createElementNS(ns, 'svg');
       svg.setAttribute('viewBox', '0 0 64 64');
@@ -1607,15 +1953,12 @@
       rect.setAttribute('width', '58');
       rect.setAttribute('height', '58');
       rect.setAttribute('rx', '14');
-      rect.setAttribute('fill', ghost ? pal.fill : pal.fill);
+      rect.setAttribute('fill', pal.fill);
       if (ghost) {
         rect.setAttribute('fill-opacity', '0.38');
         rect.setAttribute('stroke', pal.stroke);
         rect.setAttribute('stroke-width', '2.5');
         rect.setAttribute('stroke-dasharray', '5 3');
-      } else if (tileLike && tileLike.anchored) {
-        rect.setAttribute('stroke', '#1f2421');
-        rect.setAttribute('stroke-width', '3');
       }
       svg.appendChild(rect);
 
@@ -1627,19 +1970,41 @@
         svg.appendChild(rim);
       }
 
-      appendSilhouette(svg, ns, shape, pal.stroke, ghost);
+      if (kind === 'wild') {
+        const star = document.createElementNS(ns, 'polygon');
+        star.setAttribute('points', '32,10 38.3,24.6 54,24.6 41.6,34.2 46.2,49.4 32,40.2 17.8,49.4 22.4,34.2 10,24.6 25.7,24.6');
+        star.setAttribute('fill', pal.stroke);
+        star.setAttribute('stroke', '#fff7f2');
+        star.setAttribute('stroke-width', '1.6');
+        star.setAttribute('stroke-linejoin', 'round');
+        svg.appendChild(star);
+      } else {
+        appendSilhouette(svg, ns, shape, pal.stroke, ghost);
+      }
 
-      if (tileLike && tileLike.anchored && !ghost) {
-        [[11, 11], [53, 11], [11, 53], [53, 53]].forEach(([cx, cy]) => {
-          const rivet = document.createElementNS(ns, 'circle');
-          rivet.setAttribute('cx', String(cx));
-          rivet.setAttribute('cy', String(cy));
-          rivet.setAttribute('r', '2.6');
-          rivet.setAttribute('fill', '#fbf9f5');
-          rivet.setAttribute('stroke', '#1f2421');
-          rivet.setAttribute('stroke-width', '1.2');
-          svg.appendChild(rivet);
-        });
+      if (!ghost && kind === 'burst') {
+        [['3,3 15,3 3,15'], ['61,3 49,3 61,15'], ['3,61 15,61 3,49'], ['61,61 49,61 61,49']]
+          .forEach((pts) => {
+            const spike = document.createElementNS(ns, 'polygon');
+            spike.setAttribute('points', pts);
+            spike.setAttribute('fill', '#ffffff');
+            spike.setAttribute('opacity', '0.92');
+            svg.appendChild(spike);
+          });
+      }
+
+      if (!ghost && kind === 'mayfly') {
+        const pips = typeof tileLike.pips === 'number' ? tileLike.pips : 5;
+        for (let i = 0; i < Math.max(0, Math.min(5, pips)); i++) {
+          const pip = document.createElementNS(ns, 'circle');
+          pip.setAttribute('cx', String(22 + i * 5));
+          pip.setAttribute('cy', '56');
+          pip.setAttribute('r', '2');
+          pip.setAttribute('fill', '#1f2421');
+          pip.setAttribute('stroke', '#fbf9f5');
+          pip.setAttribute('stroke-width', '0.8');
+          svg.appendChild(pip);
+        }
       }
 
       return svg;
@@ -1696,6 +2061,82 @@
         dot.setAttribute('fill', '#316378');
         svg.appendChild(ring);
         svg.appendChild(dot);
+      } else if (cellTerrain.type === 'brittle') {
+        const poly = document.createElementNS(ns, 'polygon');
+        poly.setAttribute('points', '16,12 48,14 54,44 38,54 12,48');
+        poly.setAttribute('fill', '#a89c88');
+        poly.setAttribute('stroke', '#7d7462');
+        poly.setAttribute('stroke-width', '2');
+        svg.appendChild(poly);
+        const cracks = typeof cellTerrain.cracks === 'number' ? cellTerrain.cracks : 2;
+        const crackPaths = cracks >= 2
+          ? ['M22,16 L28,26 L24,36 M28,26 L38,30', 'M42,14 L36,24 L42,34 L38,48']
+          : ['M24,14 L30,28 L26,42 L34,52'];
+        for (const d of crackPaths) {
+          const crack = document.createElementNS(ns, 'path');
+          crack.setAttribute('d', d);
+          crack.setAttribute('fill', 'none');
+          crack.setAttribute('stroke', '#3a3428');
+          crack.setAttribute('stroke-width', '2.2');
+          crack.setAttribute('stroke-linecap', 'round');
+          svg.appendChild(crack);
+        }
+      } else if (cellTerrain.type === 'locked') {
+        const shackle = document.createElementNS(ns, 'path');
+        shackle.setAttribute('d', 'M24,30 V22 a8,8 0 0 1 16,0 V30');
+        shackle.setAttribute('fill', 'none');
+        shackle.setAttribute('stroke', '#5d5340');
+        shackle.setAttribute('stroke-width', '4');
+        svg.appendChild(shackle);
+        const body = document.createElementNS(ns, 'rect');
+        body.setAttribute('x', '17'); body.setAttribute('y', '29');
+        body.setAttribute('width', '30'); body.setAttribute('height', '24');
+        body.setAttribute('rx', '5');
+        body.setAttribute('fill', '#8a7a5a');
+        body.setAttribute('stroke', '#5d5340');
+        body.setAttribute('stroke-width', '2');
+        svg.appendChild(body);
+        const keyhole = document.createElementNS(ns, 'circle');
+        keyhole.setAttribute('cx', '32'); keyhole.setAttribute('cy', '39');
+        keyhole.setAttribute('r', '3.4');
+        keyhole.setAttribute('fill', '#fbf9f5');
+        svg.appendChild(keyhole);
+      } else if (cellTerrain.type === 'closing') {
+        if ((typeof cellTerrain.pips === 'number' ? cellTerrain.pips : 3) <= 1) {
+          svg.setAttribute('class', 'terrain-deco closing-warning-svg');
+        }
+        const frame = document.createElementNS(ns, 'rect');
+        frame.setAttribute('x', '8'); frame.setAttribute('y', '8');
+        frame.setAttribute('width', '48'); frame.setAttribute('height', '48');
+        frame.setAttribute('rx', '10');
+        frame.setAttribute('fill', 'rgba(214,48,49,0.08)');
+        frame.setAttribute('stroke', '#b03a3a');
+        frame.setAttribute('stroke-width', '2.5');
+        frame.setAttribute('stroke-dasharray', '6 4');
+        svg.appendChild(frame);
+        const pips = typeof cellTerrain.pips === 'number' ? cellTerrain.pips : 3;
+        for (let i = 0; i < Math.max(0, Math.min(3, pips)); i++) {
+          const pip = document.createElementNS(ns, 'circle');
+          pip.setAttribute('cx', String(26 + i * 6));
+          pip.setAttribute('cy', '52');
+          pip.setAttribute('r', '2.2');
+          pip.setAttribute('fill', '#b03a3a');
+          svg.appendChild(pip);
+        }
+      } else if (cellTerrain.type === 'telegraph') {
+        const poly = document.createElementNS(ns, 'polygon');
+        poly.setAttribute('points', '16,12 48,14 54,44 38,54 12,48');
+        poly.setAttribute('fill', 'rgba(49,99,120,0.25)');
+        poly.setAttribute('stroke', '#316378');
+        poly.setAttribute('stroke-width', '2.5');
+        poly.setAttribute('stroke-dasharray', '5 3');
+        svg.appendChild(poly);
+        const bang = document.createElementNS(ns, 'path');
+        bang.setAttribute('d', 'M32,22 V36 M32,43 V43.5');
+        bang.setAttribute('stroke', '#316378');
+        bang.setAttribute('stroke-width', '4');
+        bang.setAttribute('stroke-linecap', 'round');
+        svg.appendChild(bang);
       } else if (cellTerrain.type === 'prism') {
         const diam = document.createElementNS(ns, 'polygon');
         diam.setAttribute('points', '32,10 52,32 32,54 12,32');
@@ -1790,14 +2231,14 @@
         addScore(w.score);
         sound.playClearWave(w.wave - 1);
 
-        for (const cell of w.clearedCells) {
+        for (const cell of [...w.clearedCells, ...(w.prismClearedCells || [])]) {
           const tile = state.grid[cell.r] && state.grid[cell.r][cell.c];
           if (tile) tile.anim = 'clear';
         }
         renderHUD();
         renderBoard();
         spawnScorePopup(
-          [...w.clearedCells, ...(w.heroTo ? [w.heroTo] : [])],
+          [...w.clearedCells, ...(w.prismClearedCells || []), ...(w.heroTo ? [w.heroTo] : [])],
           w.score,
           w.wave
         );
@@ -1805,14 +2246,21 @@
         await JPH.sleepFor('clearHold');
         if (seq !== resolveSequence) return false;
 
-        for (const cell of w.clearedCells) {
+        for (const cell of [...w.clearedCells, ...(w.prismClearedCells || [])]) {
           if (inBounds(cell.r, cell.c)) state.grid[cell.r][cell.c] = null;
         }
-        const heroNow = findStateTileByUid(heroUid);
-        if (heroNow && w.heroStep > 0) {
-          heroNow.shape = w.heroToShape;
-          heroNow.anim = 'morph';
-          sound.playStep();
+        if (w.terrainEffects) {
+          for (const cell of w.terrainEffects.brokenBrittle || []) {
+            if (inBounds(cell.r, cell.c)) state.terrain[cell.r][cell.c] = { type: 'floor' };
+          }
+          for (const cell of w.terrainEffects.crackedBrittle || []) {
+            if (inBounds(cell.r, cell.c) && state.terrain[cell.r][cell.c].type === 'brittle') {
+              state.terrain[cell.r][cell.c].cracks = cell.cracks;
+            }
+          }
+          for (const cell of w.terrainEffects.unlockedLocked || []) {
+            if (inBounds(cell.r, cell.c)) state.terrain[cell.r][cell.c] = { type: 'floor' };
+          }
         }
         renderBoard();
         await JPH.sleepFor('upgradeHold');
@@ -1872,12 +2320,54 @@
         if (!wavesOk || seq !== resolveSequence) return;
         if (sim.waves.length > 0) await JPH.sleepFor('noopHold');
 
+        // End-of-turn hazards: Mayfly pop (+gravity/chains), Telegraph
+        // cancel/expire/spawn, Closing tick. Applied to the settled board.
+        state.placements = (state.placements || 0) + 1;
+        const endTurn = resolveEndOfTurnG(state.grid, state.terrain, {
+          rng: state.playRng,
+          placementCount: state.placements,
+          placedCell: target,
+          telegraphEnabled: (state.levelData.mechanics || []).includes('telegraph')
+        });
+        const hazardCells = [
+          ...(endTurn.poppedMayflyCells || []),
+          ...(endTurn.telegraphExpired || []),
+          ...(endTurn.closingConverted || [])
+        ];
+        if ((endTurn.poppedMayflyCells || []).length > 0) {
+          for (const cell of endTurn.poppedMayflyCells) {
+            const tile = state.grid[cell.r] && state.grid[cell.r][cell.c];
+            if (tile) tile.anim = 'clear';
+          }
+          renderBoard();
+          await JPH.sleepFor('clearHold');
+          if (seq !== resolveSequence) return;
+        }
+        if (endTurn.totalScore > 0) {
+          addScore(endTurn.totalScore);
+          if ((endTurn.waves || []).length > 0) recordChainBest(endTurn.waves.length);
+          sound.playClearWave(0);
+          spawnScorePopup(
+            hazardCells.length > 0 ? hazardCells : [target],
+            endTurn.totalScore,
+            1
+          );
+        }
+        state.grid = cloneGridG(endTurn.finalGrid);
+        state.terrain = cloneTerrainG(endTurn.finalTerrain);
+        clearTransientAnimations();
+        renderHUD();
+        renderBoard();
+        if (hazardCells.length > 0 || endTurn.telegraphSpawned) {
+          await JPH.sleepFor('noopHold');
+          if (seq !== resolveSequence) return;
+        }
+
         // Queue advances last, after the whole chain settles. The tutorial
         // keeps its scripted next shapes so each demonstration is reachable.
         const scriptedNext = state.tutorialActive
           ? TUTORIAL_QUEUE_G[state.tutorialStep + 1]
           : null;
-        state.placements = (state.placements || 0) + 1;
         JPH.shiftAndSpawn(state.queue, 1, (q) => (
           scriptedNext !== undefined && scriptedNext !== null
             ? scriptedNext
@@ -1909,7 +2399,18 @@
       for (let s = 0; s < 3; s++) {
         for (const e of empties) {
           const sim = simulatePlacementG(state.grid, state.terrain, e.r, e.c, s);
-          if (sim && sim.totalScore > 0) { helpful.push(s); break; }
+          if (!sim) continue;
+          let total = sim.totalScore;
+          if (total === 0) {
+            const endTurn = resolveEndOfTurnG(sim.finalGrid, sim.finalTerrain, {
+              rng: mulberry32(1),
+              placementCount: (state.placements || 0) + 1,
+              placedCell: e,
+              telegraphEnabled: false
+            });
+            total += endTurn.totalScore;
+          }
+          if (total > 0) { helpful.push(s); break; }
         }
       }
       return helpful;
@@ -1935,7 +2436,7 @@
       for (let r = 0; r < rows; r++) {
         for (let c = 0; c < cols; c++) {
           const tile = state.grid[r][c];
-          if (!tile || tile.anchored) continue;
+          if (!tile || !isOrdinaryTileG(tile)) continue;
           let sameNeighbors = 0;
           let adjCount = 0;
           for (const dk of DIR_KEYS) {
@@ -1983,7 +2484,9 @@
     }
 
     // Deterministic last-resort playable setup: clear ordinary tiles until
-    // there are at least three empty playable cells. Anchored seeds remain.
+    // there are at least three empty placeable cells. Special tiles go only
+    // in the final fallback, and Locked/Brittle cells open only if clearing
+    // tiles alone cannot reopen the board.
     function installGuaranteedPlayableSetup() {
       const cells = pickSpreadClearCells(12, 0);
       for (const [r, c] of cells) state.grid[r][c] = null;
@@ -1991,7 +2494,24 @@
         for (let r = 0; r < state.grid.length; r++) {
           for (let c = 0; c < state.grid[0].length; c++) {
             const tile = state.grid[r][c];
-            if (tile && !tile.anchored) state.grid[r][c] = null;
+            if (tile && isOrdinaryTileG(tile)) state.grid[r][c] = null;
+          }
+        }
+      }
+      if (getAllEmptyPlayableCells().length < 3) {
+        for (let r = 0; r < state.grid.length; r++) {
+          for (let c = 0; c < state.grid[0].length; c++) {
+            if (state.grid[r][c]) state.grid[r][c] = null;
+          }
+        }
+      }
+      if (getAllEmptyPlayableCells().length < 3) {
+        outer:
+        for (let r = 0; r < state.terrain.length; r++) {
+          for (let c = 0; c < state.terrain[0].length; c++) {
+            if (getAllEmptyPlayableCells().length >= 3) break outer;
+            const tt = state.terrain[r][c].type;
+            if (tt === 'locked' || tt === 'brittle') state.terrain[r][c] = { type: 'floor' };
           }
         }
       }
@@ -2079,7 +2599,7 @@
       const level = getCurrentLevel();
       if (!level) return;
       const scoreEl = document.getElementById('hud-score');
-      JPH.updateHUD({level: state.level, score: state.score, target: level.targetScore, placements: state.placements || 0});
+      JPH.updateHUD({level: state.level, score: state.score, target: level.targetScore, placements: state.placements || 0, actionsLeft: JPH.actionsLeftFor(state.level, level.targetScore, AVG_POINTS_PER_PLACEMENT, state.placements || 0, state.actionBonus || 0)});
       const targetScore = state.score;
 
       if (REDUCED_MOTION) {
@@ -2132,13 +2652,30 @@
       const pos = `row ${r + 1}, column ${c + 1}`;
       let base;
       if (cellTerrain.type === 'stone') return `Stone blocker at ${pos}`;
+      if (cellTerrain.type === 'brittle') {
+        return `Brittle stone with ${typeof cellTerrain.cracks === 'number' ? cellTerrain.cracks : 2} cracks at ${pos}. Cannot place here`;
+      }
+      if (cellTerrain.type === 'locked') return `Locked cell at ${pos}. Cannot place here yet`;
       const terrainBits = [];
       if (cellTerrain.type === 'gate') terrainBits.push(`${DIRS[cellTerrain.dir].label.toLowerCase()} gate`);
       if (cellTerrain.type === 'well') terrainBits.push('spawn well');
-      if (cellTerrain.type === 'prism') terrainBits.push('prism middle');
+      if (cellTerrain.type === 'prism') terrainBits.push('prism cell');
+      if (cellTerrain.type === 'closing') {
+        terrainBits.push(`closing cell with ${typeof cellTerrain.pips === 'number' ? cellTerrain.pips : 3} pips left`);
+      }
+      if (cellTerrain.type === 'telegraph') terrainBits.push('telegraph stone warning, place here to cancel it');
       const terrainStr = terrainBits.length ? ` (${terrainBits.join(', ')})` : '';
       if (tile) {
-        base = `${tile.anchored ? 'Anchored ' : ''}${SHAPE_NAMES[tile.shape]} tile at ${pos}${terrainStr}`;
+        const kind = tileKindOfG(tile);
+        if (kind === 'wild') {
+          base = `Wild Star tile at ${pos}${terrainStr}`;
+        } else if (kind === 'burst') {
+          base = `Burst ${SHAPE_NAMES[tile.shape]} tile at ${pos}${terrainStr}`;
+        } else if (kind === 'mayfly') {
+          base = `${SHAPE_NAMES[tile.shape]} Mayfly tile with ${typeof tile.pips === 'number' ? tile.pips : 5} pips left at ${pos}${terrainStr}`;
+        } else {
+          base = `${SHAPE_NAMES[tile.shape]} tile at ${pos}${terrainStr}`;
+        }
       } else {
         base = `Empty cell at ${pos}${terrainStr}`;
       }
@@ -2190,12 +2727,20 @@
           const tc = JPH.layerCell(tilesEl, r, c);
           const uc = JPH.layerCell(tutEl, r, c);
 
-          if (cellTerrain.type === 'stone') {
-            cellEl.className = 'board-cell is-blocked';
+          if (cellTerrain.type === 'stone' || cellTerrain.type === 'brittle' ||
+              cellTerrain.type === 'locked') {
+            cellEl.className = 'board-cell is-blocked' +
+              (cellTerrain.type === 'locked' ? ' is-locked' : '') +
+              (cellTerrain.type === 'brittle' ? ' is-brittle' : '');
             cellEl.disabled = true;
+            cellEl.setAttribute('aria-disabled', 'true');
             cellEl.setAttribute('aria-label', describeCellAriaLabel(r, c, cellTerrain, null, []));
             const terrainSvg = createTerrainOverlaySVG(cellTerrain);
-            if (terrainSvg) cellEl.appendChild(terrainSvg);
+            if (terrainSvg) {
+              terrainSvg.style.position = 'absolute';
+              terrainSvg.style.inset = '0';
+              cellEl.appendChild(terrainSvg);
+            }
             gridEl.appendChild(cellEl);
             continue;
           }
@@ -2213,6 +2758,11 @@
             extras.push('Tutorial suggestion');
           }
           if (cellTerrain.type === 'well') extraClasses += ' well-cell';
+          if (cellTerrain.type === 'telegraph') extraClasses += ' telegraph-cell';
+          if (cellTerrain.type === 'closing' &&
+              (typeof cellTerrain.pips === 'number' ? cellTerrain.pips : 3) <= 1) {
+            extraClasses += ' closing-warning-cell';
+          }
           if (!isOccupied) {
             extras.push(state.queue.length
               ? `Place NOW ${SHAPE_NAMES[state.queue[0]]} here`
@@ -2241,8 +2791,6 @@
             } else if (tile.anim === 'fall') {
               wrapper.style.setProperty('--fall-rows', String(tile.fallRows || 1));
               wrapper.classList.add('animate-fall');
-            } else if (tile.anim === 'morph') {
-              wrapper.classList.add('animate-morph');
             } else if (tile.anim === 'clear') {
               wrapper.classList.add('animate-clear');
             }
@@ -2267,9 +2815,17 @@
 
       if (prevFocused && inputModality === 'keyboard' &&
           !state.isGameOver && !state.levelCompletedBannerShown) {
-        const restoreBtn = gridEl.querySelector(
+        let restoreBtn = gridEl.querySelector(
           `button[data-row="${prevFocused.r}"][data-col="${prevFocused.c}"]`
         );
+        if (!restoreBtn || restoreBtn.disabled) {
+          // Focused cell became stone/locked or was rebuilt away: move focus
+          // to the first placeable empty cell instead of dropping it.
+          const fallback = getAllEmptyPlayableCells().find((p) => canPlaceAt(p.r, p.c));
+          restoreBtn = fallback
+            ? gridEl.querySelector(`button[data-row="${fallback.r}"][data-col="${fallback.c}"]`)
+            : null;
+        }
         if (restoreBtn && !restoreBtn.disabled) {
           suppressFocusStage = true;
           try { restoreBtn.focus(); } finally { suppressFocusStage = false; }
@@ -2523,17 +3079,16 @@
           return;
         }
 
-        // Revive applies ONLY on a true callback (or local no-bridge fallback).
-        if (granted === true) {
+        // Standardized revive: grants on any outcome (reward, no-fill, error, or no bridge).
           trackBridgeEvent('revive_granted', { level: state.level });
+          state.actionBonus = (state.actionBonus || 0) + 10;
           reviveBoard();
-        }
       };
       window[callbackName] = complete;
 
       const bridgeState = JPH.bridge.rewarded('allthree_revive', callbackName);
       if (bridgeState === 'missing') complete(true);
-      else if (bridgeState === 'error') complete(false);
+      else if (bridgeState === 'error') complete(true);
     }
 
     function renderAll() {
@@ -2656,23 +3211,38 @@
 const CELL_HINTS = {
   "void": "Void \u2014 outside the board",
   "stone": "Stones — blocked cells hold no tiles",
-  "prism": "Prism Core — a hero placed in or next to it gains +1",
+  "prism": "Prism Cell — complete a line with your placed tile here for +30 and a plus-shaped clear",
   "gate": "Gate — passes or opens only as marked",
   "well": "Wells — a tile landing here rises",
-  "anchored": "Anchored — cannot move, be shoved or slide"
+  "wild": "Wild Star — counts as the missing shape in a line",
+  "burst": "Burst Tile — when it clears, breaks adjacent Brittle Stones and unlocks Locked Cells",
+  "brittle": "Brittle Stone — a touching line clear removes a crack",
+  "locked": "Locked Cell — cannot place here yet; a touching line clear unlocks it",
+  "closing": "Closing Cell — counts down while empty, then becomes stone. Placing here pauses it",
+  "mayfly": "Mayfly Tile — has only a few placements before it pops away",
+  "telegraph": "Telegraph Stone — place here this turn to cancel it, or it becomes stone"
 };
-const IDLE_HINT_TEXT = "Place the NOW tile to link a trio of matching symbols.";
+const IDLE_HINT_TEXT = "Place the NOW tile to complete a trio of three different shapes. Your placed tile survives the first clear.";
 function cellHintAt(r, c, el) {
   if (state.isResolving || state.isGameOver || state.levelCompletedBannerShown) return null;
   const cell = (state.grid && state.grid[r]) ? state.grid[r][c] : undefined;
-    if (cell && typeof cell === 'object' && cell.anchored) return CELL_HINTS.anchored;
+    if (cell && typeof cell === 'object') {
+      const kind = tileKindOfG(cell);
+      if (kind === 'wild') return CELL_HINTS.wild;
+      if (kind === 'burst') return CELL_HINTS.burst;
+      if (kind === 'mayfly') return CELL_HINTS.mayfly;
+    }
     const terr = state.terrain && state.terrain[r] ? state.terrain[r][c] : null;
     if (terr) {
       const tt = terr.type || terr.kind;
       if (tt === 'missing' || tt === 'void') return CELL_HINTS.void;
       if (tt === 'stone' || tt === 'block') return CELL_HINTS.stone;
+      if (tt === 'brittle') return CELL_HINTS.brittle;
+      if (tt === 'locked') return CELL_HINTS.locked;
       if (tt === 'gate') return { text: CELL_HINTS.gate, allow: true };
       if (tt === 'prism') return { text: CELL_HINTS.prism, allow: true };
+      if (tt === 'closing') return { text: CELL_HINTS.closing, allow: true };
+      if (tt === 'telegraph') return { text: CELL_HINTS.telegraph, allow: true };
       if (tt === 'well') return { text: CELL_HINTS.well, allow: true };
     }
     // DOM fallback: classes / aria-labels / badges rendered on the cell.
@@ -2680,8 +3250,14 @@ function cellHintAt(r, c, el) {
       const hay = (String(el.className || '') + ' ' + String(el.getAttribute('aria-label') || '')).toLowerCase();
       const has = (t) => !!CELL_HINTS[t];
       if (/cell-void|is-void|terrain-void|cell-missing|missing-cell/.test(hay) && has('void')) return CELL_HINTS.void;
+      if (/wild star/.test(hay) && has('wild')) return CELL_HINTS.wild;
+      if (/burst .*tile/.test(hay) && has('burst')) return CELL_HINTS.burst;
+      if (/mayfly/.test(hay) && has('mayfly')) return CELL_HINTS.mayfly;
+      if (/brittle/.test(hay) && has('brittle')) return CELL_HINTS.brittle;
+      if (/locked cell/.test(hay) && has('locked')) return CELL_HINTS.locked;
+      if (/closing cell/.test(hay) && has('closing')) return { text: CELL_HINTS.closing, allow: true };
+      if (/telegraph/.test(hay) && has('telegraph')) return { text: CELL_HINTS.telegraph, allow: true };
       if (/is-blocked|is-block|cell-blocked|block-cell|stone-cell|cell-stone|seam-stone|terrain-stone|cell-void|is-void|terrain-void|cell-missing|missing-cell/.test(hay) || /stone blocker|blocked cell/.test(hay)) return has('stone') ? CELL_HINTS.stone : 'Blocked — this cell is out of play';
-      if (/anchored/.test(hay) && has('anchored')) return CELL_HINTS.anchored;
       if (/gate/.test(hay) && has('gate')) return { text: CELL_HINTS.gate, allow: true };
       if (/well/.test(hay) && has('well')) return { text: CELL_HINTS.well, allow: true };
       if (/prism/.test(hay) && has('prism')) return { text: CELL_HINTS.prism, allow: true };

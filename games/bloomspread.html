@@ -44,7 +44,7 @@
     <section class="card jph-hud" aria-label="Score, chains and target">
       <div class="hud-row">
         <div class="hud-metric"><span class="k">Score</span><span id="hud-score" class="v">0</span></div>
-        <div class="jph-hud-c"><span class="jph-hud-i"><span class="k">Spreads</span><span class="v" id="hud-placements">0</span></span></div>
+        <div class="jph-hud-c"><span class="jph-hud-i"><span class="k">Spreads Left</span><span class="v" id="hud-placements">0</span></span></div>
         <div class="hud-metric target"><span class="k">Target</span><span id="hud-target" class="v">100</span></div>
       </div>
       <div class="progress-track"><div id="hud-progress-bar"></div></div>
@@ -79,9 +79,9 @@
             <h2 id="overlay-title">Target Reached!</h2>
             <p id="overlay-desc" class="overlay-desc">You hit the level score goal.</p>
             <div class="overlay-btns">
+              <button id="overlay-revive-btn" type="button" class="obtn obtn--revive hidden">Revive<span class="queue-powerup-video-badge" aria-hidden="true"><svg viewBox="0 0 20 16" fill="none"><rect x="1" y="1" width="18" height="14" rx="3" stroke="currentColor" stroke-width="2"/><path d="m8 4.5 5 3.5-5 3.5z" fill="currentColor"/></svg></span></button>
               <button id="overlay-next-btn" type="button" class="obtn obtn--next">Next Level</button>
               <button id="overlay-retry-btn" type="button" class="obtn obtn--main">Retry</button>
-              <button id="overlay-revive-btn" type="button" class="obtn obtn--revive hidden">Revive</button>
             </div>
           </div>
         </div>
@@ -104,32 +104,37 @@
 <script src="jph-shell.js"></script>
 <script>
 /**
- * BLOOMSPREAD — spread the NOW color into a neighbouring empty cell (or seed it
- * anywhere empty when that color has no patch). A connected patch of 6+ blooms
+ * BLOOMSPREAD — spread the NOW color into an empty cell beside a same-color
+ * patch; if that color has no tile on the board, seed it on any empty cell.
+ * A connected patch of 5+ blooms
  * one at a time in reading order: its cells empty, then each distinct neighbouring
  * patch of another color side-clasps up to one freed cell per side touched
  * (sides = N/E/S/W of the footprint; neighbours processed in reading order of
  * their first cell; per side the reading-order-first unclaimed freed cell is
- * taken), which may bridge same-color patches. Repeat until no patch is 6+.
+ * taken), which may bridge same-color patches. Repeat until no patch is 5+.
  * Score: 10 pts per bloomed cell x bloom wave (+30 per bonus glyph in the bloom).
- * Colors: levels 1-10 use coral/teal/amber only; violet joins from level 11.
- * Win: reach the target after cascades settle. Lose: NOW color has no legal spread.
+ * Mechanics unlock every 15th level, in order: Stones from L15, violet (4th
+ * color) from L30, Brittle stones from L45, Bonus glyphs from L60. Before L30
+ * only coral/teal/amber are used.
+ * Win: reach the target after cascades settle. Lose: NOW color has no legal
+ * spread (no empty neighbour, and its patch exists), spreads run out, or the
+ * board is full.
  */
 /* ================= Pure logic (no DOM) ================= */
 const mulberry32=JPH.mulberry32;
 const nextInt=JPH.nextInt;
-const COLOR_COUNT=4; /* full palette size; levels 1-10 use only the first 3 (see colorCountForLevel) */
+const COLOR_COUNT=4; /* full palette size; levels 1-29 use only the first 3 (see colorCountForLevel) */
 const COLOR_NAMES=['coral','teal','amber','violet'];
 const COLOR_SYMBOLS=['circle','diamond','triangle','square'];
 const COLOR_HEX=['#cb6c3c','#316678','#bca828','#8a4fc0'];
 function colorCountForLevel(level){
   const lv=Math.max(1,Math.floor(level)||1);
-  return lv<=10?3:COLOR_COUNT; /* L1-10: coral/teal/amber; violet (4th color) joins from L11 */
+  return lv<=29?3:COLOR_COUNT; /* L1-29: coral/teal/amber; violet (4th color) joins from L30 */
 }
 const DIRS=[{dr:-1,dc:0,key:'N',label:'up'},{dr:0,dc:1,key:'E',label:'right'},{dr:1,dc:0,key:'S',label:'down'},{dr:0,dc:-1,key:'W',label:'left'}];
 const SIDE_OFF={N:{dr:-1,dc:0},E:{dr:0,dc:1},S:{dr:1,dc:0},W:{dr:0,dc:-1}};
 const OPP_SIDE={N:'S',S:'N',E:'W',W:'E'};
-const BLOOM_SIZE=6, PTS_PER_CELL=10, BONUS_PTS=30;
+const BLOOM_SIZE=5, PTS_PER_CELL=10, BONUS_PTS=30;
 const keyOf=(r,c)=>r+','+c;
 function inGrid(r,c,g){return !!g&&r>=0&&r<g.length&&c>=0&&c<g[0].length;}
 function isTileCell(cell){return cell!==null&&cell!==undefined&&cell!=='block'&&typeof cell==='object'&&typeof cell.color==='number';}
@@ -183,6 +188,8 @@ function componentCellsAt(grid,r,c,color){
   out.sort(cellLess);return out;
 }
 function legalDestinations(grid,color){
+  /* Only empties beside a same-color tile are legal; if the color has no tile
+     on the board, any empty cell is legal (seed a new patch). */
   const out=[];if(!grid||!grid.length||!grid[0].length)return out;
   const seedMode=!hasColorPatch(grid,color);
   for(let r=0;r<grid.length;r++)for(let c=0;c<grid[0].length;c++){
@@ -297,20 +304,19 @@ function simulateSpread(grid,blockMeta,bonusSet,color,dest,opts){
     maxWave:res.blooms.length};
 }
 /* ================= Level generation ================= */
-/* AVG_POINTS_PER_PLACEMENT estimate: 1 placement = 1 committed spread turn
-   (NOW tile consumed, 1 tile placed in a legal empty cell, blooms resolved).
-   Pattern ~6.5 cells x10 PTS_PER_CELL = 65 pts (minimum bloom 6; bridges often
-   make 7+); scoring frequency ~0.28/placement (preview + 3-tile queue help spot
-   blooms, but patches must be grown to 6 and NOW colour is queue-driven, ~1
-   bloom per 3-4 placements); wave/chain factor ~1.1 (occasional wave-2 clasp
-   chains). 65 x 0.28 x 1.1 ~ 20. Rare +30 bonus glyphs (L25+) excluded. */
-const AVG_POINTS_PER_PLACEMENT = 20;
-function targetMultiplierBase(level){
-  const lv=Math.max(1,Math.floor(level)||1);
-  if(lv<=30)return 15+2*(lv-1)-4*Math.floor((lv-1)/5);
-  const rng=mulberry32((Math.imul(lv,2654435761)^0x5A17)>>>0);
-  return 50+Math.floor(rng()*36);
-}
+/* AVG_POINTS_PER_PLACEMENT: tuned by playing L25 and L59 with a greedy bot
+   (max immediate score, tie-break larger placed patch, then reading order)
+   under the current rules — spread beside a same-color patch (seed anywhere
+   only if that color is absent), bloom at 5+, mechanics at L15/30/45/60.
+   At 17 the bot finishes L25 at 535/530 (win, 37/38 spreads) and L59 at
+   470/470 (win, 19/36 spreads): both within +-10% of target, and the best
+   single-value compromise over integer values 12..28.
+   It drives both the target score (computeTarget) and the spreads budget
+   (JPH action budget, which also reads this constant).
+   1 placement = 1 committed spread turn (NOW consumed, tile placed in a
+   legal empty cell, blooms resolved). Rare +30 bonus glyphs (L60+) excluded. */
+const AVG_POINTS_PER_PLACEMENT = 17;
+function targetMultiplierBase(level) { return JPH.targetMultiplierBase(level); }
     function targetMultiplier(...args) { return JPH.applyTargetFactor(args[0], targetMultiplierBase(...args)); }
 function computeTarget(level){return Math.ceil(targetMultiplier(level)*AVG_POINTS_PER_PLACEMENT/10)*10;}
 function boardDimsForLevel(level) { return JPH.boardDims(level); }
@@ -326,9 +332,9 @@ function level1Data(forLevel){
   const rows=dims.rows,cols=dims.cols;
   const raw=[
     [1,1,2],[1,2,2],[2,1,2],                 /* amber patch of 3 */
-    [2,2,0],[2,3,0],[2,4,0],[3,3,0],[4,3,0], /* coral patch of 5: one spread blooms (hero move at 1,3) */
+    [2,2,0],[2,3,0],[2,4,0],[3,3,0],         /* coral patch of 4: one spread blooms (hero move at 1,3) */
     [3,4,1],                                 /* teal single (grows by clasp after hero bloom) */
-    ...(colorCount>3?[[4,0,3],[4,1,3]]:[])   /* violet pair, only from L11 (fallback layouts) */
+    ...(colorCount>3?[[4,0,3],[4,1,3]]:[])   /* violet pair, only from L30 (fallback layouts) */
   ];
   return {level:lv,rows:rows,cols:cols,colorCount:colorCount,
     blocked:Array.from({length:rows},()=>Array(cols).fill(false)),blockMeta:{},bonusCells:[],
@@ -353,19 +359,19 @@ function generateLevel(requestedLevel){
   if(level===1)return level1Data();
   const dims=boardDimsForLevel(level);
   const rows=dims.rows,cols=dims.cols;
-  const brittle=level>=20;
+  const brittle=level>=45;
   const colorCount=colorCountForLevel(level);
   const mechanics=[];
-  if(level>=5)mechanics.push('Stones');
+  if(level>=15)mechanics.push('Stones');
   if(brittle)mechanics.push('Brittle');
-  if(level>=25)mechanics.push('Bonus');
+  if(level>=60)mechanics.push('Bonus');
   for(let attempt=0;attempt<80;attempt++){
     const seed=(Math.imul(level,2654435761)^Math.imul(attempt+1,1597334677)^0xB10C)>>>0;
     const rng=mulberry32(seed);
     const blocked=Array.from({length:rows},()=>Array(cols).fill(false));
     const blockMeta={};
     let archetype='Open';
-    if(level>=5){
+    if(level>=15){
       const kinds=['Open','Donut','Corners','Scatter'];
       archetype=kinds[(level+attempt)%kinds.length];
       const allCells=[];
@@ -377,7 +383,7 @@ function generateLevel(requestedLevel){
       }else if(archetype==='Corners'){
         placeStone(0,0);placeStone(0,cols-1);placeStone(rows-1,0);placeStone(rows-1,cols-1);
       }else{
-        const nStones=archetype==='Scatter'?(level<20?3:5):(level<20?2:3);
+        const nStones=archetype==='Scatter'?(level<45?3:5):(level<45?2:3);
         for(const p of shuffledCopy(allCells,rng).slice(0,nStones))placeStone(p.r,p.c);
       }
     }
@@ -385,11 +391,11 @@ function generateLevel(requestedLevel){
     const playableCells=[];
     for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)if(!blocked[r][c])playableCells.push({r:r,c:c});
     const initialQueue=[nextInt(rng,colorCount),nextInt(rng,colorCount),nextInt(rng,colorCount)];
-    /* plant 1-2 patches per active color, sizes 2..5, never merging to 6+ */
+    /* plant 1-2 patches per active color, sizes 2..4, never merging to 5+ */
     for(const color of shuffledCopy(Array.from({length:colorCount},(_,i)=>i),rng)){
       const patchCount=1+(rng()<0.45?1:0);
       for(let pi=0;pi<patchCount;pi++){
-        const want=2+nextInt(rng,4); /* 2..5 */
+        const want=2+nextInt(rng,3); /* 2..4 (BLOOM_SIZE-1) */
         const starts=shuffledCopy(playableCells,rng);
         for(const s of starts){
           if(grid[s.r][s.c]!==null)continue;
@@ -404,14 +410,14 @@ function generateLevel(requestedLevel){
             }
             if(!frontier.length)break;
             const cand=frontier[nextInt(rng,frontier.length)];
-            if(mergedComponentSize(grid,extra,cand.r,cand.c,color)<=5){extra.add(keyOf(cand.r,cand.c));grown.push(cand);}
+            if(mergedComponentSize(grid,extra,cand.r,cand.c,color)<=BLOOM_SIZE-1){extra.add(keyOf(cand.r,cand.c));grown.push(cand);}
           }
           for(const p of grown)grid[p.r][p.c]={color:color};
           break;
         }
       }
     }
-    /* random single-tile fill to density, never creating a 6+ patch */
+    /* random single-tile fill to density, never creating a 5+ patch */
     const density = JPH.densityFraction('sparse', level, rng);
     const countTiles=()=>{let n=0;for(const row of grid)for(const cell of row)if(isTileCell(cell))n++;return n;};
     const desired=Math.round(playableCells.length*density);
@@ -436,16 +442,16 @@ function generateLevel(requestedLevel){
     for(const d of dests){
       const sim=simulateSpread(grid,blockMeta,new Set(),initialQueue[0],d,{brittle:brittle});
       if(sim&&sim.totalScore>0)bloomMoves++;
-      if(sim&&sim.placedSize>=5)bigMoves++;
+      if(sim&&sim.placedSize>=BLOOM_SIZE-1)bigMoves++;
       if(sim&&sim.totalScore>=lvlTarget)instantWin=true;
     }
     if(bloomMoves<1&&bigMoves<(playableCells.length<36?1:2))continue; /* near-pattern bar scaled to area */
     if(instantWin)continue;
     const bonusCells=[];
-    if(level>=25){
+    if(level>=60){
       const eligible=[];
       for(const p of patches)if(p.size>=3)for(const cell of p.cells)eligible.push(cell);
-      const nBonus=level>=60?2:1;
+      const nBonus=1;
       for(const cell of shuffledCopy(eligible,rng).slice(0,nBonus))bonusCells.push({r:cell.r,c:cell.c});
     }
     const initialTiles=[];
@@ -603,7 +609,7 @@ function simOpts(){return {brittle:!!(state.levelData&&state.levelData.brittle)}
 /* ================= Tutorial (SOFT) ================= */
 const TUTORIAL_STEPS=[
   {r:1,c:3,rule:'Place NOW beside its patch, or seed an empty cell if it has no patch.'},
-  {r:4,c:3,rule:'Grow a same-color patch to six tiles to bloom.'},
+  {r:4,c:3,rule:'Grow a same-color patch to five tiles to bloom.'},
   {r:2,c:3,rule:'After any legal spread, the queue advances to its next tile.'}
 ];
 function getTutorialCueTarget(){
@@ -787,7 +793,7 @@ function renderQueue(animateShift){
 }
 function renderHUD(){
   const lv=state.levelData||{targetScore:computeTarget(1)};
-  JPH.updateHUD({level: state.level, score: state.score, target: lv.targetScore, placements: state.spreads});
+  JPH.updateHUD({level: state.level, score: state.score, target: lv.targetScore, placements: state.spreads, actionsLeft: JPH.actionsLeftFor(state.level, lv.targetScore, AVG_POINTS_PER_PLACEMENT, state.spreads, state.actionBonus || 0)});
 }
 function clearTransientAnimations(){
   for(const row of state.grid)for(const cell of row)if(isTileCell(cell))delete cell.anim;
@@ -837,7 +843,7 @@ function startLevel(requestedLevel){
   state.colorCount=data.colorCount||colorCountForLevel(state.level);
   state.tutorialActive=!!data.isTutorial;state.tutorialStep=0;state.tutorialFallback=null;
   state.queue=(data.initialQueue&&data.initialQueue.length===3)?data.initialQueue.slice():[drawColor(),drawColor(),drawColor()];
-  state.score=0;state.spreads=0;state.currentChain=0;state.levelMaxChain=0;
+  state.score=0; state.actionBonus = 0;state.spreads=0;state.currentChain=0;state.levelMaxChain=0;
   state.isResolving=false;state.isGameOver=false;state.levelCompletedBannerShown=false;
   hideEndOverlay();
   renderAll();
@@ -931,6 +937,14 @@ function checkEndConditions(){
   if(state.levelCompletedBannerShown||state.isResolving)return;
   const target=state.levelData?state.levelData.targetScore:computeTarget(1);
   if(state.score>=target){completeLevel();return;}
+  if (state.score < target && !state.isGameOver && JPH.actionsExhausted(state.level, target, AVG_POINTS_PER_PLACEMENT, state.spreads, state.actionBonus || 0)) {
+    state.isGameOver = true;
+    state.isResolving = false;
+    try { sound.playLoss(); } catch (e) {}
+    showGameOverOverlay();
+    JPH.markActionsOutOverlay(state.score, target, 'Spreads');
+    return;
+  }
   if(state.isGameOver)return;
   if(!hasAnyEmptyCell()){
     state.isGameOver=true;
@@ -1021,7 +1035,7 @@ function pickSpreadClearCells(grid,count,attempt){
   const patches=findPatches(grid);
   const prot=new Set();
   for(const p of patches){
-    if(p.size>=5||(p.color===frontColor()&&p.size>=4))for(const cell of p.cells)prot.add(keyOf(cell.r,cell.c));
+    if(p.size>=BLOOM_SIZE-1||(p.color===frontColor()&&p.size>=BLOOM_SIZE-2))for(const cell of p.cells)prot.add(keyOf(cell.r,cell.c));
   }
   const sizeOf=new Map();
   for(const p of patches)for(const cell of p.cells)sizeOf.set(keyOf(cell.r,cell.c),p.size);
@@ -1092,7 +1106,7 @@ function ensureHelpfulFrontMove(){
   if(!hasAnyEmptyCell()||!state.queue.length)return;
   for(const d of legalDestinations(state.grid,frontColor())){
     const sim=simulateSpread(state.grid,state.blockMeta,state.bonusSet,frontColor(),d,simOpts());
-    if(sim&&(sim.totalScore>0||sim.placedSize>=5))return;
+    if(sim&&(sim.totalScore>0||sim.placedSize>=BLOOM_SIZE-1))return;
   }
   const helpful=findHelpfulFrontColor();
   if(helpful!==null)state.queue[0]=helpful;
@@ -1173,11 +1187,11 @@ function requestRevive(){
     if(state.revivePendingId!==requestId)return;
     clearPendingRevive();
     if(sessionId!==state.levelSessionId||requestedLevel!==state.level||!state.isGameOver||state.levelCompletedBannerShown||state.isResolving)return;
-    if(granted===true){trackEvent('revive_granted',{level:state.level});spreadClearBoard(8);}
+    trackEvent('revive_granted',{level:state.level});state.actionBonus = (state.actionBonus || 0) + 10; spreadClearBoard(8);
   };
   window[callbackName]=complete;
   const bridgeState=JPH.bridge.rewarded('bloomspread_revive',callbackName);
-  if(bridgeState==='missing')complete(true);else if(bridgeState==='error')complete(false);
+  if(bridgeState==='missing')complete(true);else if(bridgeState==='error')complete(true);
 }
 /* ================= Level picker modal ================= */
 let modalReturnFocusEl=null;
@@ -1236,7 +1250,7 @@ const CELL_HINTS = {
   "brittle": "Brittle — adjacent blooms chip stones away",
   "bonus": "Bonus — +30 if glyph cell blooms"
 };
-const IDLE_HINT_TEXT = "Grow a colour patch of six or more to bloom.";
+const IDLE_HINT_TEXT = "Grow a colour patch of five or more to bloom.";
 function cellHintAt(r, c, el) {
   if (state.isResolving || state.isGameOver || state.levelCompletedBannerShown) return null;
   const cell = (state.grid && state.grid[r]) ? state.grid[r][c] : undefined;
@@ -1289,7 +1303,7 @@ document.getElementById('game-back-btn').addEventListener('click',()=>{
 });
 JPH.input.watchBoardFit(scheduleBoardFit);
 
-JPH.tutorial.init({ rule: "Grow a colour patch of six or more to bloom." });
+JPH.tutorial.init({ rule: "Grow a colour patch of five or more to bloom." });
 /* Boot into highest unlocked level */
 startLevel(state.unlockedLevel);
 scheduleBoardFit();

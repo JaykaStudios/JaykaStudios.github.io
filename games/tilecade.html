@@ -10,7 +10,16 @@
       --tile1-fill: #d53960; --tile1-stroke: #fff7f2;
       --tile2-fill: #d2a32d; --tile2-stroke: #fffaf0;
       --tile3-fill: #35478d; --tile3-stroke: #f2f5fc;
+      --tilewild-fill: #6d4fc2; --tilewild-stroke: #f5efff;
     }
+    .cell-pips { display: flex; gap: 2px; justify-content: center; align-items: center; width: 100%; height: 100%; pointer-events: none; }
+    .cell-pip { width: 22%; aspect-ratio: 1; max-width: 9px; border-radius: 50%; background: rgba(255,255,255,0.28); border: 1px solid rgba(0,0,0,0.35); box-sizing: border-box; }
+    .cell-pip.is-on { background: #f2c230; }
+    .cell-pips--closing .cell-pip.is-on { background: #e0483e; }
+    .cell-crack { position: absolute; left: 50%; top: 50%; width: 70%; height: 2px; background: rgba(20,16,12,0.75); border-radius: 2px; pointer-events: none; }
+    .cell-crack--a { transform: translate(-50%,-50%) rotate(38deg); }
+    .cell-crack--b { transform: translate(-50%,-50%) rotate(-58deg); }
+    .board-cell.is-brittle { position: relative; }
   </style>
 </head>
 <body>
@@ -51,7 +60,7 @@
             <span id="hud-score" class="v">0</span>
           </div>
 
-          <div class="jph-hud-c"><span class="jph-hud-i"><span class="k">Places</span><span class="v" id="hud-placements">0</span></span></div>
+          <div class="jph-hud-c"><span class="jph-hud-i"><span class="k">Places Left</span><span class="v" id="hud-placements">0</span></span></div>
 <div class="hud-metric">
             <span class="k">Target</span>
             <span id="hud-target" class="v hud-target">80</span>
@@ -100,6 +109,13 @@
               </p>
               <div class="overlay-btns">
                 <button
+                  id="overlay-revive-btn"
+                  type="button"
+                  class="obtn obtn--revive"
+                >
+                  Revive<span class="queue-powerup-video-badge" aria-hidden="true"><svg viewBox="0 0 20 16" fill="none"><rect x="1" y="1" width="18" height="14" rx="3" stroke="currentColor" stroke-width="2"/><path d="m8 4.5 5 3.5-5 3.5z" fill="currentColor"/></svg></span>
+                </button>
+                <button
                   id="overlay-next-btn"
                   type="button"
                   class="obtn obtn--next"
@@ -112,13 +128,6 @@
                   class="obtn obtn--main"
                 >
                   Play Again
-                </button>
-                <button
-                  id="overlay-revive-btn"
-                  type="button"
-                  class="obtn obtn--revive"
-                >
-                  Revive
                 </button>
               </div>
             </div>
@@ -163,8 +172,8 @@
     /**
      * STRATA — Spatial Puzzle Prototype
      * Self-contained single-file implementation with:
-     * - Weighted 3-tile lookahead queue (60% 1-ring, 30% 2-ring, 10% 3-ring)
-     * - Orthogonal connected-component matching (3+ identical ring counts)
+     * - Uniform 3-tile lookahead queue (1/2/3 rings equally likely; wild tile from L30)
+     * - Orthogonal connected-component matching (3+ identical ring counts; 3-ring groups clear like any other)
      * - Automatic neighbor ring upgrades & multi-step chain reaction resolution
      * - Four distinct board topologies / obstacle configurations
      * - Web Audio API synthesized sound effects (wooden clack + ascending marimba/kalimba)
@@ -182,6 +191,28 @@
     const ARCHETYPES = ['Courtyard', 'Pockets', 'Pillar', 'Split', 'RandomBlocks', 'Prepopulated'];
     const TARGET_SCORE_SALT = 0x5eED1234;
 
+    // v2 tuning constants — set by greedy simulation at L21/L56 (see AVG_POINTS_PER_PLACEMENT).
+    // Density needed no change (100% scale was already in-band at both levels).
+    const TILE_DENSITY_SCALE = 1.0;
+    const WILD_CHANCE = 0.16;
+    const ELEMENT_UNLOCK = { brittle: 15, wild: 30, closing: 45, charged: 60 };
+    const ELEMENT_BASE = { brittle: 3, closing: 3, charged: 3 };
+    const INTRO_ONLY = { 15: 'brittle', 30: 'wild', 45: 'closing', 60: 'charged' };
+
+    // A new element appears alone on its intro level, then combines with earlier ones.
+    function elementActive(level, kind) {
+      const intro = INTRO_ONLY[level];
+      if (intro) return intro === kind;
+      return level >= ELEMENT_UNLOCK[kind];
+    }
+    function elementCount(level, kind, available) {
+      if (!elementActive(level, kind) || available <= 0) return 0;
+      const off = JPH.sawtoothOffset(level, 1, ELEMENT_UNLOCK[kind]);
+      const n = ELEMENT_BASE[kind] + Math.floor(off / 4);
+      const cap = kind === 'brittle' ? available : Math.max(1, Math.round(available * 0.3));
+      return Math.max(0, Math.min(available, n, cap));
+    }
+
     // Scripted first-time-user-experience sequence (level 1). Each step highlights a
     // target cell and forces the queue front; the live cascade engine produces the rest.
     const TUTORIAL_STEPS = [
@@ -193,12 +224,12 @@
       {
         target: { r: 2, c: 4 },
         queue: 3,
-        text: 'Place the 3-ring tile in the highlighted right-column cell. Same-number tiles do not clear on their own.'
+        text: 'Place the 3-ring tile in the highlighted right-column cell. Three 3-ring tiles clear, just like any other ring count.'
       },
       {
         target: { r: 4, c: 3 },
         queue: 1,
-        text: 'Place the 1-ring tile near the bottom-right. Its pulse chains into the 3-ring tiles and clears them.'
+        text: 'Place the 1-ring tile near the bottom-right. It completes the bottom-row trio, and touching tiles gain a ring.'
       }
     ];
 
@@ -218,9 +249,6 @@
       return JPH.shuffledPositions(cellCount, selectedCount, rng);
     }
 
-    // Canonical level-determined board dims (rows x cols): L1-2 5x5, L3 5x6,
-    // L4-5 6x6, L6-7 6x7/7x6, L8-10 7x7, L11-14 7x8/8x7, L15-19 8x8,
-    // L20-24 8x9/9x8, L25+ 9x9. Level-determined (never rng-picked).
     function levelBoardDims(level) { return JPH.boardDims(level); }
 
     function buildTopology(archetype, rng, rows, cols) {
@@ -283,60 +311,128 @@
       }
     }
 
-    function rollRingTier(rng, requestedLevel) {
-      const level = Math.max(1, requestedLevel);
-      const levelsAboveFirst = level - 1;
-      const threeRingChance = 20 + Math.min(levelsAboveFirst, 15) * 2;
-      const twoRingChance = 60 + Math.min(levelsAboveFirst, 20);
-      const value = nextInt(rng, 200);
-      if (value < threeRingChance) return 3;
-      if (value < threeRingChance + twoRingChance) return 2;
-      return 1;
+    // v2: uniform ring draws — every ring value equally likely, at every level.
+    function rollRingTile(rng) {
+      return 1 + nextInt(rng, 3);
     }
 
     // Placement = one committed turn placing the front (NOW) queue tile onto
     // an empty cell (consumes the queue front, spawns a replacement tile).
-    // Scoring (resolveCascades): 10 pts per cleared tile x chain multiplier
-    // 2^(step-1); a minimal pattern is 3 connected same-ring tiles = 30 pts.
-    // Estimate for a competent casual player: P(scores) ~0.38 (per-tier
-    // 3-cycle ~1/3, lifted by 3-tile lookahead/clustering and free neighbour
-    // ring upgrades, offset by pure 3-ring groups needing an adjacent pulse
-    // to clear) x avg patterns per scoring turn ~1.10 (occasional merged /
-    // second group or pulse-cleared 3-ring group) x avg wave factor ~1.20
-    // (mostly 1x, a minority reaching 2x+ chains).
-    // P ~= 30 x 0.38 x 1.10 x 1.20 ~= 15.0 pts per placement.
-    const AVG_POINTS_PER_PLACEMENT = 15;
+    // Scoring (resolveCascades): 10 pts per cleared tile x JPH.chainMultiplier(wave)
+    // (wave1 x1, wave2 x1.5, ...); a minimal pattern is 3 connected same-ring
+    // tiles = 30 pts. 3-ring groups clear like any other ring count.
+    // AVG_POINTS_PER_PLACEMENT is set by greedy simulation at L21/L56: a greedy
+    // player (max points per placement, full cascade simulated, seeded board
+    // and queue, played to the action budget) measures a needed AVG of ~12.2
+    // at L21 and ~10.9 at L56. AVG 11.5 centers the two: greedy finishes at
+    // 350/340 target (L21) and 355/380 (L56) — inside +/-10% at both levels.
+    // It scales both the target score and the action budget (placements scale
+    // with target/AVG), so it must be the measured greedy rate.
+    const AVG_POINTS_PER_PLACEMENT = 11.5;
 
-    function getTargetMultiplierBase(level) {
-      const lv = Math.max(1, Math.floor(Number(level)) || 1);
-      if (lv <= 30) {
-        return 15 + 2 * (lv - 1) - 4 * Math.floor((lv - 1) / 5);
-      }
-      const rng = mulberry32((Math.imul(lv, 2654435761) ^ TARGET_SCORE_SALT) >>> 0);
-      return 50 + Math.floor(rng() * 36);
-    }
+    function getTargetMultiplierBase(level) { return JPH.targetMultiplierBase(level); }
     function getTargetMultiplier(...args) { return JPH.applyTargetFactor(args[0], getTargetMultiplierBase(...args)); }
 
     function getTargetScore(level) {
+      if (level <= 1) return 120; // GDD: L1 target is fixed at 120 pts (four clears)
       const m = getTargetMultiplier(level);
       return Math.ceil(m * AVG_POINTS_PER_PLACEMENT / 10) * 10;
     }
     
 
-    function populateStartingTiles(rings, level, rng, cols, blocked) {
-      // Seed the shell 'dense' band fraction of PLAYABLE cells (never on
-      // blocked cells); every non-tutorial archetype prepopulates.
-      const playable = [];
-      for (let r = 0; r < rings.length; r++) {
-        for (let c = 0; c < cols; c++) {
-          if (!blocked || !blocked[r][c]) playable.push(r * cols + c);
+    // Places cadence elements (brittle/closing/charged) into fx, then seeds starting
+    // tiles on the remaining playable cells. rng call order is fixed so a level
+    // reproduces exactly; sims must mirror this order.
+    function seedStartingTiles(rings, blocked, fx, level, rng) {
+      const rows = rings.length;
+      const cols = rings[0].length;
+      const total = rows * cols;
+      const idx2rc = (p) => [Math.floor(p / cols), p % cols];
+      const fxAt = (r, c) => {
+        if (!fx[r][c]) fx[r][c] = {};
+        return fx[r][c];
+      };
+
+      // Brittle stone: prefer existing blocked cells; convert empty cells only if short.
+      const brittleWanted = elementCount(level, 'brittle', total);
+      if (brittleWanted > 0) {
+        const blockedCells = [];
+        const emptyCells = [];
+        for (let p = 0; p < total; p++) {
+          const [r, c] = idx2rc(p);
+          (blocked[r][c] ? blockedCells : emptyCells).push(p);
+        }
+        const fromBlocks = Math.min(brittleWanted, blockedCells.length);
+        if (fromBlocks > 0) {
+          const picks = createShuffledPositions(blockedCells.length, fromBlocks, rng);
+          for (let i = 0; i < fromBlocks; i++) {
+            const [r, c] = idx2rc(blockedCells[picks[i]]);
+            fxAt(r, c).brittle = 2;
+          }
+        }
+        const extra = brittleWanted - fromBlocks;
+        if (extra > 0 && emptyCells.length > 0) {
+          const extraCount = Math.min(extra, emptyCells.length);
+          const picks = createShuffledPositions(emptyCells.length, extraCount, rng);
+          for (let i = 0; i < extraCount; i++) {
+            const [r, c] = idx2rc(emptyCells[picks[i]]);
+            blocked[r][c] = true;
+            fxAt(r, c).brittle = 2;
+          }
         }
       }
-      const tileCount = JPH.tileCount('dense', level, playable.length, rng);
-      const positions = createShuffledPositions(playable.length, tileCount, rng);
+
+      // Closing (reserved empty) and charged cells from the remaining playable cells.
+      const playable = [];
+      for (let p = 0; p < total; p++) {
+        const [r, c] = idx2rc(p);
+        if (!blocked[r][c]) playable.push(p);
+      }
+      const closingCount = elementCount(level, 'closing', playable.length);
+      const chargedCount = elementCount(level, 'charged', playable.length - closingCount);
+      const fxPicks = createShuffledPositions(playable.length, closingCount + chargedCount, rng);
+      const closingSet = new Set();
+      for (let i = 0; i < closingCount; i++) {
+        const [r, c] = idx2rc(playable[fxPicks[i]]);
+        fxAt(r, c).closing = 3;
+        closingSet.add(playable[fxPicks[i]]);
+      }
+      for (let i = 0; i < chargedCount; i++) {
+        const [r, c] = idx2rc(playable[fxPicks[closingCount + i]]);
+        fxAt(r, c).charged = 0;
+      }
+
+      // Seed cells: playable minus closing (charged cells may hold starting tiles).
+      const seedCells = playable.filter((p) => !closingSet.has(p));
+      let tileCount;
+      if (INTRO_ONLY[level]) {
+        tileCount = Math.round(JPH.tileBand('dense', level).low * TILE_DENSITY_SCALE * seedCells.length);
+      } else {
+        tileCount = Math.round(JPH.tileCount('dense', level, seedCells.length, rng) * TILE_DENSITY_SCALE);
+      }
+      tileCount = Math.max(0, Math.min(seedCells.length, tileCount));
+      const positions = createShuffledPositions(seedCells.length, tileCount, rng);
+      const seeded = [];
       for (let i = 0; i < tileCount; i++) {
-        const p = playable[positions[i]];
-        rings[Math.floor(p / cols)][p % cols] = rollRingTier(rng, level);
+        const p = seedCells[positions[i]];
+        const [r, c] = idx2rc(p);
+        rings[r][c] = rollRingTile(rng);
+        seeded.push(p);
+      }
+
+      // Reject starting boards containing a ready-made 3+ group: re-roll tile values
+      // (same positions) up to 12 times, then break any remaining group by clearing it.
+      const buildMiniGrid = () => rings.map((row, r) => row.map((v, c) => (blocked[r][c] ? 'block' : v > 0 ? { rings: v } : null)));
+      let attempts = 0;
+      while (attempts < 12 && findMatchingGroups(buildMiniGrid()).length > 0) {
+        attempts += 1;
+        for (const p of seeded) {
+          const [r, c] = idx2rc(p);
+          rings[r][c] = rollRingTile(rng);
+        }
+      }
+      for (const grp of findMatchingGroups(buildMiniGrid())) {
+        for (const [r, c] of grp.cells) rings[r][c] = 0;
       }
     }
 
@@ -349,6 +445,7 @@
       const dims = levelBoardDims(level);
       const topo = buildTopology(archetype, rng, dims.rows, dims.cols);
       const rings = Array.from({ length: topo.rows }, () => Array(topo.cols).fill(0));
+      const fx = Array.from({ length: topo.rows }, () => Array(topo.cols).fill(null));
 
       const isTutorial = level === 1;
       const tutorialTarget = { r: 2, c: 2 };
@@ -358,8 +455,8 @@
         // Prepopulated scripted board (see TUTORIAL_STEPS), all inside 5x5:
         //  1-rings (2,1)(2,3) -> step-1 clear pair; (4,1)(4,2) -> step-3 clear pair
         //  2-ring (1,2) -> upgrades to 3 in step 1 (isolated so it survives)
-        //  3-rings (3,4)(4,4) -> right-column group completed by step 2 at (2,4);
-        //  step-3 target (4,3) touches (4,4), so its pulse clears the trio.
+        //  3-rings (3,4)(4,4) -> step 2 at (2,4) completes the trio, which clears
+        //  like any other ring count; step 3 completes the bottom-row 1-ring trio.
         rings[2][1] = 1;
         rings[2][3] = 1;
         rings[1][2] = 2;
@@ -368,7 +465,7 @@
         rings[4][1] = 1;
         rings[4][2] = 1;
       } else {
-        populateStartingTiles(rings, level, rng, topo.cols, topo.blocked);
+        seedStartingTiles(rings, topo.blocked, fx, level, rng);
       }
 
       return {
@@ -377,6 +474,7 @@
         archetype: ARCHETYPES[archetype],
         blocked: topo.blocked,
         rings,
+        fx,
         rows: topo.rows,
         cols: topo.cols,
         isTutorial,
@@ -417,8 +515,8 @@
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
 
-        // Subtle pitch variation by ring count
-        const baseFreq = 185 + (rings - 1) * 32;
+        // Subtle pitch variation by ring count (wild tiles use the 1-ring pitch)
+        const baseFreq = 185 + (Math.max(1, Math.min(3, Number(rings) || 1)) - 1) * 32;
         osc.type = 'triangle';
         osc.frequency.setValueAtTime(baseFreq * 1.35, now);
         osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.65, now + 0.065);
@@ -766,6 +864,7 @@
       level: 1,
       levelData: null,
       grid: [],
+      cellFx: [],
       queue: [],
       queueRng: null,
       score: 0,
@@ -789,8 +888,11 @@
       levelSessionId: 0
     };
 
+    // Queue draws: uniform 1-3 rings; from L30 a wild tile may be drawn instead.
+    // (Wilds never appear in starting boards.)
     function rollQueueTile() {
-      return rollRingTier(state.queueRng, state.level);
+      if (elementActive(state.level, 'wild') && state.queueRng() < WILD_CHANCE) return 'wild';
+      return rollRingTile(state.queueRng);
     }
 
     function initQueue() {
@@ -819,10 +921,22 @@
           for (const [rings, count] of counts) {
             if (count >= 2) strong.add(rings);
           }
+          // A wild neighbour completes the ring groups around this cell too.
+          if (counts.has('wild')) {
+            for (const [rings, count] of counts) {
+              if (rings !== 'wild' && count >= 1) strong.add(rings);
+            }
+            if ((counts.get('wild') || 0) >= 2) strong.add('wild');
+          }
         }
       }
 
-      if (strong.size > 0) return Array.from(strong).sort((a, b) => a - b);
+      const sortCandidates = (set) => {
+        const list = Array.from(set);
+        const numeric = list.filter((v) => v !== 'wild').sort((a, b) => a - b);
+        return list.includes('wild') ? ['wild', ...numeric] : numeric;
+      };
+      if (strong.size > 0) return sortCandidates(strong);
 
       for (let r = 0; r < rows; r++) {
         for (let c = 0; c < cols; c++) {
@@ -838,7 +952,7 @@
           }
         }
       }
-      return Array.from(weak).sort((a, b) => a - b);
+      return sortCandidates(weak);
     }
 
     function shuffleQueue() {
@@ -888,6 +1002,7 @@
       const data = generateLevel(state.level);
       state.levelData = data;
       state.grid = buildGridFromData(data);
+      state.cellFx = (data.fx || []).map((row) => row.map((cell) => (cell ? { ...cell } : null)));
 
       // Fresh deterministic queue stream per level so restarts reproduce the queue.
       state.queueRng = mulberry32((Math.imul(state.level, 2654435761) ^ 0x9e3779b9) >>> 0);
@@ -899,7 +1014,7 @@
         initQueue();
       }
 
-      state.score = 0;state.placements = 0;
+      state.score = 0; state.actionBonus = 0;state.placements = 0;
       state.currentChain = 0;
       state.isResolving = false;
       state.isGameOver = false;
@@ -936,6 +1051,28 @@
 
     function createTileSVG(rings, options = {}) {
       const { ghost = false, sizeClass = 'jph-tilepaint' } = options;
+      if (rings === 'wild') {
+        const pal = {
+          fill: (options.palette && options.palette['--tilewild-fill']) || '#6d4fc2',
+          stroke: (options.palette && options.palette['--tilewild-stroke']) || '#f5efff'
+        };
+        const ns = 'http://www.w3.org/2000/svg';
+        const svg = document.createElementNS(ns, 'svg');
+        svg.setAttribute('viewBox', '0 0 64 64');
+        svg.setAttribute('class', `${sizeClass} ${ghost ? 'is-ghost' : 'tile-solid'}`);
+        svg.setAttribute('aria-hidden', 'true');
+        const rect = document.createElementNS(ns, 'rect');
+        rect.setAttribute('x', '3'); rect.setAttribute('y', '3');
+        rect.setAttribute('width', '58'); rect.setAttribute('height', '58');
+        rect.setAttribute('rx', '14'); rect.setAttribute('fill', pal.fill);
+        if (ghost) { rect.setAttribute('stroke', pal.stroke); rect.setAttribute('stroke-width', '2.5'); rect.setAttribute('stroke-dasharray', '4 3'); }
+        svg.appendChild(rect);
+        const star = document.createElementNS(ns, 'polygon');
+        star.setAttribute('points', '32,14 37.5,26.5 51,28 41,37.5 43.5,51 32,44 20.5,51 23,37.5 13,28 26.5,26.5');
+        star.setAttribute('fill', pal.stroke);
+        svg.appendChild(star);
+        return svg;
+      }
       const tier = Math.max(1, Math.min(3, Number(rings) || 1));
       const pal = getRingTierPalette(tier, options.palette);
 
@@ -1038,7 +1175,7 @@
 
     JPH.registerBoard({ densityClass: 'dense', blockerClass: 'standard' });
   JPH.registerTiles({
-      paletteVars: ['--tile1-fill', '--tile1-stroke', '--tile2-fill', '--tile2-stroke', '--tile3-fill', '--tile3-stroke'],
+      paletteVars: ['--tile1-fill', '--tile1-stroke', '--tile2-fill', '--tile2-stroke', '--tile3-fill', '--tile3-stroke', '--tilewild-fill', '--tilewild-stroke'],
       paint: (rings, ctx) => createTileSVG(rings, ctx)
     });
 
@@ -1052,9 +1189,9 @@
       [0, 1]
     ];
 
-    function getOrthogonalNeighbors(r, c) {
-      const rows = state.grid.length;
-      const cols = state.grid[0].length;
+    function neighborsOf(grid, r, c) {
+      const rows = grid.length;
+      const cols = grid[0].length;
       const result = [];
       for (const [dr, dc] of DIRS) {
         const nr = r + dr;
@@ -1066,16 +1203,29 @@
       return result;
     }
 
-    // Finds all orthogonally connected groups of identical-ring tiles with size >= 3
-    function findMatchingGroups() {
-      const rows = state.grid.length;
-      const cols = state.grid[0].length;
+    function getOrthogonalNeighbors(r, c) {
+      return neighborsOf(state.grid, r, c);
+    }
+
+    function fxAt(r, c) {
+      return state.cellFx && state.cellFx[r] ? state.cellFx[r][c] : null;
+    }
+
+    // Finds all orthogonally connected groups of identical-ring tiles with size >= 3.
+    // Wild tiles ({rings:'wild'}) count as any ring count: a concrete-ring flood also
+    // passes through wilds (each wild is claimed by the first group that reaches it,
+    // in scan order); a wild-seeded flood groups wilds with wilds only.
+    // Every ring count clears the same way — including 3-ring groups, no pulse needed.
+    function findMatchingGroups(grid) {
+      grid = grid || state.grid;
+      const rows = grid.length;
+      const cols = grid[0].length;
       const visited = Array.from({ length: rows }, () => Array(cols).fill(false));
       const groups = [];
 
       for (let r = 0; r < rows; r++) {
         for (let c = 0; c < cols; c++) {
-          const cell = state.grid[r][c];
+          const cell = grid[r][c];
           if (!cell || cell === 'block' || visited[r][c]) continue;
 
           const targetRings = cell.rings;
@@ -1087,10 +1237,11 @@
             const [cr, cc] = queue.shift();
             component.push([cr, cc]);
 
-            for (const [nr, nc] of getOrthogonalNeighbors(cr, cc)) {
+            for (const [nr, nc] of neighborsOf(grid, cr, cc)) {
               if (!visited[nr][nc]) {
-                const nCell = state.grid[nr][nc];
-                if (nCell && nCell !== 'block' && nCell.rings === targetRings) {
+                const nCell = grid[nr][nc];
+                if (nCell && nCell !== 'block' &&
+                    (nCell.rings === targetRings || (targetRings !== 'wild' && nCell.rings === 'wild'))) {
                   visited[nr][nc] = true;
                   queue.push([nr, nc]);
                 }
@@ -1168,6 +1319,13 @@
     }
 
     function checkLossCondition() {
+      if (state.score < getCurrentLevel().targetScore && !state.isGameOver && JPH.actionsExhausted(state.level, getCurrentLevel().targetScore, AVG_POINTS_PER_PLACEMENT, state.placements || 0, state.actionBonus || 0)) {
+        state.isGameOver = true;
+        sound.playLoss();
+        showGameOverOverlay();
+        JPH.markActionsOutOverlay(state.score, getCurrentLevel().targetScore, 'Placements');
+        return;
+      }
       if (!hasAnyEmptyCell()) {
         state.isGameOver = true;
         sound.playLoss();
@@ -1268,7 +1426,7 @@
           const rNeighbors = [];
           for (const [nr, nc] of getOrthogonalNeighbors(r, c)) {
             const nCell = state.grid[nr][nc];
-            if (isPlayable(nCell) && nCell.rings === R) rNeighbors.push(`${nr},${nc}`);
+            if (isPlayable(nCell) && (nCell.rings === R || nCell.rings === 'wild')) rNeighbors.push(`${nr},${nc}`);
           }
           if (rNeighbors.length >= 2) {
             E = [r, c];
@@ -1336,55 +1494,41 @@
     // Resolves any matching 3+ groups and cascading neighbor ring upgrades
     let cascadeToken = 0;
 
+    // Closing cells tick once per placement, but only while empty; at zero an empty
+    // closing cell turns to permanent stone. Evaluated on the end-of-turn board, so
+    // a cell holding a tile never ticks and a just-vacated cell ticks that same turn.
+    function tickClosingCells() {
+      let changed = false;
+      for (let r = 0; r < state.grid.length; r++) {
+        for (let c = 0; c < state.grid[0].length; c++) {
+          const fx = fxAt(r, c);
+          if (fx && fx.closing != null && state.grid[r][c] === null) {
+            fx.closing -= 1;
+            if (fx.closing <= 0) {
+              delete fx.closing;
+              state.grid[r][c] = 'block';
+              changed = true;
+            }
+          }
+        }
+      }
+      return changed;
+    }
+
     async function resolveCascades() {
       const token = ++cascadeToken;
       let step = 0;
-      // Cells cleared earlier in this same resolution: the "upgrade pulse" they
-      // emit keeps propagating, so a 3-ring reached by that pulse may clear.
-      const clearedThisResolution = new Set();
 
       while (token === cascadeToken) {
         const groups = findMatchingGroups();
         if (groups.length === 0) break;
 
-        // Build the matched set, then compute the clear set:
-        //  - every matched tile with rings < 3 always clears
-        //  - a matched 3-ring tile clears only if the "upgrade pulse" reaches it,
-        //    i.e. it is orthogonally adjacent to a cell already clearing (fixpoint)
-        const matchedSet = new Set();
-        for (const grp of groups) {
-          for (const [r, c] of grp.cells) matchedSet.add(`${r},${c}`);
-        }
-
+        // Every matched group clears in full — 1-, 2- and 3-ring groups alike.
         const clearSet = new Set();
-        for (const key of matchedSet) {
-          const [r, c] = key.split(',').map(Number);
-          const cell = state.grid[r][c];
-          if (cell && cell !== 'block' && cell.rings < 3) clearSet.add(key);
+        for (const grp of groups) {
+          for (const [r, c] of grp.cells) clearSet.add(`${r},${c}`);
         }
-
-        let changed = true;
-        while (changed) {
-          changed = false;
-          for (const key of matchedSet) {
-            if (clearSet.has(key)) continue;
-            const [r, c] = key.split(',').map(Number);
-            for (const [nr, nc] of getOrthogonalNeighbors(r, c)) {
-              const nkey = `${nr},${nc}`;
-              if (clearSet.has(nkey) || clearedThisResolution.has(nkey)) {
-                clearSet.add(key);
-                changed = true;
-                break;
-              }
-            }
-          }
-        }
-
-        // A pure 3-ring match with no adjacent clear never clears -> stop to avoid
-        // an infinite loop (those tiles simply stay on the board).
         if (clearSet.size === 0) break;
-
-        for (const key of clearSet) clearedThisResolution.add(key);
 
         step += 1;
         state.currentChain = step;
@@ -1401,7 +1545,22 @@
         }
 
         const pointsEarned = allClearedCells.length * 10 * multiplier;
-        addScore(pointsEarned);
+
+        // Charged cells: a cleared tile that stood on one adds a pip; at 3 pips the
+        // cell pays a flat +100 pts (not wave-multiplied) and resets.
+        const chargedPayoutCells = [];
+        for (const [cr, cc] of allClearedCells) {
+          const fx = fxAt(cr, cc);
+          if (fx && fx.charged != null) {
+            fx.charged += 1;
+            if (fx.charged >= 3) {
+              fx.charged = 0;
+              chargedPayoutCells.push([cr, cc]);
+            }
+          }
+        }
+
+        addScore(pointsEarned + chargedPayoutCells.length * 100);
 
         sound.playChainStep(step - 1);
 
@@ -1418,6 +1577,9 @@
         renderHUD();
         renderBoard();
         spawnScorePopup(allClearedCells, pointsEarned, multiplier, step);
+        if (chargedPayoutCells.length > 0) {
+          spawnScorePopup(chargedPayoutCells, chargedPayoutCells.length * 100, 1, 1);
+        }
 
         await JPH.sleepFor('clearHold');
         if (token !== cascadeToken) return;
@@ -1427,16 +1589,36 @@
           state.grid[cr][cc] = null;
         }
 
-        // Upgrade adjacent tiles by 1 ring (capped at 3); ring count drives color
+        // Upgrade adjacent tiles by 1 ring (capped at 3); ring count drives color.
+        // Wild tiles never gain a ring.
         let anyUpgraded = false;
         for (const [nr, nc] of neighborsToUpgrade) {
           const tile = state.grid[nr][nc];
-          if (tile && tile !== 'block') {
+          if (tile && tile !== 'block' && tile.rings !== 'wild') {
             if (tile.rings < 3) {
               tile.rings += 1;
               anyUpgraded = true;
             }
             tile.anim = 'upgrade';
+          }
+        }
+
+        // Brittle stone: each wave touching it removes one crack mark (once per wave
+        // per stone); at zero cracks the cell becomes empty and playable.
+        const brittleTouched = new Set();
+        for (const [cr, cc] of allClearedCells) {
+          for (const [nr, nc] of getOrthogonalNeighbors(cr, cc)) {
+            const fx = fxAt(nr, nc);
+            if (fx && fx.brittle > 0) brittleTouched.add(`${nr},${nc}`);
+          }
+        }
+        for (const key of brittleTouched) {
+          const [br, bc] = key.split(',').map(Number);
+          const fx = fxAt(br, bc);
+          fx.brittle -= 1;
+          if (fx.brittle <= 0) {
+            delete fx.brittle;
+            if (state.grid[br][bc] === 'block') state.grid[br][bc] = null;
           }
         }
 
@@ -1447,6 +1629,7 @@
       }
 
       if (token === cascadeToken) {
+        tickClosingCells();
         renderHUD();
         renderBoard();
         checkWinCondition();
@@ -1501,6 +1684,8 @@
 
         // Check only after the queue-to-cell flight and landing settle complete.
         if (findMatchingGroups().length === 0) {
+          tickClosingCells();
+          renderBoard();
           checkWinCondition();
           if (document.getElementById('end-overlay').classList.contains('hidden')) {
             checkLossCondition();
@@ -1576,7 +1761,7 @@
         level: state.level,
         score: state.score,
         target: level ? level.targetScore : 0,
-        placements: state.placements || 0
+        placements: state.placements || 0, actionsLeft: JPH.actionsLeftFor(state.level, level ? level.targetScore : 0, AVG_POINTS_PER_PLACEMENT, state.placements || 0, state.actionBonus || 0)
       });
     }
 
@@ -1584,7 +1769,7 @@
       JPH.renderQueue(document.getElementById('queue-container'), state.queue, {
         animate: animateShift,
         consumed: 1,
-        label: (rings, idx) => (idx === 0 ? 'NOW' : rings + '-ring tile'),
+        label: (rings, idx) => (idx === 0 ? 'NOW' : rings === 'wild' ? 'Wild tile' : rings + '-ring tile'),
         tag: (t, i) => (i === 0 ? 'NOW' : 'NEXT')
       });
     }
@@ -1626,16 +1811,27 @@
             state.hoverCell.r === r &&
             state.hoverCell.c === c;
 
+          const cellFx = fxAt(r, c);
           if (isBlocked) {
-            cellEl.className = 'board-cell is-blocked';
+            const brittle = cellFx && cellFx.brittle > 0 ? cellFx.brittle : 0;
+            cellEl.className = 'board-cell is-blocked' + (brittle ? ' is-brittle' : '');
             cellEl.dataset.row = String(r); cellEl.dataset.col = String(c);
             cellEl.disabled = true;cellEl.setAttribute('aria-disabled','true');
-            cellEl.setAttribute('aria-label', `Blocked cell row ${r + 1} column ${c + 1}`);
+            cellEl.setAttribute('aria-label', brittle
+              ? `Brittle stone at row ${r + 1}, column ${c + 1} with ${brittle} crack${brittle === 1 ? '' : 's'}`
+              : `Blocked cell row ${r + 1} column ${c + 1}`);
 
-            // Subtle stone crosshatch mark
+            // Subtle stone crosshatch mark; brittle stones show one crack line per remaining crack
             const dot = document.createElement('div');
             dot.className = 'cell-blocked-dot';
             cellEl.appendChild(dot);
+            if (brittle) {
+              for (let i = 0; i < brittle; i++) {
+                const crack = document.createElement('div');
+                crack.className = 'cell-crack ' + (i === 0 ? 'cell-crack--a' : 'cell-crack--b');
+                cellEl.appendChild(crack);
+              }
+            }
           } else {
             cellEl.className = 'board-cell' +
               (!isOccupied && !state.isGameOver ? ' is-legal' : '');
@@ -1658,12 +1854,38 @@
             cellEl.dataset.row = String(r);
             cellEl.dataset.col = String(c);
 
+            const tileLabel = isOccupied
+              ? (cellData.rings === 'wild' ? 'Wild tile' : `${cellData.rings}-ring tile`)
+              : null;
+            const fxLabel = cellFx && cellFx.closing != null
+              ? `closing cell, ${cellFx.closing} placement${cellFx.closing === 1 ? '' : 's'} left`
+              : cellFx && cellFx.charged != null
+                ? `charged cell, ${cellFx.charged} of 3 pips`
+                : null;
             cellEl.setAttribute(
               'aria-label',
               isOccupied
-                ? `${cellData.rings}-ring tile at row ${r + 1}, column ${c + 1}`
-                : `Empty space at row ${r + 1}, column ${c + 1}`
+                ? `${tileLabel} at row ${r + 1}, column ${c + 1}${fxLabel ? ` on ${fxLabel}` : ''}`
+                : fxLabel
+                  ? `${fxLabel} at row ${r + 1}, column ${c + 1}`
+                  : `Empty space at row ${r + 1}, column ${c + 1}`
             );
+
+            // Cell-effect pips: closing cells show countdown pips while empty;
+            // charged cells show charge pips under any tile standing on them.
+            const pipKind = cellFx && cellFx.closing != null && !isOccupied ? 'closing'
+              : cellFx && cellFx.charged != null ? 'charged' : null;
+            if (pipKind) {
+              const onCount = pipKind === 'closing' ? cellFx.closing : cellFx.charged;
+              const pips = document.createElement('div');
+              pips.className = 'cell-pips' + (pipKind === 'closing' ? ' cell-pips--closing' : '');
+              for (let i = 0; i < 3; i++) {
+                const pip = document.createElement('span');
+                pip.className = 'cell-pip' + (i < onCount ? ' is-on' : '');
+                pips.appendChild(pip);
+              }
+              tc.appendChild(pips);
+            }
 
             // No hover ghost/outcome preview: legal targets only.
 
@@ -1938,7 +2160,15 @@
     JPH.bindHintTaps(boardGridEl, (r, c) => {
       if (state.isResolving || state.isGameOver) return null;
       const cell = state.grid[r] && state.grid[r][c];
+      const fx = fxAt(r, c);
+      if (cell === 'block' && fx && fx.brittle > 0) {
+        return `Brittle stone — ${fx.brittle} more clear wave${fx.brittle === 1 ? '' : 's'} touching it breaks it free`;
+      }
       if (cell === 'block') return 'Blocked cells — no tile can be placed here';
+      if (cell === null && fx && fx.closing != null) {
+        return `Closing cell — place on it within ${fx.closing} placement${fx.closing === 1 ? '' : 's'} or it turns to stone`;
+      }
+      if (fx && fx.charged != null) return `Charged cell — clears on it build charge; 3 pips pays +100 pts`;
       return null;
     });
 
@@ -1999,17 +2229,17 @@
     });
 
     window.__jaykaReviveCallback = (granted) => {
-      if (granted && !state.isResolving) {
+      if (!state.isResolving) {
         JPH.bridge.track('revive_granted', { level: state.level });
+        state.actionBonus = (state.actionBonus || 0) + 10;
         reviveBoard();
       }
     };
 
     document.getElementById('overlay-revive-btn').addEventListener('click', () => {
       if (state.isResolving) return;
-      if (JPH.bridge.rewarded('tilecade_revive', '__jaykaReviveCallback') !== 'presented') {
-        reviveBoard();
-      }
+      const bridgeState = JPH.bridge.rewarded('tilecade_revive', '__jaykaReviveCallback');
+      if (bridgeState === 'missing' || bridgeState === 'error') window.__jaykaReviveCallback(true);
     });
 
     document.getElementById('game-back-btn').addEventListener('click', () => {
