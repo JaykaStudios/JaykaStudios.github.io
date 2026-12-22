@@ -45,7 +45,9 @@
   function filtered() {
     var q = state.query.trim().toLowerCase();
     var list = GAMES.filter(function (g) {
-      if (state.tag === 'new' && state.lastPlayed[g.id] != null) return false;
+      if (state.tag === 'popular' && !(g.id in popularIdx)) return false;
+      if (state.tag === 'new' && g.id in popularIdx) return false;
+      if (state.tag === 'for-you' && !(g.id in popularIdx) && state.lastPlayed[g.id] == null) return false;
       if (!q) return true;
       return g.title.toLowerCase().indexOf(q) >= 0 || (g.tagline || '').toLowerCase().indexOf(q) >= 0;
     });
@@ -83,11 +85,7 @@
 
   function renderEmpty() {
     var title, hint, showClear = true;
-    if (state.tag === 'new' && !state.query.trim()) {
-      title = "You've played every new game";
-      hint = 'Played games still live under Popular and For You.';
-      showClear = false;
-    } else if (state.query.trim()) {
+    if (state.query.trim()) {
       title = 'No matches for "' + state.query.trim() + '"';
       hint = 'Try another keyword or clear your search.';
     } else {

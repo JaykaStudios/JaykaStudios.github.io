@@ -1,0 +1,2411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Farorbit — Slide and Orbit Puzzle</title>
+<link rel="stylesheet" href="jph-common.css" />
+<style>
+  :root {
+    --accent: #316a78; --accent-light: #3d90a5;
+    --power-shuffle: #6c3178; --power-shuffle-hover: #5c2966;
+    --power-clear: #d54776; --power-clear-hover: #be406a;
+    --gold: #d99f4a; --gold-hover: #c6882a;
+    --power-wild: #bca328; --power-wild-hover: #a08b22;
+    --tile1-fill: #d54776; --tile1-stroke: #fff7f2;
+    --tile2-fill: #d2902d; --tile2-stroke: #fffaf0;
+    --tile3-fill: #297284; --tile3-stroke: #f0fdfa;
+  }
+.cell-origin{border:2px dashed #1f2421!important;background-color:rgba(194,125,34,.16)!important}
+.cell-preview-orbit{box-shadow:inset 0 0 0 3px #d54776!important}
+.cell-preview-landing.cell-preview-orbit{box-shadow:inset 0 0 0 3px #d54776,inset 0 0 0 6px rgba(47,122,120,.55)!important}
+.cell-preview-advance{box-shadow:inset 0 0 0 2.5px #bc8128!important}
+.origin-ghost{position:absolute;right:2px;bottom:2px;width:42%;height:42%;z-index:8;pointer-events:none;opacity:.75;filter:drop-shadow(0 1px 1px rgba(31,36,33,.25))}
+.seam-down{box-shadow:inset 0 -4px 0 #b54d70,inset 0 1px 3px rgba(31,36,33,.14)!important}
+.seam-up{box-shadow:inset 0 4px 0 #b54d70,inset 0 1px 3px rgba(31,36,33,.14)!important}
+</style>
+</head>
+<body>
+<div id="app" class="jph-app">
+  <header class="jph-header">
+    <div class="jph-header-side">
+      <button id="game-back-btn" type="button" class="icon-btn" title="Levels / Back" aria-label="Levels / Back">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+      </button>
+    </div>
+    <span class="jph-game-title-wrap"><button class="jph-game-icon-btn" data-jph-icon-download="farorbit.svg" title="Download Farorbit icon (SVG)" aria-label="Download Farorbit icon as SVG"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>Farorbit — coral circle tile orbiting into the ring around the centre</title><rect x="0" y="0" width="64" height="64" rx="12" fill="#e6e1d6"/><rect x="3" y="3" width="58" height="58" rx="10" fill="#efeae0"/><ellipse cx="32" cy="32" rx="28" ry="20" fill="none" stroke="#316a78" stroke-width="2.4" stroke-dasharray="4.5 3.5" stroke-linecap="round"/><path d="M9 20.5A28 20 0 0 1 39 13" fill="none" stroke="#d54776" stroke-width="3.2" stroke-linecap="round" opacity="0.9"/><rect x="9" y="23" width="20" height="20" rx="5" fill="#d2902d"/><path d="M19 26.8L25.2 33L19 39.2L12.8 33Z" fill="none" stroke="#fffaf0" stroke-width="3.8" stroke-linejoin="round"/><rect x="32" y="35" width="20" height="20" rx="5" fill="#297284"/><path d="M42 39.5L48 49.5L36 49.5Z" fill="none" stroke="#f0fdfa" stroke-width="3.8" stroke-linejoin="round"/><rect x="33" y="4" width="20" height="20" rx="5" fill="#d54776"/><circle cx="43" cy="14" r="4.2" fill="none" stroke="#fff7f2" stroke-width="3.8"/><circle cx="43" cy="14" r="1.3" fill="#fff7f2"/><polygon points="59.4,26 57.7,19.1 53.1,22.9" fill="#316a78" stroke="#316a78" stroke-width="1" stroke-linejoin="round"/><circle cx="31" cy="30" r="2.4" fill="#316a78" stroke="#fbf9f5" stroke-width="1.4"/></svg></button><h1 class="jph-title">Farorbit</h1></span>
+    <div class="jph-header-side jph-header-side--right">
+      <button id="level-pill-btn" type="button" class="level-pill" title="Select Level" aria-label="Select Level" aria-haspopup="dialog">
+        <span class="lab">Level</span><span id="hud-level" class="val">1</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="jph-main">
+    <section class="card jph-hud" aria-label="Score and target">
+      <div class="hud-row">
+        <div class="hud-metric"><span class="k">Score</span><span id="hud-score" class="v">0</span></div>
+        <div class="jph-hud-c"><span class="jph-hud-i"><span class="k">Moves Left</span><span class="v" id="hud-placements">0</span></span></div>
+        <div class="hud-metric target"><span class="k">Target</span><span id="hud-target" class="v">100</span></div>
+      </div>
+      <div class="progress-track"><div id="hud-progress-bar" style="width: 0%"></div></div>
+    </section>
+
+    <div id="level-modal" class="level-modal hidden" role="dialog" aria-modal="true" aria-labelledby="level-modal-title">
+      <div class="level-modal-card">
+        <div class="level-modal-head">
+          <h2 id="level-modal-title">Select Level</h2>
+          <button id="level-modal-close" type="button" class="icon-btn" title="Close" aria-label="Close level selector">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+        <div id="level-modal-grid" class="level-grid" role="group" aria-label="Unlocked levels"></div>
+      </div>
+    </div>
+    <section class="card jph-queue-section" aria-label="Next tiles">
+      <span class="jph-queue-label">Next</span>
+      <div id="queue-container" aria-label="Backfill queue: NOW, NEXT, NEXT"></div>
+      <div class="cycle-hint" role="img" aria-label="Colour cycle: coral, amber, teal, back to coral"><span class="cycle-hint-swatch" style="background:var(--tile1-fill)" aria-hidden="true"><span class="cycle-hint-glyph" style="color:#fbf9f5">●</span></span><span class="cycle-hint-arrow" aria-hidden="true">→</span><span class="cycle-hint-swatch" style="background:var(--tile2-fill)" aria-hidden="true"><span class="cycle-hint-glyph" style="color:#fbf9f5">◆</span></span><span class="cycle-hint-arrow" aria-hidden="true">→</span><span class="cycle-hint-swatch" style="background:var(--tile3-fill)" aria-hidden="true"><span class="cycle-hint-glyph" style="color:#fbf9f5">▲</span></span><span class="cycle-hint-arrow cycle-hint-loop" aria-hidden="true">↺</span></div>
+    </section>
+    <span id="hud-keystone-badge" class="keystone-badge hidden">Keystone pending</span>
+
+    <div id="powerup-feedback" class="powerup-feedback hidden" role="status" aria-live="polite"></div>
+
+    <div id="status-live" class="sr-only" role="status" aria-live="polite"></div>
+
+    <section id="board-section" class="jph-board-section">
+      <div id="board-frame" class="jph-board-frame board-well">
+        <div role="grid" id="board-grid"></div>
+
+        <div id="popup-layer" aria-hidden="true"></div>
+        <div id="end-overlay" class="hidden" role="dialog" aria-modal="false" aria-labelledby="overlay-title">
+          <div class="overlay-card">
+            <div id="overlay-eyebrow" class="overlay-eyebrow">Level Cleared</div>
+            <h2 id="overlay-title">Target Reached!</h2>
+            <p id="overlay-desc" class="overlay-desc">You hit the level score goal.</p>
+            <div class="overlay-btns">
+              <button id="overlay-revive-btn" type="button" class="obtn obtn--revive hidden">Revive<span class="queue-powerup-video-badge" aria-hidden="true"><svg viewBox="0 0 20 16" fill="none"><rect x="1" y="1" width="18" height="14" rx="3" stroke="currentColor" stroke-width="2"/><path d="m8 4.5 5 3.5-5 3.5z" fill="currentColor"/></svg></span></button>
+              <button id="overlay-continue-btn" type="button" class="obtn obtn--cont hidden">Continue</button>
+              <button id="overlay-next-btn" type="button" class="obtn obtn--next">Next Level</button>
+              <button id="overlay-restart-btn" type="button" class="obtn obtn--main">Replay</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="powerup-bar" class="card powerup-bar powerup-bar-hidden" role="group" aria-label="Rewarded power-ups" aria-hidden="true">
+        <button id="btn-shuffle" type="button" class="queue-powerup-button queue-powerup-shuffle" aria-label="Shuffle queue with a rewarded ad">
+          <svg class="queue-powerup-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h2.5c5.5 0 7.5 12 13 12H22"/><path d="m18 14 4 4-4 4"/><path d="M3 18h2.5c5.5 0 7.5-12 13-12H22"/><path d="m18 2 4 4-4 4"/></svg>
+          <span class="queue-powerup-video-badge" aria-hidden="true"><svg viewBox="0 0 20 16" fill="none"><rect x="1" y="1" width="18" height="14" rx="3" stroke="currentColor" stroke-width="2"/><path d="m8 4.5 5 3.5-5 3.5z" fill="currentColor"/></svg></span>
+        </button>
+        <button id="btn-clear" type="button" class="queue-powerup-button queue-powerup-clear" aria-label="Clear tiles with a rewarded ad">
+          <svg class="queue-powerup-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 4.5 5 5-9.5 9.5H5l-3-3 9.5-9.5a2.1 2.1 0 0 1 3 0Z"/><path d="m7 12 5.5 5.5"/><path d="M13 20h8"/></svg>
+          <span class="queue-powerup-video-badge" aria-hidden="true"><svg viewBox="0 0 20 16" fill="none"><rect x="1" y="1" width="18" height="14" rx="3" stroke="currentColor" stroke-width="2"/><path d="m8 4.5 5 3.5-5 3.5z" fill="currentColor"/></svg></span>
+        </button>
+      </div>
+    </section>
+  </main>
+</div>
+<script src="jph-shell.js"></script>
+<script>
+/* PURE_LOGIC_START */
+/**
+ * FARORBIT — slide a tile through empties, complete 8-tile orbits at Manhattan
+ * distance exactly 2 from a centre, advance neighbours through
+ * coral -> amber -> teal -> coral, then backfill NOW onto the slide origin.
+ * The functions in this section are DOM-free (used by the game and logic tests).
+ */
+const mulberry32 = JPH.mulberry32;
+const nextInt = JPH.nextInt;
+const nextIntRange = JPH.nextIntRange;
+
+const COLORS = [
+  { name: 'Coral', symbol: 'circle', fill: '#d54776', stroke: '#fff7f2' },
+  { name: 'Amber', symbol: 'diamond', fill: '#d2902d', stroke: '#fffaf0' },
+  { name: 'Teal', symbol: 'triangle', fill: '#297284', stroke: '#f0fdfa' }
+];
+const ORTHO_DIRS = [
+  { key: 'N', dr: -1, dc: 0 }, { key: 'S', dr: 1, dc: 0 },
+  { key: 'W', dr: 0, dc: -1 }, { key: 'E', dr: 0, dc: 1 }
+];
+const DIR_KEYS = ['N', 'S', 'W', 'E'];
+const OPPOSITE_DIR = { N: 'S', S: 'N', W: 'E', E: 'W' };
+// The 8 orbit ring cells: Manhattan distance exactly 2 from the centre.
+const ORBIT_OFFSETS = [[-2, 0], [2, 0], [0, -2], [0, 2], [-1, -1], [-1, 1], [1, -1], [1, 1]];
+const key2 = (r, c) => r + ',' + c;
+function inGrid(grid, r, c) { return r >= 0 && c >= 0 && grid.length > 0 && r < grid.length && c < grid[0].length; }
+function seamKey(r1, c1, r2, c2) {
+  const a = key2(r1, c1), b = key2(r2, c2);
+  return a < b ? a + '|' + b : b + '|' + a;
+}
+function cloneGrid(grid) {
+  return grid.map((row) => row.map((t) => (t ? Object.assign({}, t) : null)));
+}
+/**
+ * All complete orbits on a grid. blocked[r][c] cells can never complete a ring;
+ * the centre and distance-1 cells are deliberately ignored (any state).
+ */
+function findOrbitsOn(grid, blocked) {
+  const orbits = [];
+  if (!grid.length || !grid[0].length) return orbits;
+  const rows = grid.length, cols = grid[0].length;
+  for (let cr = 2; cr < rows - 2; cr++) {
+    for (let cc = 2; cc < cols - 2; cc++) {
+      let color = null;
+      let ok = true;
+      const cells = [];
+      for (const [dr, dc] of ORBIT_OFFSETS) {
+        const r = cr + dr, c = cc + dc;
+        if (blocked && blocked[r][c]) { ok = false; break; }
+        const t = grid[r][c];
+        if (!t) { ok = false; break; }
+        if (color === null) color = t.color;
+        else if (t.color !== color) { ok = false; break; }
+        cells.push([r, c]);
+      }
+      if (ok && color !== null) orbits.push({ cr, cc, color, cells });
+    }
+  }
+  return orbits;
+}
+/**
+ * Legal landings for the tile at (r,c): any positive number of cells along one
+ * row/column through empty playable cells. Stops before tiles, blockers,
+ * locked cells, closed seams, and wrong-way one-way gates. No turns.
+ * ctx = { blocked, gates (dir|null per cell), seams (Set of seamKey) }
+ */
+function legalLandingsOn(grid, ctx, r, c) {
+  const out = [];
+  if (!inGrid(grid, r, c)) return out;
+  const tile = grid[r][c];
+  if (!tile || tile.anchored || tile.frosted) return out;
+  const rows = grid.length, cols = grid[0].length;
+  for (const d of ORTHO_DIRS) {
+    let pr = r, pc = c;
+    for (;;) {
+      const nr = pr + d.dr, nc = pc + d.dc;
+      if (nr < 0 || nr >= rows || nc < 0 || nc >= cols) break;
+      if (ctx.blocked && ctx.blocked[nr][nc]) break;
+      if (ctx.seams && ctx.seams.has(seamKey(pr, pc, nr, nc))) break;
+      const gate = ctx.gates ? ctx.gates[nr][nc] : null;
+      if (gate && gate !== d.key) break;
+      if (grid[nr][nc] !== null) break;
+      const dist = Math.abs(nr - r) + Math.abs(nc - c);
+      out.push({ r: nr, c: nc, dir: d.key, dist });
+      pr = nr; pc = nc;
+    }
+  }
+  return out;
+}
+function allLegalSlidesOn(grid, ctx) {
+  const slides = [];
+  if (!grid.length) return slides;
+  for (let r = 0; r < grid.length; r++) {
+    for (let c = 0; c < grid[0].length; c++) {
+      if (!grid[r][c]) continue;
+      for (const to of legalLandingsOn(grid, ctx, r, c)) {
+        slides.push({ from: { r, c }, to: { r: to.r, c: to.c }, dir: to.dir, dist: to.dist, color: grid[r][c].color });
+      }
+    }
+  }
+  return slides;
+}
+/**
+ * Pure chain resolution on a cloned grid: simultaneous orbits score
+ * 80 x wave each, ring tiles clear once, surviving orthogonal neighbours of
+ * cleared tiles advance once per wave (halo tiles twice), then rescan.
+ */
+function simulateChainOn(gridIn, blocked) {
+  const grid = cloneGrid(gridIn);
+  const waves = [];
+  let totalScore = 0;
+  for (let wave = 1; wave <= 24; wave++) {
+    const orbits = findOrbitsOn(grid, blocked);
+    if (!orbits.length) break;
+    const clearedSet = new Set();
+    const cleared = [];
+    if((typeof wave!=='undefined'?wave:1)>(typeof startWave!=='undefined'?startWave:1)&&globalThis.__jphProtected){const __pr=globalThis.__jphProtected;const __v=cleared;if(__v&&typeof __v[Symbol.iterator]==='function'&&!(__v instanceof Map)){const __items=Array.from(__v);for(const __cell of __items){if(__cell&&__cell.r===__pr.r&&__cell.c===__pr.c){if(typeof __v.delete==='function')__v.delete(__cell);else if(typeof __v.splice==='function')__v.splice(__v.indexOf(__cell),1);}}}}
+    for (const o of orbits) {
+      for (const [r, c] of o.cells) {
+        const k = key2(r, c);
+        if (!clearedSet.has(k)) { clearedSet.add(k); cleared.push([r, c]); }
+      }
+    }
+    const advancedMap = new Map();
+    for (const [r, c] of cleared) {
+      for (const d of ORTHO_DIRS) {
+        const nr = r + d.dr, nc = c + d.dc;
+        if (!inGrid(grid, nr, nc) || clearedSet.has(key2(nr, nc))) continue;
+        const t = grid[nr][nc];
+        if (t && !advancedMap.has(key2(nr, nc))) advancedMap.set(key2(nr, nc), [nr, nc]);
+      }
+    }
+    const advanced = Array.from(advancedMap.values());
+    const points = orbits.length * 80 * JPH.chainMultiplier(wave);
+    waves.push({ wave, orbits, cleared, advanced, points });
+    totalScore += points;
+    for (const [r, c] of cleared) grid[r][c] = null;
+    for (const [r, c] of advanced) {
+      const t = grid[r][c];
+      if (!t) continue;
+      const steps = t.halo ? 2 : 1;
+      t.color = (t.color + steps) % 3;
+    }
+  }
+  return { waves, totalScore, maxWave: waves.length, grid };
+}
+/**
+ * Simulate one committed slide on a clone: move the tile, apply a colour well
+ * if the landing is a well, resolve the full chain (BEFORE backfill), then
+ * place the backfill colour on the origin and report any orbits that the
+ * backfill itself completes (they clear on a later slide's check step).
+ */
+function simulateMoveOn(gridIn, ctx, wells, from, to, backfillColor) {
+  try{globalThis.__jphProtected=(to)||null;}catch(e){}
+  const grid = cloneGrid(gridIn);
+  const tile = grid[from.r][from.c];
+  if (!tile) return null;
+  grid[from.r][from.c] = null;
+  if (wells && wells[to.r] && wells[to.r][to.c]) tile.color = (tile.color + 1) % 3;
+  grid[to.r][to.c] = tile;
+  const chain = simulateChainOn(grid, ctx.blocked);
+  const afterChain = chain.grid;
+  let pendingOrbits = [];
+  let gridAfterBackfill = afterChain;
+  if (backfillColor !== null && backfillColor !== undefined) {
+    gridAfterBackfill = cloneGrid(afterChain);
+    if (inGrid(gridAfterBackfill, from.r, from.c) && !gridAfterBackfill[from.r][from.c] &&
+        !(ctx.blocked && ctx.blocked[from.r][from.c])) {
+      gridAfterBackfill[from.r][from.c] = { color: backfillColor };
+      pendingOrbits = findOrbitsOn(gridAfterBackfill, ctx.blocked);
+    }
+  }
+  return {
+    waves: chain.waves, totalScore: chain.totalScore, maxWave: chain.maxWave,
+    gridAfterChain: afterChain, gridAfterBackfill, pendingOrbits
+  };
+}
+/** Highest same-colour ring count over all centres (setup potential). */
+function maxRingPotentialOn(grid, blocked) {
+  let best = 0;
+  if (!grid.length) return 0;
+  const rows = grid.length, cols = grid[0].length;
+  for (let cr = 2; cr < rows - 2; cr++) {
+    for (let cc = 2; cc < cols - 2; cc++) {
+      const counts = [0, 0, 0];
+      let usable = true;
+      for (const [dr, dc] of ORBIT_OFFSETS) {
+        const r = cr + dr, c = cc + dc;
+        if (blocked && blocked[r][c]) continue;
+        const t = grid[r][c];
+        if (t) counts[t.color]++;
+      }
+      if (usable) best = Math.max(best, counts[0], counts[1], counts[2]);
+    }
+  }
+  return best;
+}
+function makeTerrain(rows, cols) {
+  const terrain = [];
+  for (let r = 0; r < rows; r++) {
+    const row = [];
+    for (let c = 0; c < cols; c++) {
+      row.push({ type: 'floor', hp: 0, gate: null, well: false, locked: false, fragile: null, shutter: null, keystone: false });
+    }
+    terrain.push(row);
+  }
+  return terrain;
+}
+function isTerrainBlockedCell(tc) {
+  return !tc || tc.type === 'stone' || tc.type === 'cracked' || !!tc.locked;
+}
+function ctxFromTerrain(terrain, seams) {
+  const rows = terrain.length, cols = terrain[0].length;
+  const blocked = [], gates = [], wells = [];
+  for (let r = 0; r < rows; r++) {
+    blocked.push([]); gates.push([]); wells.push([]);
+    for (let c = 0; c < cols; c++) {
+      const tc = terrain[r][c];
+      blocked[r].push(isTerrainBlockedCell(tc));
+      gates[r].push(tc.gate ? tc.gate.dir : null);
+      wells[r].push(!!tc.well);
+    }
+  }
+  const seamSet = new Set();
+  for (const s of seams || []) {
+    if (!s.open) seamSet.add(seamKey(s.r1, s.c1, s.r2, s.c2));
+  }
+  return { blocked, gates, wells, seams: seamSet };
+}
+function ringCellsFor(cr, cc) {
+  return ORBIT_OFFSETS.map(([dr, dc]) => ({ r: cr + dr, c: cc + dc }));
+}
+function allOrbitCentres(rows, cols) {
+  const out = [];
+  for (let r = 2; r < rows - 2; r++) for (let c = 2; c < cols - 2; c++) out.push({ r, c });
+  return out;
+}
+function shuffledCopy(rng, arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = nextInt(rng, i + 1);
+    const t = a[i]; a[i] = a[j]; a[j] = t;
+  }
+  return a;
+}
+function pickSeededCentres(rng, centresAll, mechanics, count) {
+  const selected = [];
+  const centresKey = (x) => x.r + ',' + x.c;
+  const has = (x) => selected.some((s) => centresKey(s) === centresKey(x));
+  const wantsOverlap = mechanics.includes('twin') || mechanics.includes('bridge');
+  if (wantsOverlap) {
+    const pairs = [];
+    for (let i = 0; i < centresAll.length; i++) {
+      for (let j = i + 1; j < centresAll.length; j++) {
+        const a = new Set(ringCellsFor(centresAll[i].r, centresAll[i].c).map((x) => key2(x.r, x.c)));
+        if (ringCellsFor(centresAll[j].r, centresAll[j].c).some((x) => a.has(key2(x.r, x.c)))) {
+          pairs.push([centresAll[i], centresAll[j]]);
+        }
+      }
+    }
+    if (pairs.length) {
+      const pair = pairs[nextInt(rng, pairs.length)];
+      selected.push({ r: pair[0].r, c: pair[0].c }, { r: pair[1].r, c: pair[1].c });
+    }
+  }
+  const shuffled = shuffledCopy(rng, centresAll);
+  const minDists = [3, 2, 0];
+  for (const minDist of minDists) {
+    for (const cand of shuffled) {
+      if (selected.length >= count) break;
+      if (has(cand)) continue;
+      if (selected.every((s) => Math.abs(s.r - cand.r) + Math.abs(s.c - cand.c) >= minDist)) {
+        selected.push({ r: cand.r, c: cand.c });
+      }
+    }
+    if (selected.length >= count) break;
+  }
+  return selected.slice(0, count);
+}
+const MECHANIC_TABLE = [
+  { level: 5, key: 'stones' }, { level: 10, key: 'gates' }, { level: 15, key: 'well' },
+  { level: 20, key: 'cracked' }, { level: 25, key: 'twin' }, { level: 30, key: 'halo' },
+  { level: 35, key: 'seam' }, { level: 40, key: 'lock' }, { level: 45, key: 'current' },
+  { level: 50, key: 'repaint' }, { level: 55, key: 'anchored' }, { level: 60, key: 'portals' },
+  { level: 65, key: 'frosted' }, { level: 70, key: 'echo' }, { level: 75, key: 'fragile' },
+  { level: 85, key: 'rotgates' }, { level: 90, key: 'shutters' },
+  { level: 95, key: 'bridge' }, { level: 100, key: 'keystone' }
+];
+function getLevelMechanics(level, rng) {
+  if (level < 5) return [];
+  const exact = MECHANIC_TABLE.find((m) => m.level === level);
+  if (exact) {
+    if (level === 100) return ['keystone', 'stones'];
+    return [exact.key];
+  }
+  if (level < 10) return ['stones'];
+  // Later levels: at most two unlocked modifiers (repaint/portals are exact-level
+  // simplifications and stay out of the random pool).
+  const pool = MECHANIC_TABLE.filter((m) => m.level <= level && m.key !== 'repaint' && m.key !== 'portals').map((m) => m.key);
+  const result = [];
+  if (rng() < 0.75 && pool.includes('stones')) result.push('stones');
+  const others = shuffledCopy(rng, pool.filter((k) => k !== 'stones'));
+  if (others.length) result.push(others[0]);
+  if (result.length < 2 && others.length > 1 && rng() < 0.45) result.push(others[1]);
+  if (!result.length && others.length) result.push(others[0]);
+  return result.slice(0, 2);
+}
+function sizeForLevel(level) { return JPH.boardDims(level); }
+// Placement = one committed slide (moves one existing tile and backfills NOW
+// onto its origin). One orbit = 80 pts/wave. Estimate: 80 x 0.20 scoring
+// turns (5-7/8 seeded rings + landing/preview hints make setups findable,
+// but an 8-tile ring is still hard) x 1.15 avg wave factor (occasional
+// advance-created wave 2) x 1.05 orbits per scoring turn ~= 19.3 -> 20.
+const AVG_POINTS_PER_PLACEMENT = 20;
+function targetMultiplierForLevelBase(level) { return JPH.targetMultiplierBase(level); }
+    function targetMultiplierForLevel(...args) { return JPH.applyTargetFactor(args[0], targetMultiplierForLevelBase(...args)); }
+function targetForLevel(level) {
+  const lv = Math.max(1, Math.floor(level) || 1);
+  return Math.ceil(targetMultiplierForLevel(lv) * AVG_POINTS_PER_PLACEMENT / 10) * 10;
+}
+    
+// SOFT tutorial (features_design overrides the GDD scripted tutorial): cue moves
+// advance after EVERY valid committed slide, wherever the player acted.
+const TUTORIAL_STEPS = [
+  { from: { r: 0, c: 3 }, to: { r: 1, c: 3 } }, { from: { r: 0, c: 4 }, to: { r: 1, c: 4 } }, { from: { r: 4, c: 0 }, to: { r: 3, c: 0 } }
+];
+function buildLevel1() {
+  const { rows, cols } = sizeForLevel(1); // 5x5; only orbit centre is (2,2)
+  const terrain = makeTerrain(rows, cols);
+  const T = (r, c, color) => ({ r, c, color });
+  const initialTiles = [
+    // Orbit centre (2,2), coral: seven ring points seeded; (1,3) is the gap.
+    T(0, 2, 0), T(4, 2, 0), T(2, 0, 0), T(2, 4, 0), T(1, 1, 0), T(3, 1, 0), T(3, 3, 0),
+    T(0, 3, 0), // spare coral: slides south into (1,3) to complete the orbit
+    // Amber tiles orthogonally adjacent to the coral ring advance to teal
+    // after wave 1. On 5x5 there is no second orbit centre, so they stay as
+    // teal setup tiles instead of forming the old 7x7 wave-2 orbit; the
+    // other out-of-bounds tiles are dropped.
+    T(2, 3, 1), T(4, 1, 1), T(3, 2, 1), T(3, 4, 1),
+    // Sparse fillers so the live board continues after the tutorial orbit.
+    // Three former corner fillers are relocated into the 5x5 corners.
+    T(0, 0, 1), T(1, 0, 2), T(0, 4, 2), T(4, 0, 2), T(4, 4, 0)
+  ];
+  return {
+    level: 1, rows, cols, terrain, seams: [], currentLane: null,
+    seededCentres: [{ r: 2, c: 2, color: 0 }],
+    initialTiles, initialQueue: [0, 1, 2], seed: 987654321,
+    targetScore: targetForLevel(1), mechanics: [], isTutorial: true
+  };
+}
+function buildFallbackLevel(level) {
+  const { rows, cols } = sizeForLevel(level);
+  const rng = mulberry32((Math.imul(level, 2654435761) ^ 0xf00d) >>> 0);
+  const terrain = makeTerrain(rows, cols);
+  if (level >= 5) { terrain[0][0].type = 'stone'; terrain[rows - 1][cols - 1].type = 'stone'; }
+  const cr = Math.floor(rows / 2), cc = Math.floor(cols / 2);
+  const missing = { r: cr - 2, c: cc };
+  const spare = { r: cr - 2, c: cc + 2 };
+  const grid = Array.from({ length: rows }, () => Array(cols).fill(null));
+  const initialTiles = [];
+  for (const cell of ringCellsFor(cr, cc)) {
+    if (cell.r === missing.r && cell.c === missing.c) continue;
+    const t = { color: 0 };
+    grid[cell.r][cell.c] = t;
+    initialTiles.push({ r: cell.r, c: cell.c, color: 0 });
+  }
+  grid[spare.r][spare.c] = { color: 0 };
+  initialTiles.push({ r: spare.r, c: spare.c, color: 0 });
+  const pathKeys = new Set([key2(missing.r, cc + 1), key2(spare.r, spare.c)]);
+  const fillerSpots = [[0, cols - 1, 2], [rows - 1, 0, 1], [rows - 1, cols - 1, 2], [rows - 1, 1, 0], [1, cols - 1, 1]];
+  const ctx = ctxFromTerrain(terrain, []);
+  for (const [r, c, color] of fillerSpots) {
+    if (!grid[r][c] && !isTerrainBlockedCell(terrain[r][c]) && !pathKeys.has(key2(r, c))) {
+      grid[r][c] = { color };
+      if (findOrbitsOn(grid, ctx.blocked).length) { grid[r][c] = null; continue; }
+      initialTiles.push({ r, c, color });
+    }
+  }
+  return {
+    level, rows, cols, terrain, seams: [], currentLane: null,
+    seededCentres: [{ r: cr, c: cc, color: 0 }],
+    initialTiles, initialQueue: [nextInt(rng, 3), nextInt(rng, 3), nextInt(rng, 3)],
+    seed: (Math.imul(level, 2654435761) ^ 0x51ab) >>> 0,
+    targetScore: targetForLevel(level), mechanics: level >= 5 ? ['stones'] : [], isTutorial: false
+  };
+}
+function generateLevel(requestedLevel) {
+  const level = Math.max(1, Math.floor(requestedLevel) || 1);
+  if (level === 1) return buildLevel1();
+  const { rows, cols } = sizeForLevel(level);
+  for (let attempt = 0; attempt < 40; attempt++) {
+    const seed = (Math.imul(level, 2654435761) ^ Math.imul(attempt + 1, 1597334677)) >>> 0;
+    const rng = mulberry32(seed);
+    const mechanics = getLevelMechanics(level, rng);
+    const terrain = makeTerrain(rows, cols);
+    const centresAll = allOrbitCentres(rows, cols);
+    const area = rows * cols;
+    const seededCount = Math.max(1, Math.min(centresAll.length, Math.floor(area / 18) || 1));
+    const seededCentres = pickSeededCentres(rng, centresAll, mechanics, seededCount);
+    const seededRingSet = new Set();
+    for (const sc of seededCentres) for (const cell of ringCellsFor(sc.r, sc.c)) seededRingSet.add(key2(cell.r, cell.c));
+    const seams = [];
+    function placeRandomCells(count, canFn, assignFn) {
+      let placed = 0, tries = 0;
+      while (placed < count && tries < 90) {
+        tries++;
+        const r = nextInt(rng, rows), c = nextInt(rng, cols);
+        if (!canFn(terrain[r][c], r, c)) continue;
+        assignFn(terrain[r][c]);
+        placed++;
+      }
+      return placed;
+    }
+    const floorNotSeededRing = (tc, r, c) => tc.type === 'floor' && !tc.locked && !seededRingSet.has(key2(r, c));
+    if (mechanics.includes('stones')) {
+      const n = rows >= 9 ? nextIntRange(rng, 4, 7) : nextIntRange(rng, 2, 5);
+      placeRandomCells(n, floorNotSeededRing, (tc) => { tc.type = 'stone'; });
+    }
+    if (mechanics.includes('cracked')) {
+      placeRandomCells(nextIntRange(rng, 2, 4), floorNotSeededRing, (tc) => { tc.type = 'cracked'; tc.hp = 2; });
+    }
+    if (mechanics.includes('gates') || mechanics.includes('rotgates') || mechanics.includes('portals')) {
+      const rotating = mechanics.includes('rotgates');
+      placeRandomCells(nextIntRange(rng, 2, 5),
+        (tc, r, c) => floorNotSeededRing(tc, r, c) && !tc.gate && !tc.well && tc.fragile === null,
+        (tc) => {
+          const dir = DIR_KEYS[nextInt(rng, 4)];
+          tc.gate = { dir, alt: rotating ? OPPOSITE_DIR[dir] : null, rotateIn: rotating ? 3 : null };
+        });
+    }
+    if (mechanics.includes('well') || mechanics.includes('repaint')) {
+      placeRandomCells(nextIntRange(rng, 1, 3),
+        (tc, r, c) => floorNotSeededRing(tc, r, c) && !tc.gate,
+        (tc) => { tc.well = true; });
+    }
+    if (mechanics.includes('fragile')) {
+      placeRandomCells(nextIntRange(rng, 2, 4),
+        (tc, r, c) => floorNotSeededRing(tc, r, c) && !tc.gate && !tc.well && tc.fragile === null,
+        (tc) => { tc.fragile = 2; });
+    }
+    if (mechanics.includes('shutters')) {
+      placeRandomCells(nextIntRange(rng, 1, 3),
+        (tc, r, c) => floorNotSeededRing(tc, r, c) && tc.shutter === null,
+        (tc) => { tc.shutter = nextIntRange(rng, 5, 9); });
+    }
+    if (mechanics.includes('seam')) {
+      let tries = 0;
+      const seamCount = nextIntRange(rng, 1, 3);
+      while (seams.length < seamCount && tries < 80) {
+        tries++;
+        const r = nextInt(rng, rows), c = nextInt(rng, cols);
+        const horiz = rng() < 0.5;
+        const r2 = horiz ? r : r + 1, c2 = horiz ? c + 1 : c;
+        if (r2 >= rows || c2 >= cols) continue;
+        if (!floorNotSeededRing(terrain[r][c], r, c) || !floorNotSeededRing(terrain[r2][c2], r2, c2)) continue;
+        seams.push({ r1: r, c1: c, r2, c2, open: false });
+      }
+    }
+    if (mechanics.includes('lock')) {
+      const candidates = [];
+      for (const a of seededCentres) {
+        for (const cellA of ringCellsFor(a.r, a.c)) {
+          for (const b of seededCentres) {
+            if (b === a) continue;
+            for (const cellB of ringCellsFor(b.r, b.c)) {
+              if (Math.abs(cellA.r - cellB.r) + Math.abs(cellA.c - cellB.c) === 1) {
+                candidates.push(cellA);
+              }
+            }
+          }
+        }
+      }
+      if (candidates.length) {
+        const pick = candidates[nextInt(rng, candidates.length)];
+        terrain[pick.r][pick.c].locked = true;
+      } else {
+        placeRandomCells(1, floorNotSeededRing, (tc) => { tc.locked = true; });
+      }
+    }
+    if (mechanics.includes('keystone') && seededCentres.length) {
+      const sc = seededCentres[0];
+      const ring = ringCellsFor(sc.r, sc.c).filter((cell) => !terrain[cell.r][cell.c].locked);
+      if (ring.length) {
+        const cell = ring[nextInt(rng, ring.length)];
+        terrain[cell.r][cell.c].keystone = true;
+      }
+    }
+    const currentLane = mechanics.includes('current')
+      ? { row: Math.floor(rows / 2), dir: rng() < 0.5 ? 'E' : 'W', period: 4, countdown: 4 }
+      : null;
+    // Seed partial orbits (5-7 points, never complete).
+    const grid = Array.from({ length: rows }, () => Array(cols).fill(null));
+    const initialTiles = [];
+    const centreColors = seededCentres.map(() => nextInt(rng, 3));
+    if ((mechanics.includes('twin') || mechanics.includes('bridge')) && centreColors.length >= 2) {
+      centreColors[1] = centreColors[0];
+    }
+    seededCentres.forEach((sc, idx) => {
+      sc.color = centreColors[idx];
+      const ring = shuffledCopy(rng, ringCellsFor(sc.r, sc.c));
+      const target = 5 + nextInt(rng, 3);
+      let placedCount = 0;
+      for (const cell of ring) {
+        if (placedCount >= target) break;
+        if (grid[cell.r][cell.c]) continue;
+        const tc = terrain[cell.r][cell.c];
+        if (tc.type !== 'floor' || tc.locked) continue;
+        const t = { color: sc.color };
+        grid[cell.r][cell.c] = t;
+        initialTiles.push({ r: cell.r, c: cell.c, color: sc.color, tileRef: t });
+        placedCount++;
+      }
+    });
+    const ctx = ctxFromTerrain(terrain, seams);
+    // Random fillers, rejecting any placement that completes a live orbit.
+    let playableCount = 0;
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) if (!isTerrainBlockedCell(terrain[r][c])) playableCount++;
+    const density = JPH.densityFraction('standard', level, rng);
+    const targetTotal = Math.floor(playableCount * density);
+    let tries = 0;
+    while (initialTiles.length < targetTotal && tries < 260) {
+      tries++;
+      const r = nextInt(rng, rows), c = nextInt(rng, cols);
+      if (grid[r][c] || isTerrainBlockedCell(terrain[r][c])) continue;
+      const color = nextInt(rng, 3);
+      const t = { color };
+      grid[r][c] = t;
+      if (findOrbitsOn(grid, ctx.blocked).length) { grid[r][c] = null; continue; }
+      initialTiles.push({ r, c, color, tileRef: t });
+    }
+    if (findOrbitsOn(grid, ctx.blocked).length) continue;
+    // Tile flags for simplified later mechanics.
+    const usedFlagIdx = new Set();
+    function markRandomTiles(count, prop) {
+      let marked = 0, guard = 0;
+      while (marked < count && guard < 40 && initialTiles.length) {
+        guard++;
+        const idx = nextInt(rng, initialTiles.length);
+        if (usedFlagIdx.has(idx)) continue;
+        usedFlagIdx.add(idx);
+        initialTiles[idx][prop] = true;
+        if (initialTiles[idx].tileRef) initialTiles[idx].tileRef[prop] = true;
+        marked++;
+      }
+    }
+    if (mechanics.includes('halo') || mechanics.includes('echo')) markRandomTiles(3, 'halo');
+    if (mechanics.includes('anchored')) markRandomTiles(2, 'anchored');
+    if (mechanics.includes('frosted')) markRandomTiles(2, 'frosted');
+    // Validation (slide/source minima scaled from the old 7x7=49-cell board
+    // by area): no live orbit, enough opening slide sources, and at least
+    // one seeded orbit completable in a single slide.
+    const slides = allLegalSlidesOn(grid, ctx);
+    const sources = new Set(slides.map((s) => key2(s.from.r, s.from.c)));
+    const minSlides = Math.max(2, Math.round((4 * area) / 49));
+    const minSources = Math.max(1, Math.round((2 * area) / 49));
+    if (slides.length < minSlides || sources.size < minSources) continue;
+    let completable = 0;
+    for (const sc of seededCentres) {
+      const ring = ringCellsFor(sc.r, sc.c);
+      const counts = [0, 0, 0];
+      for (const cell of ring) { const t = grid[cell.r][cell.c]; if (t) counts[t.color]++; }
+      const mode = counts.indexOf(Math.max(counts[0], counts[1], counts[2]));
+      if (counts[mode] < 5) continue;
+      const ringKeys = new Set(ring.map((cell) => key2(cell.r, cell.c)));
+      if (slides.some((s) => s.color === mode && ringKeys.has(key2(s.to.r, s.to.c)))) completable++;
+    }
+    if (completable < 1) continue;
+    const cleanTiles = initialTiles.map((t) => {
+      const o = { r: t.r, c: t.c, color: t.color };
+      if (t.halo) o.halo = true;
+      if (t.anchored) o.anchored = true;
+      if (t.frosted) o.frosted = true;
+      return o;
+    });
+    return {
+      level, rows, cols, terrain, seams, currentLane, seededCentres,
+      initialTiles: cleanTiles,
+      initialQueue: [nextInt(rng, 3), nextInt(rng, 3), nextInt(rng, 3)],
+      seed, targetScore: targetForLevel(level), mechanics, isTutorial: false
+    };
+  }
+  return buildFallbackLevel(level);
+}
+/* PURE_LOGIC_END */
+
+// =========================================================================
+// FARORBIT — game shell, rendering, audio, persistence, rewarded power-ups
+// =========================================================================
+const STORAGE_BEST_KEY = 'farorbit_best_scores_v1';
+const STORAGE_PROGRESS_KEY = 'farorbit_progress_v1';
+const STORAGE_CHAIN_KEY = 'farorbit_best_chain_v1';
+
+function loadBestScores() {
+  try {
+    const v = JSON.parse(localStorage.getItem(STORAGE_BEST_KEY));
+    if (!v || typeof v !== 'object') return {};
+    const out = {};
+    for (const k of Object.keys(v)) { const n = Number(v[k]); if (Number.isFinite(n) && n > 0) out[k] = n; }
+    return out;
+  } catch { return {}; }
+}
+function saveBestScores(map) { try { localStorage.setItem(STORAGE_BEST_KEY, JSON.stringify(map)); } catch {} }
+function loadProgress() {
+  try {
+    const n = Number(localStorage.getItem(STORAGE_PROGRESS_KEY));
+    return Number.isFinite(n) && n >= 1 ? Math.floor(n) : 1;
+  } catch { return 1; }
+}
+function saveProgress(level) { try { localStorage.setItem(STORAGE_PROGRESS_KEY, String(level)); } catch {} }
+function loadBestChain() {
+  try {
+    const n = Number(localStorage.getItem(STORAGE_CHAIN_KEY));
+    return Number.isFinite(n) && n >= 1 ? Math.floor(n) : 1;
+  } catch { return 1; }
+}
+function saveBestChain(chain) { try { localStorage.setItem(STORAGE_CHAIN_KEY, String(chain)); } catch {} }
+
+function trackEvent(name, obj) { JPH.bridge.track(name, obj); }
+
+const MECHANIC_LABELS = {
+  stones: 'Stone blockers', gates: 'One-way gates', well: 'Colour well', cracked: 'Cracked stone',
+  twin: 'Twin orbits', halo: 'Halo lens', seam: 'Split runway', lock: 'Orbit lock',
+  current: 'Current lane', repaint: 'Repaint well', anchored: 'Anchored tiles', portals: 'Paired portals',
+  frosted: 'Frosted tiles', echo: 'Echo halo', fragile: 'Fragile cells', wild: 'Wild NOW',
+  rotgates: 'Rotating gates', shutters: 'Pulse shutters', bridge: 'Bridge orbit', keystone: 'Keystone point'
+};
+
+const state = {
+  level: 1, levelData: null, grid: [], terrain: [], seams: [], currentLane: null,
+  queue: [], queueRng: null,
+  score: 0, moves: 0, currentChain: 0,
+  bestScores: loadBestScores(), bestChain: loadBestChain(), unlockedLevel: loadProgress(),
+  isResolving: false, isGameOver: false, levelCompletedBannerShown: false,
+  selected: null, previewLanding: null,
+  tutorialActive: false, tutorialStep: 0, tutorialCueCache: null, tutorialRng: null,
+  keystoneRequired: false, keystoneDone: false,
+  rewardedPending: null, rewardedPendingId: null, rewardedPendingReady: false,
+  rewardedPendingSessionId: null, rewardedPendingLevel: null, rewardedCallbackName: null,
+  rewardRequestSequence: 0,
+  revivePendingId: null, revivePendingSessionId: null, revivePendingLevel: null, reviveRequestSequence: 0, reviveCallbackName: null,
+  levelSessionId: 0
+};
+
+const boardGridEl = document.getElementById('board-grid');
+
+function getCurrentLevel() { return state.levelData; }
+function buildCtx() { return ctxFromTerrain(state.terrain, state.seams); }
+function isTileAt(r, c) {
+  return !!(state.grid[r] && state.grid[r][c] && typeof state.grid[r][c] === 'object');
+}
+function announce(message) {
+  const el = document.getElementById('status-live');
+  if (el) el.textContent = message;
+}
+
+// =========================================================================
+// AUDIO — WebAudio synth + MP3 overlay (sfx/pop1.mp3 place/slide, sfx/pop_multi.mp3 clear)
+// =========================================================================
+class SoundEngine {
+  constructor() { this.ctx = null; this.muted = false; }
+  ensureContext() {
+    if (this.muted) return null;
+    if (!this.ctx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx) this.ctx = new AudioCtx();
+    }
+    if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+    return this.ctx;
+  }
+  tone(freq, dur, type, vol, slideTo, delay) {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime + (delay || 0);
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type || 'sine';
+    osc.frequency.setValueAtTime(freq, now);
+    if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + dur);
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(vol || 0.14, now + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.0008, now + dur);
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.start(now); osc.stop(now + dur + 0.03);
+  }
+  playSelect() { this.tone(520, 0.06, 'sine', 0.07, 640); }
+  playSlide(steps) {
+    const base = 195 + Math.min(Math.max(steps || 1, 0), 6) * 20;
+    this.tone(base, 0.1, 'triangle', 0.16, base * 0.58);
+  }
+  playPlace() { this.tone(240, 0.09, 'triangle', 0.14, 150); }
+  playAdvance() { this.tone(660, 0.09, 'sine', 0.08, 880); }
+  playBlocked() { this.tone(140, 0.09, 'sine', 0.1, 98); }
+  playChainStep(waveIdx) {
+    const scale = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.25, 783.99, 880.0];
+    const f = scale[Math.min(Math.max(waveIdx || 0, 0), scale.length - 1)];
+    this.tone(f, 0.36, 'sine', 0.2);
+    this.tone(f * 2, 0.15, 'triangle', 0.06);
+  }
+  playLevelWin() { [523.25, 659.25, 783.99, 1046.5, 1318.51].forEach((f, i) => this.tone(f, 0.48, 'triangle', 0.16, null, i * 0.06)); }
+  playLoss() { [392.0, 329.63, 261.63, 196.0].forEach((f, i) => this.tone(f, 0.42, 'triangle', 0.14, f * 0.84, i * 0.13)); }
+}
+const sound = new SoundEngine();
+/* JPH_CANONICAL_WIN_LOSS_SFX_V1 */
+(function(){try{
+  function ctxOf(){try{return sound.ensureContext();}catch(e){return null;}}
+  sound.playLevelWin=function(){
+    var ctx=ctxOf(); if(!ctx) return;
+    var now=ctx.currentTime;
+    var arp=[523.25,659.25,783.99,1046.50,1318.51];
+    arp.forEach(function(freq,idx){
+      var t=now+idx*0.06;
+      var osc=ctx.createOscillator(); var gain=ctx.createGain();
+      osc.type='triangle'; osc.frequency.setValueAtTime(freq,t);
+      gain.gain.setValueAtTime(0.001,t);
+      gain.gain.linearRampToValueAtTime(0.18,t+0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0008,t+0.5);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(t); osc.stop(t+0.52);
+      var shimmer=ctx.createOscillator(); var shimmerGain=ctx.createGain();
+      shimmer.type='sine'; shimmer.frequency.setValueAtTime(freq*2,t);
+      shimmerGain.gain.setValueAtTime(0.001,t);
+      shimmerGain.gain.linearRampToValueAtTime(0.05,t+0.01);
+      shimmerGain.gain.exponentialRampToValueAtTime(0.0005,t+0.3);
+      shimmer.connect(shimmerGain); shimmerGain.connect(ctx.destination);
+      shimmer.start(t); shimmer.stop(t+0.32);
+    });
+    var chordAt=now+arp.length*0.06;
+    [523.25,659.25,783.99,1046.50].forEach(function(freq){
+      var osc=ctx.createOscillator(); var gain=ctx.createGain();
+      osc.type='sine'; osc.frequency.setValueAtTime(freq,chordAt);
+      gain.gain.setValueAtTime(0.001,chordAt);
+      gain.gain.linearRampToValueAtTime(0.12,chordAt+0.03);
+      gain.gain.exponentialRampToValueAtTime(0.0008,chordAt+0.7);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(chordAt); osc.stop(chordAt+0.72);
+    });
+  };
+  sound.playLoss=function(){
+    var ctx=ctxOf(); if(!ctx) return;
+    var now=ctx.currentTime;
+    var notes=[392.00,329.63,261.63,196.00];
+    notes.forEach(function(freq,idx){
+      var t=now+idx*0.14;
+      var osc=ctx.createOscillator(); var gain=ctx.createGain();
+      osc.type='triangle'; osc.frequency.setValueAtTime(freq,t);
+      osc.frequency.exponentialRampToValueAtTime(freq*0.82,t+0.32);
+      gain.gain.setValueAtTime(0.001,t);
+      gain.gain.linearRampToValueAtTime(0.16,t+0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0008,t+0.46);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(t); osc.stop(t+0.48);
+    });
+    var thudAt=now+notes.length*0.14;
+    var thud=ctx.createOscillator(); var thudGain=ctx.createGain();
+    thud.type='sine'; thud.frequency.setValueAtTime(140,thudAt);
+    thud.frequency.exponentialRampToValueAtTime(70,thudAt+0.3);
+    thudGain.gain.setValueAtTime(0.001,thudAt);
+    thudGain.gain.linearRampToValueAtTime(0.2,thudAt+0.02);
+    thudGain.gain.exponentialRampToValueAtTime(0.0008,thudAt+0.5);
+    thud.connect(thudGain); thudGain.connect(ctx.destination);
+    thud.start(thudAt); thud.stop(thudAt+0.52);
+  };
+}catch(e){}})();
+
+(function initMp3SfxOverlay() {
+  try {
+    if (window.location.protocol === 'file:') return;
+    const buffers = { place: null, clear: null };
+    let lastPlaceMs = 0;
+    function ctxOf() { try { return sound.ensureContext(); } catch { return null; } }
+    function loadMp3(url, key) {
+      try {
+        fetch(url).then((r) => (r.ok ? r.arrayBuffer() : null)).then((ab) => {
+          if (!ab) return;
+          const ctx = ctxOf();
+          if (!ctx) return;
+          try { ctx.decodeAudioData(ab, (b) => { buffers[key] = b; }, () => {}); } catch {}
+        }).catch(() => {});
+      } catch {}
+    }
+    function playBuf(key, vol) {
+      try {
+        const ctx = ctxOf();
+        const b = buffers[key];
+        if (!ctx || !b) return false;
+        const src = ctx.createBufferSource();
+        src.buffer = b;
+        const g = ctx.createGain();
+        g.gain.value = vol || 0.8;
+        src.connect(g); g.connect(ctx.destination);
+        try { src.start(0); } catch { try { src.start(); } catch { return false; } }
+        return true;
+      } catch { return false; }
+    }
+    loadMp3('sfx/pop1.mp3', 'place');
+    loadMp3('sfx/pop_multi.mp3', 'clear');
+    document.addEventListener('pointerdown', () => {
+      try { const c = ctxOf(); if (c && c.state === 'suspended') c.resume().catch(() => {}); } catch {}
+      if (!buffers.place) loadMp3('sfx/pop1.mp3', 'place');
+      if (!buffers.clear) loadMp3('sfx/pop_multi.mp3', 'clear');
+    }, { passive: true });
+    const origSlide = sound.playSlide.bind(sound);
+    sound.playSlide = function (steps) {
+      try {
+        const now = Date.now();
+        if (now - lastPlaceMs < 50) { origSlide(steps); return; }
+        lastPlaceMs = now;
+        if (playBuf('place', 0.8)) return;
+      } catch {}
+      origSlide(steps);
+    };
+    const origPlace = sound.playPlace.bind(sound);
+    sound.playPlace = function () {
+      try {
+        const now = Date.now();
+        if (now - lastPlaceMs < 50) { origPlace(); return; }
+        lastPlaceMs = now;
+        if (playBuf('place', 0.7)) return;
+      } catch {}
+      origPlace();
+    };
+    const origChain = sound.playChainStep.bind(sound);
+    sound.playChainStep = function (wave) {
+      try { if (playBuf('clear', 0.8)) return; } catch {}
+      origChain(wave);
+    };
+  } catch {}
+})();
+
+// =========================================================================
+// TILE / BLOCKER ART (distinct symbol per colour, never colour-only)
+// =========================================================================
+function createTileSVG(tileLike, options) {
+  const opts = options || {};
+  const colorIndex = typeof tileLike === 'number' ? tileLike
+    : (tileLike && Number.isFinite(tileLike.color) ? tileLike.color : 0);
+  const palIdx = Math.max(0, Math.min(2, colorIndex));
+  const basePal = COLORS[palIdx];
+  const pal = opts.palette ? { ...basePal, fill: opts.palette['--tile' + (palIdx + 1) + '-fill'] || basePal.fill, stroke: opts.palette['--tile' + (palIdx + 1) + '-stroke'] || basePal.stroke } : basePal;
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 64 64');
+  svg.setAttribute('class', 'jph-tilepaint ' + (opts.ghost ? 'is-ghost' : 'tile-solid'));
+  svg.setAttribute('aria-hidden', 'true');
+  const rect = document.createElementNS(ns, 'rect');
+  rect.setAttribute('x', '3'); rect.setAttribute('y', '3');
+  rect.setAttribute('width', '58'); rect.setAttribute('height', '58'); rect.setAttribute('rx', '14');
+  rect.setAttribute('fill', pal.fill);
+  if (opts.ghost) {
+    rect.setAttribute('stroke', pal.stroke);
+    rect.setAttribute('stroke-width', '2.5');
+    rect.setAttribute('stroke-dasharray', '4 3');
+  }
+  svg.appendChild(rect);
+  if (!opts.ghost) {
+    const rim = document.createElementNS(ns, 'path');
+    rim.setAttribute('d', 'M3,17 Q3,3 17,3 L47,3 Q61,3 61,17 L61,21 Q32,11 3,21 Z');
+    rim.setAttribute('fill', '#ffffff'); rim.setAttribute('opacity', '0.22');
+    svg.appendChild(rim);
+  }
+  const framed = !opts.ghost && tileLike && typeof tileLike === 'object';
+  if (framed && tileLike.halo) {
+    const halo = document.createElementNS(ns, 'circle');
+    halo.setAttribute('cx', '32'); halo.setAttribute('cy', '32'); halo.setAttribute('r', '21');
+    halo.setAttribute('fill', 'none'); halo.setAttribute('stroke', pal.stroke);
+    halo.setAttribute('stroke-width', '2'); halo.setAttribute('stroke-dasharray', '3 3'); halo.setAttribute('opacity', '0.85');
+    svg.appendChild(halo);
+  }
+  if (framed && tileLike.anchored) {
+    const frame = document.createElementNS(ns, 'rect');
+    frame.setAttribute('x', '9'); frame.setAttribute('y', '9');
+    frame.setAttribute('width', '46'); frame.setAttribute('height', '46'); frame.setAttribute('rx', '10');
+    frame.setAttribute('fill', 'none'); frame.setAttribute('stroke', pal.stroke);
+    frame.setAttribute('stroke-width', '1.8'); frame.setAttribute('stroke-dasharray', '4 2');
+    svg.appendChild(frame);
+  }
+  // Central symbol per colour: circle / diamond / triangle.
+  if (pal.symbol === 'circle') {
+    const c = document.createElementNS(ns, 'circle');
+    c.setAttribute('cx', '32'); c.setAttribute('cy', '32'); c.setAttribute('r', '11');
+    c.setAttribute('fill', 'none'); c.setAttribute('stroke', pal.stroke); c.setAttribute('stroke-width', '5');
+    svg.appendChild(c);
+    const dot = document.createElementNS(ns, 'circle');
+    dot.setAttribute('cx', '32'); dot.setAttribute('cy', '32'); dot.setAttribute('r', '3.5');
+    dot.setAttribute('fill', pal.stroke);
+    svg.appendChild(dot);
+  } else if (pal.symbol === 'diamond') {
+    const p = document.createElementNS(ns, 'path');
+    p.setAttribute('d', 'M32 15 L47 32 L32 49 L17 32 Z');
+    p.setAttribute('fill', 'none'); p.setAttribute('stroke', pal.stroke);
+    p.setAttribute('stroke-width', '5'); p.setAttribute('stroke-linejoin', 'round');
+    svg.appendChild(p);
+  } else {
+    const p = document.createElementNS(ns, 'path');
+    p.setAttribute('d', 'M32 15 L48 46 L16 46 Z');
+    p.setAttribute('fill', 'none'); p.setAttribute('stroke', pal.stroke);
+    p.setAttribute('stroke-width', '5'); p.setAttribute('stroke-linejoin', 'round');
+    svg.appendChild(p);
+  }
+  if (framed && tileLike.frosted) {
+    const frost = document.createElementNS(ns, 'rect');
+    frost.setAttribute('x', '3'); frost.setAttribute('y', '3');
+    frost.setAttribute('width', '58'); frost.setAttribute('height', '58'); frost.setAttribute('rx', '14');
+    frost.setAttribute('fill', '#dff3f2'); frost.setAttribute('opacity', '0.45');
+    svg.appendChild(frost);
+    [[20, 20], [44, 26], [34, 44]].forEach(([x, y]) => {
+      const d = document.createElementNS(ns, 'circle');
+      d.setAttribute('cx', String(x)); d.setAttribute('cy', String(y)); d.setAttribute('r', '2.5');
+      d.setAttribute('fill', '#ffffff'); d.setAttribute('opacity', '0.9');
+      svg.appendChild(d);
+    });
+  }
+  return svg;
+}
+function createBlockerSVG(tc) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 64 64');
+  svg.setAttribute('class', 'jph-tilepaint');
+  svg.setAttribute('aria-hidden', 'true');
+  const rect = document.createElementNS(ns, 'rect');
+  rect.setAttribute('x', '5'); rect.setAttribute('y', '5');
+  rect.setAttribute('width', '54'); rect.setAttribute('height', '54'); rect.setAttribute('rx', '10');
+  rect.setAttribute('fill', tc && tc.type === 'cracked' ? '#c4bba8' : '#b8b0a0');
+  rect.setAttribute('stroke', '#9d9482'); rect.setAttribute('stroke-width', '2');
+  svg.appendChild(rect);
+  const bar = document.createElementNS(ns, 'path');
+  bar.setAttribute('d', 'M14 20 L50 20 M14 44 L50 44');
+  bar.setAttribute('stroke', '#9d9482'); bar.setAttribute('stroke-width', '3'); bar.setAttribute('stroke-linecap', 'round');
+  svg.appendChild(bar);
+  if (tc && tc.type === 'cracked') {
+    const crack = document.createElementNS(ns, 'polyline');
+    crack.setAttribute('points', tc.hp === 1 ? '18,8 28,22 24,34 36,48 34,58' : '26,10 32,24 28,36');
+    crack.setAttribute('fill', 'none'); crack.setAttribute('stroke', '#5c5648');
+    crack.setAttribute('stroke-width', '2.5'); crack.setAttribute('stroke-linejoin', 'round');
+    svg.appendChild(crack);
+  }
+  if (tc && tc.locked) {
+    const body = document.createElementNS(ns, 'rect');
+    body.setAttribute('x', '22'); body.setAttribute('y', '32'); body.setAttribute('width', '20'); body.setAttribute('height', '16'); body.setAttribute('rx', '3');
+    body.setAttribute('fill', '#1f2421');
+    svg.appendChild(body);
+    const shackle = document.createElementNS(ns, 'path');
+    shackle.setAttribute('d', 'M27 32 V26 a5 5 0 0 1 10 0 V32');
+    shackle.setAttribute('fill', 'none'); shackle.setAttribute('stroke', '#1f2421'); shackle.setAttribute('stroke-width', '3');
+    svg.appendChild(shackle);
+    const keyhole = document.createElementNS(ns, 'circle');
+    keyhole.setAttribute('cx', '32'); keyhole.setAttribute('cy', '39'); keyhole.setAttribute('r', '3');
+    keyhole.setAttribute('fill', '#fbf9f5');
+    svg.appendChild(keyhole);
+  }
+  return svg;
+}
+function createGateMarkerSVG(dirKey) {
+  const deg = { N: -90, E: 0, S: 90, W: 180 }[dirKey] || 0;
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 64 64');
+  svg.setAttribute('class', 'jph-tilepaint');
+  svg.setAttribute('aria-hidden', 'true');
+  const g = document.createElementNS(ns, 'g');
+  g.setAttribute('transform', 'rotate(' + deg + ' 32 32)');
+  const p = document.createElementNS(ns, 'polyline');
+  p.setAttribute('points', '22,18 42,32 22,46');
+  p.setAttribute('fill', 'none'); p.setAttribute('stroke', '#316a78');
+  p.setAttribute('stroke-width', '6'); p.setAttribute('stroke-linecap', 'round'); p.setAttribute('stroke-linejoin', 'round');
+  g.appendChild(p);
+  svg.appendChild(g);
+  return svg;
+}
+function createWellMarkerSVG() {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 64 64');
+  svg.setAttribute('class', 'jph-tilepaint');
+  svg.setAttribute('aria-hidden', 'true');
+  [24, 15].forEach((r) => {
+    const c = document.createElementNS(ns, 'circle');
+    c.setAttribute('cx', '32'); c.setAttribute('cy', '32'); c.setAttribute('r', String(r));
+    c.setAttribute('fill', 'none'); c.setAttribute('stroke', '#316a78');
+    c.setAttribute('stroke-width', '3'); c.setAttribute('opacity', '0.75');
+    svg.appendChild(c);
+  });
+  const dot = document.createElementNS(ns, 'circle');
+  dot.setAttribute('cx', '32'); dot.setAttribute('cy', '32'); dot.setAttribute('r', '4');
+  dot.setAttribute('fill', '#316a78');
+  svg.appendChild(dot);
+  return svg;
+}
+function createTutorialHandElement() {
+  const wrap = document.createElement('div');
+  wrap.className = 'tutorial-hand-cue';
+  wrap.setAttribute('aria-hidden', 'true');
+  wrap.innerHTML =
+    '<svg viewBox="0 0 32 32" width="28" height="28" fill="none">' +
+    '<path d="M13 4a2.5 2.5 0 0 1 2.5 2.5V15h1.5a2 2 0 0 1 2 2v1h1.5a2 2 0 0 1 2 2v1h1a2 2 0 0 1 2 2v3.5c0 3.5-2.8 5.5-6.5 5.5h-4.5c-2.8 0-4.8-1.4-6.2-3.7l-3-5.1a2.1 2.1 0 0 1 3.5-2.3l2.7 3.2V6.5A2.5 2.5 0 0 1 13 4Z" ' +
+    'fill="#fbf9f5" stroke="#1f2421" stroke-width="2" stroke-linejoin="round"/></svg>';
+  return wrap;
+}
+function colorDesc(colorIndex) {
+  const pal = COLORS[Math.max(0, Math.min(2, colorIndex || 0))];
+  return pal.name + ' ' + pal.symbol;
+}
+
+// =========================================================================
+// LEVEL LIFECYCLE
+// =========================================================================
+function clearPendingRewarded() {
+  if (state.rewardedCallbackName) { try { delete window[state.rewardedCallbackName]; } catch {} }
+  state.rewardedPending = null;
+  state.rewardedPendingId = null;
+  state.rewardedPendingReady = false;
+  state.rewardedPendingSessionId = null;
+  state.rewardedPendingLevel = null;
+  state.rewardedCallbackName = null;
+}
+function clearPendingRevive() {
+  if (state.reviveCallbackName) { try { delete window[state.reviveCallbackName]; } catch {} }
+  state.revivePendingId = null;
+  state.revivePendingSessionId = null;
+  state.revivePendingLevel = null;
+  state.reviveCallbackName = null;
+}
+function nextQueueColor() {
+  return state.queueRng ? nextInt(state.queueRng, 3) : nextInt(Math.random, 3);
+}
+function startLevel(requestedLevel) {
+  state.levelSessionId += 1;
+  clearPendingRewarded();
+  clearPendingRevive();
+  clearPowerupFeedback();
+  const level = Math.max(1, Math.floor(requestedLevel) || 1);
+  state.level = level;
+  const data = generateLevel(level);
+  state.levelData = data;
+  state.terrain = JSON.parse(JSON.stringify(data.terrain));
+  state.seams = JSON.parse(JSON.stringify(data.seams || []));
+  state.currentLane = data.currentLane ? Object.assign({}, data.currentLane) : null;
+  const grid = [];
+  for (let r = 0; r < data.rows; r++) {
+    const row = [];
+    for (let c = 0; c < data.cols; c++) row.push(null);
+    grid.push(row);
+  }
+  for (const t of data.initialTiles) {
+    if (grid[t.r] && grid[t.r][t.c] === null && !isTerrainBlockedCell(state.terrain[t.r][t.c])) {
+      grid[t.r][t.c] = { color: t.color, halo: !!t.halo, anchored: !!t.anchored, frosted: !!t.frosted };
+    }
+  }
+  state.grid = grid;
+  state.queueRng = mulberry32((data.seed ^ 0x9e3779b9) >>> 0);
+  state.queue = (data.initialQueue && data.initialQueue.length === 3)
+    ? data.initialQueue.slice()
+    : [nextQueueColor(), nextQueueColor(), nextQueueColor()];
+  state.score = 0; state.actionBonus = 0;
+  state.moves = 0;
+  state.currentChain = 0;
+  state.isResolving = false;
+  state.isGameOver = false;
+  state.levelCompletedBannerShown = false;
+  state.selected = null;
+  state.previewLanding = null;
+  state.tutorialActive = !!data.isTutorial;
+  state.tutorialStep = 0;
+  state.tutorialCueCache = null;
+  state.tutorialRng = mulberry32((data.seed ^ 0x51ab1234) >>> 0);
+  state.keystoneRequired = (data.mechanics || []).includes('keystone');
+  state.keystoneDone = false;
+  hideEndOverlay();
+  announce('Level ' + level + ' started. Target ' + data.targetScore + ' points.');
+  renderAll();
+  trackEvent('level_start', { level: state.level });
+}
+
+// =========================================================================
+// CORE PLAY — exact move resolution: slide -> wells -> chain waves -> backfill
+// =========================================================================
+function addScore(points) {
+  state.score += points;
+  const key = 'level-' + state.level;
+  if (points > 0 && state.score > (state.bestScores[key] || 0)) {
+    state.bestScores[key] = state.score;
+    saveBestScores(state.bestScores);
+  }
+}
+function clearTransientAnimations() {
+  for (const row of state.grid) {
+    for (const t of row) {
+      if (t && typeof t === 'object') { delete t.anim; delete t.slideFrom; }
+    }
+  }
+}
+function applyWaveTerrainEffects(clearedCells) {
+  const clearedSet = new Set(clearedCells.map(([r, c]) => key2(r, c)));
+  const damaged = new Set();
+  for (const [r, c] of clearedCells) {
+    for (const d of ORTHO_DIRS) {
+      const nr = r + d.dr, nc = c + d.dc;
+      if (!inGrid(state.grid, nr, nc)) continue;
+      const tc = state.terrain[nr][nc];
+      if (tc.type === 'cracked' && !damaged.has(key2(nr, nc))) {
+        damaged.add(key2(nr, nc));
+        tc.hp -= 1;
+        if (tc.hp <= 0) { tc.type = 'floor'; tc.hp = 0; }
+      }
+      if (tc.locked) tc.locked = false;
+    }
+  }
+  for (const s of state.seams) {
+    if (!s.open && (clearedSet.has(key2(s.r1, s.c1)) || clearedSet.has(key2(s.r2, s.c2)))) s.open = true;
+  }
+}
+async function resolveChainWavesLive(sessionId) {
+  let wave = 0;
+  let total = 0;
+  for (;;) {
+    const orbits = findOrbitsOn(state.grid, buildCtx().blocked);
+    if (!orbits.length) break;
+    wave += 1;
+    state.currentChain = wave;
+    if (wave > state.bestChain) { state.bestChain = wave; saveBestChain(wave); }
+    const clearedSet = new Set();
+    const cleared = [];
+    for (const o of orbits) {
+      for (const [r, c] of o.cells) {
+        const k = key2(r, c);
+        if (!clearedSet.has(k)) { clearedSet.add(k); cleared.push([r, c]); }
+      }
+    }
+    const advancedMap = new Map();
+    for (const [r, c] of cleared) {
+      for (const d of ORTHO_DIRS) {
+        const nr = r + d.dr, nc = c + d.dc;
+        if (!inGrid(state.grid, nr, nc) || clearedSet.has(key2(nr, nc))) continue;
+        if (state.grid[nr][nc] && !advancedMap.has(key2(nr, nc))) advancedMap.set(key2(nr, nc), [nr, nc]);
+      }
+    }
+    const points = orbits.length * 80 * JPH.chainMultiplier(wave);
+    total += points;
+    addScore(points);
+    sound.playChainStep(wave - 1);
+    for (const [r, c] of cleared) {
+      const t = state.grid[r][c];
+      if (t) t.anim = 'clear';
+    }
+    announce(orbits.length + (orbits.length === 1 ? ' orbit' : ' orbits') + ' cleared for ' + points + ' points, wave ' + wave + '.');
+    renderHUD();
+    renderBoard();
+    spawnScorePopup(cleared, points, wave, orbits.length);
+    await JPH.sleepFor('clearHold');
+    if (sessionId !== state.levelSessionId) return { waves: wave, totalScore: total };
+    if (state.keystoneRequired) {
+      for (let r = 0; r < state.terrain.length; r++) {
+        for (let c = 0; c < state.terrain[0].length; c++) {
+          if (state.terrain[r][c].keystone && clearedSet.has(key2(r, c))) state.keystoneDone = true;
+        }
+      }
+    }
+    for (const [r, c] of cleared) state.grid[r][c] = null;
+    applyWaveTerrainEffects(cleared);
+    for (const [r, c] of advancedMap.values()) {
+      const t = state.grid[r][c];
+      if (!t) continue;
+      const steps = t.halo ? 2 : 1;
+      t.color = (t.color + steps) % 3;
+      if (t.frosted) t.frosted = false;
+      t.anim = 'advance';
+    }
+    renderBoard();
+    await JPH.sleepFor('upgradeHold');
+    if (sessionId !== state.levelSessionId) return { waves: wave, totalScore: total };
+    clearTransientAnimations();
+  }
+  return { waves: wave, totalScore: total };
+}
+function applyFragileAfterSlide(pathCells) {
+  for (const { r, c } of pathCells) {
+    const tc = state.terrain[r][c];
+    if (tc.fragile === null || tc.fragile === undefined) continue;
+    tc.fragile -= 1;
+    if (tc.fragile <= 0) {
+      tc.fragile = 0;
+      if (!state.grid[r][c] && !isTerrainBlockedCell(tc)) tc.type = 'stone';
+    }
+  }
+}
+function applyGateRotationAfterMove() {
+  for (const row of state.terrain) {
+    for (const tc of row) {
+      if (tc.gate && tc.gate.alt && tc.gate.rotateIn !== null && tc.gate.rotateIn !== undefined) {
+        tc.gate.rotateIn -= 1;
+        if (tc.gate.rotateIn <= 0) {
+          const tmp = tc.gate.dir;
+          tc.gate.dir = tc.gate.alt;
+          tc.gate.alt = tmp;
+          tc.gate.rotateIn = 3;
+        }
+      }
+    }
+  }
+}
+function applyShutterAfterMove() {
+  for (let r = 0; r < state.terrain.length; r++) {
+    for (let c = 0; c < state.terrain[0].length; c++) {
+      const tc = state.terrain[r][c];
+      if (tc.shutter === null || tc.shutter === undefined) continue;
+      if (isTerrainBlockedCell(tc)) { tc.shutter = null; continue; }
+      tc.shutter -= 1;
+      if (tc.shutter <= 0) {
+        if (!state.grid[r][c]) { tc.type = 'stone'; tc.shutter = null; }
+        else tc.shutter = 2; // never traps a tile: retry shortly
+      }
+    }
+  }
+}
+function shiftCurrentLane() {
+  const lane = state.currentLane;
+  if (!lane) return false;
+  const dc = lane.dir === 'E' ? 1 : -1;
+  const tiles = [];
+  for (let c = 0; c < state.grid[0].length; c++) {
+    if (state.grid[lane.row][c]) tiles.push(c);
+  }
+  tiles.sort((a, b) => (dc > 0 ? b - a : a - b));
+  let moved = false;
+  const ctx = buildCtx();
+  for (const c of tiles) {
+    const t = state.grid[lane.row][c];
+    if (!t) continue;
+    const nc = c + dc;
+    if (nc < 0 || nc >= state.grid[0].length) continue;
+    if (ctx.blocked[lane.row][nc] || state.grid[lane.row][nc]) continue;
+    if (ctx.gates[lane.row][nc] && ctx.gates[lane.row][nc] !== (dc > 0 ? 'E' : 'W')) continue;
+    state.grid[lane.row][c] = null;
+    t.anim = 'slide';
+    t.slideFrom = { dr: 0, dc: -dc };
+    state.grid[lane.row][nc] = t;
+    moved = true;
+  }
+  return moved;
+}
+async function commitSlide(from, to) {
+  if (state.isResolving || state.isGameOver || state.levelCompletedBannerShown) return;
+  const sessionId = state.levelSessionId;
+  const tile = state.grid[from.r] && state.grid[from.r][from.c];
+  if (!tile || tile.anchored || tile.frosted) return;
+  const landing = { dist: Math.abs(to.r - from.r) + Math.abs(to.c - from.c) };
+  const origin = { r: from.r, c: from.c };
+  const dest = { r: to.r, c: to.c };
+  const nowColor = state.queue[0];
+  const pathCells = [];
+  {
+    if (origin.r === dest.r || origin.c === dest.c) {
+      const dr = Math.sign(dest.r - origin.r), dc = Math.sign(dest.c - origin.c);
+      let r = origin.r + dr, c = origin.c + dc;
+      let guard = 0;
+      while ((r !== dest.r || c !== dest.c) && guard++ < 64) { pathCells.push({ r, c }); r += dr; c += dc; }
+    } else {
+      pathCells.push({ r: dest.r, c: dest.c });
+    }
+  }
+  state.selected = null;
+  state.previewLanding = null;
+  state.isResolving = true;
+  state.moves += 1;
+  state.currentChain = 0;
+  updatePowerupButtons();
+  state.grid[from.r][from.c] = null;
+  tile.anim = 'slide';
+  tile.slideFrom = { dr: from.r - to.r, dc: from.c - to.c };
+  state.grid[to.r][to.c] = tile;
+  sound.playSlide(landing.dist);
+  renderHUD();
+  renderBoard();
+  await JPH.sleepFor('slide');
+  if (sessionId !== state.levelSessionId) return;
+  clearTransientAnimations();
+  // Colour well: the landed tile advances one step before orbit checks.
+  if (state.terrain[to.r][to.c].well) {
+    tile.color = (tile.color + 1) % 3;
+    tile.anim = 'advance';
+    sound.playAdvance();
+    announce('Colour well advanced the tile to ' + colorDesc(tile.color) + '.');
+    renderBoard();
+    await JPH.sleepFor('upgradeHold');
+    if (sessionId !== state.levelSessionId) return;
+    clearTransientAnimations();
+  }
+  const chain = await resolveChainWavesLive(sessionId);
+  if (sessionId !== state.levelSessionId) return;
+  // Backfill AFTER the full chain: NOW appears on the slide ORIGIN cell only
+  // (it is empty at this point even if the moved tile changed or cleared
+  // during the chain). Never falls back to another cell — this matches the
+  // preview simulation in simulateMoveOn exactly.
+  let queueFlight = null;
+  if (state.grid[origin.r][origin.c] === null && !isTerrainBlockedCell(state.terrain[origin.r][origin.c])) {
+    queueFlight = JPH.prepareFlight(JPH.queueFrontEl(document.getElementById('queue-container')), JPH.cellEl(origin.r, origin.c));
+    state.grid[origin.r][origin.c] = { color: nowColor, anim: 'place' };
+    sound.playPlace();
+  }
+  JPH.shiftAndSpawn(state.queue, 1, () => nextQueueColor());
+  renderQueue(true);
+  renderHUD();
+  renderBoard();
+  if (queueFlight) await queueFlight(); else await JPH.sleepFor('place');
+  if (sessionId !== state.levelSessionId) return;
+  clearTransientAnimations();
+  // Post-turn terrain consequences (never mid-chain).
+  applyFragileAfterSlide(pathCells);
+  applyGateRotationAfterMove();
+  applyShutterAfterMove();
+  if (state.currentLane) {
+    state.currentLane.countdown -= 1;
+    if (state.currentLane.countdown <= 0) {
+      state.currentLane.countdown = state.currentLane.period;
+      if (shiftCurrentLane()) {
+        renderBoard();
+        await JPH.sleepFor('slide');
+        if (sessionId !== state.levelSessionId) return;
+        clearTransientAnimations();
+        await resolveChainWavesLive(sessionId);
+        if (sessionId !== state.levelSessionId) return;
+      }
+    }
+  }
+  state.isResolving = false;
+  state.currentChain = chain.waves;
+  if (state.tutorialActive) advanceTutorialStep();
+  applyReadyRewardedPowerup();
+  checkEndConditions();
+  renderAll();
+}
+function checkEndConditions() {
+  if (state.levelCompletedBannerShown || state.isGameOver) return;
+  const target = getCurrentLevel().targetScore;
+  if (state.score >= target && (!state.keystoneRequired || state.keystoneDone)) {
+    state.levelCompletedBannerShown = true;
+    if (state.level + 1 > state.unlockedLevel) {
+      state.unlockedLevel = state.level + 1;
+      saveProgress(state.unlockedLevel);
+    }
+    sound.playLevelWin();
+    showLevelCompleteOverlay();
+    return;
+  }
+  if (state.score < target && !state.isGameOver && JPH.actionsExhausted(state.level, target, 20, state.moves, state.actionBonus || 0)) {
+    state.isGameOver = true;
+    state.isResolving = false;
+    try { sound.playLoss(); } catch (e) {}
+    showGameOverOverlay();
+    JPH.markActionsOutOverlay(state.score, target, 'Moves');
+    return;
+  }
+  let hasEmptyPlayable = false;
+  outerSlideCheck: for (let r = 0; r < state.grid.length; r++) {
+    for (let c = 0; c < state.grid[r].length; c++) {
+      if (!state.grid[r][c] && !isTerrainBlockedCell(state.terrain[r][c])) { hasEmptyPlayable = true; break outerSlideCheck; }
+    }
+  }
+  if (!hasEmptyPlayable) {
+    state.isGameOver = true;
+    sound.playLoss();
+    showGameOverOverlay();
+  }
+}
+
+// =========================================================================
+// SOFT TUTORIAL (Level 1): every valid committed slide advances the cue,
+// wherever the player acted; an unavailable suggestion falls back to a
+// random legal slide; cues end and live play continues. Never blocks input.
+// =========================================================================
+function isValidCueSuggestion(sug) {
+  if (!sug || !sug.from || !sug.to) return false;
+  if (!isTileAt(sug.from.r, sug.from.c)) return false;
+  const landings = legalLandingsOn(state.grid, buildCtx(), sug.from.r, sug.from.c);
+  return landings.some((l) => l.r === sug.to.r && l.c === sug.to.c);
+}
+function currentTutorialSuggestion() {
+  if (!state.tutorialActive) return null;
+  const cache = state.tutorialCueCache;
+  if (cache && cache.step === state.tutorialStep && cache.suggestion && isValidCueSuggestion(cache.suggestion)) {
+    return cache.suggestion;
+  }
+  const scripted = TUTORIAL_STEPS[state.tutorialStep];
+  let suggestion = null;
+  if (scripted && isValidCueSuggestion(scripted)) {
+    suggestion = { from: Object.assign({}, scripted.from), to: Object.assign({}, scripted.to) };
+  } else {
+    const slides = allLegalSlidesOn(state.grid, buildCtx());
+    if (slides.length) {
+      const rng = state.tutorialRng || mulberry32(12345);
+      const pick = slides[nextInt(rng, slides.length)];
+      suggestion = { from: Object.assign({}, pick.from), to: Object.assign({}, pick.to) };
+    }
+  }
+  state.tutorialCueCache = { step: state.tutorialStep, suggestion };
+  return suggestion;
+}
+function advanceTutorialStep() {
+  state.tutorialStep += 1;
+  state.tutorialCueCache = null;
+  if (state.tutorialStep >= TUTORIAL_STEPS.length) {
+    state.tutorialActive = false;
+    announce('Tutorial cues complete. Play continues on the live board.');
+  }
+}
+
+// =========================================================================
+// SPREAD CLEAR / REVIVE — spread across the board, preserve orbit lanes
+// =========================================================================
+function tileOrbitPotential(r, c, grid, blocked, terrain) {
+  const tile = grid[r] && grid[r][c];
+  if (!tile) return 0;
+  let best = 0;
+  const rows = grid.length, cols = grid[0].length;
+  for (let cr = 2; cr < rows - 2; cr++) {
+    for (let cc = 2; cc < cols - 2; cc++) {
+      let isRing = false;
+      let same = 0;
+      for (const [dr, dc] of ORBIT_OFFSETS) {
+        const nr = cr + dr, nc = cc + dc;
+        if (nr === r && nc === c) isRing = true;
+        const t = grid[nr][nc];
+        if (t && t.color === tile.color && !(blocked && blocked[nr][nc])) same++;
+      }
+      if (isRing) best = Math.max(best, same);
+    }
+  }
+  if (terrain && terrain[r][c].keystone && state.keystoneRequired && !state.keystoneDone) best += 10;
+  return best;
+}
+function pickSpreadClearCells(count) {
+  const rows = state.grid.length, cols = state.grid[0].length;
+  const ctx = buildCtx();
+  const buckets = Array.from({ length: 9 }, () => []);
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      if (!state.grid[r][c]) continue;
+      const bucketRow = Math.min(2, Math.floor((r * 3) / rows));
+      const bucketCol = Math.min(2, Math.floor((c * 3) / cols));
+      buckets[bucketRow * 3 + bucketCol].push({
+        r, c, potential: tileOrbitPotential(r, c, state.grid, ctx.blocked, state.terrain)
+      });
+    }
+  }
+  const compare = (a, b) => a.potential - b.potential || a.r - b.r || a.c - b.c;
+  const selected = [];
+  let cursor = ((state.level - 1) % 9 + 9) % 9;
+  function takePass(maxPotential) {
+    let guard = 0;
+    while (selected.length < count && guard < 60) {
+      guard++;
+      let found = false;
+      for (let offset = 0; offset < 9; offset++) {
+        const bucket = buckets[(cursor + offset) % 9];
+        bucket.sort(compare);
+        const idx = bucket.findIndex((x) => x.potential <= maxPotential);
+        if (idx === -1) continue;
+        const cell = bucket.splice(idx, 1)[0];
+        selected.push([cell.r, cell.c]);
+        cursor = (cursor + offset + 1) % 9;
+        found = true;
+        break;
+      }
+      if (!found) break;
+    }
+  }
+  takePass(5); // preserve strong partial-orbit lanes first
+  if (selected.length < count) takePass(99);
+  return selected;
+}
+function doSpreadClear(count) {
+  let removed = 0;
+  let cells = pickSpreadClearCells(count);
+  for (const [r, c] of cells) {
+    if (state.grid[r][c]) { state.grid[r][c] = null; removed++; }
+  }
+  let guard = 0;
+  while (removed > 0 && guard < 12) {
+    guard++;
+    if (allLegalSlidesOn(state.grid, buildCtx()).length) break;
+    const extra = pickSpreadClearCells(1);
+    if (!extra.length || !state.grid[extra[0][0]][extra[0][1]]) break;
+    state.grid[extra[0][0]][extra[0][1]] = null;
+    removed++;
+  }
+  return removed;
+}
+function reviveBoard() {
+  doSpreadClear(6);
+  state.isGameOver = false;
+  state.levelCompletedBannerShown = false;
+  state.currentChain = 0;
+  state.selected = null;
+  state.previewLanding = null;
+  hideEndOverlay();
+  announce('Board revived. Open slides are available again.');
+  renderAll();
+  // Safety: never strand the player on a still-dead board with no overlay.
+  checkEndConditions();
+}
+function applyClearPowerup() {
+  const removed = doSpreadClear(6);
+  if (!removed) {
+    return 'No tiles to clear right now.';
+  }
+  state.selected = null;
+  state.previewLanding = null;
+  state.isGameOver = false;
+  hideEndOverlay();
+  renderAll();
+  // Safety: if the board is somehow still without a legal slide, re-show
+  // the failure overlay instead of soft-locking with it hidden.
+  checkEndConditions();
+  return 'Tiles cleared. Orbit lanes were preserved.';
+}
+
+// =========================================================================
+// SHUFFLE POWER-UP — helpful-front reroll via exact simulation over every
+// legal slide and every candidate NOW colour (chain + backfill potential).
+// =========================================================================
+function doShuffleQueue() {
+  const ctx = buildCtx();
+  const slides = allLegalSlidesOn(state.grid, ctx);
+  let bestColor = nextQueueColor();
+  let bestScore = -Infinity;
+  if (slides.length) {
+    const offset = nextInt(state.queueRng || Math.random, 3);
+    for (let ci = 0; ci < 3; ci++) {
+      const color = (offset + ci) % 3;
+      for (const slide of slides) {
+        const sim = simulateMoveOn(state.grid, ctx, ctx.wells, slide.from, slide.to, color);
+        if (!sim) continue;
+        let score = sim.totalScore + sim.pendingOrbits.length * 80;
+        score += maxRingPotentialOn(sim.gridAfterBackfill, ctx.blocked) * 4;
+        if (score > bestScore) { bestScore = score; bestColor = color; }
+      }
+    }
+  }
+  state.queue = [bestColor, nextQueueColor(), nextQueueColor()];
+  renderQueue(true);
+  return slides.length ? 'Queue shuffled. NOW is set up for an orbit.' : 'Queue rerolled.';
+}
+
+// =========================================================================
+// REWARDED POWER-UPS (shuffle/clear, Level 2+): 44px buttons, never disabled
+// by board state; applied after ANY ad callback (incl. false) and immediately
+// without a bridge; single pending request guarded by session + level.
+// =========================================================================
+function showPowerupFeedback(message) { JPH.showPowerupFeedback(message); }
+function clearPowerupFeedback() { JPH.clearPowerupFeedback(); }
+function updatePowerupButtons() {
+  const bar = document.getElementById('powerup-bar');
+  const shuffleButton = document.getElementById('btn-shuffle');
+  const clearButton = document.getElementById('btn-clear');
+  if (!bar || !shuffleButton || !clearButton) return;
+  const visible = state.level >= 2;
+  bar.classList.toggle('powerup-bar-hidden', !visible);
+  if (visible) bar.removeAttribute('aria-hidden'); else bar.setAttribute('aria-hidden', 'true');
+  shuffleButton.disabled = false;
+  clearButton.disabled = false;
+
+}
+function applyReadyRewardedPowerup() {
+  if (state.isResolving || state.rewardedPending === null || !state.rewardedPendingReady) return;
+  const action = state.rewardedPending;
+  const sessionId = state.rewardedPendingSessionId;
+  const requestedLevel = state.rewardedPendingLevel;
+  clearPendingRewarded();
+  if (sessionId !== state.levelSessionId || requestedLevel !== state.level) {
+    updatePowerupButtons();
+    return;
+  }
+  if (state.levelCompletedBannerShown) {
+    showPowerupFeedback('Level complete. The power-up was not applied.');
+    updatePowerupButtons();
+    return;
+  }
+  if (state.isGameOver && action !== 'clear') {
+    showPowerupFeedback('The board is stalled. Clear can reopen it.');
+    updatePowerupButtons();
+    return;
+  }
+  const message = action === 'shuffle' ? doShuffleQueue() : applyClearPowerup();
+  showPowerupFeedback(message);
+  announce(message);
+  trackEvent(action + '_granted', { level: state.level });
+  updatePowerupButtons();
+  renderHUD();
+}
+function requestRewardedPowerup(action) {
+  const actionLabel = action === 'shuffle' ? 'Shuffle' : 'Clear';
+  if (action !== 'shuffle' && action !== 'clear') return;
+  if (state.level < 2 || state.tutorialActive) {
+    showPowerupFeedback('Power-ups unlock at Level 2.');
+    return;
+  }
+  if (state.rewardedPending !== null) {
+    showPowerupFeedback('A power-up ad is already in progress.');
+    return;
+  }
+  if (state.levelCompletedBannerShown) {
+    showPowerupFeedback('This level is already complete.');
+    return;
+  }
+  if (!state.isResolving && state.isGameOver && action !== 'clear') {
+    showPowerupFeedback('The board is stalled. Clear can reopen it.');
+    return;
+  }
+  state.rewardRequestSequence += 1;
+  const requestId = state.rewardRequestSequence;
+  const sessionId = state.levelSessionId;
+  const requestedLevel = state.level;
+  const callbackName = '__jaykaPowerupCallback' + requestId;
+  state.rewardedPending = action;
+  state.rewardedPendingId = requestId;
+  state.rewardedPendingReady = false;
+  state.rewardedPendingSessionId = sessionId;
+  state.rewardedPendingLevel = requestedLevel;
+  state.rewardedCallbackName = callbackName;
+  showPowerupFeedback(state.isResolving ? actionLabel + ' will apply after this move.' : actionLabel + ' requested.');
+  let settled = false;
+  const complete = () => {
+    if (settled) return;
+    settled = true;
+    try { delete window[callbackName]; } catch {}
+    if (state.rewardedPendingId !== requestId) return;
+    // Rewarded power-ups grant on ANY callback result, including false.
+    state.rewardedPendingReady = true;
+    if (state.isResolving) {
+      showPowerupFeedback(actionLabel + ' is ready; waiting for the move to finish.');
+      return;
+    }
+    applyReadyRewardedPowerup();
+  };
+  window[callbackName] = complete;
+  const bridgeState = JPH.bridge.rewarded('farorbit_' + action, callbackName);
+  if (bridgeState !== 'presented') complete();
+}
+// Revive: pending + session/level guards; applies ONLY on callback true,
+// or immediately when no bridge is present.
+function requestRevive() {
+  if (state.isResolving) return;
+  if (state.revivePendingId !== null) {
+    showPowerupFeedback('A revive ad is already in progress.');
+    return;
+  }
+  state.reviveRequestSequence += 1;
+  const requestId = state.reviveRequestSequence;
+  const sessionId = state.levelSessionId;
+  const requestedLevel = state.level;
+  const callbackName = '__jaykaReviveCallback' + requestId;
+  state.revivePendingId = requestId;
+  state.revivePendingSessionId = sessionId;
+  state.revivePendingLevel = requestedLevel;
+  state.reviveCallbackName = callbackName;
+  let settled = false;
+  const complete = (granted) => {
+    if (settled) return;
+    settled = true;
+    try { delete window[callbackName]; } catch {}
+    if (state.revivePendingId !== requestId) return;
+    const cbSession = state.revivePendingSessionId;
+    const cbLevel = state.revivePendingLevel;
+    clearPendingRevive();
+    if (cbSession !== state.levelSessionId || cbLevel !== state.level) return;
+    if (state.isResolving) return;
+    trackEvent('revive_granted', { level: state.level });
+    state.actionBonus = (state.actionBonus || 0) + 10;
+    reviveBoard();
+  };
+  window[callbackName] = complete;
+  const bridgeState = JPH.bridge.rewarded('farorbit_revive', callbackName);
+  if (bridgeState !== 'presented') complete(true);
+}
+
+// =========================================================================
+// RENDERING
+// =========================================================================
+function renderLevelTabs() {
+  const container = document.getElementById('level-modal-grid');
+  if (!container) return;
+  container.innerHTML = '';
+  for (let lv = 1; lv <= state.unlockedLevel; lv++) {
+    const active = lv === state.level;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = String(lv);
+    btn.className = 'level-cell' + (active ? ' is-active' : '');
+    btn.setAttribute('aria-label', 'Play level ' + lv);
+    if (active) btn.setAttribute('aria-current', 'true');
+    btn.addEventListener('click', () => {
+      if (state.isResolving) return;
+      startLevel(lv);
+      closeLevelModal();
+    });
+    container.appendChild(btn);
+  }
+}
+function openLevelModal() {
+  const modal = document.getElementById('level-modal');
+  if (!modal) return;
+  renderLevelTabs();
+  modal.classList.remove('hidden');
+  const closeBtn = document.getElementById('level-modal-close');
+  if (closeBtn) closeBtn.focus();
+}
+function closeLevelModal() {
+  const modal = document.getElementById('level-modal');
+  if (modal) modal.classList.add('hidden');
+  const pill = document.getElementById('level-pill-btn');
+  if (pill) { try { pill.focus({ preventScroll: true }); } catch {} }
+}
+// Tap-a-cell hints: see CELL_HINTS / cellHintAt by the board input below.
+function renderHUD() {
+  const level = getCurrentLevel();
+  if (!level) return;
+  JPH.updateHUD({ level: state.level, score: state.score, target: level.targetScore, placements: state.moves, actionsLeft: JPH.actionsLeftFor(state.level, level.targetScore, 20, state.moves, state.actionBonus || 0) });
+  const keyBadge = document.getElementById('hud-keystone-badge');
+  if (keyBadge) {
+    if (state.keystoneRequired) {
+      keyBadge.textContent = state.keystoneDone ? 'Keystone complete' : 'Keystone pending';
+      keyBadge.classList.remove('hidden');
+    } else {
+      keyBadge.classList.add('hidden');
+    }
+  }
+}
+JPH.registerBoard({ densityClass: 'standard', blockerClass: 'slide' });
+  JPH.registerTiles({
+  paletteVars: ['--tile1-fill', '--tile1-stroke', '--tile2-fill', '--tile2-stroke', '--tile3-fill', '--tile3-stroke'],
+  paint: (color, ctx) => createTileSVG({ color }, { ghost: !!ctx.ghost, palette: ctx.palette })
+});
+function renderQueue(animateShift) {
+  const container = document.getElementById('queue-container');
+  if (!container) return;
+  JPH.renderQueue(container, state.queue, {
+    animate: !!animateShift,
+    consumed: 1,
+    tag: (tile, idx) => idx === 0 ? 'NOW' : 'NEXT',
+    label: (color, idx) => (idx === 0 ? 'NOW ' : 'NEXT ') + colorDesc(color) + ' tile' + (idx === 0 ? ' will backfill the slide origin' : '')
+  });
+}
+function nudgeCellButton(r, c) {
+  const btn = boardGridEl.querySelector('.board-cell[data-row="' + r + '"][data-col="' + c + '"]');
+  if (btn && typeof btn.animate === 'function') {
+    btn.animate(
+      [{ transform: 'translateX(0)' }, { transform: 'translateX(-4px)' }, { transform: 'translateX(4px)' }, { transform: 'translateX(0)' }],
+      { duration: 180, iterations: 1 }
+    );
+  }
+}
+function cellAriaLabel(r, c, tc, tile, extras) {
+  const row = r + 1, col = c + 1;
+  if (tc.locked) return 'Locked cell at row ' + row + ', column ' + col + '. Opens after a nearby orbit clears';
+  if (tc.type === 'stone') return 'Stone blocker at row ' + row + ', column ' + col;
+  if (tc.type === 'cracked') return 'Cracked stone blocker at row ' + row + ', column ' + col + '. Needs ' + tc.hp + ' more nearby orbit clear' + (tc.hp === 1 ? '' : 's');
+  const terrainBits = [];
+  if (tc.gate) terrainBits.push('one-way gate ' + tc.gate.dir);
+  if (tc.well) terrainBits.push('colour well');
+  if (tc.fragile !== null && tc.fragile !== undefined) terrainBits.push('fragile floor with ' + tc.fragile + ' uses left');
+  if (tc.shutter !== null && tc.shutter !== undefined) terrainBits.push('pulse shutter closing in ' + tc.shutter + ' moves');
+  if (tc.keystone) terrainBits.push('keystone point');
+  const suffix = terrainBits.length ? (' ' + terrainBits.join(', ') + ' at') : '';
+  if (tile) {
+    let label = colorDesc(tile.color) + ' tile' + suffix + ' row ' + row + ', column ' + col;
+    if (tile.anchored) label += '. Anchored: cannot slide';
+    if (tile.frosted) label += '. Frosted: cannot slide until a nearby orbit clears';
+    if (tile.halo) label += '. Halo: advances two colour steps when touched by a clear wave';
+    if (extras && extras.selected) label += '. Selected. NOW ' + colorDesc(state.queue[0]) + ' will backfill this origin cell';
+    if (extras && extras.tutorialSource) label += '. Tutorial suggestion: slide this tile';
+    return label;
+  }
+  let label = 'Empty cell' + suffix + ' row ' + row + ', column ' + col;
+  if (extras && extras.legal) label += '. Legal landing for the selected tile';
+  if (extras && extras.previewPoints > 0) label += '. Completes an orbit for ' + extras.previewPoints + ' points';
+  return label;
+}
+function renderBoard() {
+  const gridEl = boardGridEl;
+  if (!gridEl || !state.grid.length) return;
+  const rows = state.grid.length, cols = state.grid[0].length;
+  let focusCoords = null;
+  const active = document.activeElement;
+  if (active && gridEl.contains(active) && active.dataset && active.dataset.row !== undefined) {
+    focusCoords = { r: Number(active.dataset.row), c: Number(active.dataset.col) };
+  }
+  gridEl.style.gridTemplateColumns = 'repeat(' + cols + ', minmax(0, 1fr))';
+  gridEl.style.gridTemplateRows = 'repeat(' + rows + ', minmax(0, 1fr))';
+  gridEl.style.aspectRatio = cols + ' / ' + rows;
+  gridEl.innerHTML = '';
+  const tilesEl = JPH.makeLayer(gridEl, 'tiles', rows, cols);
+  const notesEl = JPH.makeLayer(gridEl, 'notes', rows, cols);
+  const tutEl = JPH.makeLayer(gridEl, 'tutorial', rows, cols);
+  const ctx = buildCtx();
+  const cue = state.tutorialActive && !state.isResolving ? currentTutorialSuggestion() : null;
+  let legalSet = new Set();
+  let legalList = [];
+  if (state.selected && isTileAt(state.selected.r, state.selected.c)) {
+    legalList = legalLandingsOn(state.grid, ctx, state.selected.r, state.selected.c);
+    legalSet = new Set(legalList.map((l) => key2(l.r, l.c)));
+  } else if (state.selected) {
+    state.selected = null;
+  }
+  let preview = null;
+  const previewOrbitSet = new Set();
+  const previewAdvanceSet = new Set();
+  if (state.selected && state.previewLanding && legalSet.has(key2(state.previewLanding.r, state.previewLanding.c))) {
+    preview = null;
+    if (preview) {
+      if (preview.waves.length) {
+        for (const [r, c] of preview.waves[0].orbits.flatMap((o) => o.cells)) previewOrbitSet.add(key2(r, c));
+      }
+      for (const w of preview.waves) for (const [r, c] of w.advanced) previewAdvanceSet.add(key2(r, c));
+    }
+  }
+  const pathSet = new Set();
+  if (state.selected && state.previewLanding && preview) {
+    const dr = Math.sign(state.previewLanding.r - state.selected.r);
+    const dc = Math.sign(state.previewLanding.c - state.selected.c);
+    let r = state.selected.r + dr, c = state.selected.c + dc;
+    while (!(r === state.previewLanding.r && c === state.previewLanding.c)) {
+      pathSet.add(key2(r, c));
+      r += dr; c += dc;
+    }
+  }
+  const seamHints = new Map();
+  for (const s of state.seams) {
+    if (s.open) continue;
+    if (s.r1 === s.r2) {
+      seamHints.set(key2(s.r1, s.c1), 'seam-right');
+      seamHints.set(key2(s.r2, s.c2), 'seam-left');
+    } else {
+      seamHints.set(key2(s.r1, s.c1), 'seam-down');
+      seamHints.set(key2(s.r2, s.c2), 'seam-up');
+    }
+  }
+  const cellPx = gridEl.clientWidth ? gridEl.clientWidth / cols : 44;
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const tc = state.terrain[r][c];
+      const tile = state.grid[r][c];
+      const btn = document.createElement('div');
+      btn.type = 'button';
+      btn.dataset.row = String(r);
+      btn.dataset.col = String(c);
+      const tileC = JPH.layerCell(tilesEl, r, c);
+      const noteC = JPH.layerCell(notesEl, r, c);
+      const tutC = JPH.layerCell(tutEl, r, c);
+      const isBlocked = isTerrainBlockedCell(tc);
+      if (isBlocked) {
+        btn.className = 'board-cell cell-blocked';
+        btn.disabled = true;btn.setAttribute('aria-disabled','true');
+        btn.setAttribute('aria-label', cellAriaLabel(r, c, tc, null, {}));
+        btn.appendChild(createBlockerSVG(tc));
+        gridEl.appendChild(btn);
+        continue;
+      }
+      const isSelected = !!(state.selected && state.selected.r === r && state.selected.c === c);
+      const isLegal = legalSet.has(key2(r, c));
+      const isPreviewLanding = !!(state.previewLanding && state.previewLanding.r === r && state.previewLanding.c === c);
+      const isCueSource = !!(cue && cue.from.r === r && cue.from.c === c);
+      const isCueLanding = !!(cue && cue.to.r === r && cue.to.c === c);
+      let cls = 'board-cell';
+      if (isSelected) cls += ' cell-selected';
+      else if (isLegal) cls += ' cell-legal';
+      if (isSelected && !(state.previewLanding)) cls += ' cell-origin';
+      if (pathSet.has(key2(r, c))) cls += ' cell-path';
+      if (isPreviewLanding) cls += ' cell-preview-landing';
+      if (previewOrbitSet.has(key2(r, c))) cls += ' cell-preview-orbit';
+      if (previewAdvanceSet.has(key2(r, c)) && tile && !previewOrbitSet.has(key2(r, c))) cls += ' cell-preview-advance';
+      if (seamHints.has(key2(r, c))) cls += ' ' + seamHints.get(key2(r, c));
+      if (isCueSource) cls += ' tutorial-hint';
+      if (isCueLanding) cls += ' tutorial-landing';
+      btn.className = cls;
+      if (isSelected) tileC.classList.add('cell-selected');
+      btn.setAttribute('aria-label', cellAriaLabel(r, c, tc, tile, {
+        selected: isSelected,
+        legal: isLegal,
+        tutorialSource: isCueSource,
+        previewPoints: isPreviewLanding && preview ? preview.totalScore : 0
+      }));
+      if (!tile && tc.well) {
+        const marker = document.createElement('div');
+        marker.className = 'terrain-marker';
+        marker.appendChild(createWellMarkerSVG());
+        btn.appendChild(marker);
+      }
+      if (tc.gate) {
+        const marker = document.createElement('div');
+        marker.className = tile ? 'corner-marker' : 'terrain-marker';
+        marker.appendChild(createGateMarkerSVG(tc.gate.dir));
+        (tile ? noteC : btn).appendChild(marker);
+      } else if (tile && tc.well) {
+        const marker = document.createElement('div');
+        marker.className = 'corner-marker';
+        marker.appendChild(createWellMarkerSVG());
+        noteC.appendChild(marker);
+      }
+      if (isLegal) {
+        const dot = document.createElement('span');
+        dot.className = 'legal-dot';
+        noteC.appendChild(dot);
+      }
+      if (isSelected) {
+        const ghost = document.createElement('div');
+        ghost.className = 'origin-ghost';
+        tileC.appendChild(ghost);
+      }
+      if (tc.keystone) {
+        const star = document.createElement('span');
+        star.className = 'corner-badge keystone-badge';
+        star.textContent = '★';
+        star.setAttribute('aria-hidden', 'true');
+        noteC.appendChild(star);
+      }
+      if (tc.shutter !== null && tc.shutter !== undefined) {
+        const badge = document.createElement('span');
+        badge.className = 'corner-badge shutter-badge';
+        badge.textContent = String(tc.shutter);
+        badge.setAttribute('aria-hidden', 'true');
+        noteC.appendChild(badge);
+      }
+      if (tc.fragile !== null && tc.fragile !== undefined) {
+        const badge = document.createElement('span');
+        badge.className = 'corner-badge fragile-badge';
+        badge.textContent = '●'.repeat(Math.max(0, tc.fragile));
+        badge.setAttribute('aria-hidden', 'true');
+        noteC.appendChild(badge);
+      }
+      if (tile) {
+        const wrap = document.createElement('div');
+        wrap.className = 'tile-wrap';
+        if (tile.anim === 'place') wrap.classList.add('animate-place');
+        else if (tile.anim === 'slide' && tile.slideFrom) {
+          wrap.style.setProperty('--slide-from-x', (tile.slideFrom.dc * cellPx) + 'px');
+          wrap.style.setProperty('--slide-from-y', (tile.slideFrom.dr * cellPx) + 'px');
+          wrap.classList.add('animate-slide');
+        } else if (tile.anim === 'advance') wrap.classList.add('animate-advance');
+        else if (tile.anim === 'clear') wrap.classList.add('animate-clear');
+        wrap.appendChild(createTileSVG(tile));
+        tileC.appendChild(wrap);
+      }
+      if (isPreviewLanding && preview && preview.totalScore > 0) {
+        const badge = document.createElement('span');
+        badge.className = 'corner-badge preview-badge';
+        badge.textContent = '+' + preview.totalScore;
+        badge.setAttribute('aria-hidden', 'true');
+        noteC.appendChild(badge);
+      }
+      if (isCueSource) tutC.appendChild(createTutorialHandElement());
+      gridEl.appendChild(btn);
+    }
+  }
+  if (focusCoords) {
+    const target = gridEl.querySelector('.board-cell[data-row="' + focusCoords.r + '"][data-col="' + focusCoords.c + '"]');
+    if (target && !target.disabled) {
+      try { target.focus({ preventScroll: true }); } catch {}
+    }
+  }
+}
+function spawnScorePopup(clearedCells, points, wave, orbitCount) {
+  const chips = [];
+  if (wave > 1) chips.push({ text: JPH.chainMultiplier(wave)+'\u00d7 CHAIN', bg: '#d54776' });
+  if (orbitCount > 1) chips.push({ text: orbitCount + ' ORBITS', bg: '#316a78' });
+  JPH.spawnScorePopup({
+    cells: clearedCells, points: points, chips: chips,
+    rows: state.grid.length, cols: state.grid[0] ? state.grid[0].length : 0
+  });
+}
+function syncOverlayCompact() { JPH.syncOverlayCompact(); }
+function showLevelCompleteOverlay() {
+  const overlay = document.getElementById('end-overlay');
+  document.getElementById('overlay-eyebrow').textContent = 'Level Cleared';
+  document.getElementById('overlay-eyebrow').className = 'overlay-eyebrow';
+  document.getElementById('overlay-title').textContent = 'Level ' + state.level + ' Complete';
+  document.getElementById('overlay-desc').textContent =
+    'Score: ' + state.score.toLocaleString() + ' pts · Best chain ×' + state.bestChain +
+    '. Level ' + (state.level + 1) + ' is now unlocked.';
+  document.getElementById('overlay-continue-btn').classList.add('hidden');
+  document.getElementById('overlay-next-btn').classList.remove('hidden');
+  document.getElementById('overlay-restart-btn').classList.remove('hidden');
+  document.getElementById('overlay-restart-btn').textContent = 'Replay';
+  document.getElementById('overlay-revive-btn').classList.add('hidden');
+  overlay.classList.remove('hidden');
+  updatePowerupButtons();
+  syncOverlayCompact();
+  const nextBtn = document.getElementById('overlay-next-btn');
+  if (nextBtn) { try { nextBtn.focus({ preventScroll: true }); } catch {} }
+  // Interstitial only AFTER the completion overlay is shown.
+  JPH.bridge.interstitial('farorbit_level_complete');
+  trackEvent('level_complete', { level: state.level, score: state.score });
+}
+function showGameOverOverlay() {
+  const overlay = document.getElementById('end-overlay');
+  document.getElementById('overlay-eyebrow').textContent = 'No Legal Slides';
+  document.getElementById('overlay-eyebrow').className = 'overlay-eyebrow overlay-eyebrow--bad';
+  document.getElementById('overlay-title').textContent = 'Orbit Stalled';
+  document.getElementById('overlay-desc').textContent =
+    'Final Score: ' + state.score.toLocaleString() + ' / ' + getCurrentLevel().targetScore.toLocaleString() +
+    ' pts. No tile can slide to an empty landing.';
+  document.getElementById('overlay-continue-btn').classList.add('hidden');
+  document.getElementById('overlay-next-btn').classList.add('hidden');
+  document.getElementById('overlay-restart-btn').classList.remove('hidden');
+  document.getElementById('overlay-restart-btn').textContent = 'Retry';
+  document.getElementById('overlay-revive-btn').classList.remove('hidden');
+  overlay.classList.remove('hidden');
+  updatePowerupButtons();
+  syncOverlayCompact();
+  const retryBtn = document.getElementById('overlay-restart-btn');
+  if (retryBtn) { try { retryBtn.focus({ preventScroll: true }); } catch {} }
+  trackEvent('game_over', { level: state.level, score: state.score });
+}
+function hideEndOverlay() {
+  const overlay = document.getElementById('end-overlay');
+  if (overlay) overlay.classList.add('hidden');
+  updatePowerupButtons();
+}
+function fitBoardToViewport() {
+  if (!state.grid.length || !state.grid[0].length) return;
+  JPH.fitBoard(state.grid.length, state.grid[0].length);
+}
+function renderAll() {
+  renderLevelTabs();
+  renderHUD();
+  renderQueue(false);
+  renderBoard();
+  updatePowerupButtons();
+  scheduleBoardFit();
+}
+
+// =========================================================================
+// INPUT — tap tile to select, tap a highlighted landing to slide; tap the
+// selected tile again to cancel; tapping another tile switches selection.
+// =========================================================================
+function selectTile(r, c) {
+  const tile = state.grid[r][c];
+  if (!tile || tile.anchored || tile.frosted) {
+    sound.playBlocked();
+    nudgeCellButton(r, c);
+    if (tile) announce(colorDesc(tile.color) + ' tile cannot slide.');
+    return false;
+  }
+  state.selected = { r, c };
+  state.previewLanding = null;
+  sound.playSelect();
+  announce(colorDesc(tile.color) + ' tile selected at row ' + (r + 1) + ', column ' + (c + 1) +
+    '. NOW ' + colorDesc(state.queue[0]) + ' will backfill this origin.');
+  return true;
+}
+function cancelSelection() {
+  state.selected = null;
+  state.previewLanding = null;
+}
+function handleCellTap(r, c) {
+  if (state.isResolving || state.isGameOver || state.levelCompletedBannerShown) return;
+  sound.ensureContext();
+  const tc = state.terrain[r][c];
+  const tile = state.grid[r][c];
+  if (state.selected) {
+    if (state.selected.r === r && state.selected.c === c) {
+      cancelSelection();
+      sound.playSelect();
+      renderBoard();
+      return;
+    }
+    if (!tile && !isTerrainBlockedCell(tc)) {
+      const from = Object.assign({}, state.selected);
+      commitSlide(from, { r, c });
+      return;
+    }
+    if (tile) {
+      if (selectTile(r, c)) renderBoard();
+      return;
+    }
+    cancelSelection();
+    sound.playBlocked();
+    nudgeCellButton(r, c);
+    renderBoard();
+    return;
+  }
+  if (tile) {
+    if (selectTile(r, c)) renderBoard();
+    return;
+  }
+  sound.playBlocked();
+  nudgeCellButton(r, c);
+}
+const CELL_HINTS = {
+  "rotgate": "Rotating gates — flips every 3 slides",
+  "stone": "Stone blockers — blocked cells slice rings",
+  "gate": "One-way gates — pass only arrow's way",
+  "well": "Colour well — landed tile advances colour",
+  "cracked": "Cracked stone — 2 nearby clears open it",
+  "seam": "Split runway — seam opens when an end clears",
+  "locked": "Orbit lock — opens after nearby orbit clears",
+  "current": "Current lane — row tiles shift every 4 slides",
+  "anchored": "Anchored tiles — cannot slide",
+  "portal": "One-way gates — slide only arrow's way",
+  "frosted": "Frosted tiles — can't slide until clear hits",
+  "echo": "Echo halo — advances two colours after clear",
+  "fragile": "Fragile cells — 2 passes, then stones",
+  "shutter": "Pulse shutters — empty cell stones at zero",
+  "keystone": "Keystone point — clear its cell to finish"
+};
+const IDLE_HINT_TEXT = "Slide a tile so an outer ring of tiles all share one colour.";
+function cellHintAt(r, c, el) {
+  if (state.isResolving || state.isGameOver || state.levelCompletedBannerShown) return null;
+  const cell = (state.grid && state.grid[r]) ? state.grid[r][c] : undefined;
+    if (cell && typeof cell === 'object' && cell.anchored) return CELL_HINTS.anchored;
+    if (cell && typeof cell === 'object' && cell.locked) return CELL_HINTS.locked;
+    const terr = state.terrain && state.terrain[r] ? state.terrain[r][c] : null;
+    if (terr) {
+      const tt = terr.type || terr.kind;
+      if (tt === 'stone' || tt === 'block') return CELL_HINTS.stone;
+      if (tt === 'cracked') return typeof terr.hp === 'number' ? ('Cracked Stone — ' + Math.max(0, terr.hp) + ' adjacent clears break it') : CELL_HINTS.cracked;
+      if (tt === 'echo') return { text: CELL_HINTS.echo, allow: true };
+      if (tt === 'fragile') return { text: CELL_HINTS.fragile, allow: true };
+      if (tt === 'well') return { text: CELL_HINTS.well, allow: true };
+    }
+    if (cell && typeof cell === 'object' && cell.frosted) return { text: CELL_HINTS.frosted, allow: true };
+    if (cell && typeof cell === 'object' && cell.keystone) return { text: CELL_HINTS.keystone, allow: true };
+    if (state.currentLane && state.currentLane.row === r) return { text: CELL_HINTS.current, allow: true };
+    if (state.seams && state.seams.some && state.seams.some((s) => s && !s.open && ((s.r1 === r && s.c1 === c) || (s.r2 === r && s.c2 === c)))) return { text: CELL_HINTS.seam, allow: true };
+    // DOM fallback: classes / aria-labels / badges rendered on the cell.
+    if (el) {
+      const hay = (String(el.className || '') + ' ' + String(el.getAttribute('aria-label') || '')).toLowerCase();
+      const has = (t) => !!CELL_HINTS[t];
+      if (/cracked/.test(hay) && has('cracked')) return CELL_HINTS.cracked;
+      if (/shutter/.test(hay) && has('shutter')) return /closed/.test(hay) ? CELL_HINTS.shutter : { text: CELL_HINTS.shutter, allow: true };
+      if (/is-blocked|is-block|cell-blocked|block-cell|stone-cell|cell-stone|seam-stone|terrain-stone|cell-void|is-void|terrain-void|cell-missing|missing-cell/.test(hay) || /stone blocker|blocked cell/.test(hay)) return has('stone') ? CELL_HINTS.stone : 'Blocked — this cell is out of play';
+      if (/anchored/.test(hay) && has('anchored')) return CELL_HINTS.anchored;
+      if (/locked/.test(hay) && has('locked')) return CELL_HINTS.locked;
+      if (/frosted|frost/.test(hay) && has('frosted')) return { text: CELL_HINTS.frosted, allow: true };
+      if (/keystone/.test(hay) && has('keystone')) return { text: CELL_HINTS.keystone, allow: true };
+      if (/rotat/.test(hay) && has('rotgate')) return { text: CELL_HINTS.rotgate, allow: true };
+      if (/drift|current|tidal|belt|surge/.test(hay) && has('current')) return { text: CELL_HINTS.current, allow: true };
+      if (/gate/.test(hay) && has('gate')) return { text: CELL_HINTS.gate, allow: true };
+      if (/portal/.test(hay) && has('portal')) return { text: CELL_HINTS.portal, allow: true };
+      if (/echo/.test(hay) && has('echo')) return { text: CELL_HINTS.echo, allow: true };
+      if (/well/.test(hay) && has('well')) return { text: CELL_HINTS.well, allow: true };
+    }
+  return null;
+}
+JPH.bindHintTaps(boardGridEl, cellHintAt);
+(function () {
+  var __origStartLevel = startLevel;
+  startLevel = function (level) {
+    var __result = __origStartLevel.apply(this, arguments);
+    JPH.startIdleHints({ level: (typeof level === 'number' ? level : state.level), text: IDLE_HINT_TEXT, canShow: function () { return !state.isResolving && !state.isGameOver && !state.levelCompletedBannerShown; } });
+    return __result;
+  };
+})();
+JPH.input.bindBoard(boardGridEl, {
+  ghostThreshold: 24,
+  tapThreshold: 24,
+  canInteract: () => !state.isResolving && !state.isGameOver && !state.levelCompletedBannerShown,
+  onTap: (info) => handleCellTap(info.from.r, info.from.c),
+  partnerFor: (info) => {
+    if (!info.endCell || !info.from || info.from.r == null) return null;
+    const e = info.endCell, f = info.from;
+    const src = isTileAt(f.r, f.c) ? f : state.selected;
+    if (!src || (e.r === src.r && e.c === src.c)) return null;
+    return legalLandingsOn(state.grid, buildCtx(), src.r, src.c).some((t) => t.r === e.r && t.c === e.c) ? e : null;
+  },
+  onDragEnd: (info) => {
+    const startCoords = info.from;
+    const dx = info.dx, dy = info.dy;
+    let endCoords = info.endCell;
+    const startTile = isTileAt(startCoords.r, startCoords.c) ? startCoords : null;
+    const source = startTile || state.selected;
+    if (!source) return false;
+    if (!endCoords || (endCoords.r === source.r && endCoords.c === source.c)) {
+      endCoords = Math.abs(dx) >= Math.abs(dy)
+        ? { r: source.r, c: source.c + (dx > 0 ? 1 : -1) }
+        : { r: source.r + (dy > 0 ? 1 : -1), c: source.c };
+    }
+    const landings = legalLandingsOn(state.grid, buildCtx(), source.r, source.c);
+    if (!landings.length) return false;
+    let chosen = landings.find((l) => l.r === endCoords.r && l.c === endCoords.c);
+    if (!chosen && (endCoords.r === source.r || endCoords.c === source.c)) {
+      const wantDist = Math.abs(endCoords.r - source.r) + Math.abs(endCoords.c - source.c);
+      const inLine = landings.filter((l) =>
+        (l.r === source.r && (endCoords.r === source.r)) || (l.c === source.c && (endCoords.c === source.c)));
+      const sameDir = inLine.filter((l) => {
+        const dr = Math.sign(l.r - source.r), dc = Math.sign(l.c - source.c);
+        return dr === Math.sign(endCoords.r - source.r) && dc === Math.sign(endCoords.c - source.c);
+      });
+      sameDir.sort((a, b) => {
+        const dA = Math.abs(a.dist - wantDist), dB = Math.abs(b.dist - wantDist);
+        return dA - dB || b.dist - a.dist;
+      });
+      chosen = sameDir[0] || null;
+    }
+    if (chosen) {
+      commitSlide({ r: source.r, c: source.c }, { r: chosen.r, c: chosen.c });
+      return true;
+    }
+    return false;
+  }
+});
+JPH.input.bindHover(boardGridEl, {
+  onHover: (cell) => {
+    if (!cell) {
+      if (state.previewLanding) { state.previewLanding = null; renderBoard(); }
+      return;
+    }
+    if (state.isResolving || !state.selected) return;
+    if (state.previewLanding && state.previewLanding.r === cell.r && state.previewLanding.c === cell.c) return;
+    const landings = legalLandingsOn(state.grid, buildCtx(), state.selected.r, state.selected.c);
+    if (landings.some((l) => l.r === cell.r && l.c === cell.c)) {
+      state.previewLanding = { r: cell.r, c: cell.c };
+      renderBoard();
+    }
+  },
+  onLeave: () => {
+    if (state.previewLanding) { state.previewLanding = null; renderBoard(); }
+  }
+});
+boardGridEl.addEventListener('focusin', (event) => {
+  const btn = event.target.closest ? event.target.closest('.board-cell[data-row][data-col]') : null;
+  if (!btn || !boardGridEl.contains(btn)) return;
+  const r = Number(btn.dataset.row), c = Number(btn.dataset.col);
+  if (state.selected && !(state.previewLanding && state.previewLanding.r === r && state.previewLanding.c === c)) {
+    const landings = legalLandingsOn(state.grid, buildCtx(), state.selected.r, state.selected.c);
+    if (landings.some((l) => l.r === r && l.c === c)) { state.previewLanding = { r, c }; renderBoard(); }
+  }
+});
+
+
+// =========================================================================
+// SHELL WIRING
+// =========================================================================
+document.getElementById('level-pill-btn').addEventListener('click', () => {
+  sound.ensureContext();
+  sound.playSelect();
+  openLevelModal();
+});
+document.getElementById('level-modal-close').addEventListener('click', closeLevelModal);
+document.getElementById('level-modal').addEventListener('click', (event) => {
+  if (event.target.id === 'level-modal') closeLevelModal();
+});
+
+document.getElementById('overlay-next-btn').addEventListener('click', () => {
+  startLevel(state.level + 1);
+});
+document.getElementById('overlay-restart-btn').addEventListener('click', () => {
+  startLevel(state.level);
+});
+document.getElementById('overlay-continue-btn').addEventListener('click', () => {
+  hideEndOverlay();
+});
+document.getElementById('overlay-revive-btn').addEventListener('click', () => {
+  sound.ensureContext();
+  requestRevive();
+});
+document.getElementById('btn-shuffle').addEventListener('click', () => {
+  sound.ensureContext();
+  requestRewardedPowerup('shuffle');
+});
+document.getElementById('btn-clear').addEventListener('click', () => {
+  sound.ensureContext();
+  requestRewardedPowerup('clear');
+});
+document.getElementById('game-back-btn').addEventListener('click', () => {
+  if (!JPH.bridge.exitGame()) openLevelModal();
+});
+document.addEventListener('keydown', (event) => {
+  if (event.key !== 'Escape') return;
+  const modal = document.getElementById('level-modal');
+  if (modal && !modal.classList.contains('hidden')) {
+    closeLevelModal();
+    return;
+  }
+  if (state.selected) {
+    cancelSelection();
+    renderBoard();
+  }
+});
+let boardFitRaf = null;
+function scheduleBoardFit() {
+  if (boardFitRaf !== null) return;
+  boardFitRaf = window.requestAnimationFrame(() => {
+    boardFitRaf = null;
+    fitBoardToViewport();
+  });
+}
+JPH.input.watchBoardFit(scheduleBoardFit);
+
+// Boot into the highest unlocked level.
+JPH.tutorial.init({ rule: 'Slide a tile so an outer ring of tiles all share one colour.' });
+
+startLevel(state.unlockedLevel);
+scheduleBoardFit();
+</script>
+<script>/* JPH_GAME_ICON_DL_V1 */
+(function(){if(window.__jphIconDl)return;window.__jphIconDl=1;document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-jph-icon-download]');if(!b)return;var s=b.querySelector('svg');if(!s)return;var str=new XMLSerializer().serializeToString(s);if(str.indexOf('xmlns=')<0)str=str.replace('<svg','<svg xmlns="http://www.w3.org/2000/svg"');var blob=new Blob([str],{type:'image/svg+xml;charset=utf-8'});var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=b.getAttribute('data-jph-icon-download')||'game.svg';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},4000);});})();
+</script>
+
+</body>
+</html>

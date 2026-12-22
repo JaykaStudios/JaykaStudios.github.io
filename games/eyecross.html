@@ -1,0 +1,1200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Eyecross — Shape Cross Puzzle</title>
+<link rel="stylesheet" href="jph-common.css" />
+<style>
+  :root {
+    --tile1-fill: #cb673c;
+    --tile2-fill: #2d7fb8;
+    --tile3-fill: #2f9e44;
+    --amber: #bca328;
+    --coral: #cb673c;
+    --teal: #317178;
+  }
+  .board-cell.preview-cross { box-shadow:inset 0 0 0 3px var(--teal),inset 0 1px 3px rgba(31,36,33,.12) !important;border-color:var(--teal) !important }
+  .badge-next { top:-4px;left:-4px;width:20px;height:20px;border-radius:50%;background:var(--teal);color:#fbf9f5;font-size:11px }
+  .badge-next svg { width:12px;height:12px }
+  .badge-centre { bottom:-4px;left:-4px;width:18px;height:18px;border-radius:50%;background:var(--teal);color:#fbf9f5;font-size:12px }
+  .badge-wave { top:-5px;right:-5px;padding:1px 5px;border-radius:9999px;background:var(--amber);color:#fff;font-size:9px }
+</style>
+</head>
+<body>
+<div id="app" class="jph-app">
+  <header class="jph-header">
+    <div class="jph-header-side">
+      <button id="game-back-btn" type="button" class="icon-btn" title="Levels / Back" aria-label="Levels / Back">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+      </button>
+    </div>
+    <span class="jph-game-title-wrap"><button class="jph-game-icon-btn" data-jph-icon-download="eyecross.svg" title="Download Eyecross icon (SVG)" aria-label="Download Eyecross icon as SVG"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>Eyecross — coral circle arm entering its dashed slot above a sage triangle centre</title><rect x="0" y="0" width="64" height="64" rx="12" fill="#e6e1d6"/><rect x="24" y="9" width="16" height="16" rx="4.5" fill="#efeae0" stroke="#317178" stroke-width="2" stroke-dasharray="3.5 2.5"/><path d="M19.5 8v11.5M16.3 16.4l3.2 3.4 3.2-3.4" fill="none" stroke="#1f2421" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><rect x="6" y="27" width="16" height="16" rx="4.5" fill="#cb673c"/><path d="M6 31Q6 27 10 27h8q4 0 4 4v1Q14 29 6 32Z" fill="#ffffff" opacity="0.2"/><circle cx="14" cy="35" r="4.6" fill="#fbf9f5"/><circle cx="14" cy="35" r="2" fill="#cb673c"/><rect x="42" y="27" width="16" height="16" rx="4.5" fill="#cb673c"/><path d="M42 31Q42 27 46 27h8q4 0 4 4v1Q50 29 42 32Z" fill="#ffffff" opacity="0.2"/><circle cx="50" cy="35" r="4.6" fill="#fbf9f5"/><circle cx="50" cy="35" r="2" fill="#cb673c"/><rect x="24" y="45" width="16" height="16" rx="4.5" fill="#cb673c"/><path d="M24 49Q24 45 28 45h8q4 0 4 4v1Q32 47 24 50Z" fill="#ffffff" opacity="0.2"/><circle cx="32" cy="53" r="4.6" fill="#fbf9f5"/><circle cx="32" cy="53" r="2" fill="#cb673c"/><rect x="24" y="27" width="16" height="16" rx="4.5" fill="#2f9e44"/><path d="M24 31Q24 27 28 27h8q4 0 4 4v1Q32 29 24 32Z" fill="#ffffff" opacity="0.2"/><polygon points="32,29.2 38.1,40.2 25.9,40.2" fill="#fbf9f5"/><polygon points="32,33.9 35,38.9 29,38.9" fill="#2f9e44"/><rect x="24" y="3" width="16" height="16" rx="4.5" fill="#cb673c"/><path d="M24 7Q24 3 28 3h8q4 0 4 4v1Q32 5 24 8Z" fill="#ffffff" opacity="0.2"/><circle cx="32" cy="11" r="4.6" fill="#fbf9f5"/><circle cx="32" cy="11" r="2" fill="#cb673c"/></svg></button><h1 class="jph-title">Eyecross</h1></span>
+    <div class="jph-header-side jph-header-side--right">
+
+      <button id="level-pill-btn" type="button" class="level-pill" title="Select Level" aria-label="Select Level">
+        <span class="lab">Level</span><span id="hud-level" class="val">1</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="jph-main">
+    <section class="card jph-hud" aria-label="Score and target">
+      <div class="hud-row">
+        <div class="hud-metric"><span class="k">Score</span><span id="hud-score" class="v">0</span></div>
+        <div class="jph-hud-c"><span class="jph-hud-i"><span class="k">Flips Left</span><span class="v" id="hud-placements">0</span></span></div>
+        <div class="hud-metric target"><span class="k">Target</span><span id="hud-target" class="v">130</span></div>
+      </div>
+      <div class="progress-track"><div id="hud-progress-bar"></div></div>
+    </section>
+
+    <div id="level-modal" class="level-modal hidden" role="dialog" aria-modal="true" aria-labelledby="level-modal-title">
+      <div class="level-modal-card">
+        <div class="level-modal-head">
+          <h2 id="level-modal-title">Select Level</h2>
+          <button id="level-modal-close" type="button" class="icon-btn" title="Close" aria-label="Close level selector">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+        <div id="level-modal-grid" class="level-grid" role="group" aria-label="Unlocked levels"></div>
+      </div>
+    </div>
+
+    <section class="card jph-queue-section" aria-label="Next tiles">
+      <span class="jph-queue-label">Next</span>
+      <div id="queue-container" aria-label="Spawn queue: NOW, NEXT, NEXT"></div>
+      <div class="cycle-hint" role="img" aria-label="Shape cycle: circle, square, triangle, back to circle"><span class="cycle-hint-swatch" style="background:var(--tile1-fill)" aria-hidden="true"><span class="cycle-hint-glyph" style="color:#fbf9f5">●</span></span><span class="cycle-hint-arrow" aria-hidden="true">→</span><span class="cycle-hint-swatch" style="background:var(--tile2-fill)" aria-hidden="true"><span class="cycle-hint-glyph" style="color:#fbf9f5">■</span></span><span class="cycle-hint-arrow" aria-hidden="true">→</span><span class="cycle-hint-swatch" style="background:var(--tile3-fill)" aria-hidden="true"><span class="cycle-hint-glyph" style="color:#fbf9f5">▲</span></span><span class="cycle-hint-arrow cycle-hint-loop" aria-hidden="true">↺</span></div>
+    </section>
+
+    <div id="powerup-feedback" class="powerup-feedback hidden" role="status" aria-live="polite"></div>
+
+    <section id="board-section" class="jph-board-section">
+      <div id="board-frame" class="jph-board-frame board-well">
+        <div id="board-grid" role="group" aria-label="Eyecross board"></div>
+        <svg id="preview-layer" class="preview-layer" aria-hidden="true"></svg>
+        <div id="popup-layer" aria-hidden="true"></div>
+        <div id="end-overlay" class="hidden" role="dialog" aria-modal="false" aria-labelledby="overlay-title">
+          <div class="overlay-card">
+            <div id="overlay-eyebrow" class="overlay-eyebrow">Level Cleared</div>
+            <h2 id="overlay-title">Target Reached!</h2>
+            <p id="overlay-desc" class="overlay-desc">You hit the level score goal.</p>
+            <div class="overlay-btns">
+              <button id="overlay-revive-btn" type="button" class="obtn obtn--revive hidden">Revive<span class="queue-powerup-video-badge" aria-hidden="true"><svg viewBox="0 0 20 16" fill="none"><rect x="1" y="1" width="18" height="14" rx="3" stroke="currentColor" stroke-width="2"/><path d="m8 4.5 5 3.5-5 3.5z" fill="currentColor"/></svg></span></button>
+              <button id="overlay-continue-btn" type="button" class="obtn obtn--cont hidden">Continue</button>
+              <button id="overlay-next-btn" type="button" class="obtn obtn--next">Next Level</button>
+              <button id="overlay-restart-btn" type="button" class="obtn obtn--main">Replay</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="powerup-bar" class="card powerup-bar powerup-bar-hidden" role="group" aria-label="Rewarded power-ups" aria-hidden="true">
+        <button id="btn-shuffle" type="button" class="queue-powerup-button queue-powerup-shuffle" aria-label="Shuffle spawn queue with a rewarded ad">
+          <svg class="queue-powerup-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h2.5c5.5 0 7.5 12 13 12H22"/><path d="m18 14 4 4-4 4"/><path d="M3 18h2.5c5.5 0 7.5-12 13-12H22"/><path d="m18 2 4 4-4 4"/></svg>
+          <span class="queue-powerup-video-badge" aria-hidden="true"><svg viewBox="0 0 20 16" fill="none"><rect x="1" y="1" width="18" height="14" rx="3" stroke="currentColor" stroke-width="2"/><path d="m8 4.5 5 3.5-5 3.5z" fill="currentColor"/></svg></span>
+        </button>
+        <button id="btn-clear" type="button" class="queue-powerup-button queue-powerup-clear" aria-label="Clear tiles with a rewarded ad">
+          <svg class="queue-powerup-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 4.5 5 5-9.5 9.5H5l-3-3 9.5-9.5a2.1 2.1 0 0 1 3 0Z"/><path d="m7 12 5.5 5.5"/><path d="M13 20h8"/></svg>
+          <span class="queue-powerup-video-badge" aria-hidden="true"><svg viewBox="0 0 20 16" fill="none"><rect x="1" y="1" width="18" height="14" rx="3" stroke="currentColor" stroke-width="2"/><path d="m8 4.5 5 3.5-5 3.5z" fill="currentColor"/></svg></span>
+        </button>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script src="jph-shell.js"></script>
+<script>
+/**
+ * EYECROSS — flip one tile's shape (circle -> square -> triangle -> circle) to build
+ * a five-tile cross: four orthogonal arms of one shape around a centre of a different shape.
+ * Cleared arms pull in the next tile outward when it differs from the centre shape;
+ * it holds when it matches the centre (or is asked to move two ways). 50 pts per cross x wave.
+ * After the chain, the NOW shape spawns on a uniformly random empty playable cell.
+ */
+const mulberry32=JPH.mulberry32;
+const nextInt=JPH.nextInt;
+const SHAPES=['circle','square','triangle'];
+const SHAPE_CHAR=['\u25CF','\u25A0','\u25B2']; // ● ■ ▲
+const SHAPE_FILL=['#cb673c','#2d7fb8','#2f9e44'];
+const DIRS=[{dr:-1,dc:0,key:'N',label:'up'},{dr:1,dc:0,key:'S',label:'down'},{dr:0,dc:-1,key:'W',label:'left'},{dr:0,dc:1,key:'E',label:'right'}];
+const keyOf=(r,c)=>r+','+c;
+
+/* ================= Level generation ================= */
+// Placement = one committed flip turn: rotate one existing tile (+1 shape), resolve
+// any crosses/waves, then consume the NOW queue tile and spawn one new tile on a
+// random empty playable cell. Points: 50 per five-tile cross x wave multiplier.
+// P ~= 50 pattern pts x 0.40 P(turn scores) x 1.25 avg wave x 1.0 crosses/scoring
+// turn = 25. 0.40: 5-tile crosses are rarer than 3-tile patterns, but the exact
+// preview plus planted one-flip-away setups let a competent player find most
+// available scoring flips; the random spawn cell keeps it well below always.
+const AVG_POINTS_PER_PLACEMENT = 25;
+function targetMultiplierBase(level) { return JPH.targetMultiplierBase(level); }
+    function targetMultiplier(...args) { return JPH.applyTargetFactor(args[0], targetMultiplierBase(...args)); }
+function boardDims(level) { return JPH.boardDims(level); }
+function computeTarget(level,playable){
+  // playable kept for call-site compatibility; target is area-independent.
+  return Math.ceil(targetMultiplier(level)*AVG_POINTS_PER_PLACEMENT/10)*10;
+}
+const TUTORIAL_STEPS=[
+  {r:2,c:3}, {r:0,c:1}, {r:0,c:0}
+];
+function level1Data(){
+  // 0 circle, 1 square, 2 triangle. Two planted near-crosses on a 5x5 board:
+  // A centre (3,3)=triangle, arms circle except north triangle at (2,3) flips -> circle.
+  // B centre (1,1)=square, arms circle except north triangle at (0,1) flips -> circle.
+  // (Relocated from the old 6x6 centres (2,2)/(4,4); first hero flip (2,3) unchanged.)
+  const {rows,cols}=boardDims(1);
+  const tiles=[
+    [0,0,0],[0,1,2],[0,2,1],[0,4,2],
+    [1,0,0],[1,1,1],[1,2,0],[1,4,0],
+    [2,0,0],[2,1,0],[2,2,0],[2,3,2],[2,4,1],
+    [3,0,2],[3,1,1],[3,2,0],[3,3,2],[3,4,0],
+    [4,2,2],[4,3,0],[4,4,1]
+  ].map(([r,c,s])=>({r,c,shape:s}));
+  return {level:1,rows,cols,blocked:Array.from({length:rows},()=>Array(cols).fill(false)),initialTiles:tiles,
+    initialQueue:[0,1,2],targetScore:computeTarget(1),mechanics:[],archetype:'Open',isTutorial:true};
+}
+function gridFromSpec(spec){
+  const g=Array.from({length:spec.rows},(_,r)=>Array.from({length:spec.cols},(_,c)=>spec.blocked[r][c]?'block':null));
+  for(const t of spec.initialTiles){ if(g[t.r][t.c]===null) g[t.r][t.c]={shape:t.shape,anchored:!!t.anchored}; }
+  return g;
+}
+function generateLevel(requestedLevel){
+  const level=Math.max(1,Math.floor(requestedLevel));
+  if(level===1) return level1Data();
+  const {rows,cols}=boardDims(level);
+  for(let attempt=0;attempt<48;attempt++){
+    const seed=(Math.imul(level,2654435761)^Math.imul(attempt+1,1597334677)^0x51ab)>>>0;
+    const rng=mulberry32(seed);
+    const cropped=level>=6&&rng()<0.35;
+    const blocked=Array.from({length:rows},()=>Array(cols).fill(false));
+    if(cropped){blocked[0][0]=blocked[0][cols-1]=blocked[rows-1][0]=blocked[rows-1][cols-1]=true;}
+    const mechanics=[];
+    if(level>=5){
+      mechanics.push('Stones');
+      let stones=2+Math.min(3,Math.floor((level-5)/12)),tries=0;
+      while(stones>0&&tries<80){tries++;const r=nextInt(rng,rows),c=nextInt(rng,cols);if(!blocked[r][c]){blocked[r][c]=true;stones--;}}
+    }
+    if(level>=15) mechanics.push('Anchors');
+    if(cropped) mechanics.push('Cropped');
+    // grid of shapes / null / 'block'
+    const g=Array.from({length:rows},(_,r)=>Array.from({length:cols},(_,c)=>blocked[r][c]?'block':null));
+    const playable=(r,c)=>r>=0&&r<rows&&c>=0&&c<cols&&g[r][c]!=='block';
+    // Plant near-cross setups: centre C != arm shape A, three arms A, one arm flips into A.
+    const centres=[];
+    for(let r=1;r<rows-1;r++)for(let c=1;c<cols-1;c++){
+      if(playable(r,c)&&DIRS.every(d=>playable(r+d.dr,c+d.dc))) centres.push({r,c});
+    }
+    for(let i=centres.length-1;i>0;i--){const j=nextInt(rng,i+1);const t=centres[i];centres[i]=centres[j];centres[j]=t;}
+    const want=level<10?3:4, chosen=[];
+    for(const ct of centres){
+      if(chosen.length>=want)break;
+      if(chosen.some(o=>Math.abs(o.r-ct.r)+Math.abs(o.c-ct.c)<3))continue;
+      chosen.push(ct);
+      const C=nextInt(rng,3); const A=(C+1+nextInt(rng,2))%3;
+      const wrong=nextInt(rng,4);
+      g[ct.r][ct.c]={shape:C};
+      DIRS.forEach((d,i)=>{ g[ct.r+d.dr][ct.c+d.dc]={shape:i===wrong?(A+2)%3:A}; });
+      // Beyond-arm supply: two lanes, shapes random (some match centre -> echo hold)
+      const laneOrder=[0,1,2,3].sort(()=>rng()-0.5);
+      for(let li=0;li<2;li++){
+        const d=DIRS[laneOrder[li]],br=ct.r+2*d.dr,bc=ct.c+2*d.dc;
+        if(playable(br,bc)&&g[br][bc]===null) g[br][bc]={shape:nextInt(rng,3)};
+      }
+    }
+    const density = JPH.densityFraction('dense', level, rng);
+    for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+      if(g[r][c]===null&&rng()<density) g[r][c]={shape:nextInt(rng,3)};
+    }
+    if(level>=15){
+      const occ=[];
+      for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)if(g[r][c]&&g[r][c]!=='block')occ.push({r,c});
+      const n=Math.min(3,occ.length);
+      for(let i=0;i<n;i++){const p=occ[nextInt(rng,occ.length)];g[p.r][p.c].anchored=true;}
+    }
+    // Validate: never start with a live cross; need completing flips scaled by
+    // per-cell fraction, so empty fraction is already area-proportional.
+    if(findCrosses(g).length>0) continue;
+    const minCompletingFlips=Math.max(1,Math.round(2*rows*cols/36));
+    if(countCompletingFlips(g).length<minCompletingFlips) continue;
+    const initialTiles=[];
+    let playableCount=0;
+    for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+      if(g[r][c]!=='block')playableCount++;
+      if(g[r][c]&&g[r][c]!=='block')initialTiles.push({r,c,shape:g[r][c].shape,anchored:!!g[r][c].anchored});
+    }
+    return {level,rows,cols,blocked,initialTiles,targetScore:computeTarget(level,playableCount),
+      mechanics,archetype:cropped?'Cropped':'Open',isTutorial:false,attempt};
+  }
+  // Fallback sparse validated board (should not happen)
+  const g=Array.from({length:rows},()=>Array(cols).fill(null));
+  g[2][2]={shape:2};g[1][2]={shape:0};g[3][2]={shape:0};g[2][1]={shape:0};g[2][3]={shape:2};
+  return {level,rows,cols,blocked:g.map(row=>row.map(cell=>cell==='block')),initialTiles:[{r:2,c:2,shape:2},{r:1,c:2,shape:0},{r:3,c:2,shape:0},{r:2,c:1,shape:0},{r:2,c:3,shape:2}],
+    targetScore:computeTarget(level,rows*cols),mechanics:[],archetype:'Open',isTutorial:false};
+}
+
+/* ================= Core pure logic ================= */
+function cloneGrid(grid){
+  return grid.map(row=>row.map(cell=>{
+    if(cell==='block'||cell===null)return cell;
+    return {shape:cell.shape,anchored:!!cell.anchored};
+  }));
+}
+function isTile(cell){return cell!==null&&cell!=='block'&&typeof cell==='object';}
+function findCrosses(grid){
+  const rows=grid.length,cols=grid[0].length,out=[];
+  for(let r=1;r<rows-1;r++)for(let c=1;c<cols-1;c++){
+    const centre=grid[r][c]; if(!isTile(centre))continue;
+    const armsPos=DIRS.map(d=>({r:r+d.dr,c:c+d.dc}));
+    const arms=armsPos.map(p=>grid[p.r][p.c]);
+    if(!arms.every(isTile))continue;
+    const A=arms[0].shape;
+    if(!arms.every(t=>t.shape===A))continue;
+    if(centre.shape===A)continue; // centre must be a DIFFERENT shape
+    out.push({centre:{r,c},arms:armsPos,armShape:A,centreShape:centre.shape});
+  }
+  return out;
+}
+function computeWave(grid,crosses){
+  const removal=new Map();
+  for(const x of crosses){
+    removal.set(keyOf(x.centre.r,x.centre.c),x.centre);
+    for(const a of x.arms)removal.set(keyOf(a.r,a.c),a);
+  }
+  const proposals=new Map(); // source key -> {from,to:Set, tos:[]}
+  const holdMap=new Map();   // source key -> {r,c,reason}
+  const addHold=(r,c,reason)=>{const k=keyOf(r,c);if(!holdMap.has(k))holdMap.set(k,{r,c,reason});};
+  for(const x of crosses){
+    DIRS.forEach(d=>{
+      const arm={r:x.centre.r+d.dr,c:x.centre.c+d.dc};
+      const br=x.centre.r+2*d.dr, bc=x.centre.c+2*d.dc;
+      if(br<0||br>=grid.length||bc<0||bc>=grid[0].length)return;
+      const beyond=grid[br][bc];
+      if(!isTile(beyond))return;                    // empty / stone stops the lane
+      if(removal.has(keyOf(br,bc)))return;          // tile is itself being cleared
+      if(beyond.shape===x.centreShape){addHold(br,bc,'match');return;} // echo hold
+      if(beyond.anchored){addHold(br,bc,'anchored');return;}
+      const sk=keyOf(br,bc);
+      if(!proposals.has(sk))proposals.set(sk,{from:{r:br,c:bc},tos:[]});
+      const prop=proposals.get(sk);
+      if(!prop.tos.some(t=>t.r===arm.r&&t.c===arm.c))prop.tos.push(arm);
+    });
+  }
+  const candidates=[];
+  for(const prop of proposals.values()){
+    if(prop.tos.length>1){addHold(prop.from.r,prop.from.c,'multi');continue;} // asked two ways -> holds
+    candidates.push({from:prop.from,to:prop.tos[0]});
+  }
+  // Two tiles asked into the same arm cell: both hold (simultaneous conflict).
+  const destCount=new Map();
+  for(const m of candidates)destCount.set(keyOf(m.to.r,m.to.c),(destCount.get(keyOf(m.to.r,m.to.c))||0)+1);
+  const moves=[];
+  for(const m of candidates){
+    if(destCount.get(keyOf(m.to.r,m.to.c))>1){addHold(m.from.r,m.from.c,'dest');continue;}
+    moves.push(m);
+  }
+  const movedSrc=new Set(moves.map(m=>keyOf(m.from.r,m.from.c)));
+  const holds=[...holdMap.values()].filter(h=>!movedSrc.has(keyOf(h.r,h.c)));
+  const gridAfter=cloneGrid(grid);
+  for(const p of removal.values())gridAfter[p.r][p.c]=null;
+  const movingTiles=moves.map(m=>({to:m.to,tile:{...grid[m.from.r][m.from.c]}}));
+  for(const m of moves)gridAfter[m.from.r][m.from.c]=null;
+  for(const mt of movingTiles)gridAfter[mt.to.r][mt.to.c]=mt.tile;
+  return {crosses,moves,holds,clearedCoords:[...removal.values()],gridAfter};
+}
+function resolveGrid(grid,fixedMultiplier){
+  let cur=cloneGrid(grid); const waves=[]; let wave=1;
+  while(wave<=24){
+    const crosses=findCrosses(cur);
+    if(crosses.length===0)break;
+    const w=computeWave(cur,crosses);
+    const mult=fixedMultiplier?1:JPH.chainMultiplier(wave);
+    waves.push({wave,multiplier:mult,crosses:w.crosses,moves:w.moves,holds:w.holds,
+      clearedCoords:w.clearedCoords,score:crosses.length*50*mult,gridAfter:w.gridAfter});
+    cur=w.gridAfter; wave++;
+  }
+  return {waves,finalGrid:cur,totalScore:waves.reduce((s,w)=>s+w.score,0),maxWave:waves.length};
+}
+function simulateFlip(grid,r,c){
+  try{globalThis.__jphProtected=({r:r,c:c})||null;}catch(e){}
+  const cur=cloneGrid(grid);
+  if(!isTile(cur[r][c]))return {waves:[],finalGrid:cur,totalScore:0,maxWave:0};
+  cur[r][c].shape=(cur[r][c].shape+1)%3;
+  return resolveGrid(cur,false);
+}
+function countCompletingFlips(grid){
+  const out=[];
+  for(let r=0;r<grid.length;r++)for(let c=0;c<grid[0].length;c++){
+    const t=grid[r][c]; if(!isTile(t))continue;
+    const old=t.shape; t.shape=(old+1)%3;
+    const crosses=findCrosses(grid);
+    t.shape=old;
+    if(crosses.length>0)out.push({r,c,crosses});
+  }
+  return out;
+}
+function hasCompletingFlip(grid){return countCompletingFlips(grid).length>0;}
+
+/* ================= Sound ================= */
+class SoundEngine{
+  constructor(){this.ctx=null;this.muted=false;}
+  ensureContext(){
+    if(this.muted)return null;
+    if(!this.ctx){const AC=window.AudioContext||window.webkitAudioContext;if(AC)this.ctx=new AC();}
+    if(this.ctx&&this.ctx.state==='suspended')this.ctx.resume().catch(()=>{});
+    return this.ctx;
+  }
+  tone(freq0,freq1,dur,type,vol){
+    const ctx=this.ensureContext();if(!ctx)return;
+    const now=ctx.currentTime,osc=ctx.createOscillator(),g=ctx.createGain();
+    osc.type=type||'sine';osc.frequency.setValueAtTime(freq0,now);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(30,freq1),now+dur);
+    g.gain.setValueAtTime(0.001,now);g.gain.linearRampToValueAtTime(vol||0.14,now+0.01);
+    g.gain.exponentialRampToValueAtTime(0.0008,now+dur+0.06);
+    osc.connect(g);g.connect(ctx.destination);osc.start(now);osc.stop(now+dur+0.08);
+  }
+  playSelect(){this.tone(520,640,0.05,'sine',0.07);}
+  playFlip(){this.tone(240,420,0.09,'triangle',0.16);}
+  playBlocked(){this.tone(150,100,0.09,'sine',0.1);}
+  playPull(){this.tone(320,210,0.09,'triangle',0.1);}
+  playSpawn(){this.tone(480,560,0.06,'sine',0.08);}
+  playClearWave(step){
+    const scale=[261.63,293.66,329.63,392,440,523.25,587.33,659.25];
+    const f=scale[Math.min(step||0,scale.length-1)];
+    this.tone(f,f,0.34,'sine',0.17);this.tone(f*2,f*2,0.13,'triangle',0.05);
+  }
+  playWin(){[523.25,659.25,783.99,1046.5].forEach((f,i)=>{const ctx=this.ensureContext();if(!ctx)return;const t=ctx.currentTime+i*0.07;const o=ctx.createOscillator(),g=ctx.createGain();o.type='triangle';o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(0.001,t);g.gain.linearRampToValueAtTime(0.16,t+0.012);g.gain.exponentialRampToValueAtTime(0.0008,t+0.45);o.connect(g);g.connect(ctx.destination);o.start(t);o.stop(t+0.5);});}
+  playLoss(){[392,329.63,261.63,196].forEach((f,i)=>setTimeout(()=>this.tone(f,f*0.84,0.28,'triangle',0.13),i*120));}
+}
+const sound=new SoundEngine();
+/* JPH_CANONICAL_WIN_LOSS_SFX_V1 */
+(function(){try{
+  function ctxOf(){try{return sound.ensureContext();}catch(e){return null;}}
+  sound.playLevelWin=function(){
+    var ctx=ctxOf(); if(!ctx) return;
+    var now=ctx.currentTime;
+    var arp=[523.25,659.25,783.99,1046.50,1318.51];
+    arp.forEach(function(freq,idx){
+      var t=now+idx*0.06;
+      var osc=ctx.createOscillator(); var gain=ctx.createGain();
+      osc.type='triangle'; osc.frequency.setValueAtTime(freq,t);
+      gain.gain.setValueAtTime(0.001,t);
+      gain.gain.linearRampToValueAtTime(0.18,t+0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0008,t+0.5);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(t); osc.stop(t+0.52);
+      var shimmer=ctx.createOscillator(); var shimmerGain=ctx.createGain();
+      shimmer.type='sine'; shimmer.frequency.setValueAtTime(freq*2,t);
+      shimmerGain.gain.setValueAtTime(0.001,t);
+      shimmerGain.gain.linearRampToValueAtTime(0.05,t+0.01);
+      shimmerGain.gain.exponentialRampToValueAtTime(0.0005,t+0.3);
+      shimmer.connect(shimmerGain); shimmerGain.connect(ctx.destination);
+      shimmer.start(t); shimmer.stop(t+0.32);
+    });
+    var chordAt=now+arp.length*0.06;
+    [523.25,659.25,783.99,1046.50].forEach(function(freq){
+      var osc=ctx.createOscillator(); var gain=ctx.createGain();
+      osc.type='sine'; osc.frequency.setValueAtTime(freq,chordAt);
+      gain.gain.setValueAtTime(0.001,chordAt);
+      gain.gain.linearRampToValueAtTime(0.12,chordAt+0.03);
+      gain.gain.exponentialRampToValueAtTime(0.0008,chordAt+0.7);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(chordAt); osc.stop(chordAt+0.72);
+    });
+  };
+  sound.playLoss=function(){
+    var ctx=ctxOf(); if(!ctx) return;
+    var now=ctx.currentTime;
+    var notes=[392.00,329.63,261.63,196.00];
+    notes.forEach(function(freq,idx){
+      var t=now+idx*0.14;
+      var osc=ctx.createOscillator(); var gain=ctx.createGain();
+      osc.type='triangle'; osc.frequency.setValueAtTime(freq,t);
+      osc.frequency.exponentialRampToValueAtTime(freq*0.82,t+0.32);
+      gain.gain.setValueAtTime(0.001,t);
+      gain.gain.linearRampToValueAtTime(0.16,t+0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0008,t+0.46);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(t); osc.stop(t+0.48);
+    });
+    var thudAt=now+notes.length*0.14;
+    var thud=ctx.createOscillator(); var thudGain=ctx.createGain();
+    thud.type='sine'; thud.frequency.setValueAtTime(140,thudAt);
+    thud.frequency.exponentialRampToValueAtTime(70,thudAt+0.3);
+    thudGain.gain.setValueAtTime(0.001,thudAt);
+    thudGain.gain.linearRampToValueAtTime(0.2,thudAt+0.02);
+    thudGain.gain.exponentialRampToValueAtTime(0.0008,thudAt+0.5);
+    thud.connect(thudGain); thudGain.connect(ctx.destination);
+    thud.start(thudAt); thud.stop(thudAt+0.52);
+  };
+}catch(e){}})();
+
+(function initMp3SfxOverlay(){
+  try{
+    if(window.location.protocol==='file:')return;
+    const buffers={place:null,clear:null};let lastPlaceMs=0;
+    const ctxOf=()=>{try{return sound.ensureContext();}catch(e){return null;}};
+    const loadMp3=(url,key)=>{try{fetch(url).then(r=>{if(!r.ok)return null;return r.arrayBuffer();}).then(ab=>{if(!ab)return;const ctx=ctxOf();if(!ctx)return;try{ctx.decodeAudioData(ab,b=>{buffers[key]=b;},()=>{});}catch(e){}}).catch(()=>{});}catch(e){}};
+    const playBuf=(key,vol)=>{try{const ctx=ctxOf(),b=buffers[key];if(!ctx||!b)return false;const src=ctx.createBufferSource();src.buffer=b;const g=ctx.createGain();g.gain.value=vol||0.8;src.connect(g);g.connect(ctx.destination);try{src.start(0);}catch(e){try{src.start();}catch(e2){return false;}}return true;}catch(e){return false;}};
+    loadMp3('sfx/pop1.mp3','place');loadMp3('sfx/pop_multi.mp3','clear');
+    document.addEventListener('pointerdown',()=>{try{const c=ctxOf();if(c&&c.state==='suspended')c.resume().catch(()=>{});}catch(e){}if(!buffers.place)loadMp3('sfx/pop1.mp3','place');if(!buffers.clear)loadMp3('sfx/pop_multi.mp3','clear');},{passive:true});
+    const origFlip=sound.playFlip.bind(sound);
+    sound.playFlip=()=>{try{const now=Date.now();if(now-lastPlaceMs<50){origFlip();return;}lastPlaceMs=now;if(playBuf('place',0.8))return;}catch(e){}origFlip();};
+    const origClear=sound.playClearWave.bind(sound);
+    sound.playClearWave=(s)=>{try{if(playBuf('clear',0.8))return;}catch(e){}origClear(s);};
+  }catch(e){}
+})();
+
+/* ================= Persistence ================= */
+const BEST_KEY='eyecross_best_scores_v1',PROGRESS_KEY='eyecross_progress_v1',CHAIN_KEY='eyecross_best_chain_v1';
+function loadBestScores(){try{const m=JSON.parse(localStorage.getItem(BEST_KEY));return (m&&typeof m==='object')?m:{};}catch(e){return{};}}
+function saveBestScores(m){try{localStorage.setItem(BEST_KEY,JSON.stringify(m));}catch(e){}}
+function loadProgress(){try{const n=Number(localStorage.getItem(PROGRESS_KEY));return Number.isFinite(n)&&n>=1?Math.floor(n):1;}catch(e){return 1;}}
+function saveProgress(lv){try{localStorage.setItem(PROGRESS_KEY,String(lv));}catch(e){}}
+function loadBestChain(){try{const n=Number(localStorage.getItem(CHAIN_KEY));return Number.isFinite(n)&&n>=1?Math.floor(n):1;}catch(e){return 1;}}
+function saveBestChain(n){try{localStorage.setItem(CHAIN_KEY,String(n));}catch(e){}}
+function trackEvent(name,obj){JPH.bridge.track(name,obj);}
+
+/* ================= State ================= */
+const state={
+  level:1,levelData:null,grid:[],queue:[],rng:null,
+  score:0,flips:0,bestScores:loadBestScores(),unlockedLevel:loadProgress(),bestChain:loadBestChain(),
+  currentChain:0,isResolving:false,isGameOver:false,levelCompletedBannerShown:false,
+  selected:null,selectedAt:0,preview:null,
+  tutorialActive:false,tutorialStep:0,tutorialFallback:null,
+  rewardedPending:null,rewardedPendingId:null,rewardedPendingReady:false,rewardedPendingSessionId:null,rewardedPendingLevel:null,rewardRequestSequence:0,
+  revivePendingId:null,revivePendingSessionId:null,revivePendingLevel:null,reviveRequestSequence:0,
+  levelSessionId:0
+};
+let resolveSequence=0;
+const reducedMotion=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)');
+const sleep=JPH.sleep;
+
+function inB(r,c,g){return r>=0&&r<g.length&&c>=0&&c<g[0].length;}
+function getEmptyPlayable(){
+  const out=[];
+  for(let r=0;r<state.grid.length;r++)for(let c=0;c<state.grid[0].length;c++)
+    if(state.grid[r][c]===null)out.push({r,c});
+  return out;
+}
+function hasAnyTile(){return state.grid.some(row=>row.some(isTile));}
+function isBoardFull(){return getEmptyPlayable().length===0&&hasAnyTile();}
+function drawShape(){return nextInt(state.rng,3);}
+
+/* ================= Tutorial (SOFT) ================= */
+function getTutorialCueTarget(){
+  if(!state.tutorialActive)return null;
+  const scripted=TUTORIAL_STEPS[state.tutorialStep];
+  const occupied=[];
+  for(let r=0;r<state.grid.length;r++)for(let c=0;c<state.grid[0].length;c++)if(isTile(state.grid[r][c]))occupied.push({r,c});
+  if(occupied.length===0)return null;
+  if(scripted&&state.grid[scripted.r]&&isTile(state.grid[scripted.r][scripted.c])){state.tutorialFallback=null;return{...scripted};}
+  if(state.tutorialFallback&&state.tutorialFallback.step===state.tutorialStep&&isTile(state.grid[state.tutorialFallback.r][state.tutorialFallback.c]))
+    return {r:state.tutorialFallback.r,c:state.tutorialFallback.c};
+  const pick=occupied[Math.floor(Math.random()*occupied.length)];
+  state.tutorialFallback={step:state.tutorialStep,r:pick.r,c:pick.c};
+  return pick;
+}
+function advanceTutorial(){
+  if(!state.tutorialActive)return;
+  state.tutorialStep+=1;state.tutorialFallback=null;
+  if(state.tutorialStep>=TUTORIAL_STEPS.length)state.tutorialActive=false;
+}
+function createTutorialHandElement(){
+  const wrap=document.createElement('div');wrap.className='tutorial-hand-cue';wrap.setAttribute('aria-hidden','true');
+  wrap.innerHTML='<svg viewBox="0 0 32 32" width="28" height="28" fill="none"><path d="M13 4a2.5 2.5 0 0 1 2.5 2.5V15h1.5a2 2 0 0 1 2 2v1h1.5a2 2 0 0 1 2 2v1h1a2 2 0 0 1 2 2v3.5c0 3.5-2.8 5.5-6.5 5.5h-4.5c-2.8 0-4.8-1.4-6.2-3.7l-3-5.1a2.1 2.1 0 0 1 3.5-2.3l2.7 3.2V6.5A2.5 2.5 0 0 1 13 4Z" fill="#fbf9f5" stroke="#1f2421" stroke-width="2" stroke-linejoin="round"/></svg>';
+  return wrap;
+}
+
+/* ================= SVG tiles ================= */
+function shapeGlyphSVG(shape,fill,stroke){
+  const ns='http://www.w3.org/2000/svg';const svg=document.createElementNS(ns,'svg');
+  svg.setAttribute('viewBox','0 0 64 64');svg.setAttribute('aria-hidden','true');
+  if(shape===0){
+    const a=document.createElementNS(ns,'circle');a.setAttribute('cx','32');a.setAttribute('cy','32');a.setAttribute('r','18');a.setAttribute('fill',fill);svg.appendChild(a);
+    const b=document.createElementNS(ns,'circle');b.setAttribute('cx','32');b.setAttribute('cy','32');b.setAttribute('r','8');b.setAttribute('fill',stroke);svg.appendChild(b);
+  }else if(shape===1){
+    const a=document.createElementNS(ns,'rect');a.setAttribute('x','14');a.setAttribute('y','14');a.setAttribute('width','36');a.setAttribute('height','36');a.setAttribute('rx','7');a.setAttribute('fill',fill);svg.appendChild(a);
+    const b=document.createElementNS(ns,'rect');b.setAttribute('x','24');b.setAttribute('y','24');b.setAttribute('width','16');b.setAttribute('height','16');b.setAttribute('rx','3');b.setAttribute('fill',stroke);svg.appendChild(b);
+  }else{
+    const a=document.createElementNS(ns,'polygon');a.setAttribute('points','32,11 54,51 10,51');a.setAttribute('fill',fill);a.setAttribute('stroke-linejoin','round');svg.appendChild(a);
+    const b=document.createElementNS(ns,'polygon');b.setAttribute('points','32,28 43,46 21,46');b.setAttribute('fill',stroke);svg.appendChild(b);
+  }
+  return svg;
+}
+function createTileSVG(tile,opts){
+  const ns='http://www.w3.org/2000/svg';const svg=document.createElementNS(ns,'svg');
+  svg.setAttribute('viewBox','0 0 64 64');svg.setAttribute('class','tile-solid');svg.setAttribute('aria-hidden','true');
+  const fill=((opts&&opts.palette&&opts.palette['--tile'+(tile.shape+1)+'-fill'])||SHAPE_FILL[tile.shape]||'#888');
+  const rect=document.createElementNS(ns,'rect');
+  rect.setAttribute('x','3');rect.setAttribute('y','3');rect.setAttribute('width','58');rect.setAttribute('height','58');rect.setAttribute('rx','14');
+  rect.setAttribute('fill',fill);
+  if(tile.anchored){rect.setAttribute('stroke','#1f2421');rect.setAttribute('stroke-width','3');}
+  svg.appendChild(rect);
+  const rim=document.createElementNS(ns,'path');
+  rim.setAttribute('d','M3,17 Q3,3 17,3 L47,3 Q61,3 61,17 L61,21 Q32,11 3,21 Z');
+  rim.setAttribute('fill','#ffffff');rim.setAttribute('opacity','0.2');svg.appendChild(rim);
+  svg.appendChild(shapeGlyphSVG(tile.shape,'#fbf9f5',fill));
+  if(tile.anchored){
+    [[11,11],[53,11],[11,53],[53,53]].forEach(([cx,cy])=>{
+      const riv=document.createElementNS(ns,'circle');
+      riv.setAttribute('cx',String(cx));riv.setAttribute('cy',String(cy));riv.setAttribute('r','2.6');
+      riv.setAttribute('fill','#fbf9f5');riv.setAttribute('stroke','#1f2421');riv.setAttribute('stroke-width','1.2');
+      svg.appendChild(riv);
+    });
+  }
+  return svg;
+}
+JPH.registerBoard({ densityClass: 'dense', blockerClass: 'standard' });
+  JPH.registerTiles({
+  paletteVars: ['--tile1-fill', '--tile2-fill', '--tile3-fill'],
+  paint: (tile, ctx) => createTileSVG(tile && typeof tile === 'object' ? tile : { shape: tile }, { palette: ctx.palette })
+});
+function createStoneSVG(){
+  const ns='http://www.w3.org/2000/svg';const svg=document.createElementNS(ns,'svg');
+  svg.setAttribute('viewBox','0 0 64 64');svg.setAttribute('class','w-full h-full');svg.setAttribute('style','width:100%;height:100%');svg.setAttribute('aria-hidden','true');
+  const poly=document.createElementNS(ns,'polygon');
+  poly.setAttribute('points','16,12 48,14 54,44 38,54 12,48');poly.setAttribute('fill','#b7afa0');poly.setAttribute('stroke','#9e9585');poly.setAttribute('stroke-width','2');
+  svg.appendChild(poly);
+  const facet=document.createElementNS(ns,'path');
+  facet.setAttribute('d','M16,12 31,29 54,44 M31,29 12,48');facet.setAttribute('fill','none');
+  facet.setAttribute('stroke','rgba(251,249,245,0.4)');facet.setAttribute('stroke-width','2');svg.appendChild(facet);
+  return svg;
+}
+
+/* ================= Rendering ================= */
+function buildPreviewMaps(sim){
+  const maps={cross1:new Set(),centre1:new Set(),chainWave:new Map(),pull:new Map(),hold:new Map()};
+  if(!sim||!sim.waves.length)return maps;
+  sim.waves.forEach((w,idx)=>{
+    for(const x of w.crosses){
+      if(idx===0){
+        maps.cross1.add(keyOf(x.centre.r,x.centre.c));maps.centre1.add(keyOf(x.centre.r,x.centre.c));
+        for(const a of x.arms)maps.cross1.add(keyOf(a.r,a.c));
+      }else{
+        maps.chainWave.set(keyOf(x.centre.r,x.centre.c),w.wave);
+        for(const a of x.arms)if(!maps.chainWave.has(keyOf(a.r,a.c)))maps.chainWave.set(keyOf(a.r,a.c),w.wave);
+      }
+    }
+  });
+  const w1=sim.waves[0];
+  for(const m of w1.moves){
+    const dr=m.to.r-m.from.r,dc=m.to.c-m.from.c;
+    const arrow=dr<0?'\u25B2':dr>0?'\u25BC':dc<0?'\u25C0':'\u25B6';
+    const dirLabel=dr<0?'pulls up':dr>0?'pulls down':dc<0?'pulls left':'pulls right';
+    maps.pull.set(keyOf(m.from.r,m.from.c),{arrow,dirLabel});
+  }
+  for(const h of w1.holds){
+    const k=keyOf(h.r,h.c);
+    if(!maps.pull.has(k))maps.hold.set(k,h.reason);
+  }
+  return maps;
+}
+function describeCell(r,c,cell,maps,isSelected){
+  const pos='row '+(r+1)+', column '+(c+1);
+  if(cell==='block')return 'Stone blocker at '+pos;
+  if(cell===null)return 'Empty cell at '+pos+'. A spawned shape can land here.';
+  let s=(cell.anchored?'Anchored ':'')+SHAPES[cell.shape]+' tile at '+pos;
+  if(isSelected)s+=', selected. It will flip to '+SHAPES[(cell.shape+1)%3]+'. Tap to flip.';
+  if(maps){
+    const k=keyOf(r,c);
+    if(maps.centre1.has(k))s+=', centre of a cross that will clear.';
+    else if(maps.cross1.has(k))s+=', arm of a cross that will clear.';
+    if(maps.pull.has(k))s+=', beyond-arm tile that '+maps.pull.get(k).dirLabel+' into the cleared arm.';
+    if(maps.hold.has(k))s+=', beyond-arm tile that holds in place.';
+    if(maps.chainWave.has(k))s+=', part of chain wave '+maps.chainWave.get(k)+'.';
+  }
+  return s;
+}
+function renderBoard(){
+  const gridEl=document.getElementById('board-grid');
+  const rows=state.grid.length,cols=state.grid[0]?state.grid[0].length:0;
+  if(!rows||!cols)return;
+  const prevFocused=(document.activeElement&&gridEl.contains(document.activeElement))
+    ?{r:document.activeElement.dataset.row,c:document.activeElement.dataset.col}:null;
+  gridEl.style.gridTemplateColumns='repeat('+cols+',minmax(0,1fr))';
+  gridEl.style.gridTemplateRows='repeat('+rows+',minmax(0,1fr))';
+  gridEl.innerHTML='';
+  const tilesEl=JPH.makeLayer(gridEl,'tiles',rows,cols);
+  const notesEl=JPH.makeLayer(gridEl,'notes',rows,cols);
+  const tutEl=JPH.makeLayer(gridEl,'tutorial',rows,cols);
+  const tutorialTarget=state.tutorialActive&&!state.isResolving?getTutorialCueTarget():null;
+  const maps=(!state.isResolving&&state.selected&&state.preview)?buildPreviewMaps(state.preview):null;
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+    const cell=state.grid[r][c];
+    const btn=document.createElement('div');
+    btn.type='button';btn.dataset.row=String(r);btn.dataset.col=String(c);
+    const tc=JPH.layerCell(tilesEl,r,c);
+    const nc=JPH.layerCell(notesEl,r,c);
+    const uc=JPH.layerCell(tutEl,r,c);
+    if(cell==='block'){
+      btn.className='board-cell blocked';
+      btn.disabled=true;btn.setAttribute('aria-disabled','true');
+      btn.setAttribute('aria-label',describeCell(r,c,cell,null,false));
+      btn.appendChild(createStoneSVG());
+      gridEl.appendChild(btn);continue;
+    }
+    btn.className='board-cell'+(cell===null?' empty-spawn':'');
+    const k=keyOf(r,c);
+    const isSel=state.selected&&state.selected.r===r&&state.selected.c===c;
+    if(isSel)btn.classList.add('selected');
+    if(maps){
+      if(maps.cross1.has(k))btn.classList.add('preview-cross');
+      if(maps.chainWave.has(k))btn.classList.add('preview-chain');
+    }
+    if(tutorialTarget&&tutorialTarget.r===r&&tutorialTarget.c===c){
+      btn.classList.add('tutorial-hint');
+      uc.appendChild(createTutorialHandElement());
+    }
+    btn.setAttribute('aria-label',describeCell(r,c,cell,maps,isSel));
+    if(isTile(cell)){
+      const wrap=document.createElement('div');wrap.className='tile-wrap';
+      if(cell.anim==='place')wrap.classList.add('animate-place');
+      else if(cell.anim==='flip')wrap.classList.add('animate-flip');
+      else if(cell.anim==='clear')wrap.classList.add('animate-clear');
+      else if(cell.anim==='slide'&&cell.slideFrom){
+        wrap.style.setProperty('--slide-from-x',(cell.slideFrom.dc*100)+'%');
+        wrap.style.setProperty('--slide-from-y',(cell.slideFrom.dr*100)+'%');
+        wrap.classList.add('animate-slide');
+      }
+      wrap.appendChild(JPH.paintTile(cell));
+      tc.appendChild(wrap);
+      if(isSel){
+        const badge=document.createElement('span');badge.className='cell-badge badge-next';badge.setAttribute('aria-hidden','true');
+        badge.appendChild(shapeGlyphSVG((cell.shape+1)%3,'#fbf9f5',SHAPE_FILL[(cell.shape+1)%3]));
+        const sym=document.createElement('span');sym.title='next shape';badge.appendChild(sym);
+        nc.appendChild(badge);
+      }
+      if(maps){
+        if(maps.centre1.has(k)){
+          const b=document.createElement('span');b.className='cell-badge badge-centre';b.textContent='+';b.setAttribute('aria-hidden','true');nc.appendChild(b);
+        }
+        if(maps.chainWave.has(k)&&isTile(cell)){
+          const b=document.createElement('span');b.className='cell-badge badge-wave';b.textContent=maps.chainWave.get(k)+'\u00D7';b.setAttribute('aria-hidden','true');nc.appendChild(b);
+        }
+        if(maps.pull.has(k)){
+          const b=document.createElement('span');b.className='cell-badge badge-pull';b.textContent=maps.pull.get(k).arrow;b.setAttribute('aria-hidden','true');nc.appendChild(b);
+        }else if(maps.hold.has(k)){
+          const b=document.createElement('span');b.className='cell-badge badge-hold';b.textContent='\u2016';b.setAttribute('aria-hidden','true');nc.appendChild(b);
+        }
+      }
+    }
+    gridEl.appendChild(btn);
+  }
+  if(prevFocused&&!state.isGameOver&&!state.levelCompletedBannerShown){
+    const restore=gridEl.querySelector('.board-cell[data-row="'+prevFocused.r+'"][data-col="'+prevFocused.c+'"]');
+    if(restore&&!restore.disabled)restore.focus();
+  }
+  if(maps&&state.preview);
+}
+function drawPreviewArrows() { return; }
+function clearPreviewLayer(){
+  const svg=document.getElementById('preview-layer');if(svg)svg.innerHTML='';
+}
+function renderQueue(animateShift){
+  JPH.renderQueue(document.getElementById('queue-container'), state.queue, {
+    animate: !!animateShift,
+    consumed: 1,
+    label: (v, idx) => (idx === 0 ? 'NOW' : 'NEXT'),
+    ariaLabel: 'Spawn queue: NOW '+(state.queue[0]!==undefined?SHAPES[state.queue[0]]:'')+', NEXT '+(state.queue[1]!==undefined?SHAPES[state.queue[1]]:'')+', NEXT '+(state.queue[2]!==undefined?SHAPES[state.queue[2]]:'')
+  });
+}
+function renderHUD(){
+  const lv=state.levelData||{targetScore:computeTarget(1)};
+  JPH.updateHUD({level: state.level, score: state.score, target: lv.targetScore, placements: state.flips, actionsLeft: JPH.actionsLeftFor(state.level, lv.targetScore, 25, state.flips, state.actionBonus || 0)});
+}
+
+function clearTransientAnimations(){
+  for(const row of state.grid)for(const cell of row)if(isTile(cell)){delete cell.anim;delete cell.slideFrom;}
+}
+function renderAll(){
+  renderHUD();renderQueue(false);renderBoard();updatePowerupButtons();scheduleBoardFit();
+}
+function spawnScorePopup(coords,points,wave){
+  JPH.spawnScorePopup({
+    cells: coords, points,
+    chipText: wave > 1 ? JPH.chainMultiplier(wave)+'\u00d7 CHAIN' : null,
+    rows: state.grid.length, cols: state.grid[0] ? state.grid[0].length : 0
+  });
+}
+function showPowerupFeedback(message){JPH.showPowerupFeedback(message);}
+function clearPowerupFeedback(){JPH.clearPowerupFeedback();}
+
+/* ================= Fit ================= */
+function fitBoardToViewport(){
+  if(!state.grid.length||!state.grid[0].length)return;
+  JPH.fitBoard(state.grid.length, state.grid[0].length);
+}
+function syncOverlayCompact(){JPH.syncOverlayCompact();}
+let boardFitRaf=null;
+function scheduleBoardFit(){if(boardFitRaf!==null)return;boardFitRaf=window.requestAnimationFrame(()=>{boardFitRaf=null;fitBoardToViewport();});}
+
+/* ================= Level start ================= */
+function clearPendingRewardedPowerup(){
+  state.rewardedPending=null;state.rewardedPendingId=null;state.rewardedPendingReady=false;
+  state.rewardedPendingSessionId=null;state.rewardedPendingLevel=null;
+}
+function clearPendingRevive(){state.revivePendingId=null;state.revivePendingSessionId=null;state.revivePendingLevel=null;}
+function startLevel(requestedLevel){
+  state.levelSessionId+=1;resolveSequence+=1;
+  clearPendingRewardedPowerup();clearPendingRevive();clearPowerupFeedback();
+  state.level=Math.max(1,Math.floor(requestedLevel));
+  const data=generateLevel(state.level);
+  state.levelData=data;
+  state.grid=gridFromSpec(data);
+  state.rng=mulberry32((Math.imul(state.level,2654435761)^0x9e3779b9)>>>0);
+  state.tutorialActive=!!data.isTutorial;state.tutorialStep=0;state.tutorialFallback=null;
+  state.queue=(data.initialQueue&&data.initialQueue.length===3)?[...data.initialQueue]:[drawShape(),drawShape(),drawShape()];
+  state.score=0; state.actionBonus = 0;state.flips=0;state.currentChain=0;
+  state.isResolving=false;state.isGameOver=false;state.levelCompletedBannerShown=false;
+  state.selected=null;state.preview=null;
+  hideEndOverlay();
+  renderAll();
+  trackEvent('level_start',{level:state.level});
+}
+
+/* ================= Selection & flip execution ================= */
+function selectCell(r,c){
+  state.selected={r,c};state.selectedAt=Date.now();
+  state.preview=null;
+  const sim=state.preview;
+  }
+function cancelSelection(){
+  if(!state.selected)return;
+  state.selected=null;state.preview=null;clearPreviewLayer();
+  renderBoard();
+}
+function handleCellTap(r,c){
+  if(state.isResolving||state.isGameOver||state.levelCompletedBannerShown)return;
+  const cell=state.grid[r]&&state.grid[r][c];
+  if(cell==='block'||cell===null){cancelSelection();return;}
+  if(!isTile(cell)){cancelSelection();return;}
+  selectCell(r,c);
+  executeFlip(r,c);
+}
+function addScore(n){state.score+=n;}
+function recordChainBest(wave){
+  if(wave>state.bestChain){state.bestChain=wave;saveBestChain(wave);}
+}
+async function playWaves(waves,seq,isSpawn){
+  for(const w of waves){
+    if(seq!==resolveSequence)return false;
+    if(!isSpawn)recordChainBest(w.wave);
+    state.currentChain=isSpawn?1:w.wave;
+    addScore(w.score);
+    sound.playClearWave(w.wave-1);
+    for(const pt of w.clearedCoords){const t=state.grid[pt.r]&&state.grid[pt.r][pt.c];if(isTile(t))t.anim='clear';}
+    renderHUD();renderBoard();
+    spawnScorePopup(w.crosses.map(x=>x.centre),w.score,isSpawn?1:w.wave);
+    await JPH.sleepFor('clearHold');if(seq!==resolveSequence)return false;
+    state.grid=cloneGrid(w.gridAfter);
+    for(const m of w.moves){
+      const moved=state.grid[m.to.r][m.to.c];
+      if(isTile(moved)){moved.anim='slide';moved.slideFrom={dr:m.from.r-m.to.r,dc:m.from.c-m.to.c};}
+    }
+    if(w.moves.length)sound.playPull();
+    renderBoard();
+    await JPH.sleepFor((w.moves.length)?'upgradeHold':'noopHold');if(seq!==resolveSequence)return false;
+    clearTransientAnimations();
+  }
+  return true;
+}
+async function executeFlip(r,c){
+  if(state.isResolving||state.isGameOver||state.levelCompletedBannerShown)return;
+  const tile=state.grid[r]&&state.grid[r][c];
+  if(!isTile(tile))return;
+  const seq=++resolveSequence;
+  const sim=simulateFlip(state.grid,r,c); // exact deterministic preview = what plays
+  state.isResolving=true;state.selected=null;state.preview=null;clearPreviewLayer();
+  state.flips+=1;state.currentChain=0;
+  updatePowerupButtons();
+  clearTransientAnimations();
+  try{
+    state.grid[r][c].shape=(state.grid[r][c].shape+1)%3;
+    state.grid[r][c].anim='flip';
+    sound.playFlip();
+    renderHUD();renderBoard();
+    await JPH.sleepFor('flip');if(seq!==resolveSequence)return;
+    clearTransientAnimations();
+    let ok=true;
+    if(sim.waves.length)ok=await playWaves(sim.waves,seq,false);
+    if(!ok||seq!==resolveSequence)return;
+    if(state.tutorialActive)advanceTutorial();
+    // Spawn NOW on a uniformly random empty playable cell (region known, cell not).
+    const empties=getEmptyPlayable();
+    if(empties.length>0){
+      const spawnShape=state.queue[0];
+      const pick=empties[nextInt(state.rng,empties.length)];
+      const queueFlight=JPH.prepareFlight(JPH.queueFrontEl(document.getElementById('queue-container')),JPH.cellEl(pick.r,pick.c));
+      state.grid[pick.r][pick.c]={shape:spawnShape,anchored:false,anim:'place'};
+      JPH.shiftAndSpawn(state.queue, 1, () => drawShape());
+      sound.playSpawn();
+      renderQueue(true);renderBoard();
+      await queueFlight();if(seq!==resolveSequence)return;
+      clearTransientAnimations();
+      // Spawn-completed crosses resolve immediately at x1, with no further spawn.
+      const spawnRes=resolveGrid(state.grid,true);
+      if(spawnRes.waves.length){
+        const ok2=await playWaves(spawnRes.waves,seq,true);
+        if(!ok2||seq!==resolveSequence)return;
+      }
+    }
+    if(sim.waves.length&&sim.waves.length>1)state.currentChain=sim.waves.length;
+    else if(sim.waves.length===1)state.currentChain=1;
+    else state.currentChain=0;
+  }finally{
+    if(seq===resolveSequence){
+      state.isResolving=false;
+      applyReadyRewardedPowerup();
+      renderAll();
+      checkEndConditions();
+    }
+  }
+}
+function checkEndConditions(){
+  if(state.levelCompletedBannerShown||state.isResolving)return;
+  const target=state.levelData?state.levelData.targetScore:computeTarget(1);
+  if(state.score>=target){completeLevel();return;}
+  if (state.score < target && !state.isGameOver && JPH.actionsExhausted(state.level, target, 25, state.flips, state.actionBonus || 0)) {
+    state.isGameOver = true;
+    state.isResolving = false;
+    try { sound.playLoss(); } catch (e) {}
+    showGameOverOverlay();
+    JPH.markActionsOutOverlay(state.score, target, 'Flips');
+    return;
+  }
+  if(state.isGameOver)return;
+  // Lose ONLY when the board is full (no empty playable cell remains).
+  if(isBoardFull()){
+    state.isGameOver=true;
+    state.selected=null;state.preview=null;
+    showGameOverOverlay();
+    renderBoard();
+  }
+}
+function saveBestScore(){
+  const k=String(state.level);
+  if(!state.bestScores[k]||state.score>state.bestScores[k]){state.bestScores[k]=state.score;saveBestScores(state.bestScores);}
+}
+function completeLevel(){
+  state.levelCompletedBannerShown=true;
+  saveBestScore();
+  if(state.level+1>state.unlockedLevel){state.unlockedLevel=state.level+1;saveProgress(state.unlockedLevel);}
+  const overlay=document.getElementById('end-overlay');
+  document.getElementById('overlay-eyebrow').textContent='Level Cleared';
+  document.getElementById('overlay-eyebrow').style.color='';
+  document.getElementById('overlay-title').textContent='Level '+state.level+' Complete';
+  document.getElementById('overlay-desc').textContent='Score: '+state.score.toLocaleString()+' pts in '+state.flips+' flips. Level '+(state.level+1)+' is now unlocked.';
+  document.getElementById('overlay-continue-btn').classList.add('hidden');
+  document.getElementById('overlay-next-btn').classList.remove('hidden');
+  document.getElementById('overlay-restart-btn').classList.remove('hidden');
+  document.getElementById('overlay-restart-btn').textContent='Replay';
+  document.getElementById('overlay-revive-btn').classList.add('hidden');
+  overlay.classList.remove('hidden'); // overlay visible FIRST
+  syncOverlayCompact();
+  sound.playWin();
+  JPH.bridge.interstitial('eyecross_level_complete');
+  trackEvent('level_complete',{level:state.level,score:state.score});
+}
+function showGameOverOverlay(){
+  saveBestScore();
+  const overlay=document.getElementById('end-overlay');
+  document.getElementById('overlay-eyebrow').textContent='Board Full \u00B7 No Cross Flip';
+  document.getElementById('overlay-eyebrow').style.color='var(--coral)';
+  document.getElementById('overlay-title').textContent='No Cross Left';
+  document.getElementById('overlay-desc').textContent='Final Score: '+state.score.toLocaleString()+' / '+(state.levelData?state.levelData.targetScore:computeTarget(1)).toLocaleString()+' pts. The board is full and no single flip completes a cross.';
+  document.getElementById('overlay-continue-btn').classList.add('hidden');
+  document.getElementById('overlay-next-btn').classList.add('hidden');
+  document.getElementById('overlay-restart-btn').classList.remove('hidden');
+  document.getElementById('overlay-restart-btn').textContent='Retry';
+  document.getElementById('overlay-revive-btn').classList.remove('hidden');
+  overlay.classList.remove('hidden');
+  syncOverlayCompact();
+  sound.playLoss();
+  trackEvent('game_over',{level:state.level,score:state.score});
+}
+function hideEndOverlay(){
+  const o=document.getElementById('end-overlay');if(o)o.classList.add('hidden');
+  updatePowerupButtons();
+}
+
+/* ================= Power-ups: shuffle / spread-clear / revive ================= */
+function protectedSetupCells(){
+  const protectedSet=new Set();
+  for(const comp of countCompletingFlips(state.grid)){
+    for(const x of comp.crosses){
+      protectedSet.add(keyOf(x.centre.r,x.centre.c));
+      for(const a of x.arms)protectedSet.add(keyOf(a.r,a.c));
+    }
+  }
+  return protectedSet;
+}
+function pickSpreadClearCells(count){
+  const rows=state.grid.length,cols=state.grid[0].length;
+  const prot=protectedSetupCells();
+  const buckets=Array.from({length:9},()=>[]);
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+    const tile=state.grid[r][c];if(!isTile(tile))continue;
+    let adj=0;
+    for(const d of DIRS){const nr=r+d.dr,nc=c+d.dc;if(inB(nr,nc,state.grid)&&isTile(state.grid[nr][nc]))adj++;}
+    const bk=Math.min(2,Math.floor(r*3/rows))*3+Math.min(2,Math.floor(c*3/cols));
+    buckets[bk].push({r,c,prot:prot.has(keyOf(r,c))?1:0,anchored:tile.anchored?1:0,adj});
+  }
+  const cmp=(a,b)=>a.prot-b.prot||a.anchored-b.anchored||a.adj-b.adj||a.r-b.r||a.c-b.c;
+  const selected=[];let cursor=((state.level-1)%9+9)%9,guard=0;
+  while(selected.length<count&&guard<200){
+    guard++;let found=false;
+    for(let off=0;off<9;off++){
+      const bIdx=(cursor+off)%9,b=buckets[bIdx];if(!b.length)continue;
+      b.sort(cmp);const pick=b.shift();selected.push([pick.r,pick.c]);cursor=(bIdx+1)%9;found=true;break;
+    }
+    if(!found)break;
+  }
+  return selected;
+}
+function ensureCompletingFlipOnGrid(grid){
+  if(countCompletingFlips(grid).length>0)return true;
+  const rows=grid.length,cols=grid[0].length;
+  for(let r=1;r<rows-1;r++)for(let c=1;c<cols-1;c++){
+    const cells=[{r,c},{r:r-1,c},{r:r+1,c},{r,c:c-1},{r,c:c+1}];
+    if(!cells.every(p=>grid[p.r][p.c]!=='block'))continue;
+    const snapshot=cloneGrid(grid);
+    for(let A=0;A<3;A++){
+      const C=(A+1)%3;
+      for(let wrong=0;wrong<4;wrong++){
+        const trial=cloneGrid(snapshot);
+        trial[r][c]={shape:C,anchored:!!(trial[r][c]&&trial[r][c].anchored)};
+        DIRS.forEach((d,i)=>{trial[r+d.dr][c+d.dc]={shape:i===wrong?(A+2)%3:A,anchored:false};});
+        if(findCrosses(trial).length===0&&countCompletingFlips(trial).length>0){
+          for(let rr=0;rr<rows;rr++)for(let cc=0;cc<cols;cc++)grid[rr][cc]=trial[rr][cc];
+          return true;
+        }
+      }
+    }
+  }
+  return false;
+}
+function spreadClearBoard(count){
+  const cells=pickSpreadClearCells(count);
+  for(const [r,c] of cells)state.grid[r][c]=null;
+  ensureCompletingFlipOnGrid(state.grid);
+  state.isGameOver=false;state.currentChain=0;state.selected=null;state.preview=null;clearPreviewLayer();
+  hideEndOverlay();
+  renderAll();
+}
+function findHelpfulFrontShape(){
+  // Exact-sim search: for each candidate NOW shape, every possible spawn cell,
+  // then every flip on the resulting board; keep the best achievable score.
+  const empties=getEmptyPlayable();
+  if(empties.length===0||!hasAnyTile())return null;
+  let bestShape=null,bestScore=0;
+  for(const shape of [0,1,2]){
+    let shapeBest=0;
+    for(const e of empties){
+      const placed=cloneGrid(state.grid);
+      placed[e.r][e.c]={shape,anchored:false};
+      const direct=resolveGrid(placed,true);
+      if(direct.totalScore>shapeBest)shapeBest=direct.totalScore;
+      for(let r=0;r<placed.length;r++)for(let c=0;c<placed[0].length;c++){
+        if(!isTile(placed[r][c]))continue;
+        const sim=simulateFlip(placed,r,c);
+        if(sim.totalScore>shapeBest)shapeBest=sim.totalScore;
+      }
+      if(shapeBest>=150)break;
+    }
+    if(shapeBest>bestScore){bestScore=shapeBest;bestShape=shape;}
+  }
+  return bestScore>0?bestShape:null;
+}
+function shuffleQueue(){
+  const helpful=findHelpfulFrontShape();
+  if(helpful!==null){state.queue=JPH.usefulFrontQueue({candidates:[helpful],makeFront:(v)=>v,drawNext:()=>drawShape(),length:3});}
+  else{state.queue=JPH.usefulFrontQueue({candidates:[],makeFront:(v)=>v,drawNext:()=>drawShape(),length:3});}
+  renderQueue(true);updatePowerupButtons();
+}
+function isPowerupActionAvailable(action){
+  if(action==='shuffle')return hasAnyTile();
+  if(action==='clear')return hasAnyTile();
+  return false;
+}
+function getPowerupUnavailableMessage(action){
+  return action==='shuffle'?'No tiles are on the board to set up.':'There are no tiles to clear.';
+}
+function applyReadyRewardedPowerup(){
+  if(state.isResolving||state.rewardedPending===null||!state.rewardedPendingReady)return;
+  const action=state.rewardedPending,sessionId=state.rewardedPendingSessionId,requestedLevel=state.rewardedPendingLevel;
+  clearPendingRewardedPowerup();
+  if(sessionId!==state.levelSessionId||requestedLevel!==state.level){updatePowerupButtons();return;}
+  if(state.levelCompletedBannerShown){showPowerupFeedback('Level complete. The power-up was not applied.');updatePowerupButtons();return;}
+  if(state.isGameOver&&action!=='clear'){showPowerupFeedback('The board is locked. Clear can reopen it.');updatePowerupButtons();return;}
+  if(!isPowerupActionAvailable(action)){showPowerupFeedback(getPowerupUnavailableMessage(action));updatePowerupButtons();return;}
+  if(action==='shuffle')shuffleQueue();else spreadClearBoard(6);
+  showPowerupFeedback(action==='shuffle'?'Queue shuffled.':'Board cleared \u2014 a cross setup is preserved.');
+  trackEvent(action+'_granted',{level:state.level});
+  updatePowerupButtons();
+}
+function updatePowerupButtons(){
+  const bar=document.getElementById('powerup-bar');
+  if(!bar)return;
+  const visible=state.level>=2;
+  bar.classList.toggle('powerup-bar-hidden',!visible);
+  if(visible)bar.removeAttribute('aria-hidden');else bar.setAttribute('aria-hidden','true');
+  // Rewarded buttons stay tappable regardless of board state (never disabled).
+  const s=document.getElementById('btn-shuffle'),cl=document.getElementById('btn-clear');
+  if(s)s.disabled=false;if(cl)cl.disabled=false;
+}
+function requestRewardedPowerup(action){
+  const label=action==='shuffle'?'Shuffle':'Clear';
+  if(action!=='shuffle'&&action!=='clear')return;
+  if(state.level<2){showPowerupFeedback('Power-ups unlock at Level 2.');return;}
+  if(state.rewardedPending!==null){showPowerupFeedback('A power-up request is already in progress.');return;}
+  if(state.levelCompletedBannerShown){showPowerupFeedback('This level is already complete.');return;}
+  if(!state.isResolving){
+    if(state.isGameOver&&action!=='clear'){showPowerupFeedback('The board is locked. Clear can reopen it.');return;}
+    if(!isPowerupActionAvailable(action)){showPowerupFeedback(getPowerupUnavailableMessage(action));return;}
+  }
+  state.rewardRequestSequence+=1;
+  const requestId=state.rewardRequestSequence,sessionId=state.levelSessionId,requestedLevel=state.level;
+  const callbackName='__jaykaPowerupCallback'+requestId;
+  state.rewardedPending=action;state.rewardedPendingId=requestId;state.rewardedPendingReady=false;
+  state.rewardedPendingSessionId=sessionId;state.rewardedPendingLevel=requestedLevel;
+  showPowerupFeedback(state.isResolving?(label+' will apply after this move.'):(label+' requested.'));
+  let settled=false;
+  const complete=(_granted)=>{
+    if(settled)return;settled=true;delete window[callbackName];
+    if(state.rewardedPendingId!==requestId)return;
+    state.rewardedPendingReady=true; // shuffle/clear apply after ANY callback result
+    if(state.isResolving){showPowerupFeedback(label+' is ready; waiting for the move.');return;}
+    applyReadyRewardedPowerup();
+  };
+  window[callbackName]=complete;
+  const bridgeState=JPH.bridge.rewarded('eyecross_'+action,callbackName);
+  if(bridgeState==='missing')complete(true);else if(bridgeState==='error')complete(false);
+}
+function requestRevive(){
+  if(state.isResolving||!state.isGameOver||state.levelCompletedBannerShown)return;
+  if(state.revivePendingId!==null){showPowerupFeedback('A revive request is already in progress.');return;}
+  state.reviveRequestSequence+=1;
+  const requestId=state.reviveRequestSequence,sessionId=state.levelSessionId,requestedLevel=state.level;
+  const callbackName='__jaykaReviveCallback'+requestId;
+  state.revivePendingId=requestId;state.revivePendingSessionId=sessionId;state.revivePendingLevel=requestedLevel;
+  let settled=false;
+  const complete=(granted)=>{
+    if(settled)return;settled=true;delete window[callbackName];
+    if(state.revivePendingId!==requestId)return;
+    clearPendingRevive();
+    if(sessionId!==state.levelSessionId||requestedLevel!==state.level||!state.isGameOver||state.levelCompletedBannerShown||state.isResolving)return;
+    trackEvent('revive_granted',{level:state.level});state.actionBonus = (state.actionBonus || 0) + 10; spreadClearBoard(6);
+  };
+  window[callbackName]=complete;
+  const bridgeState=JPH.bridge.rewarded('eyecross_revive',callbackName);
+  if(bridgeState==='missing')complete(true);else if(bridgeState==='error')complete(true);
+}
+
+/* ================= Level picker modal ================= */
+let modalReturnFocusEl=null;
+function renderLevelTabs(){
+  const container=document.getElementById('level-modal-grid');if(!container)return;
+  container.innerHTML='';
+  for(let lv=1;lv<=state.unlockedLevel;lv++){
+    const active=lv===state.level;
+    const btn=document.createElement('button');btn.type='button';btn.textContent=String(lv);
+    btn.className='level-cell'+(active?' is-active':'');
+    btn.setAttribute('aria-label','Play level '+lv);
+    if(active)btn.setAttribute('aria-current','true');
+    btn.addEventListener('click',()=>{if(state.isResolving)return;startLevel(lv);closeLevelModal();});
+    container.appendChild(btn);
+  }
+}
+function openLevelModal(){
+  const modal=document.getElementById('level-modal');if(!modal)return;
+  modalReturnFocusEl=document.activeElement;
+  renderLevelTabs();modal.classList.remove('hidden');
+  const closeBtn=document.getElementById('level-modal-close');if(closeBtn)closeBtn.focus();
+}
+function closeLevelModal(){
+  const modal=document.getElementById('level-modal');
+  if(!modal||modal.classList.contains('hidden'))return;
+  modal.classList.add('hidden');
+  if(modalReturnFocusEl&&typeof modalReturnFocusEl.focus==='function'&&document.contains(modalReturnFocusEl))modalReturnFocusEl.focus();
+  modalReturnFocusEl=null;
+}
+
+/* ================= Input ================= */
+const boardGridEl=document.getElementById('board-grid');
+function extractCoords(target){
+  if(!target||typeof target.closest!=='function')return null;
+  const btn=target.closest('.board-cell[data-row][data-col]');
+  if(!btn||!boardGridEl.contains(btn))return null;
+  const r=Number(btn.dataset.row),c=Number(btn.dataset.col);
+  return (Number.isInteger(r)&&Number.isInteger(c))?{r,c}:null;
+}
+const CELL_HINTS = {
+  "void": "Void \u2014 outside the board",
+  "stone": "Stones — blocked cells can't join crosses",
+  "anchored": "Anchors — won't pull into cleared arms"
+};
+const IDLE_HINT_TEXT = "Flip a tile so four arms share one shape around a different centre.";
+function cellHintAt(r, c, el) {
+  if (state.isResolving || state.isGameOver || state.levelCompletedBannerShown) return null;
+  const cell = (state.grid && state.grid[r]) ? state.grid[r][c] : undefined;
+    if (cell === 'block') {
+      const ariaB = el ? String(el.getAttribute('aria-label') || '') : '';
+      if (/brittle/i.test(ariaB) && CELL_HINTS.brittle) return CELL_HINTS.brittle;
+      if (/cracked/i.test(ariaB) && CELL_HINTS.cracked) return CELL_HINTS.cracked;
+      return CELL_HINTS.stone || 'Stones — blocked cells hold no tiles';
+    }
+    if (cell && typeof cell === 'object' && cell.anchored) return CELL_HINTS.anchored;
+    // DOM fallback: classes / aria-labels / badges rendered on the cell.
+    if (el) {
+      const hay = (String(el.className || '') + ' ' + String(el.getAttribute('aria-label') || '')).toLowerCase();
+      const has = (t) => !!CELL_HINTS[t];
+      if (/cell-void|is-void|terrain-void|cell-missing|missing-cell/.test(hay) && has('void')) return CELL_HINTS.void;
+      if (/is-blocked|is-block|cell-blocked|block-cell|stone-cell|cell-stone|seam-stone|terrain-stone|cell-void|is-void|terrain-void|cell-missing|missing-cell/.test(hay) || /stone blocker|blocked cell/.test(hay)) return has('stone') ? CELL_HINTS.stone : 'Blocked — this cell is out of play';
+      if (/anchored/.test(hay) && has('anchored')) return CELL_HINTS.anchored;
+    }
+  return null;
+}
+JPH.bindHintTaps(boardGridEl, cellHintAt);
+(function () {
+  var __origStartLevel = startLevel;
+  startLevel = function (level) {
+    var __result = __origStartLevel.apply(this, arguments);
+    JPH.startIdleHints({ level: (typeof level === 'number' ? level : state.level), text: IDLE_HINT_TEXT, canShow: function () { return !state.isResolving && !state.isGameOver && !state.levelCompletedBannerShown; } });
+    return __result;
+  };
+})();
+JPH.input.bindBoard(boardGridEl,{
+  drag: false,
+  canInteract: () => !state.isResolving && !state.isGameOver && !state.levelCompletedBannerShown,
+  onTap: (info) => handleCellTap(info.endCell.r, info.endCell.c)
+});
+
+
+document.getElementById('level-modal-close').addEventListener('click',closeLevelModal);
+document.getElementById('level-modal').addEventListener('click',event=>{if(event.target.id==='level-modal')closeLevelModal();});
+document.addEventListener('keydown',event=>{
+  if(event.key==='Escape'){
+    closeLevelModal();
+    if(state.selected)cancelSelection();
+  }
+});
+document.getElementById('overlay-continue-btn').addEventListener('click',()=>hideEndOverlay());
+document.getElementById('overlay-next-btn').addEventListener('click',()=>startLevel(state.level+1));
+document.getElementById('overlay-restart-btn').addEventListener('click',()=>startLevel(state.level));
+document.getElementById('overlay-revive-btn').addEventListener('click',()=>requestRevive());
+document.getElementById('game-back-btn').addEventListener('click',()=>{
+  if(!JPH.bridge.exitGame())openLevelModal();
+});
+JPH.input.watchBoardFit(scheduleBoardFit);
+
+JPH.tutorial.init({ rule: "Flip a tile so four arms share one shape around a different centre." });
+/* Boot into highest unlocked level */
+startLevel(state.unlockedLevel);
+scheduleBoardFit();
+</script>
+<script>/* JPH_GAME_ICON_DL_V1 */
+(function(){if(window.__jphIconDl)return;window.__jphIconDl=1;document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-jph-icon-download]');if(!b)return;var s=b.querySelector('svg');if(!s)return;var str=new XMLSerializer().serializeToString(s);if(str.indexOf('xmlns=')<0)str=str.replace('<svg','<svg xmlns="http://www.w3.org/2000/svg"');var blob=new Blob([str],{type:'image/svg+xml;charset=utf-8'});var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=b.getAttribute('data-jph-icon-download')||'game.svg';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},4000);});})();
+</script>
+</body>
+</html>

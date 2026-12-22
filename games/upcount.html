@@ -1,0 +1,1567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Upcount — Counting Triple Tide Puzzle</title>
+<link rel="stylesheet" href="jph-common.css" />
+  <style>
+  :root {
+    --accent: #317860;
+    --accent-light: #3da582;
+    --power-shuffle: #4f3178;
+    --power-shuffle-hover: #422966;
+    --power-clear: #d58247;
+    --power-clear-hover: #be7540;
+    --gold: #d9b24a;
+    --teal: #317860;
+    --amber: #bc9528;
+    --coral: #cb783c;
+    --tile1-fill: #fbf9f5;
+    --tile1-stroke: #b9b3a4;
+    --tile2-fill: #9db32d;
+    --tile2-stroke: #a8a08d;
+    --tile3-fill: #d53960;
+    --tile3-stroke: #8f8878;
+    --tile4-fill: #d95b39;
+    --tile4-stroke: #4c524c;
+  }
+  .board-cell.preview-neutral{box-shadow:inset 0 0 0 3px var(--ink),inset 0 0 0 6px rgba(31,36,33,.25),inset 0 1px 3px rgba(31,36,33,.12) !important;border-color:var(--ink) !important;border-style:double !important}
+  .board-cell.preview-tide{box-shadow:inset 0 0 0 3px var(--amber),inset 0 1px 3px rgba(31,36,33,.12) !important;border-color:var(--amber) !important;border-style:dotted !important;border-width:2px !important}
+  .badge-kind{top:-6px;left:50%;transform:translateX(-50%);padding:2px 6px;border-radius:9999px;background:var(--teal);color:#fff;font-size:9px;letter-spacing:.01em}
+  .badge-kind.high{background:#d95b39}
+  .badge-kind.neutral{background:var(--ink)}
+  .badge-tide{bottom:-5px;right:-4px;padding:2px 5px;border-radius:9999px;color:#fff;font-size:8px;letter-spacing:.02em}
+  .badge-tide.up{background:var(--teal)}
+  .badge-tide.down{background:var(--ink)}
+  .badge-tide.hold{background:var(--surface);color:var(--ink);border:1.5px solid var(--ink)}
+  </style>
+</head>
+<body>
+<div id="app" class="jph-app">
+  <header class="jph-header">
+    <div class="jph-header-side">
+      <button id="game-back-btn" type="button" class="icon-btn" title="Levels / Back" aria-label="Levels / Back">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+      </button>
+    </div>
+    <span class="jph-game-title-wrap"><button class="jph-game-icon-btn" data-jph-icon-download="upcount.svg" title="Download Upcount icon (SVG)" aria-label="Download Upcount icon as SVG"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>Upcount — 1-2-3 counting tiles rising with the tide, third tile entering</title><rect x="0" y="0" width="64" height="64" rx="12" fill="#e6e1d6"/><rect x="43" y="36" width="19" height="22" rx="5" fill="#efeae0" stroke="#317860" stroke-width="2" stroke-dasharray="3.5 2.5"/><path d="M12.5 34V23M8.8 26.6l3.7-3.9 3.7 3.9M32.5 34V23M28.8 26.6l3.7-3.9 3.7 3.9" fill="none" stroke="#317860" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="3" y="36" width="19" height="22" rx="5" fill="#fbf9f5" stroke="#b9b3a4" stroke-width="1.5"/><path d="M3 41Q3 36 8 36H17Q22 36 22 41V44Q12.5 39.5 3 44Z" fill="#ffffff" opacity="0.22"/><path d="M15.02,50.75L12.82,50.75L12.82,42.48Q11.62,43.6 9.98,44.14L9.98,42.15Q10.84,41.87 11.85,41.08Q12.86,40.3 13.23,39.25L15.02,39.25Z" fill="#1f2421"/><circle cx="12.5" cy="54.5" r="1.5" fill="#1f2421" opacity="0.75"/><rect x="23" y="36" width="19" height="22" rx="5" fill="#9db32d" stroke="#a8a08d" stroke-width="1.5"/><path d="M23 41Q23 36 28 36H37Q42 36 42 41V44Q32.5 39.5 23 44Z" fill="#ffffff" opacity="0.22"/><path d="M36.35,48.71L36.35,50.75L28.65,50.75Q28.78,49.59 29.4,48.56Q30.03,47.52 31.87,45.81Q33.36,44.43 33.69,43.94Q34.14,43.26 34.14,42.59Q34.14,41.86 33.75,41.46Q33.36,41.07 32.66,41.07Q31.97,41.07 31.57,41.48Q31.16,41.9 31.1,42.86L28.91,42.64Q29.11,40.83 30.14,40.04Q31.17,39.25 32.71,39.25Q34.41,39.25 35.38,40.16Q36.35,41.08 36.35,42.44Q36.35,43.21 36.07,43.91Q35.79,44.61 35.19,45.38Q34.79,45.88 33.75,46.84Q32.71,47.79 32.44,48.1Q32.16,48.41 31.99,48.71Z" fill="#1f2421"/><circle cx="28.5" cy="54.5" r="1.5" fill="#1f2421" opacity="0.75"/><circle cx="36.5" cy="54.5" r="1.5" fill="#1f2421" opacity="0.75"/><rect x="43" y="5" width="19" height="22" rx="5" fill="#d53960" stroke="#8f8878" stroke-width="1.5"/><path d="M43 10Q43 5 48 5H57Q62 5 62 10V13Q52.5 8.5 43 13Z" fill="#ffffff" opacity="0.22"/><path d="M48.7,16.61L50.82,16.36Q50.92,17.17 51.37,17.6Q51.81,18.03 52.45,18.03Q53.13,18.03 53.59,17.51Q54.05,17 54.05,16.12Q54.05,15.29 53.61,14.81Q53.16,14.32 52.52,14.32Q52.1,14.32 51.52,14.49L51.76,12.7Q52.65,12.72 53.12,12.31Q53.59,11.9 53.59,11.22Q53.59,10.64 53.24,10.3Q52.9,9.96 52.33,9.96Q51.77,9.96 51.37,10.35Q50.97,10.74 50.88,11.49L48.86,11.14Q49.07,10.11 49.5,9.48Q49.92,8.86 50.68,8.51Q51.45,8.15 52.39,8.15Q54.01,8.15 54.98,9.18Q55.79,10.03 55.79,11.09Q55.79,12.6 54.14,13.5Q55.13,13.71 55.71,14.44Q56.3,15.18 56.3,16.21Q56.3,17.72 55.2,18.79Q54.1,19.85 52.46,19.85Q50.91,19.85 49.88,18.95Q48.86,18.06 48.7,16.61Z" fill="#1f2421"/><circle cx="48.5" cy="23.5" r="1.4" fill="#1f2421" opacity="0.75"/><circle cx="52.5" cy="23.5" r="1.4" fill="#1f2421" opacity="0.75"/><circle cx="56.5" cy="23.5" r="1.4" fill="#1f2421" opacity="0.75"/><path d="M52.5 28v4M48.8 29.8l3.7 3.9 3.7-3.9" fill="none" stroke="#1f2421" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 61q4-2.5 8 0t8 0 8 0 8 0 8 0 8 0" fill="none" stroke="#317860" stroke-width="1.8" stroke-linecap="round"/></svg></button><h1 class="jph-title">Upcount</h1></span>
+    <div class="jph-header-side jph-header-side--right">
+
+      <button id="level-pill-btn" type="button" class="level-pill" title="Select Level" aria-label="Select Level">
+        <span class="lab">Level</span><span id="hud-level" class="val">1</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="jph-main">
+    <section class="card jph-hud" aria-label="Score, triples and target">
+      <div class="hud-row">
+        <div class="hud-metric"><span class="k">Score</span><span id="hud-score" class="v">0</span></div>
+        <div class="jph-hud-c"><span class="jph-hud-i"><span class="k">Places Left</span><span class="v" id="hud-placements">0</span></span></div>
+        <div class="hud-metric target"><span class="k">Target</span><span id="hud-target" class="v">90</span></div>
+      </div>
+      <div class="progress-track"><div id="hud-progress-bar"></div></div>
+    </section>
+
+    <div id="level-modal" class="level-modal hidden" role="dialog" aria-modal="true" aria-labelledby="level-modal-title">
+      <div class="level-modal-card">
+        <div class="level-modal-head">
+          <h2 id="level-modal-title">Select Level</h2>
+          <button id="level-modal-close" type="button" class="icon-btn" title="Close" aria-label="Close level selector">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+        <div id="level-modal-grid" class="level-grid" role="group" aria-label="Unlocked levels"></div>
+      </div>
+    </div>
+
+    <section class="card jph-queue-section" aria-label="Next tiles">
+      <span class="jph-queue-label">Next</span>
+      <div id="queue-container" aria-label="Align queue: NOW, NEXT, NEXT"></div>
+      <div class="cycle-hint" role="img" aria-label="Number cycle: 1, 2, 3, 4, back to 1"><span class="cycle-hint-swatch" style="background:var(--tile1-fill)" aria-hidden="true"><span class="cycle-hint-glyph" style="color:#3a352c">1</span></span><span class="cycle-hint-arrow" aria-hidden="true">→</span><span class="cycle-hint-swatch" style="background:var(--tile2-fill)" aria-hidden="true"><span class="cycle-hint-glyph" style="color:#fbf9f5">2</span></span><span class="cycle-hint-arrow" aria-hidden="true">→</span><span class="cycle-hint-swatch" style="background:var(--tile3-fill)" aria-hidden="true"><span class="cycle-hint-glyph" style="color:#fbf9f5">3</span></span><span class="cycle-hint-arrow" aria-hidden="true">→</span><span class="cycle-hint-swatch" style="background:var(--tile4-fill)" aria-hidden="true"><span class="cycle-hint-glyph" style="color:#fbf9f5">4</span></span><span class="cycle-hint-arrow cycle-hint-loop" aria-hidden="true">↺</span></div>
+    </section>
+
+    <div id="powerup-feedback" class="powerup-feedback hidden" role="status" aria-live="polite"></div>
+    <div id="sr-status" class="sr-only" aria-live="polite"></div>
+
+    <section id="board-section" class="jph-board-section">
+      <div id="board-frame" class="jph-board-frame board-well">
+        <div id="board-grid" role="group" aria-label="Upcount board"></div>
+        <div id="popup-layer" aria-hidden="true"></div>
+        <div id="end-overlay" class="hidden" role="dialog" aria-modal="false" aria-labelledby="overlay-title">
+            <div class="overlay-card">
+            <div id="overlay-eyebrow" class="overlay-eyebrow">Level Cleared</div>
+            <h2 id="overlay-title">Target Reached!</h2>
+            <p id="overlay-desc" class="overlay-desc">You hit the level score goal.</p>
+            <div class="overlay-btns">
+              <button id="overlay-revive-btn" type="button" class="obtn obtn--revive hidden">Revive<span class="queue-powerup-video-badge" aria-hidden="true"><svg viewBox="0 0 20 16" fill="none"><rect x="1" y="1" width="18" height="14" rx="3" stroke="currentColor" stroke-width="2"/><path d="m8 4.5 5 3.5-5 3.5z" fill="currentColor"/></svg></span></button>
+              <button id="overlay-continue-btn" type="button" class="obtn obtn--cont hidden">Continue</button>
+              <button id="overlay-next-btn" type="button" class="obtn obtn--next">Next Level</button>
+              <button id="overlay-restart-btn" type="button" class="obtn obtn--main">Replay</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="powerup-bar" class="card powerup-bar powerup-bar-hidden" role="group" aria-label="Rewarded power-ups" aria-hidden="true">
+        <button id="btn-shuffle" type="button" class="queue-powerup-button queue-powerup-shuffle" aria-label="Shuffle align queue with a rewarded ad">
+          <svg class="queue-powerup-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h2.5c5.5 0 7.5 12 13 12H22"/><path d="m18 14 4 4-4 4"/><path d="M3 18h2.5c5.5 0 7.5-12 13-12H22"/><path d="m18 2 4 4-4 4"/></svg>
+          <span class="queue-powerup-video-badge" aria-hidden="true"><svg viewBox="0 0 20 16" fill="none"><rect x="1" y="1" width="18" height="14" rx="3" stroke="currentColor" stroke-width="2"/><path d="m8 4.5 5 3.5-5 3.5z" fill="currentColor"/></svg></span>
+        </button>
+        <button id="btn-clear" type="button" class="queue-powerup-button queue-powerup-clear" aria-label="Clear tiles with a rewarded ad">
+          <svg class="queue-powerup-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 4.5 5 5-9.5 9.5H5l-3-3 9.5-9.5a2.1 2.1 0 0 1 3 0Z"/><path d="m7 12 5.5 5.5"/><path d="M13 20h8"/></svg>
+          <span class="queue-powerup-video-badge" aria-hidden="true"><svg viewBox="0 0 20 16" fill="none"><rect x="1" y="1" width="18" height="14" rx="3" stroke="currentColor" stroke-width="2"/><path d="m8 4.5 5 3.5-5 3.5z" fill="currentColor"/></svg></span>
+        </button>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script src="jph-shell.js"></script>
+<script>
+/**
+ * UPCOUNT — Align the front queued number (1-4) into ANY empty unblocked cell.
+ * Only NOW may be aligned; the queue advances (random 1-4 to the back) only
+ * after the alignment and its whole chain resolve. Tiles never move after
+ * alignment; they leave only by clearing or change only by turning with the tide.
+ * MATCH: 3 tiles in a straight horizontal/vertical line counting 1-2-3 (LOW)
+ * or 2-3-4 (HIGH) in either reading direction. Diagonal/bent never count.
+ * Simultaneous triples (including crossing triples sharing a tile) all clear
+ * together; a shared tile clears once but scores in every triple: 30 x wave.
+ * TIDE (once per wave per surviving tile, from the wave-start snapshot):
+ * neighbours of LOW triples rise +1 (4 wraps to 1), neighbours of HIGH triples
+ * fall -1 (1 wraps to 4) — even touching two cleared tiles of the same kind.
+ * A cleared tile belonging to BOTH kinds (shared 2 of 1-2-3 + 2-3-4 crossing,
+ * or shared 3) lifts/drops NOBODY via that tile. A surviving tile touched by
+ * LOW on one side and HIGH on the other stays unchanged that wave.
+ * Rescan for chains. Win at the point target after chains settle; lose only
+ * when the target is unmet and no empty unblocked square remains.
+ */
+const mulberry32=JPH.mulberry32;
+const nextInt=JPH.nextInt;
+const ORTH=[{dr:-1,dc:0},{dr:1,dc:0},{dr:0,dc:-1},{dr:0,dc:1}];
+const keyOf=(r,c)=>r+','+c;
+function inGrid(grid,r,c){return r>=0&&c>=0&&grid&&grid.length&&r<grid.length&&c<grid[0].length;}
+function shuffleArray(arr,rng){const a=arr.slice();for(let i=a.length-1;i>0;i--){const j=nextInt(rng,i+1);const t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function cellsEqual(a,b){if(a.length!==b.length)return false;const s=new Set(b.map(p=>keyOf(p.r,p.c)));return a.every(p=>s.has(keyOf(p.r,p.c)));}
+
+/*PURE_START*/
+/* ================= Pure core logic (no DOM in this section) ================= */
+function isTile(cell){return cell!==null&&typeof cell==='object'&&Number.isInteger(cell.v);}
+function isPlayable(cell){return cell===null||isTile(cell);}
+function isBrittle(cell){return typeof cell==='string'&&cell.indexOf('brittle')===0;}
+function cloneGrid(grid){
+  return grid.map(row=>row.map(cell=>{
+    if(isTile(cell))return {v:cell.v,anchored:!!cell.anchored};
+    return cell; // null | 'block' | 'void' | 'brittle1' | 'brittle2'
+  }));
+}
+function emptyPlayableCells(grid){
+  const out=[];
+  for(let r=0;r<grid.length;r++)for(let c=0;c<grid[0].length;c++)if(grid[r][c]===null)out.push({r,c});
+  return out;
+}
+function hasAnyTileOn(grid){return grid.some(row=>row.some(isTile));}
+/* Counting kind for one 3-value straight window read in board order:
+   LOW = 1-2-3 or 3-2-1, HIGH = 2-3-4 or 4-3-2, otherwise null. */
+function countKindForValues(values){
+  const a=values[0],b=values[1],c=values[2];
+  if((a===1&&b===2&&c===3)||(a===3&&b===2&&c===1))return 'LOW';
+  if((a===2&&b===3&&c===4)||(a===4&&b===3&&c===2))return 'HIGH';
+  return null;
+}
+function getWindows(grid){
+  const rows=grid.length,cols=grid[0]?grid[0].length:0,out=[];
+  for(let r=0;r<rows;r++)for(let c=0;c+2<cols;c++){
+    const cells=[{r,c},{r,c:c+1},{r,c:c+2}];
+    if(cells.every(p=>isPlayable(grid[p.r][p.c])))out.push({dir:'row',cells});
+  }
+  for(let r=0;r+2<rows;r++)for(let c=0;c<cols;c++){
+    const cells=[{r,c},{r:r+1,c},{r:r+2,c}];
+    if(cells.every(p=>isPlayable(grid[p.r][p.c])))out.push({dir:'col',cells});
+  }
+  return out;
+}
+function findCountLines(grid){
+  const rows=grid.length,cols=grid[0]?grid[0].length:0,out=[];
+  for(let r=0;r<rows;r++)for(let c=0;c+2<cols;c++){
+    const cells=[{r,c},{r,c:c+1},{r,c:c+2}];
+    if(!cells.every(p=>isTile(grid[p.r][p.c])))continue;
+    const values=cells.map(p=>grid[p.r][p.c].v);
+    const kind=countKindForValues(values);
+    if(kind)out.push({dir:'row',kind,cells,values:values.slice(),eq:values.join('-')});
+  }
+  for(let r=0;r+2<rows;r++)for(let c=0;c<cols;c++){
+    const cells=[{r,c},{r:r+1,c},{r:r+2,c}];
+    if(!cells.every(p=>isTile(grid[p.r][p.c])))continue;
+    const values=cells.map(p=>grid[p.r][p.c].v);
+    const kind=countKindForValues(values);
+    if(kind)out.push({dir:'col',kind,cells,values:values.slice(),eq:values.join('-')});
+  }
+  return out;
+}
+function computeWave(grid,lines){
+  // Per-cleared-tile kind sets from the wave-start snapshot.
+  const clearedKinds=new Map(); // key -> Set('LOW'|'HIGH')
+  for(const line of lines){
+    for(const p of line.cells){
+      const k=keyOf(p.r,p.c);
+      if(!clearedKinds.has(k))clearedKinds.set(k,new Set());
+      clearedKinds.get(k).add(line.kind);
+    }
+  }
+  const clearedKeys=new Set(clearedKinds.keys());
+  const clearedCoords=Array.from(clearedKeys).map(k=>{
+    const parts=k.split(',');return {r:Number(parts[0]),c:Number(parts[1])};
+  });
+  // Shared cleared tiles belonging to BOTH kinds are neutral: they
+  // lift/drop nobody via that tile (and are marked in previews).
+  const neutralClearedCoords=[];
+  for(const [k,kinds] of clearedKinds){
+    if(kinds.size>=2){
+      const parts=k.split(',');neutralClearedCoords.push({r:Number(parts[0]),c:Number(parts[1])});
+    }
+  }
+  // TIDE per surviving tile: kind-touch sets from wave-start snapshot.
+  // Cleared tiles are excluded as survivors; neutral cleared neighbours
+  // contribute no kind. Once per wave per tile even with multiple touches
+  // of the same kind; LOW+HIGH touches cancel; anchored resists a lone kind.
+  const tideChanges=[];
+  for(let r=0;r<grid.length;r++)for(let c=0;c<grid[0].length;c++){
+    const cell=grid[r][c];
+    if(!isTile(cell))continue;
+    if(clearedKeys.has(keyOf(r,c)))continue;
+    const touchingLow=[],touchingHigh=[],touchingNeutral=[];
+    for(const d of ORTH){
+      const nr=r+d.dr,nc=c+d.dc;
+      if(!inGrid(grid,nr,nc))continue;
+      const nk=keyOf(nr,nc);
+      if(!clearedKinds.has(nk))continue;
+      const kinds=clearedKinds.get(nk);
+      if(kinds.size>=2)touchingNeutral.push({r:nr,c:nc});
+      else if(kinds.has('LOW'))touchingLow.push({r:nr,c:nc});
+      else if(kinds.has('HIGH'))touchingHigh.push({r:nr,c:nc});
+    }
+    if(touchingLow.length===0&&touchingHigh.length===0&&touchingNeutral.length===0)continue;
+    const kinds=[];
+    if(touchingLow.length)kinds.push('LOW');
+    if(touchingHigh.length)kinds.push('HIGH');
+    let delta=0,to=cell.v,reason='neutral',wrap=false;
+    if(kinds.length>=2){
+      reason='cancel'; // pulled both ways this wave: unchanged
+    }else if(kinds.length===1&&cell.anchored){
+      reason='anchored'; // resists the tide, still clears normally
+    }else if(kinds.length===1&&kinds[0]==='LOW'){
+      delta=1;to=cell.v===4?1:cell.v+1;wrap=cell.v===4;reason='rise';
+    }else if(kinds.length===1&&kinds[0]==='HIGH'){
+      delta=-1;to=cell.v===1?4:cell.v-1;wrap=cell.v===1;reason='fall';
+    }else{
+      reason='neutral'; // touched only shared LOW+HIGH cleared tiles
+    }
+    tideChanges.push({r,c,from:cell.v,to,delta,reason,kinds,
+      touchingLow,touchingHigh,touchingNeutral,wrap});
+  }
+  const gridAfterClear=cloneGrid(grid);
+  for(const p of clearedCoords)gridAfterClear[p.r][p.c]=null;
+  // Brittle walls (L20+): an adjacent clear chips them; zero opens the cell.
+  const brittleChanges=[];
+  for(let r=0;r<grid.length;r++)for(let c=0;c<grid[0].length;c++){
+    const cell=grid[r][c];
+    if(!isBrittle(cell))continue;
+    let adjacent=false;
+    for(const d of ORTH){
+      const nr=r+d.dr,nc=c+d.dc;
+      if(inGrid(grid,nr,nc)&&clearedKeys.has(keyOf(nr,nc))){adjacent=true;break;}
+    }
+    if(!adjacent)continue;
+    const hp=parseInt(cell.slice('brittle'.length),10)||1;
+    const newHp=hp-1;
+    gridAfterClear[r][c]=newHp<=0?null:('brittle'+newHp);
+    brittleChanges.push({r,c,fromHp:hp,toHp:newHp});
+  }
+  const gridAfter=cloneGrid(gridAfterClear);
+  for(const t of tideChanges){
+    if(isTile(gridAfter[t.r][t.c]))gridAfter[t.r][t.c].v=t.to;
+  }
+  const scoreBase=lines.length*30; // 30 per triple; shared tiles score in both
+  return {lines,clearedCoords,neutralClearedCoords,tideChanges,brittleChanges,gridAfterClear,gridAfter,scoreBase};
+}
+function resolveGrid(grid){
+  let cur=cloneGrid(grid);const waves=[];let wave=1;
+  while(wave<=24){
+    const lines=findCountLines(cur);
+    if(lines.length===0)break;
+    const w=computeWave(cur,lines);
+    w.wave=wave;w.multiplier=JPH.chainMultiplier(wave);w.score=w.scoreBase* JPH.chainMultiplier(wave);
+    waves.push(w);cur=w.gridAfter;wave++;
+  }
+  return {waves,finalGrid:cur,totalScore:waves.reduce((s,w)=>s+w.score,0),maxWave:waves.length};
+}
+function simulatePlace(grid,r,c,value){
+  try{globalThis.__jphProtected=({r:r,c:c})||null;}catch(e){}
+  const base={waves:[],finalGrid:cloneGrid(grid),totalScore:0,maxWave:0,placed:null};
+  if(!inGrid(grid,r,c)||grid[r][c]!==null)return base;
+  if(!Number.isInteger(value)||value<1||value>4)return base;
+  const cur=cloneGrid(grid);
+  cur[r][c]={v:value,anchored:false};
+  const res=resolveGrid(cur);
+  res.placed={r,c,v:value};
+  return res;
+}
+function countCompletingPlacements(grid,maxDistinct){
+  const out=[];let distinct=0;
+  for(const e of emptyPlayableCells(grid)){
+    let cellHit=false;
+    for(let v=1;v<=4;v++){
+      const sim=simulatePlace(grid,e.r,e.c,v);
+      if(sim.totalScore>0){
+        out.push({r:e.r,c:e.c,v,score:sim.totalScore,waves:sim.waves.length});
+        cellHit=true;break;
+      }
+    }
+    if(cellHit){
+      distinct++;
+      if(maxDistinct&&distinct>=maxDistinct)break;
+    }
+  }
+  return out;
+}
+function isLosingBoard(grid){
+  // Lose ONLY when no empty playable cell remains for the front tile.
+  return emptyPlayableCells(grid).length===0;
+}
+
+/* ================= Seeded level generation =================
+   Early unlocks faithful: open boards L1-4, immovable stones from L5
+   (also stepped voids from L10), anchored tiles resisting the tide from
+   L15, brittle walls chipped by adjacent clears from L20. Later exotic
+   GDD unlocks (shutters, relays, drift, wildcard, ...) are simplified
+   away — at most two secondary pressures active at once. */
+const TUTORIAL_STEPS=[
+  {r:0,c:2}, {r:4,c:3}, {r:2,c:1}
+];
+const COUNT_PATTERNS=[[1,2,3],[3,2,1],[2,3,4],[4,3,2]];
+function level1Data(){
+  const rows=5,cols=5;
+  // Authored 5x5, verified: the original 6x6 board truncated to 5x5
+  // (row-5/col-5 tiles dropped, all retained tile values unchanged).
+  // Placing 3 at (0,2) completes overlapping LOW 1-2-3 and HIGH 2-3-4
+  // in row 0 (shared tiles (0,1),(0,2) are neutral and lift/drop nobody;
+  // (1,0) rises 4->1 wrap while (0,4) falls 1->4 wrap), then column 0
+  // completes LOW in wave 2. Then 4 at (4,3) makes HIGH 2-3-4 (survivor
+  // (4,4) 1 falls/wraps to 4). Third cue relocated from out-of-bounds
+  // (4,5) to the in-bounds empty cell (2,1). SOFT cue: any valid align
+  // anywhere advances the steps (features_design wins over scripted GDD).
+  const tiles=[
+    [0,0,1],[0,1,2],[0,3,4],[0,4,1],
+    [1,0,4],[1,1,1],[1,2,4],[1,3,2],[1,4,3],
+    [2,0,2],[2,2,1],[2,3,3],[2,4,1],
+    [3,0,3],[3,1,4],[3,2,4],[3,3,1],[3,4,4],
+    [4,1,2],[4,2,3],[4,4,1]
+  ].map(([r,c,v])=>({r,c,v,anchored:false}));
+  return {level:1,rows,cols,blocked:Array.from({length:rows},()=>Array(cols).fill(false)),
+    initialTiles:tiles,initialQueue:[3,4,2],targetScore:computeTarget(1),mechanics:[],archetype:'Tutorial',isTutorial:true};
+}
+function gridFromSpec(spec){
+  const g=Array.from({length:spec.rows},(_,r)=>Array.from({length:spec.cols},(_,c)=>{
+    const b=spec.blocked[r][c];
+    if(b===true)return 'block';
+    if(typeof b==='string'&&b)return b;
+    return null;
+  }));
+  for(const t of spec.initialTiles){
+    if(g[t.r]&&g[t.r][t.c]===null)g[t.r][t.c]={v:t.v,anchored:!!t.anchored};
+  }
+  return g;
+}
+// 1 placement = one committed align of the front NOW tile (1-4) into an
+// empty cell; the queue advances only after that align and its chain resolve.
+// P = 30 pts/triple x 0.45 scoring rate x 1.20 wave factor x 1.1 patterns
+// per scoring turn ~= 17.8 -> 18. The 3-tile counting patterns (1-2-3 /
+// 2-3-4, either direction) score often for a competent casual player with
+// the exact hover preview, the visible NEXT queue and the planted pair
+// setups; non-scoring aligns usually build the next pair. ~1 in 5 scoring
+// turns chains into wave 2+ via the tide, and occasional crossing/overlapping
+// doubles give ~1.1 triples per scoring turn.
+const AVG_POINTS_PER_PLACEMENT=18;
+function targetMultiplierBase(level) { return JPH.targetMultiplierBase(level); }
+    function targetMultiplier(...args) { return JPH.applyTargetFactor(args[0], targetMultiplierBase(...args)); }
+function computeTarget(level){
+  return Math.ceil(targetMultiplier(level)*AVG_POINTS_PER_PLACEMENT/10)*10;
+}
+function pickDims(rng,level) { const d = JPH.boardDims(level); return [d.rows, d.cols]; }
+function makeBlocked(rng,level,rows,cols){
+  const blocked=Array.from({length:rows},()=>Array(cols).fill(false));
+  if(level>=10&&rng()<0.35){
+    const corners=[[0,0],[0,cols-1],[rows-1,0],[rows-1,cols-1]];
+    const pick=corners[nextInt(rng,corners.length)];
+    blocked[pick[0]][pick[1]]='void';
+  }
+  const stones=[];
+  if(level>=5){
+    let count=2+nextInt(rng,level>=20?3:2); // 2..3, up to 4 later
+    let guard=0;
+    while(count>0&&guard<120){
+      guard++;const r=nextInt(rng,rows),c=nextInt(rng,cols);
+      if(blocked[r][c])continue;
+      blocked[r][c]='block';stones.push({r,c});count--;
+    }
+  }
+  if(level>=20){
+    if(stones.length){
+      const s=stones[nextInt(rng,stones.length)];
+      blocked[s.r][s.c]='brittle2';
+    }else{
+      let guard=0;
+      while(guard<80){guard++;const r=nextInt(rng,rows),c=nextInt(rng,cols);if(!blocked[r][c]){blocked[r][c]='brittle2';break;}}
+    }
+  }
+  return blocked;
+}
+function topologyOk(grid){
+  const windows=getWindows(grid);
+  const covered=new Set();
+  for(const t of windows)for(const p of t.cells)covered.add(keyOf(p.r,p.c));
+  let playable=0;
+  for(let r=0;r<grid.length;r++)for(let c=0;c<grid[0].length;c++){
+    if(isPlayable(grid[r][c])){
+      playable++;
+      if(!covered.has(keyOf(r,c)))return false; // cell can never join a counting triple
+    }
+  }
+  return playable>=Math.ceil(grid.length*grid[0].length*0.6);
+}
+function plantPairSetup(rng,grid,reservedSet){
+  const candidates=shuffleArray(getWindows(grid).filter(tri=>
+    tri.cells.every(p=>grid[p.r][p.c]===null&&!reservedSet.has(keyOf(p.r,p.c)))),rng);
+  for(const tri of candidates){
+    const pattern=rng()<0.5?[1,2,3]:[2,3,4];
+    const kind=pattern[0]===1?'LOW':'HIGH';
+    const fwd=rng()<0.5;
+    const readCells=fwd?tri.cells:[tri.cells[2],tri.cells[1],tri.cells[0]];
+    const snapshot=cloneGrid(grid);
+    grid[readCells[0].r][readCells[0].c]={v:pattern[0],anchored:false};
+    grid[readCells[1].r][readCells[1].c]={v:pattern[1],anchored:false};
+    grid[readCells[2].r][readCells[2].c]=null; // third count stays empty: one align away
+    if(findCountLines(grid).length>0){
+      for(let r=0;r<grid.length;r++)for(let c=0;c<grid[0].length;c++)grid[r][c]=snapshot[r][c];
+      continue;
+    }
+    for(const p of tri.cells)reservedSet.add(keyOf(p.r,p.c));
+    return {cells:tri.cells,emptyCell:{r:readCells[2].r,c:readCells[2].c},needed:pattern[2],kind};
+  }
+  return null;
+}
+function tryPlantChain(rng,grid,segs,reservedSet){
+  // A second line through a surviving neighbour of the first setup: the
+  // first wave's tide (rise for LOW, fall for HIGH, wraps included)
+  // converts that neighbour and completes line two in wave 2.
+  for(const setup of segs){
+    const neighbours=[];
+    for(const p of setup.cells){
+      for(const d of ORTH){
+        const nr=p.r+d.dr,nc=p.c+d.dc;
+        if(inGrid(grid,nr,nc)&&grid[nr][nc]===null&&
+           !reservedSet.has(keyOf(nr,nc))&&
+           !setup.cells.some(q=>q.r===nr&&q.c===nc))neighbours.push({r:nr,c:nc});
+      }
+    }
+    shuffleArray(neighbours,rng);
+    const seenT=new Set();
+    for(const T of neighbours){
+      const tk=keyOf(T.r,T.c);
+      if(seenT.has(tk))continue;seenT.add(tk);
+      const candTriples=shuffleArray(getWindows(grid).filter(tri=>
+        tri.cells.some(p=>p.r===T.r&&p.c===T.c)&&
+        tri.cells.every(p=>grid[p.r][p.c]===null&&!reservedSet.has(keyOf(p.r,p.c)))),rng);
+      for(const tri of candTriples){
+        const tIdx=tri.cells.findIndex(p=>p.r===T.r&&p.c===T.c);
+        const combos=[];
+        for(const template of COUNT_PATTERNS){
+          const y=template[tIdx]; // value T must hold AFTER the tide
+          const x=setup.kind==='LOW'?(y===1?4:y-1):(y===4?1:y+1); // pre-tide value
+          combos.push({x,vals:template.slice()});
+        }
+        shuffleArray(combos,rng);
+        for(const combo of combos){
+          const snapshot=cloneGrid(grid);
+          tri.cells.forEach((p,i)=>{
+            grid[p.r][p.c]={v:i===tIdx?combo.x:combo.vals[i],anchored:false};
+          });
+          let ok=false;
+          if(findCountLines(grid).length===0){
+            const sim=simulatePlace(grid,setup.emptyCell.r,setup.emptyCell.c,setup.needed);
+            ok=sim.waves.length>=2&&
+              sim.waves[0].lines.some(l=>cellsEqual(l.cells,setup.cells))&&
+              sim.waves[0].tideChanges.some(t=>t.r===T.r&&t.c===T.c&&t.delta!==0&&t.to===combo.vals[tIdx])&&
+              sim.waves[1].lines.some(l=>cellsEqual(l.cells,tri.cells));
+          }
+          if(ok){
+            for(const p of tri.cells)reservedSet.add(keyOf(p.r,p.c));
+            return true;
+          }
+          for(let r=0;r<grid.length;r++)for(let c=0;c<grid[0].length;c++)grid[r][c]=snapshot[r][c];
+        }
+      }
+    }
+  }
+  return false;
+}
+function plantAndFill(rng,grid,level){
+  const reservedSet=new Set();
+  const setups=[];
+  const area=grid.length*(grid[0]?grid[0].length:0);
+  const targetSetups=Math.min(5,Math.max(level<5?2:3,Math.ceil(area/18)));
+  for(let i=0;i<targetSetups;i++){
+    const s=plantPairSetup(rng,grid,reservedSet);
+    if(s)setups.push(s);
+  }
+  if(level>=8&&setups.length)tryPlantChain(rng,grid,setups,reservedSet);
+  const density = JPH.densityFraction('standard', level, rng);
+  const positions=[];
+  for(let r=0;r<grid.length;r++)for(let c=0;c<grid[0].length;c++){
+    if(grid[r][c]===null&&!reservedSet.has(keyOf(r,c)))positions.push({r,c});
+  }
+  const shuffled=shuffleArray(positions,rng);
+  for(const p of shuffled){
+    if(rng()>=density)continue;
+    grid[p.r][p.c]={v:1+nextInt(rng,4),anchored:false};
+    if(findCountLines(grid).length>0)grid[p.r][p.c]=null; // never seed a live counting triple
+  }
+  // Anchored pieces from L15: resist the tide, still clear normally.
+  if(level>=15){
+    const occ=[];
+    for(let r=0;r<grid.length;r++)for(let c=0;c<grid[0].length;c++){
+      if(isTile(grid[r][c])&&!reservedSet.has(keyOf(r,c)))occ.push({r,c});
+    }
+    const shuffledOcc=shuffleArray(occ,rng);
+    const n=Math.min(shuffledOcc.length,level>=40?2:1);
+    for(let i=0;i<n;i++)grid[shuffledOcc[i].r][shuffledOcc[i].c].anchored=true;
+  }
+  return {setups,reservedSet};
+}
+function generateLevel(requestedLevel){
+  const level=Math.max(1,Math.floor(requestedLevel));
+  if(level===1)return level1Data();
+  for(let attempt=0;attempt<72;attempt++){
+    const seed=(Math.imul(level,2654435761)^Math.imul(attempt+1,1597334677)^0x51ab23)>>>0;
+    const rng=mulberry32(seed);
+    const dims=pickDims(rng,level);
+    const rows=dims[0],cols=dims[1];
+    const blocked=makeBlocked(rng,level,rows,cols);
+    const grid=Array.from({length:rows},(_,r)=>Array.from({length:cols},(_,c)=>blocked[r][c]?blocked[r][c]:null));
+    if(!topologyOk(grid))continue;
+    plantAndFill(rng,grid,level);
+    if(findCountLines(grid).length>0)continue; // reject live-triple seeds
+    const area=rows*cols;
+    const minEmpties=Math.max(4,Math.ceil(area*0.12));
+    if(emptyPlayableCells(grid).length<minEmpties)continue; // reject full / near-full seeds
+    const completes=countCompletingPlacements(grid);
+    const minCompletes=Math.max(2,Math.ceil(area/25));
+    if(completes.length<minCompletes)continue; // enough viable opening plans for this board size
+    const initialTiles=[];let hasStone=false,hasVoid=false,hasBrittle=false,hasAnchored=false;
+    for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+      const cell=grid[r][c];
+      if(cell==='block')hasStone=true;
+      if(cell==='void')hasVoid=true;
+      if(isBrittle(cell)){hasStone=true;hasBrittle=true;}
+      if(isTile(cell)){initialTiles.push({r,c,v:cell.v,anchored:!!cell.anchored});if(cell.anchored)hasAnchored=true;}
+    }
+    const mechanics=[];
+    if(hasStone)mechanics.push('Stones');
+    if(hasVoid)mechanics.push('Stepped');
+    if(hasAnchored)mechanics.push('Anchored');
+    if(hasBrittle)mechanics.push('Brittle');
+    if(!mechanics.length)mechanics.push('Open');
+    return {level,rows,cols,blocked,initialTiles,targetScore:computeTarget(level),mechanics,archetype:mechanics.join('/'),isTutorial:false,attempt};
+  }
+  // Deterministic fallback: canonical dims for this level, planted setups.
+  const rng=mulberry32((Math.imul(level,2654435761)^0xf00d)>>>0);
+  const fbDims=pickDims(rng,level);
+  const rows=fbDims[0],cols=fbDims[1];
+  const grid=Array.from({length:rows},()=>Array(cols).fill(null));
+  plantAndFill(rng,grid,level);
+  const initialTiles=[];
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)if(isTile(grid[r][c]))initialTiles.push({r,c,v:grid[r][c].v,anchored:!!grid[r][c].anchored});
+  return {level,rows,cols,blocked:Array.from({length:rows},()=>Array(cols).fill(false)),initialTiles,
+    targetScore:computeTarget(level),mechanics:['Open'],archetype:'Open',isTutorial:false,attempt:-1};
+}
+/*PURE_END*/
+
+/* ================= Sound ================= */
+class SoundEngine{
+  constructor(){this.ctx=null;this.muted=false;}
+  ensureContext(){
+    if(this.muted)return null;
+    if(!this.ctx){const AC=window.AudioContext||window.webkitAudioContext;if(AC)this.ctx=new AC();}
+    if(this.ctx&&this.ctx.state==='suspended')this.ctx.resume().catch(()=>{});
+    return this.ctx;
+  }
+  tone(freq0,freq1,dur,type,vol){
+    const ctx=this.ensureContext();if(!ctx)return;
+    const now=ctx.currentTime,osc=ctx.createOscillator(),g=ctx.createGain();
+    osc.type=type||'sine';osc.frequency.setValueAtTime(freq0,now);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(30,freq1),now+dur);
+    g.gain.setValueAtTime(0.001,now);g.gain.linearRampToValueAtTime(vol||0.14,now+0.01);
+    g.gain.exponentialRampToValueAtTime(0.0008,now+dur+0.06);
+    osc.connect(g);g.connect(ctx.destination);osc.start(now);osc.stop(now+dur+0.08);
+  }
+  playSelect(){this.tone(520,640,0.05,'sine',0.07);}
+  playPlace(v){
+    const f=220+((v||1)-1)*70;
+    this.tone(f*1.35,f*0.65,0.07,'triangle',0.16);
+  }
+  playBlocked(){this.tone(150,100,0.09,'sine',0.1);}
+  playRise(){this.tone(340,450,0.08,'triangle',0.1);}
+  playFall(){this.tone(430,310,0.08,'triangle',0.1);}
+  playClearWave(step){
+    const scale=[261.63,293.66,329.63,392,440,523.25,587.33,659.25];
+    const f=scale[Math.min(step||0,scale.length-1)];
+    this.tone(f,f,0.34,'sine',0.17);this.tone(f*2,f*2,0.13,'triangle',0.05);
+  }
+  playWin(){[523.25,659.25,783.99,1046.5].forEach((f,i)=>setTimeout(()=>this.tone(f,f,0.4,'triangle',0.15),i*65));}
+  playLoss(){[392,329.63,261.63,196].forEach((f,i)=>setTimeout(()=>this.tone(f,f*0.84,0.28,'triangle',0.13),i*120));}
+}
+const sound=new SoundEngine();
+/* JPH_CANONICAL_WIN_LOSS_SFX_V1 */
+(function(){try{
+  function ctxOf(){try{return sound.ensureContext();}catch(e){return null;}}
+  sound.playLevelWin=function(){
+    var ctx=ctxOf(); if(!ctx) return;
+    var now=ctx.currentTime;
+    var arp=[523.25,659.25,783.99,1046.50,1318.51];
+    arp.forEach(function(freq,idx){
+      var t=now+idx*0.06;
+      var osc=ctx.createOscillator(); var gain=ctx.createGain();
+      osc.type='triangle'; osc.frequency.setValueAtTime(freq,t);
+      gain.gain.setValueAtTime(0.001,t);
+      gain.gain.linearRampToValueAtTime(0.18,t+0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0008,t+0.5);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(t); osc.stop(t+0.52);
+      var shimmer=ctx.createOscillator(); var shimmerGain=ctx.createGain();
+      shimmer.type='sine'; shimmer.frequency.setValueAtTime(freq*2,t);
+      shimmerGain.gain.setValueAtTime(0.001,t);
+      shimmerGain.gain.linearRampToValueAtTime(0.05,t+0.01);
+      shimmerGain.gain.exponentialRampToValueAtTime(0.0005,t+0.3);
+      shimmer.connect(shimmerGain); shimmerGain.connect(ctx.destination);
+      shimmer.start(t); shimmer.stop(t+0.32);
+    });
+    var chordAt=now+arp.length*0.06;
+    [523.25,659.25,783.99,1046.50].forEach(function(freq){
+      var osc=ctx.createOscillator(); var gain=ctx.createGain();
+      osc.type='sine'; osc.frequency.setValueAtTime(freq,chordAt);
+      gain.gain.setValueAtTime(0.001,chordAt);
+      gain.gain.linearRampToValueAtTime(0.12,chordAt+0.03);
+      gain.gain.exponentialRampToValueAtTime(0.0008,chordAt+0.7);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(chordAt); osc.stop(chordAt+0.72);
+    });
+  };
+  sound.playLoss=function(){
+    var ctx=ctxOf(); if(!ctx) return;
+    var now=ctx.currentTime;
+    var notes=[392.00,329.63,261.63,196.00];
+    notes.forEach(function(freq,idx){
+      var t=now+idx*0.14;
+      var osc=ctx.createOscillator(); var gain=ctx.createGain();
+      osc.type='triangle'; osc.frequency.setValueAtTime(freq,t);
+      osc.frequency.exponentialRampToValueAtTime(freq*0.82,t+0.32);
+      gain.gain.setValueAtTime(0.001,t);
+      gain.gain.linearRampToValueAtTime(0.16,t+0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0008,t+0.46);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(t); osc.stop(t+0.48);
+    });
+    var thudAt=now+notes.length*0.14;
+    var thud=ctx.createOscillator(); var thudGain=ctx.createGain();
+    thud.type='sine'; thud.frequency.setValueAtTime(140,thudAt);
+    thud.frequency.exponentialRampToValueAtTime(70,thudAt+0.3);
+    thudGain.gain.setValueAtTime(0.001,thudAt);
+    thudGain.gain.linearRampToValueAtTime(0.2,thudAt+0.02);
+    thudGain.gain.exponentialRampToValueAtTime(0.0008,thudAt+0.5);
+    thud.connect(thudGain); thudGain.connect(ctx.destination);
+    thud.start(thudAt); thud.stop(thudAt+0.52);
+  };
+}catch(e){}})();
+
+(function initMp3SfxOverlay(){
+  try{
+    if(window.location.protocol==='file:')return;
+    const buffers={place:null,clear:null};let lastPlaceMs=0;
+    const ctxOf=()=>{try{return sound.ensureContext();}catch(e){return null;}};
+    const loadMp3=(url,key)=>{try{fetch(url).then(r=>{if(!r.ok)return null;return r.arrayBuffer();}).then(ab=>{if(!ab)return;const ctx=ctxOf();if(!ctx)return;try{ctx.decodeAudioData(ab,b=>{buffers[key]=b;},()=>{});}catch(e){}}).catch(()=>{});}catch(e){}};
+    const playBuf=(key,vol)=>{try{const ctx=ctxOf(),b=buffers[key];if(!ctx||!b)return false;const src=ctx.createBufferSource();src.buffer=b;const g=ctx.createGain();g.gain.value=vol||0.8;src.connect(g);g.connect(ctx.destination);try{src.start(0);}catch(e){try{src.start();}catch(e2){return false;}}return true;}catch(e){return false;}};
+    loadMp3('sfx/pop1.mp3','place');loadMp3('sfx/pop_multi.mp3','clear');
+    document.addEventListener('pointerdown',()=>{try{const c=ctxOf();if(c&&c.state==='suspended')c.resume().catch(()=>{});}catch(e){}if(!buffers.place)loadMp3('sfx/pop1.mp3','place');if(!buffers.clear)loadMp3('sfx/pop_multi.mp3','clear');},{passive:true});
+    const origPlace=sound.playPlace.bind(sound);
+    sound.playPlace=(v)=>{try{const now=Date.now();if(now-lastPlaceMs<50){origPlace(v);return;}lastPlaceMs=now;if(playBuf('place',0.8))return;}catch(e){}origPlace(v);};
+    const origClear=sound.playClearWave.bind(sound);
+    sound.playClearWave=(s)=>{try{if(playBuf('clear',0.8))return;}catch(e){}origClear(s);};
+  }catch(e){}
+})();
+
+/* ================= Persistence ================= */
+const BEST_KEY='upcount_best_scores_v1',PROGRESS_KEY='upcount_progress_v1',CHAIN_KEY='upcount_best_chain_v1';
+function loadBestScores(){try{const m=JSON.parse(localStorage.getItem(BEST_KEY));return (m&&typeof m==='object')?m:{};}catch(e){return{};}}
+function saveBestScores(m){try{localStorage.setItem(BEST_KEY,JSON.stringify(m));}catch(e){}}
+function loadProgress(){try{const n=Number(localStorage.getItem(PROGRESS_KEY));return Number.isFinite(n)&&n>=1?Math.floor(n):1;}catch(e){return 1;}}
+function saveProgress(lv){try{localStorage.setItem(PROGRESS_KEY,String(lv));}catch(e){}}
+function loadBestChain(){try{const n=Number(localStorage.getItem(CHAIN_KEY));return Number.isFinite(n)&&n>=1?Math.floor(n):1;}catch(e){return 1;}}
+function saveBestChain(n){try{localStorage.setItem(CHAIN_KEY,String(n));}catch(e){}}
+function trackEvent(name,obj){JPH.bridge.track(name,obj);}
+
+/* ================= State ================= */
+const state={
+  level:1,levelData:null,grid:[],queue:[],rng:null,
+  score:0,linesCleared:0,bestScores:loadBestScores(),unlockedLevel:loadProgress(),bestChain:loadBestChain(),
+  currentChain:0,isResolving:false,isGameOver:false,levelCompletedBannerShown:false,
+  hoverCell:null,preview:null,
+  tutorialActive:false,tutorialStep:0,tutorialFallback:null,
+  rewardedPending:null,rewardedPendingId:null,rewardedPendingReady:false,rewardedPendingSessionId:null,rewardedPendingLevel:null,rewardRequestSequence:0,
+  revivePendingId:null,revivePendingSessionId:null,revivePendingLevel:null,reviveRequestSequence:0,
+  levelSessionId:0
+};
+let resolveSequence=0;
+const reducedMotion=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)');
+const sleep=JPH.sleep;
+function drawValue(){return state.rng?(1+nextInt(state.rng,4)):1;}
+function announce(msg){const el=document.getElementById('sr-status');if(el)el.textContent=msg;}
+
+/* ================= SOFT tutorial ================= */
+function getTutorialCueTarget(){
+  if(!state.tutorialActive)return null;
+  const scripted=TUTORIAL_STEPS[state.tutorialStep];
+  if(scripted&&inGrid(state.grid,scripted.r,scripted.c)&&state.grid[scripted.r][scripted.c]===null){
+    state.tutorialFallback=null;return {r:scripted.r,c:scripted.c};
+  }
+  if(state.tutorialFallback&&state.tutorialFallback.step===state.tutorialStep&&
+     inGrid(state.grid,state.tutorialFallback.r,state.tutorialFallback.c)&&state.grid[state.tutorialFallback.r][state.tutorialFallback.c]===null){
+    return {r:state.tutorialFallback.r,c:state.tutorialFallback.c};
+  }
+  const empties=emptyPlayableCells(state.grid);
+  if(empties.length===0)return null;
+  const pick=empties[Math.floor(Math.random()*empties.length)];
+  state.tutorialFallback={step:state.tutorialStep,r:pick.r,c:pick.c};
+  return pick;
+}
+function advanceTutorial(){
+  if(!state.tutorialActive)return;
+  state.tutorialStep+=1;state.tutorialFallback=null;
+  if(state.tutorialStep>=TUTORIAL_STEPS.length)state.tutorialActive=false;
+}
+function createTutorialHandElement(){
+  const wrap=document.createElement('div');wrap.className='tutorial-hand-cue';wrap.setAttribute('aria-hidden','true');
+  wrap.innerHTML='<svg viewBox="0 0 32 32" width="28" height="28" fill="none"><path d="M13 4a2.5 2.5 0 0 1 2.5 2.5V15h1.5a2 2 0 0 1 2 2v1h1.5a2 2 0 0 1 2 2v1h1a2 2 0 0 1 2 2v3.5c0 3.5-2.8 5.5-6.5 5.5h-4.5c-2.8 0-4.8-1.4-6.2-3.7l-3-5.1a2.1 2.1 0 0 1 3.5-2.3l2.7 3.2V6.5A2.5 2.5 0 0 1 13 4Z" fill="#fbf9f5" stroke="#1f2421" stroke-width="2" stroke-linejoin="round"/></svg>';
+  return wrap;
+}
+
+/* ================= SVG tiles (numeral only + value pips) ================= */
+const TILE_PALETTE={
+  1:{bg:'#fbf9f5',fg:'#1f2421',stroke:'#b9b3a4'},
+  2:{bg:'#9db32d',fg:'#1f2421',stroke:'#a8a08d'},
+  3:{bg:'#d53960',fg:'#1f2421',stroke:'#8f8878'},
+  4:{bg:'#d95b39',fg:'#fbf9f5',stroke:'#4c524c'}
+};
+function createTileSVG(tile,opts){
+  const ghost=!!(opts&&opts.ghost);
+  const v=Math.max(1,Math.min(4,(tile&&tile.v)||1));
+  const pal=Object.assign({},TILE_PALETTE[v]);if(opts&&opts.palette){const _pf=opts.palette['--tile'+v+'-fill'];if(_pf)pal.bg=_pf;const _ps=opts.palette['--tile'+v+'-stroke'];if(_ps)pal.stroke=_ps;}
+  const ns='http://www.w3.org/2000/svg';
+  const svg=document.createElementNS(ns,'svg');
+  svg.setAttribute('viewBox','0 0 64 64');svg.setAttribute('aria-hidden','true');
+  if(ghost)svg.setAttribute('opacity','0.62');
+  const rect=document.createElementNS(ns,'rect');
+  rect.setAttribute('x','3');rect.setAttribute('y','3');rect.setAttribute('width','58');rect.setAttribute('height','58');rect.setAttribute('rx','14');
+  rect.setAttribute('fill',pal.bg);
+  if(ghost){rect.setAttribute('stroke',pal.stroke);rect.setAttribute('stroke-width','2.5');rect.setAttribute('stroke-dasharray','4 3');}
+  else if(tile&&tile.anchored){rect.setAttribute('stroke','#1f2421');rect.setAttribute('stroke-width','3');}
+  else{rect.setAttribute('stroke',pal.stroke);rect.setAttribute('stroke-width','1.5');}
+  svg.appendChild(rect);
+  if(!ghost){
+    const rim=document.createElementNS(ns,'path');
+    rim.setAttribute('d','M3,17 Q3,3 17,3 L47,3 Q61,3 61,17 L61,21 Q32,11 3,21 Z');
+    rim.setAttribute('fill','#ffffff');rim.setAttribute('opacity',v===4?'0.14':'0.22');
+    svg.appendChild(rim);
+  }
+  const txt=document.createElementNS(ns,'text');
+  txt.setAttribute('x','32');txt.setAttribute('y','38');txt.setAttribute('text-anchor','middle');
+  txt.setAttribute('fill',pal.fg);txt.setAttribute('font-size','27');txt.setAttribute('font-weight','800');
+  txt.setAttribute('font-family','-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif');
+  txt.textContent=String(v);
+  svg.appendChild(txt);
+  const spacing=9,startX=32-((v-1)*spacing)/2;
+  for(let i=0;i<v;i++){
+    const pip=document.createElementNS(ns,'circle');
+    pip.setAttribute('cx',String(startX+i*spacing));pip.setAttribute('cy','51');pip.setAttribute('r','2.4');
+    pip.setAttribute('fill',pal.fg);pip.setAttribute('opacity','0.75');
+    svg.appendChild(pip);
+  }
+  if(!ghost&&tile&&tile.anchored){
+    [[11,11],[53,11],[11,53],[53,53]].forEach(([cx,cy])=>{
+      const riv=document.createElementNS(ns,'circle');
+      riv.setAttribute('cx',String(cx));riv.setAttribute('cy',String(cy));riv.setAttribute('r','2.6');
+      riv.setAttribute('fill','#fbf9f5');riv.setAttribute('stroke','#1f2421');riv.setAttribute('stroke-width','1.2');
+      svg.appendChild(riv);
+    });
+  }
+  return svg;
+}
+JPH.registerBoard({ densityClass: 'standard', blockerClass: 'standard' });
+  JPH.registerTiles({
+  paletteVars: ['--tile1-fill', '--tile1-stroke', '--tile2-fill', '--tile2-stroke', '--tile3-fill', '--tile3-stroke', '--tile4-fill', '--tile4-stroke'],
+  paint: (v, ctx) => createTileSVG({v:v}, ctx)
+});
+function createStoneSVG(hp){
+  const ns='http://www.w3.org/2000/svg';const svg=document.createElementNS(ns,'svg');
+  svg.setAttribute('viewBox','0 0 64 64');svg.setAttribute('aria-hidden','true');
+  svg.setAttribute('style','width:100%;height:100%');
+  const poly=document.createElementNS(ns,'polygon');
+  poly.setAttribute('points','16,12 48,14 54,44 38,54 12,48');poly.setAttribute('fill','#d53960');poly.setAttribute('stroke','#9e9585');poly.setAttribute('stroke-width','2');
+  svg.appendChild(poly);
+  const facet=document.createElementNS(ns,'path');
+  facet.setAttribute('d','M16,12 31,29 54,44 M31,29 12,48');facet.setAttribute('fill','none');
+  facet.setAttribute('stroke','rgba(251,249,245,0.4)');facet.setAttribute('stroke-width','2');svg.appendChild(facet);
+  if(hp&&hp>=1){
+    const crack=document.createElementNS(ns,'path');
+    crack.setAttribute('d',hp>=2?'M24 16 L32 30 L27 42 M40 20 L34 32 L42 44':'M24 16 L32 30 L27 42');
+    crack.setAttribute('fill','none');crack.setAttribute('stroke','#1f2421');crack.setAttribute('stroke-width','2');crack.setAttribute('opacity','0.6');
+    svg.appendChild(crack);
+  }
+  return svg;
+}
+
+/* ================= Preview maps & descriptions ================= */
+function buildPreviewMaps(sim){
+  const maps={clear1:new Map(),neutral1:new Set(),chainWave:new Map(),tide1:new Map()};
+  if(!sim||!sim.waves.length)return maps;
+  sim.waves.forEach((w,idx)=>{
+    for(const line of w.lines){
+      for(const p of line.cells){
+        const k=keyOf(p.r,p.c);
+        if(idx===0){
+          if(!maps.clear1.has(k))maps.clear1.set(k,[]);
+          maps.clear1.get(k).push({kind:line.kind,eq:line.eq,dir:line.dir});
+        }else if(!maps.chainWave.has(k)){
+          maps.chainWave.set(k,w.wave);
+        }
+      }
+    }
+    if(idx===0){
+      for(const p of w.neutralClearedCoords)maps.neutral1.add(keyOf(p.r,p.c));
+      for(const t of w.tideChanges)maps.tide1.set(keyOf(t.r,t.c),t);
+    }
+  });
+  return maps;
+}
+function fmtCoords(list){
+  return list.map(p=>'row '+(p.r+1)+' column '+(p.c+1)).join(' and ');
+}
+function tidePhrase(t){
+  if(!t)return '';
+  const parts=[];
+  if(t.touchingLow.length)parts.push('It touches LOW cleared tile'+(t.touchingLow.length>1?'s':'')+' at '+fmtCoords(t.touchingLow)+' (beside a 1-2-3 triple)');
+  if(t.touchingHigh.length)parts.push('It touches HIGH cleared tile'+(t.touchingHigh.length>1?'s':'')+' at '+fmtCoords(t.touchingHigh)+' (beside a 2-3-4 triple)');
+  if(t.touchingNeutral.length)parts.push('It also touches shared LOW+HIGH cleared tile'+(t.touchingNeutral.length>1?'s':'')+' at '+fmtCoords(t.touchingNeutral)+', which are neutral and lift/drop nobody');
+  const head=parts.length?(' '+parts.join('; ')+'.'):'';
+  if(t.reason==='cancel')return head+' LOW wants it to rise and HIGH wants it to fall, so both ways cancel: it stays '+t.from+' this wave.';
+  if(t.reason==='anchored')return head+' But it is anchored and resists the tide, so it stays '+t.from+'.';
+  if(t.reason==='rise')return head+' It rises once this wave: '+t.from+' to '+t.to+(t.wrap?' (wrap 4 to 1)':'')+'.';
+  if(t.reason==='fall')return head+' It falls once this wave: '+t.from+' to '+t.to+(t.wrap?' (wrap 1 to 4)':'')+'.';
+  return head+' Those shared tiles are neutral, so it stays '+t.from+'.';
+}
+function describeCell(r,c,cell,maps,isHoverEmpty){
+  const pos='row '+(r+1)+', column '+(c+1);
+  if(cell==='void')return 'Missing cell outside the board at '+pos+'.';
+  if(cell==='block')return 'Stone blocker at '+pos+'. It breaks counting triples and never turns with the tide.';
+  if(isBrittle(cell)){
+    const hp=parseInt(cell.slice('brittle'.length),10)||1;
+    return 'Brittle wall at '+pos+' with '+hp+' chip'+(hp===1?'':'s')+' left. Adjacent clears chip it; at zero it opens.';
+  }
+  const k=keyOf(r,c);
+  if(cell===null){
+    let s='Empty cell at '+pos+'.';
+    if(isHoverEmpty&&state.preview){
+      const front=state.queue[0];
+      s+=' Aligning '+front+' here';
+      const entries=maps&&maps.clear1.get(k);
+      if(entries&&entries.length){
+        const parts=entries.map(x=>x.kind+' '+x.eq+' in a '+x.dir+' line').join(' and ');
+        s+=' completes '+parts;
+      }
+      if(state.preview.waves.length>1)s+=', then chains for '+state.preview.waves.length+' waves';
+      if(state.preview.totalScore>0)s+=', scoring '+state.preview.totalScore+' points.';
+      else s+=' and clears nothing yet.';
+    }else if(state.queue[0]!==undefined){
+      s+=' Tap to align NOW '+state.queue[0]+' here.';
+    }
+    return s;
+  }
+  let s=(cell.anchored?'Anchored ':'')+'Number '+cell.v+' tile at '+pos+' ('+cell.v+' pip'+(cell.v===1?'':'s')+').';
+  if(maps){
+    if(maps.clear1.has(k)){
+      const entries=maps.clear1.get(k);
+      const parts=entries.map(x=>x.kind+' '+x.eq+' in a '+x.dir+' line').join(' and ');
+      s+=' It is in '+parts+' that will clear at wave 1.';
+      if(maps.neutral1.has(k))s+=' It belongs to both LOW and HIGH triples, so it is a shared neutral tile: it lifts and drops nobody via this tile.';
+    }
+    if(maps.tide1.has(k))s+=tidePhrase(maps.tide1.get(k));
+    if(maps.chainWave.has(k))s+=' It clears at chain wave '+maps.chainWave.get(k)+'.';
+  }
+  return s;
+}
+function makeBadge(text,cls){
+  const b=document.createElement('span');b.className='cell-badge '+cls;b.textContent=text;b.setAttribute('aria-hidden','true');
+  return b;
+}
+function kindBadgeText(entries,isNeutral){
+  if(isNeutral)return '\u2696 LOW+HIGH';
+  const kinds=[];
+  for(const e of entries)if(kinds.indexOf(e.kind)===-1)kinds.push(e.kind);
+  kinds.sort((a,b)=>(a==='LOW'?0:1)-(b==='LOW'?0:1));
+  if(entries.length===1)return entries[0].kind+' '+entries[0].eq;
+  return kinds.join('+')+' \u00D7'+entries.length;
+}
+function kindBadgeClass(entries,isNeutral){
+  if(isNeutral)return 'badge-kind neutral';
+  if(entries.length&&entries[0].kind==='HIGH')return 'badge-kind high';
+  return 'badge-kind';
+}
+function tideBadgeInfo(t){
+  if(t.reason==='rise')return {txt:'\u25B2'+t.from+'\u2192'+t.to+(t.wrap?'\u27F2':''),cls:'badge-tide up'};
+  if(t.reason==='fall')return {txt:'\u25BC'+t.from+'\u2192'+t.to+(t.wrap?'\u27F2':''),cls:'badge-tide down'};
+  if(t.reason==='cancel')return {txt:'\u2696 hold '+t.from,cls:'badge-tide hold'};
+  if(t.reason==='anchored')return {txt:'\u2693 hold '+t.from,cls:'badge-tide hold'};
+  return {txt:'\u25CB hold '+t.from,cls:'badge-tide hold'};
+}
+let boardRebuilding=false;
+function renderBoard(){
+  const gridEl=document.getElementById('board-grid');
+  const rows=state.grid.length,cols=state.grid[0]?state.grid[0].length:0;
+  if(!rows||!cols)return;
+  boardRebuilding=true;
+  const prevFocused=(document.activeElement&&gridEl.contains(document.activeElement))
+    ?{r:document.activeElement.dataset.row,c:document.activeElement.dataset.col}:null;
+  gridEl.style.gridTemplateColumns='repeat('+cols+',minmax(0,1fr))';
+  gridEl.style.gridTemplateRows='repeat('+rows+',minmax(0,1fr))';
+  gridEl.style.aspectRatio=cols+' / '+rows;
+  gridEl.innerHTML='';
+  const tilesEl=JPH.makeLayer(gridEl,'tiles',rows,cols);
+  const notesEl=JPH.makeLayer(gridEl,'notes',rows,cols);
+  const tutEl=JPH.makeLayer(gridEl,'tutorial',rows,cols);
+  const tutorialTarget=state.tutorialActive&&!state.isResolving?getTutorialCueTarget():null;
+  const showPreview=!state.isResolving&&state.hoverCell&&state.preview;
+  const maps=showPreview?buildPreviewMaps(state.preview):null;
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+    const cell=state.grid[r][c];
+    const btn=document.createElement('div');
+    btn.type='button';btn.dataset.row=String(r);btn.dataset.col=String(c);
+    const tc=JPH.layerCell(tilesEl,r,c);const nc=JPH.layerCell(notesEl,r,c);const uc=JPH.layerCell(tutEl,r,c);
+    const k=keyOf(r,c);
+    const isHover=state.hoverCell&&state.hoverCell.r===r&&state.hoverCell.c===c;
+    if(cell==='void'){
+      btn.className='board-cell void';btn.disabled=true;btn.setAttribute('aria-disabled','true');
+      btn.setAttribute('aria-label',describeCell(r,c,cell,null,false));
+      gridEl.appendChild(btn);continue;
+    }
+    if(cell==='block'||isBrittle(cell)){
+      const hp=isBrittle(cell)?(parseInt(cell.slice('brittle'.length),10)||1):0;
+      btn.className='board-cell blocked';btn.disabled=true;btn.setAttribute('aria-disabled','true');
+      btn.setAttribute('aria-label',describeCell(r,c,cell,null,false));
+      btn.appendChild(createStoneSVG(hp));
+      gridEl.appendChild(btn);continue;
+    }
+    btn.className='board-cell';
+    if(isHover&&cell===null)btn.classList.add('preview-cell');
+    if(maps){
+      if(maps.clear1.has(k))btn.classList.add('preview-clear');
+      if(maps.neutral1.has(k))btn.classList.add('preview-neutral');
+      if(maps.chainWave.has(k))btn.classList.add('preview-chain');
+      if(maps.tide1.has(k))btn.classList.add('preview-tide');
+    }
+    if(cell===null&&isHover&&state.queue[0]!==undefined&&!state.isResolving){
+      const ghost=document.createElement('div');ghost.className='ghost-wrap';ghost.setAttribute('aria-hidden','true');
+      nc.appendChild(ghost);
+    }
+    if(tutorialTarget&&tutorialTarget.r===r&&tutorialTarget.c===c){
+      btn.classList.add('tutorial-hint');
+      uc.appendChild(createTutorialHandElement());
+    }
+    btn.setAttribute('aria-label',describeCell(r,c,cell,maps,!!(isHover&&cell===null)));
+    if(isTile(cell)){
+      const wrap=document.createElement('div');wrap.className='tile-wrap';
+      if(cell.anim==='place')wrap.classList.add('animate-place');
+      else if(cell.anim==='clear')wrap.classList.add('animate-clear');
+      else if(cell.anim==='tide')wrap.classList.add('animate-rise');
+      wrap.appendChild(createTileSVG(cell));
+      tc.appendChild(wrap);
+      if(maps){
+        if(maps.clear1.has(k)){
+          const entries=maps.clear1.get(k);
+          nc.appendChild(makeBadge(kindBadgeText(entries,maps.neutral1.has(k)),kindBadgeClass(entries,maps.neutral1.has(k))));
+        }
+        if(maps.chainWave.has(k))nc.appendChild(makeBadge(maps.chainWave.get(k)+'\u00D7','badge-wave'));
+        if(maps.tide1.has(k)){
+          const info=tideBadgeInfo(maps.tide1.get(k));
+          nc.appendChild(makeBadge(info.txt,info.cls));
+        }
+      }
+    }else if(maps&&maps.clear1.has(k)){
+      // Placed tile not yet on the board (empty completing preview): kind badge still shows.
+      const entries=maps.clear1.get(k);
+      nc.appendChild(makeBadge(kindBadgeText(entries,maps.neutral1.has(k)),kindBadgeClass(entries,maps.neutral1.has(k))));
+    }
+    gridEl.appendChild(btn);
+  }
+  if(prevFocused&&!state.isGameOver&&!state.levelCompletedBannerShown){
+    const restore=gridEl.querySelector('.board-cell[data-row="'+prevFocused.r+'"][data-col="'+prevFocused.c+'"]');
+    if(restore&&!restore.disabled)restore.focus();
+  }
+  boardRebuilding=false;
+}
+function renderQueue(animateShift){
+  JPH.renderQueue(document.getElementById('queue-container'), state.queue, {
+    animate: !!animateShift,
+    consumed: 1,
+    label: (v, idx) => (idx === 0 ? ('NOW: number '+v+', align into any empty cell') : ('NEXT: number '+v)),
+    tag: (v, idx) => (idx === 0 ? 'NOW' : 'NEXT'),
+    ariaLabel: 'Align queue: NOW, NEXT, NEXT'
+  });
+  const _qc=document.getElementById('queue-container');
+  Array.from(_qc.children).forEach((slot)=>{ if(slot.title){ slot.setAttribute('aria-label', slot.title); slot.removeAttribute('title'); } });
+}
+function renderHUD(){
+  const lv=state.levelData||{targetScore:computeTarget(1)};
+  JPH.updateHUD({level: state.level, score: state.score, target: lv.targetScore, placements: (state.placements||0), actionsLeft: JPH.actionsLeftFor(state.level, lv.targetScore, 18, (state.placements||0), state.actionBonus || 0)});
+}
+function tideSummary(w){
+  const parts=[];
+  const tag=t=>'r'+(t.r+1)+'c'+(t.c+1);
+  const rises=w.tideChanges.filter(t=>t.delta>0);
+  if(rises.length)parts.push('rise: '+rises.map(t=>tag(t)+' '+t.from+'\u2192'+t.to+(t.wrap?' (wrap)':'')).join(', '));
+  const falls=w.tideChanges.filter(t=>t.delta<0);
+  if(falls.length)parts.push('fall: '+falls.map(t=>tag(t)+' '+t.from+'\u2192'+t.to+(t.wrap?' (wrap)':'')).join(', '));
+  const cancels=w.tideChanges.filter(t=>t.reason==='cancel');
+  if(cancels.length)parts.push('cancelled (LOW+HIGH both touch, stays): '+cancels.map(t=>tag(t)+' '+t.from).join(', '));
+  const anchored=w.tideChanges.filter(t=>t.reason==='anchored');
+  if(anchored.length)parts.push('anchored hold: '+anchored.map(t=>tag(t)+' '+t.from).join(', '));
+  const neutral=w.tideChanges.filter(t=>t.reason==='neutral');
+  if(neutral.length)parts.push('only shared neutral tiles touch (stays): '+neutral.map(t=>tag(t)+' '+t.from).join(', '));
+  if(w.neutralClearedCoords&&w.neutralClearedCoords.length)
+    parts.push('shared LOW+HIGH cleared tile'+(w.neutralClearedCoords.length>1?'s':'')+' neutral: '+w.neutralClearedCoords.map(tag).join(', '));
+  return parts.length?(' Tide \u2014 '+parts.join('; ')+'.'):'';
+}
+function clearTransientAnimations(){
+  for(const row of state.grid)for(const cell of row)if(isTile(cell))delete cell.anim;
+}
+function renderAll(){
+  renderHUD();renderQueue(false);renderBoard();updatePowerupButtons();scheduleBoardFit();
+}
+function spawnScorePopup(coords,points,wave){
+  JPH.spawnScorePopup({
+    cells: coords, points,
+    chipText: wave > 1 ? JPH.chainMultiplier(wave)+'\u00d7 CHAIN' : null,
+    rows: state.grid.length, cols: state.grid[0] ? state.grid[0].length : 0
+  });
+}
+let powerupFeedbackTimeout=null;
+function showPowerupFeedback(message){JPH.showPowerupFeedback(message);}
+function clearPowerupFeedback(){JPH.clearPowerupFeedback();}
+
+/* ================= Fit ================= */
+function fitBoardToViewport(){
+  if(!state.grid.length||!state.grid[0].length)return;
+  JPH.fitBoard(state.grid.length, state.grid[0].length);
+}
+function syncOverlayCompact(){JPH.syncOverlayCompact();}
+let boardFitRaf=null;
+function scheduleBoardFit(){if(boardFitRaf!==null)return;boardFitRaf=window.requestAnimationFrame(()=>{boardFitRaf=null;fitBoardToViewport();});}
+
+/* ================= Level start ================= */
+function clearPendingRewardedPowerup(){
+  state.rewardedPending=null;state.rewardedPendingId=null;state.rewardedPendingReady=false;
+  state.rewardedPendingSessionId=null;state.rewardedPendingLevel=null;
+}
+function clearPendingRevive(){state.revivePendingId=null;state.revivePendingSessionId=null;state.revivePendingLevel=null;}
+function startLevel(requestedLevel){
+  state.levelSessionId+=1;resolveSequence+=1;
+  clearPendingRewardedPowerup();clearPendingRevive();clearPowerupFeedback();
+  state.level=Math.max(1,Math.floor(requestedLevel));
+  const data=generateLevel(state.level);
+  state.levelData=data;
+  state.grid=gridFromSpec(data);
+  state.rng=mulberry32((Math.imul(state.level,2654435761)^0x9e3779b9)>>>0);
+  state.tutorialActive=!!data.isTutorial;state.tutorialStep=0;state.tutorialFallback=null;
+  state.queue=(data.initialQueue&&data.initialQueue.length===3)?data.initialQueue.slice():[drawValue(),drawValue(),drawValue()];
+  state.score=0; state.actionBonus = 0;state.placements = 0;state.linesCleared=0;state.currentChain=0;
+  state.isResolving=false;state.isGameOver=false;state.levelCompletedBannerShown=false;
+  state.hoverCell=null;state.preview=null;
+  hideEndOverlay();
+  renderAll();
+  trackEvent('level_start',{level:state.level});
+}
+
+/* ================= Hover preview ================= */
+function setHover(cell){ return; }
+
+/* ================= Execution ================= */
+function recordChainBest(wave){
+  if(wave>state.bestChain){state.bestChain=wave;saveBestChain(wave);}
+}
+async function playWaves(waves,seq){
+  for(const w of waves){
+    if(seq!==resolveSequence)return false;
+    recordChainBest(w.wave);
+    state.currentChain=w.wave;
+    state.score+=w.score;
+    state.linesCleared+=w.lines.length;
+    sound.playClearWave(w.wave-1);
+    announce('Wave '+w.wave+': '+w.lines.map(l=>l.kind+' '+l.eq).join(', ')+' cleared for '+w.score+' points.');
+    for(const pt of w.clearedCoords){
+      const t=state.grid[pt.r]&&state.grid[pt.r][pt.c];
+      if(isTile(t))t.anim='clear';
+    }
+    renderHUD();renderBoard();
+    spawnScorePopup(w.clearedCoords,w.score,w.wave);
+    await JPH.sleepFor('clearHold');if(seq!==resolveSequence)return false;
+    state.grid=cloneGrid(w.gridAfterClear);
+    let turned=0,roseSound=false,fellSound=false;
+    for(const t of w.tideChanges){
+      if(t.delta!==0&&isTile(state.grid[t.r][t.c])){
+        state.grid[t.r][t.c].anim='tide';
+        turned++;
+        if(t.delta>0&&!roseSound){sound.playRise();roseSound=true;}
+        if(t.delta<0&&!fellSound){sound.playFall();fellSound=true;}
+      }
+    }
+    const tideTxt=w.tideChanges.filter(t=>t.delta!==0)
+      .map(t=>'row '+(t.r+1)+' column '+(t.c+1)+' '+t.from+' to '+t.to+(t.wrap?' (wrap)':'')).join(', ');
+    if(tideTxt)announce('The tide turns: '+tideTxt+'.');
+    renderBoard();
+    await JPH.sleepFor((turned?'upgradeHold':'noopHold'));if(seq!==resolveSequence)return false;
+    state.grid=cloneGrid(w.gridAfter);
+    renderBoard();
+  }
+  return true;
+}
+async function executeAlign(r,c){
+  if(state.isResolving||state.isGameOver||state.levelCompletedBannerShown)return;
+  if(!inGrid(state.grid,r,c)||state.grid[r][c]!==null)return;
+  const front=state.queue[0];
+  if(front===undefined)return;
+  const sim=simulatePlace(state.grid,r,c,front); // exact preview = what plays
+  const seq=++resolveSequence;
+  state.isResolving=true;
+  state.hoverCell=null;state.preview=null;
+  state.currentChain=0;
+  updatePowerupButtons();
+  clearTransientAnimations();
+  try{
+    const queueFlight=JPH.prepareFlight(JPH.queueFrontEl(document.getElementById('queue-container')),JPH.cellEl(r,c));
+    state.grid[r][c]={v:front,anchored:false,anim:'place'};
+    sound.playPlace(front);
+    renderHUD();renderBoard();
+    await queueFlight();
+    await JPH.sleepFor('place');if(seq!==resolveSequence)return;
+    clearTransientAnimations();
+    let ok=true;
+    if(sim.waves.length)ok=await playWaves(sim.waves,seq);
+    else announce('Aligned '+front+' at row '+(r+1)+', column '+(c+1)+'. No counting triple yet.');
+    if(!ok||seq!==resolveSequence)return;
+    if(state.tutorialActive)advanceTutorial(); // EVERY valid align advances the cue
+    // Queue advances only after the alignment and its whole chain resolve.
+    state.placements = (state.placements || 0) + 1; JPH.shiftAndSpawn(state.queue,1,()=>drawValue());
+    state.currentChain=sim.waves.length?sim.waves.length:0;
+    renderQueue(true);
+    await JPH.sleepFor('noopHold');if(seq!==resolveSequence)return;
+  }finally{
+    if(seq===resolveSequence){
+      state.isResolving=false;
+      applyReadyRewardedPowerup();
+      renderAll();
+      checkEndConditions();
+    }
+  }
+}
+function handleCellTap(r,c){
+  if(state.isResolving||state.isGameOver||state.levelCompletedBannerShown)return;
+  if(!inGrid(state.grid,r,c))return;
+  if(state.grid[r][c]===null){
+    executeAlign(r,c);return;
+  }
+  sound.playBlocked();
+}
+function checkEndConditions(){
+  if(state.levelCompletedBannerShown||state.isResolving)return;
+  const target=state.levelData?state.levelData.targetScore:computeTarget(1);
+  if(state.score>=target){completeLevel();return;}
+  if (state.score < target && !state.isGameOver && JPH.actionsExhausted(state.level, target, 18, (state.placements||0), state.actionBonus || 0)) {
+    state.isGameOver = true;
+    state.isResolving = false;
+    try { sound.playLoss(); } catch (e) {}
+    showGameOverOverlay();
+    JPH.markActionsOutOverlay(state.score, target, 'Placements');
+    return;
+  }
+  if(state.isGameOver)return;
+  if(isLosingBoard(state.grid)){
+    state.isGameOver=true;
+    state.hoverCell=null;state.preview=null;
+    showGameOverOverlay();
+    renderBoard();
+  }
+}
+function saveBestScore(){
+  const k=String(state.level);
+  if(!state.bestScores[k]||state.score>state.bestScores[k]){state.bestScores[k]=state.score;saveBestScores(state.bestScores);}
+}
+function completeLevel(){
+  state.levelCompletedBannerShown=true;
+  saveBestScore();
+  if(state.level+1>state.unlockedLevel){state.unlockedLevel=state.level+1;saveProgress(state.unlockedLevel);}
+  const overlay=document.getElementById('end-overlay');
+  document.getElementById('overlay-eyebrow').textContent='Level Cleared';
+  document.getElementById('overlay-eyebrow').style.color='';
+  document.getElementById('overlay-title').textContent='Level '+state.level+' Complete';
+  document.getElementById('overlay-desc').textContent='Score: '+state.score.toLocaleString()+' pts in '+state.linesCleared+' counting triples. Level '+(state.level+1)+' is now unlocked.';
+  document.getElementById('overlay-continue-btn').classList.add('hidden');
+  document.getElementById('overlay-next-btn').classList.remove('hidden');
+  document.getElementById('overlay-restart-btn').classList.remove('hidden');
+  document.getElementById('overlay-restart-btn').textContent='Replay';
+  document.getElementById('overlay-revive-btn').classList.add('hidden');
+  overlay.classList.remove('hidden'); // overlay visible FIRST
+  syncOverlayCompact();
+  sound.playWin();
+  JPH.bridge.interstitial('upcount_level_complete');
+  trackEvent('level_complete',{level:state.level,score:state.score});
+  announce('Level '+state.level+' complete. Score '+state.score+'.');
+}
+function showGameOverOverlay(){
+  saveBestScore();
+  const overlay=document.getElementById('end-overlay');
+  document.getElementById('overlay-eyebrow').textContent='Board Full \u00B7 No Empty Cell';
+  document.getElementById('overlay-eyebrow').style.color='var(--coral)';
+  document.getElementById('overlay-title').textContent='No Room to Align';
+  document.getElementById('overlay-desc').textContent='Final Score: '+state.score.toLocaleString()+' / '+(state.levelData?state.levelData.targetScore:computeTarget(1)).toLocaleString()+' pts. No empty unblocked square remains for the front tile.';
+  document.getElementById('overlay-continue-btn').classList.add('hidden');
+  document.getElementById('overlay-next-btn').classList.add('hidden');
+  document.getElementById('overlay-restart-btn').classList.remove('hidden');
+  document.getElementById('overlay-restart-btn').textContent='Retry';
+  document.getElementById('overlay-revive-btn').classList.remove('hidden');
+  overlay.classList.remove('hidden');
+  syncOverlayCompact();
+  sound.playLoss();
+  trackEvent('game_over',{level:state.level,score:state.score});
+  announce('No empty cell remains. Final score '+state.score+'.');
+}
+function hideEndOverlay(){
+  const o=document.getElementById('end-overlay');if(o)o.classList.add('hidden');
+  updatePowerupButtons();
+}
+
+/* ================= Power-ups: shuffle / spread-clear / revive ================= */
+function protectedSetupCells(){
+  const protectedSet=new Set();
+  for(const comp of countCompletingPlacements(state.grid)){
+    const sim=simulatePlace(state.grid,comp.r,comp.c,comp.v);
+    if(sim.waves.length){
+      for(const line of sim.waves[0].lines){
+        for(const p of line.cells)protectedSet.add(keyOf(p.r,p.c));
+      }
+    }
+  }
+  return protectedSet;
+}
+function pickSpreadClearCells(count){
+  const rows=state.grid.length,cols=state.grid[0]?state.grid[0].length:0;
+  const prot=protectedSetupCells();
+  const buckets=Array.from({length:9},()=>[]);
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+    const tile=state.grid[r][c];if(!isTile(tile))continue;
+    let adj=0;
+    for(const d of ORTH){const nr=r+d.dr,nc=c+d.dc;if(inGrid(state.grid,nr,nc)&&isTile(state.grid[nr][nc]))adj++;}
+    const bk=Math.min(2,Math.floor(r*3/rows))*3+Math.min(2,Math.floor(c*3/cols));
+    buckets[bk].push({r,c,prot:prot.has(keyOf(r,c))?1:0,anchored:tile.anchored?1:0,adj});
+  }
+  const cmp=(a,b)=>a.prot-b.prot||a.anchored-b.anchored||a.adj-b.adj||a.r-b.r||a.c-b.c;
+  const selected=[];let cursor=((state.level-1)%9+9)%9,guard=0;
+  while(selected.length<count&&guard<200){
+    guard++;let found=false;
+    for(let off=0;off<9;off++){
+      const bIdx=(cursor+off)%9,b=buckets[bIdx];if(!b.length)continue;
+      b.sort(cmp);const pick=b.shift();selected.push([pick.r,pick.c]);cursor=(bIdx+1)%9;found=true;break;
+    }
+    if(!found)break;
+  }
+  return selected;
+}
+function ensureCompletingPlacementOnGrid(grid){
+  if(countCompletingPlacements(grid,1).length>0)return true;
+  const snapshotAll=cloneGrid(grid);
+  const windows=getWindows(grid);
+  for(const win of windows){
+    for(const pattern of COUNT_PATTERNS){
+      for(let emptyIdx=0;emptyIdx<3;emptyIdx++){
+        const needed=pattern[emptyIdx];
+        const trial=cloneGrid(snapshotAll);
+        win.cells.forEach((p,i)=>{
+          if(i===emptyIdx){trial[p.r][p.c]=null;return;}
+          const existing=trial[p.r][p.c];
+          trial[p.r][p.c]={v:pattern[i],anchored:isTile(existing)?!!existing.anchored:false};
+        });
+        if(findCountLines(trial).length===0&&countCompletingPlacements(trial,1).length>0){
+          const sim=simulatePlace(trial,win.cells[emptyIdx].r,win.cells[emptyIdx].c,needed);
+          if(sim.totalScore>0){
+            for(let rr=0;rr<grid.length;rr++)for(let cc=0;cc<grid[0].length;cc++)grid[rr][cc]=trial[rr][cc];
+            return true;
+          }
+        }
+      }
+    }
+  }
+  for(let rr=0;rr<grid.length;rr++)for(let cc=0;cc<grid[0].length;cc++)grid[rr][cc]=snapshotAll[rr][cc];
+  return false;
+}
+function spreadClearBoard(count){
+  const cells=pickSpreadClearCells(count);
+  for(const [r,c] of cells)state.grid[r][c]=null;
+  ensureCompletingPlacementOnGrid(state.grid);
+  state.isGameOver=false;state.currentChain=0;state.hoverCell=null;state.preview=null;
+  hideEndOverlay();
+  renderAll();
+}
+function findHelpfulFrontValue(){
+  // Exact-sim over every empty cell x value 1-4: a front whose best placement
+  // completes a counting triple (with its chain) right now.
+  const empties=emptyPlayableCells(state.grid);
+  if(empties.length===0||!hasAnyTileOn(state.grid))return null;
+  let bestValue=null,bestScore=0;
+  const candidates=shuffleArray([1,2,3,4],state.rng||mulberry32(1));
+  for(const v of candidates){
+    let valueBest=0;
+    for(const e of empties){
+      const sim=simulatePlace(state.grid,e.r,e.c,v);
+      if(sim.totalScore>valueBest)valueBest=sim.totalScore;
+      if(valueBest>=180)break;
+    }
+    if(valueBest>bestScore){bestScore=valueBest;bestValue=v;}
+  }
+  return bestScore>0?bestValue:null;
+}
+function shuffleQueue(){
+  const helpful=findHelpfulFrontValue();
+  state.queue=JPH.usefulFrontQueue({candidates:helpful!==null?[helpful]:[],makeFront:(v)=>v,drawNext:()=>drawValue()});
+  renderQueue(true);updatePowerupButtons();
+}
+function isPowerupActionAvailable(action){
+  if(action==='shuffle')return hasAnyTileOn(state.grid);
+  if(action==='clear')return hasAnyTileOn(state.grid);
+  return false;
+}
+function getPowerupUnavailableMessage(action){
+  return action==='shuffle'?'No tiles are on the board to set up.':'There are no tiles to clear.';
+}
+function applyReadyRewardedPowerup(){
+  if(state.isResolving||state.rewardedPending===null||!state.rewardedPendingReady)return;
+  const action=state.rewardedPending,sessionId=state.rewardedPendingSessionId,requestedLevel=state.rewardedPendingLevel;
+  clearPendingRewardedPowerup();
+  if(sessionId!==state.levelSessionId||requestedLevel!==state.level){updatePowerupButtons();return;}
+  const target=state.levelData?state.levelData.targetScore:computeTarget(1);
+  if(state.levelCompletedBannerShown||state.score>=target){showPowerupFeedback('Level complete. The power-up was not applied.');updatePowerupButtons();return;}
+  if(state.isGameOver&&action!=='clear'){showPowerupFeedback('The board is locked. Clear can reopen it.');updatePowerupButtons();return;}
+  if(!isPowerupActionAvailable(action)){showPowerupFeedback(getPowerupUnavailableMessage(action));updatePowerupButtons();return;}
+  if(action==='shuffle')shuffleQueue();else spreadClearBoard(6);
+  showPowerupFeedback(action==='shuffle'?'Queue shuffled.':'Board cleared \u2014 a counting setup is preserved.');
+  trackEvent(action+'_granted',{level:state.level});
+  updatePowerupButtons();
+}
+function updatePowerupButtons(){
+  const bar=document.getElementById('powerup-bar');
+  if(!bar)return;
+  const visible=state.level>=2;
+  bar.classList.toggle('powerup-bar-hidden',!visible);
+  if(visible)bar.removeAttribute('aria-hidden');else bar.setAttribute('aria-hidden','true');
+  const s=document.getElementById('btn-shuffle'),cl=document.getElementById('btn-clear');
+  if(s)s.disabled=false;if(cl)cl.disabled=false; // never disabled by board state
+}
+function requestRewardedPowerup(action){
+  const label=action==='shuffle'?'Shuffle':'Clear';
+  if(action!=='shuffle'&&action!=='clear')return;
+  if(state.level<2){showPowerupFeedback('Power-ups unlock at Level 2.');return;}
+  if(state.rewardedPending!==null){showPowerupFeedback('A power-up request is already in progress.');return;}
+  if(state.levelCompletedBannerShown){showPowerupFeedback('This level is already complete.');return;}
+  if(!state.isResolving){
+    if(state.isGameOver&&action!=='clear'){showPowerupFeedback('The board is locked. Clear can reopen it.');return;}
+    if(!isPowerupActionAvailable(action)){showPowerupFeedback(getPowerupUnavailableMessage(action));return;}
+  }
+  state.rewardRequestSequence+=1;
+  const requestId=state.rewardRequestSequence,sessionId=state.levelSessionId,requestedLevel=state.level;
+  const callbackName='__jaykaPowerupCallback'+requestId;
+  state.rewardedPending=action;state.rewardedPendingId=requestId;state.rewardedPendingReady=false;
+  state.rewardedPendingSessionId=sessionId;state.rewardedPendingLevel=requestedLevel;
+  showPowerupFeedback(state.isResolving?(label+' will apply after this move.'):(label+' requested.'));
+  let settled=false;
+  const complete=(_granted)=>{
+    if(settled)return;settled=true;delete window[callbackName];
+    if(state.rewardedPendingId!==requestId)return;
+    state.rewardedPendingReady=true; // shuffle/clear apply after ANY callback result
+    if(state.isResolving){showPowerupFeedback(label+' is ready; waiting for the move.');return;}
+    applyReadyRewardedPowerup();
+  };
+  window[callbackName]=complete;
+  const bridgeState=JPH.bridge.rewarded('upcount_'+action,callbackName);
+  if(bridgeState==='missing')complete(true);else if(bridgeState==='error')complete(false);
+}
+function requestRevive(){
+  if(state.isResolving||!state.isGameOver||state.levelCompletedBannerShown)return;
+  if(state.revivePendingId!==null){showPowerupFeedback('A revive request is already in progress.');return;}
+  state.reviveRequestSequence+=1;
+  const requestId=state.reviveRequestSequence,sessionId=state.levelSessionId,requestedLevel=state.level;
+  const callbackName='__jaykaReviveCallback'+requestId;
+  state.revivePendingId=requestId;state.revivePendingSessionId=sessionId;state.revivePendingLevel=requestedLevel;
+  let settled=false;
+  const complete=(granted)=>{
+    if(settled)return;settled=true;delete window[callbackName];
+    if(state.revivePendingId!==requestId)return;
+    clearPendingRevive();
+    if(sessionId!==state.levelSessionId||requestedLevel!==state.level||!state.isGameOver||state.levelCompletedBannerShown||state.isResolving)return;
+    trackEvent('revive_granted',{level:state.level});state.actionBonus = (state.actionBonus || 0) + 10; spreadClearBoard(6);
+  };
+  window[callbackName]=complete;
+  const bridgeState=JPH.bridge.rewarded('upcount_revive',callbackName);
+  if(bridgeState==='missing')complete(true);else if(bridgeState==='error')complete(true);
+}
+
+/* ================= Level picker modal ================= */
+let modalReturnFocusEl=null;
+function renderLevelTabs(){
+  const container=document.getElementById('level-modal-grid');if(!container)return;
+  container.innerHTML='';
+  for(let lv=1;lv<=state.unlockedLevel;lv++){
+    const active=lv===state.level;
+    const btn=document.createElement('button');btn.type='button';btn.textContent=String(lv);
+    btn.className='level-cell'+(active?' is-active':'');
+    btn.setAttribute('aria-label','Play level '+lv);
+    if(active)btn.setAttribute('aria-current','true');
+    btn.addEventListener('click',()=>{if(state.isResolving)return;startLevel(lv);closeLevelModal();});
+    container.appendChild(btn);
+  }
+}
+function openLevelModal(){
+  const modal=document.getElementById('level-modal');if(!modal)return;
+  modalReturnFocusEl=document.activeElement;
+  renderLevelTabs();modal.classList.remove('hidden');
+  const closeBtn=document.getElementById('level-modal-close');if(closeBtn)closeBtn.focus();
+}
+function closeLevelModal(){
+  const modal=document.getElementById('level-modal');
+  if(!modal||modal.classList.contains('hidden'))return;
+  modal.classList.add('hidden');
+  if(modalReturnFocusEl&&typeof modalReturnFocusEl.focus==='function'&&document.contains(modalReturnFocusEl))modalReturnFocusEl.focus();
+  modalReturnFocusEl=null;
+}
+
+/* ================= Input ================= */
+const boardGridEl=document.getElementById('board-grid');
+function extractCoords(target){
+  if(!target||typeof target.closest!=='function')return null;
+  const btn=target.closest('.board-cell[data-row][data-col]');
+  if(!btn||!boardGridEl.contains(btn))return null;
+  const r=Number(btn.dataset.row),c=Number(btn.dataset.col);
+  return (Number.isInteger(r)&&Number.isInteger(c))?{r,c}:null;
+}
+/* A press must not rebuild the board between pointerdown and its click,
+   or the click is retargeted and a touch tap never commits. Hover and
+   keyboard focus still preview when no press is fresh. */
+let boardPressAt=0;
+function boardPressFresh(){return boardPressAt>0&&(Date.now()-boardPressAt)<1000;}
+const CELL_HINTS = {
+  "stone": "Stones — break triples, immune to tide",
+  "anchored": "Anchored — resists the tide; still clears",
+  "brittle": "Brittle — two clears beside it open it",
+  "void": "Void — outside the board"
+};
+const IDLE_HINT_TEXT = "Row or column triples count: 1-2-3, 3-2-1, 2-3-4 or 4-3-2";
+function cellHintAt(r, c, el) {
+  if (state.isResolving || state.isGameOver || state.levelCompletedBannerShown) return null;
+  const cell = (state.grid && state.grid[r]) ? state.grid[r][c] : undefined;
+    if (cell === 'block') {
+      const ariaB = el ? String(el.getAttribute('aria-label') || '') : '';
+      if (/brittle/i.test(ariaB) && CELL_HINTS.brittle) return CELL_HINTS.brittle;
+      if (/cracked/i.test(ariaB) && CELL_HINTS.cracked) return CELL_HINTS.cracked;
+      return CELL_HINTS.stone || 'Stones — blocked cells hold no tiles';
+    }
+    if (cell && typeof cell === 'object' && cell.anchored) return CELL_HINTS.anchored;
+    const kt = (cell && typeof cell === 'object') ? (cell.kind || cell.type) : null;
+    if (kt) {
+      if (kt === 'void') return CELL_HINTS.void;
+      if (kt === 'brittle') return CELL_HINTS.brittle;
+    }
+    // DOM fallback: classes / aria-labels / badges rendered on the cell.
+    if (el) {
+      const hay = (String(el.className || '') + ' ' + String(el.getAttribute('aria-label') || '')).toLowerCase();
+      const has = (t) => !!CELL_HINTS[t];
+      if (/brittle/.test(hay) && has('brittle')) return CELL_HINTS.brittle;
+      if (/cell-void|is-void|terrain-void|cell-missing|missing-cell/.test(hay) && has('void')) return CELL_HINTS.void;
+      if (/is-blocked|is-block|cell-blocked|block-cell|stone-cell|cell-stone|seam-stone|terrain-stone|cell-void|is-void|terrain-void|cell-missing|missing-cell/.test(hay) || /stone blocker|blocked cell/.test(hay)) return has('stone') ? CELL_HINTS.stone : 'Blocked — this cell is out of play';
+      if (/anchored/.test(hay) && has('anchored')) return CELL_HINTS.anchored;
+    }
+  return null;
+}
+JPH.bindHintTaps(boardGridEl, cellHintAt);
+(function () {
+  var __origStartLevel = startLevel;
+  startLevel = function (level) {
+    var __result = __origStartLevel.apply(this, arguments);
+    JPH.startIdleHints({ level: (typeof level === 'number' ? level : state.level), text: IDLE_HINT_TEXT, canShow: function () { return !state.isResolving && !state.isGameOver && !state.levelCompletedBannerShown; } });
+    return __result;
+  };
+})();
+JPH.input.bindBoard(boardGridEl, {
+  drag: false,
+  canInteract: () => !state.isResolving && !state.isGameOver && !state.levelCompletedBannerShown,
+  onTap: (info) => { boardPressAt = 0; handleCellTap(info.endCell.r, info.endCell.c); }
+});
+boardGridEl.addEventListener('pointerdown',event=>{
+  if(extractCoords(event.target))boardPressAt=Date.now();
+});
+boardGridEl.addEventListener('pointercancel',()=>{boardPressAt=0;});
+
+
+
+document.getElementById('btn-shuffle').addEventListener('click',()=>requestRewardedPowerup('shuffle'));
+document.getElementById('btn-clear').addEventListener('click',()=>requestRewardedPowerup('clear'));
+
+document.getElementById('level-pill-btn').addEventListener('click',()=>{sound.playSelect();openLevelModal();});
+document.getElementById('level-modal-close').addEventListener('click',closeLevelModal);
+document.getElementById('level-modal').addEventListener('click',event=>{if(event.target.id==='level-modal')closeLevelModal();});
+document.addEventListener('keydown',event=>{
+  if(event.key==='Escape'){
+    closeLevelModal();
+    if(state.hoverCell)setHover(null);
+  }
+});
+document.getElementById('overlay-continue-btn').addEventListener('click',()=>hideEndOverlay());
+document.getElementById('overlay-next-btn').addEventListener('click',()=>startLevel(state.level+1));
+document.getElementById('overlay-restart-btn').addEventListener('click',()=>startLevel(state.level));
+document.getElementById('overlay-revive-btn').addEventListener('click',()=>requestRevive());
+document.getElementById('game-back-btn').addEventListener('click',()=>{
+  if(!JPH.bridge.exitGame())openLevelModal();
+});
+JPH.input.watchBoardFit(scheduleBoardFit);
+
+JPH.tutorial.init({ rule: "Row or column triples count: 1-2-3, 3-2-1, 2-3-4 or 4-3-2" });
+/* Boot into highest unlocked level */
+startLevel(state.unlockedLevel);
+scheduleBoardFit();
+</script>
+
+
+<script>/* JPH_GAME_ICON_DL_V1 */
+(function(){if(window.__jphIconDl)return;window.__jphIconDl=1;document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-jph-icon-download]');if(!b)return;var s=b.querySelector('svg');if(!s)return;var str=new XMLSerializer().serializeToString(s);if(str.indexOf('xmlns=')<0)str=str.replace('<svg','<svg xmlns="http://www.w3.org/2000/svg"');var blob=new Blob([str],{type:'image/svg+xml;charset=utf-8'});var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=b.getAttribute('data-jph-icon-download')||'game.svg';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},4000);});})();
+</script>
+
+
+</body>
+</html>
