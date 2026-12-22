@@ -1257,6 +1257,17 @@
 
     const sleep = JPH.sleep;
 
+    // Distance-scaled board slide (see .animate-board-move / tileBoardSlide in
+    // jph-common.css): fast launch, near-constant cruise, brake only into the
+    // blocker. The CSS duration var and the JS hold both come from here.
+    function boardMoveMs(steps) {
+      try {
+        if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return 0;
+      } catch (e) {}
+      const s = Math.max(1, Math.abs(steps) || 1);
+      return Math.min(480, Math.max(190, 150 + s * 60));
+    }
+
     function addScore(points) {
       state.score += points;
       const key = `level-${state.level}`;
@@ -1385,7 +1396,7 @@
       state.grid[path.endR][path.endC] = tile;
       sound.playSlide(path.steps);
       renderBoard();
-      await JPH.sleepFor('boardMove');
+      await sleep(boardMoveMs(path.steps));
       clearTransientAnimations();
 
       return { r: path.endR, c: path.endC, dirKey: currentDir };
@@ -1618,7 +1629,7 @@
       renderHUD();
       renderBoard();
 
-      await JPH.sleepFor('boardMove');
+      await sleep(boardMoveMs(path.steps));
       clearTransientAnimations();
 
       const afterCurrent = await applyCurrentIfPresent(path.endR, path.endC);
@@ -1704,7 +1715,7 @@
           state.grid[path.endR][path.endC] = placedTile;
           renderBoard();
 
-          await JPH.sleepFor('boardMove');
+          await sleep(boardMoveMs(path.steps));
           clearTransientAnimations();
         }
 
@@ -1890,6 +1901,7 @@
               } else if (cellData.anim === 'slide' && cellData.slideFrom) {
                 wrapper.style.setProperty('--slide-from-x', `${cellData.slideFrom.dc * 42}px`);
                 wrapper.style.setProperty('--slide-from-y', `${cellData.slideFrom.dr * 42}px`);
+                wrapper.style.setProperty('--board-move-dur', boardMoveMs(Math.abs(cellData.slideFrom.dr) + Math.abs(cellData.slideFrom.dc)) + 'ms');
                 wrapper.classList.add('animate-board-move');
               } else if (cellData.anim === 'nudge' && cellData.nudgeFrom) {
                 wrapper.style.setProperty('--nudge-from-x', `${cellData.nudgeFrom.dc * 26}px`);

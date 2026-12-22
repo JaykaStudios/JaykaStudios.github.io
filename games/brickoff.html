@@ -24,10 +24,12 @@
   /* Pair footprint ghost (drag/hover only; no outcome forecast). */
   .board-cell.pair-ghost-valid{background:#d3e6df;border:2px dashed var(--teal);box-shadow:inset 0 0 0 2px rgba(47,122,120,.4)}
   .board-cell.pair-ghost-invalid{background:#f3d9d7;border:2px dashed var(--coral);box-shadow:inset 0 0 0 2px rgba(203,60,65,.4)}
-  .board-cell.legal-target{border-color:rgba(49,120,101,.58);box-shadow:inset 0 0 0 1px rgba(49,120,101,.3),inset 0 1px 3px rgba(31,36,33,.12)}
   /* Paired queue tiles are shell-supported (renderQueue pairOf +
      .jph-qpair in jph-common.css at original slot size, no border);
      Brickoff keeps no local queue-pair sizing CSS. */
+  /* Center NOW/NEXT slots against each other: borderless pair tiles make
+     the common top-aligned stagger (NOW tile larger than NEXT) look off. */
+  #queue-container{align-items:center}
   </style>
 </head>
 <body>
@@ -897,7 +899,6 @@ const state={
   levelSessionId:0
 };
 let resolveSequence=0;
-let lastProgressPulseScore=0;
 const reducedMotion=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)');
 const sleep=JPH.sleep;
 function drawItem(){return drawQueueItem(state.rng,state.level);}
@@ -1140,7 +1141,6 @@ function renderBoard(){
       gridEl.appendChild(btn);continue;
     }
     btn.className='board-cell';
-    if(canInteract&&cell===null&&nowItem&&canPlacePair(state.grid,r,c,nowItem))btn.classList.add('legal-target');
     if(ghostCells.has(k))btn.classList.add(ghostValid?'pair-ghost-valid':'pair-ghost-invalid');
     if(tutorialTarget&&tutorialTarget.r===r&&tutorialTarget.c===c){
       btn.classList.add('tutorial-hint');
@@ -1161,9 +1161,6 @@ function renderBoard(){
       }
       wrap.appendChild(createTileSVG(cell));
       tc.appendChild(wrap);
-    }
-    if(cell===null){
-      const hint=document.createElement('span');hint.className='sr-only';hint.textContent='Legal placement target.';btn.appendChild(hint);
     }
     gridEl.appendChild(btn);
   }
@@ -1189,14 +1186,6 @@ function renderQueue(animateShift){
 function renderHUD(){
   const lv=state.levelData||{targetScore:computeTargetScore(1,25)};
   JPH.updateHUD({level: state.level, score: state.score, target: lv.targetScore, placements: state.placements, actionsLeft: JPH.actionsLeftFor(state.level, lv.targetScore, AVG_POINTS_PER_PLACEMENT, state.placements, state.actionBonus || 0)});
-  /* progress-bar shimmer whenever the score climbs (common .score-pulse) */
-  const bar=document.getElementById('hud-progress-bar');
-  if(bar&&state.score>lastProgressPulseScore&&state.score>0&&!(reducedMotion&&reducedMotion.matches)){
-    bar.classList.remove('score-pulse');
-    void bar.offsetWidth;
-    bar.classList.add('score-pulse');
-  }
-  lastProgressPulseScore=state.score;
 }
 function clearTransientAnimations(){
   for(const row of state.grid)for(const cell of row)if(isTile(cell)){delete cell.anim;delete cell.slideFrom;delete cell.animDelay;}
@@ -1289,7 +1278,6 @@ function startLevel(requestedLevel){
   state.ghostAnchor=null;
   hideEndOverlay();
   announce('Level '+state.level+' started. Target '+data.targetScore+' points.');
-  lastProgressPulseScore=0;
   renderAll();
   animateQueueEntrance();
   trackEvent('level_start',{level:state.level});

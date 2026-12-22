@@ -27,7 +27,7 @@
     upgrade: 360,     // upgrade / unlock pulse
     clear: 300,       // clear pop animation
     slide: 400,       // slide-arrive (generic in-board slide)
-    boardMove: 1000,   // in-board move after placement (Tideward arrow tiles)
+    boardMove: 460,    // fallback for Tideward arrow-tile slides (tideward.html distance-scales per slide)
     nudge: 400,       // nudge shift (Tideward)
     float: 950,       // score popup float-up
     clearHold: 240,   // JS hold while clear animation plays
