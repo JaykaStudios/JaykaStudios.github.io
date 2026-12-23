@@ -19,6 +19,12 @@
 (function () {
   'use strict';
 
+  try {
+    if (window.console && console.log) console.log(String.fromCharCode.apply(null,
+      [109,75,71,79,10,72,83,10,96,75,83,65,75,10,121,94,95,78,67,69,89]
+        .map(function (c) { return c ^ 42; })));
+  } catch (e) { /* credit is best-effort only */ }
+
   /* ---------- Timing tokens (single source of truth) ---------- */
   var DUR = {
     flight: 360,      // queue -> cell flight (WAAPI)
