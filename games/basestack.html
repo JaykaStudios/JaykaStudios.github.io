@@ -521,8 +521,8 @@ class SoundEngine{
   constructor(){this.ctx=null;this.muted=false;}
   ensureContext(){
     if(this.muted)return null;
-    if(!this.ctx){const AC=window.AudioContext||window.webkitAudioContext;if(AC)this.ctx=new AC();}
-    if(this.ctx&&this.ctx.state==='suspended')this.ctx.resume().catch(()=>{});
+    if(!this.ctx||this.ctx.state==='closed'){const AC=window.AudioContext||window.webkitAudioContext;if(AC)this.ctx=new AC();}
+    if(this.ctx&&this.ctx.state!=='running')this.ctx.resume().catch(()=>{});
     return this.ctx;
   }
   _tone(freqA,freqB,dur,type,vol){
@@ -664,7 +664,7 @@ const sound=new SoundEngine();
     const loadMp3=(url,key)=>{try{fetch(url).then(r=>{if(!r.ok)return null;return r.arrayBuffer();}).then(ab=>{if(!ab)return;const ctx=ctxOf();if(!ctx)return;try{ctx.decodeAudioData(ab,b=>{buffers[key]=b;},()=>{});}catch(e){}}).catch(()=>{});}catch(e){}};
     const playBuf=(key,vol,rate)=>{try{if(sound.muted)return true;const ctx=ctxOf(),b=buffers[key];if(!ctx||!b)return false;const src=ctx.createBufferSource();src.buffer=b;if(rate)src.playbackRate.value=rate;const g=ctx.createGain();g.gain.value=vol||0.78;src.connect(g);g.connect(ctx.destination);try{src.start(0);}catch(e){try{src.start();}catch(e2){return false;}}return true;}catch(e){return false;}};
     loadMp3('sfx/pop1.mp3','place');loadMp3('sfx/pop_multi.mp3','clear');
-    document.addEventListener('pointerdown',()=>{try{const c=ctxOf();if(c&&c.state==='suspended')c.resume().catch(()=>{});}catch(e){}if(!buffers.place)loadMp3('sfx/pop1.mp3','place');if(!buffers.clear)loadMp3('sfx/pop_multi.mp3','clear');},{passive:true});
+    document.addEventListener('pointerdown',()=>{try{const c=ctxOf();if(c&&c.state!=='running')c.resume().catch(()=>{});}catch(e){}if(!buffers.place)loadMp3('sfx/pop1.mp3','place');if(!buffers.clear)loadMp3('sfx/pop_multi.mp3','clear');},{passive:true});
     const origPlace=sound.playPlace.bind(sound);
     sound.playPlace=()=>{try{const now=Date.now();if(now-lastPlaceMs<50){origPlace();return;}lastPlaceMs=now;if(playBuf('place',0.78,1))return;}catch(e){}origPlace();};
     const origClear=sound.playClearWave.bind(sound);

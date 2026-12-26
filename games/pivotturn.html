@@ -590,8 +590,8 @@ class SoundEngine {
   constructor(){ this.ctx = null; this.muted = false; }
   ensureContext(){
     if (this.muted) return null;
-    if (!this.ctx){ const AC = window.AudioContext || window.webkitAudioContext; if (AC) this.ctx = new AC(); }
-    if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+    if (!this.ctx || this.ctx.state === 'closed'){ const AC = window.AudioContext || window.webkitAudioContext; if (AC) this.ctx = new AC(); }
+    if (this.ctx && this.ctx.state !== 'running') this.ctx.resume().catch(() => {});
     return this.ctx;
   }
   tone(freqA, freqB, dur, type, vol, delay){
@@ -709,7 +709,7 @@ const sound = new SoundEngine();
     }
     loadMp3('sfx/pop1.mp3', 'place'); loadMp3('sfx/pop_multi.mp3', 'clear');
     document.addEventListener('pointerdown', () => {
-      try { const c = ctxOf(); if (c && c.state === 'suspended') c.resume().catch(() => {}); } catch(e){}
+      try { const c = ctxOf(); if (c && c.state !== 'running') c.resume().catch(() => {}); } catch(e){}
       if (!buffers.place) loadMp3('sfx/pop1.mp3', 'place');
       if (!buffers.clear) loadMp3('sfx/pop_multi.mp3', 'clear');
     }, { passive:true });
@@ -1635,7 +1635,7 @@ JPH.input.bindBoard(boardGridEl, {
   onTap: (info) => handleCellTap(info.endCell.r, info.endCell.c)
 });
 document.addEventListener('pointerdown', () => {
-  try { const ctx = sound.ensureContext(); if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {}); } catch(e){}
+  try { const ctx = sound.ensureContext(); if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {}); } catch(e){}
 }, { passive:true });
 JPH.input.watchBoardFit(scheduleBoardFit);
 

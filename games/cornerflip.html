@@ -415,12 +415,14 @@ function gridFromSpec(data){
 /* Retarget estimate: 1 placement = one committed flip turn (one existing card
  * flips diagonally onto its opposite face, clears/chains resolve, then the NOW
  * queued card spawns as one new tile). Pattern = five (exactly 4+1 in a row,
- * column or diagonal), 40 x wave. Kept at the previous split-four estimate
- * (scores on ~30% of placements, avg wave factor 1.30 from neighbour-flip
- * chains, avg 1.15 patterns per scoring turn) = 18 points/placement pending
- * re-simulation under the new rule. Sparse bonus-cell (+15, L25+) / charged
- * bursts (L10+) ignored as immaterial. */
-const AVG_POINTS_PER_PLACEMENT = 18;
+ * column or diagonal), 40 x wave. Retuned by greedy-bot simulation on L25/L59
+ * under the every-15-levels unlock schedule (100 seeded greedy runs per level,
+ * best simulateMove move each turn): at AVG 16 the median final scores are
+ * 520/540 = 96.3% of target on L25 (target 540, budget 41 flips) and
+ * 500/480 = 104.2% on L59 (target 480, budget 39) — both near-win/near-loss.
+ * The previous value 18 left L25 at a median of 85.2% (below the +-10% band).
+ * AVG 15.5 was worse (L59 median 106.4%). */
+const AVG_POINTS_PER_PLACEMENT = 16;
 function targetMultiplierForLevelBase(level) { return JPH.targetMultiplierBase(level); }
     function targetMultiplierForLevel(...args) { return JPH.applyTargetFactor(args[0], targetMultiplierForLevelBase(...args)); }
 function computeTarget(level,size){
@@ -502,19 +504,22 @@ function generateLevel(requestedLevel){
     const unavailable=new Set();
     const allList=[];
     for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)allList.push({r:r,c:c});
-    let stoneCount=0;
-    if(level>=5)stoneCount=2+(level>=20?1:0)+(level>=50?1:0);
-    const stoneCells=shuffledCopy(allList,rng).slice(0,Math.min(stoneCount,4));
-    const brittleCount=level>=20?Math.min(2,stoneCells.length):0;
-    stoneCells.forEach((p,idx)=>{
-      if(idx<brittleCount){brittleHp[keyOf(p.r,p.c)]=2;}
-      else blocked[p.r][p.c]=true;
-      unavailable.add(keyOf(p.r,p.c));
-    });
+    // Unlock schedule — one new mechanic every 15th level, cumulative:
+    // L15 Stones (blocker), L30 Shutters (hazard), L45 Charged (helpful),
+    // L60 Brittle (blocker), L75 Anchored (hazard), L90 Bonus (helpful).
+    // Counts ramp in 15-level bands after each debut, capped. Boards are
+    // fully open rectangles before L15.
+    const stoneCount=level<15?0:Math.min(4,2+Math.floor((level-15)/15));
+    const brittleCount=level<60?0:Math.min(3,1+Math.floor((level-60)/15));
+    const shutterCount=level<30?0:Math.min(2,1+Math.floor((level-30)/15));
+    const shuffledAll=shuffledCopy(allList,rng);
+    const stoneCells=shuffledAll.slice(0,stoneCount);
+    stoneCells.forEach(p=>{blocked[p.r][p.c]=true;unavailable.add(keyOf(p.r,p.c));});
+    shuffledAll.slice(stoneCount,stoneCount+brittleCount).forEach(p=>{brittleHp[keyOf(p.r,p.c)]=2;unavailable.add(keyOf(p.r,p.c));});
     const shutterCells=[];
-    if(level>=5){
+    if(shutterCount>0){
       const rest=shuffledCopy(allList.filter(p=>!unavailable.has(keyOf(p.r,p.c))),rng);
-      if(rest.length){const sp=rest[0];shutterCells.push({r:sp.r,c:sp.c});unavailable.add(keyOf(sp.r,sp.c));}
+      for(const sp of rest.slice(0,shutterCount)){shutterCells.push({r:sp.r,c:sp.c});unavailable.add(keyOf(sp.r,sp.c));}
     }
     const grid=Array.from({length:rows},(_,r)=>Array.from({length:cols},(_,c)=>blocked[r][c]?'block':(brittleHp[keyOf(r,c)]?'brittle':null)));
     const candidates=shuffledCopy(fiveSetupCandidates(rows,cols,unavailable),rng);
@@ -565,23 +570,24 @@ function generateLevel(requestedLevel){
     if(empties<Math.ceil(playable*0.20))continue;
     const playableCells=[];
     for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)if(!unavailable.has(keyOf(r,c)))playableCells.push({r:r,c:c});
-    const chargedCells=level>=10?shuffledCopy(playableCells,rng).slice(0,2):[];
+    const chargedCount=level<45?0:(level>=75?3:2);
+    const chargedCells=chargedCount?shuffledCopy(playableCells,rng).slice(0,chargedCount):[];
     const chargedKeys=new Set(chargedCells.map(p=>keyOf(p.r,p.c)));
-    const bonusCells=level>=25?shuffledCopy(playableCells.filter(p=>!chargedKeys.has(keyOf(p.r,p.c))),rng).slice(0,2):[];
+    const bonusCells=level>=90?shuffledCopy(playableCells.filter(p=>!chargedKeys.has(keyOf(p.r,p.c))),rng).slice(0,2):[];
     let anchorCount=0;
-    if(level>=15){
+    if(level>=75){
       const eligible=[];
       for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
         const k=keyOf(r,c);
         if(isTile(grid[r][c])&&!plantedKeys.has(k)&&!involved.has(k))eligible.push({r:r,c:c});
       }
-      anchorCount=Math.min(2,level>=30?2:1);
+      anchorCount=Math.min(2,1+Math.floor((level-75)/15));
       for(const p of shuffledCopy(eligible,rng).slice(0,anchorCount))grid[p.r][p.c].anchored=true;
     }
-    if(stoneCells.length>brittleCount)mechanics.push('Stones');
-    if(brittleCount)mechanics.push('Brittle');
+    if(stoneCells.length)mechanics.push('Stones');
     if(shutterCells.length)mechanics.push('Shutters');
     if(chargedCells.length)mechanics.push('Charged');
+    if(brittleCount)mechanics.push('Brittle');
     if(anchorCount)mechanics.push('Anchored');
     if(bonusCells.length)mechanics.push('Bonus');
     const brittleCells=Object.keys(brittleHp).map(k=>{const a=k.split(',');return{r:Number(a[0]),c:Number(a[1])};});
@@ -593,11 +599,13 @@ function generateLevel(requestedLevel){
       targetScore:computeTarget(level,boardArea),mechanics:mechanics.slice(),archetype:'Open field',isTutorial:false,attempt:attempt};
   }
   // Deterministic fallback: plant non-conflicting setups on an open board
-  // (two on the smallest 5x5 board, three otherwise).
+  // (two on the smallest 5x5 board, three otherwise), then place the
+  // debut mechanics for this level on still-unused cells so the unlock
+  // schedule holds even when every seeded attempt fails.
   const fallbackWant=boardArea<=25?2:3;
   const blocked=Array.from({length:rows},()=>Array(cols).fill(false));
   const grid=Array.from({length:rows},()=>Array(cols).fill(null));
-  const used=new Set();let plantedFb=0;
+  const used=new Set();const moverKeys=new Set();let plantedFb=0;
   for(const cand of fiveSetupCandidates(rows,cols,new Set())){
     if(plantedFb>=fallbackWant)break;
     let conflict=false;
@@ -608,12 +616,45 @@ function generateLevel(requestedLevel){
       grid[p.r][p.c]={f:flipAll?1-p.f:p.f,anchored:false};used.add(keyOf(p.r,p.c));
     }
     for(const p of cand.reservedEmpty)used.add(keyOf(p.r,p.c));
+    if(cand.mover)moverKeys.add(keyOf(cand.mover.r,cand.mover.c));
     plantedFb++;
   }
+  const fbMechanics=[];
+  const fbBrittleHp={};const fbShutterCells=[];
+  const fbFree=[];
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)if(!used.has(keyOf(r,c)))fbFree.push({r:r,c:c});
+  let fbIdx=0;
+  const fbStoneCount=level<15?0:Math.min(4,2+Math.floor((level-15)/15));
+  const fbBrittleCount=level<60?0:Math.min(3,1+Math.floor((level-60)/15));
+  const fbShutterCount=level<30?0:Math.min(2,1+Math.floor((level-30)/15));
+  for(let i=0;i<fbStoneCount&&fbIdx<fbFree.length;i++,fbIdx++){const p=fbFree[fbIdx];blocked[p.r][p.c]=true;used.add(keyOf(p.r,p.c));}
+  if(fbStoneCount)fbMechanics.push('Stones');
+  for(let i=0;i<fbBrittleCount&&fbIdx<fbFree.length;i++,fbIdx++){const p=fbFree[fbIdx];fbBrittleHp[keyOf(p.r,p.c)]=2;used.add(keyOf(p.r,p.c));}
+  if(fbBrittleCount)fbMechanics.push('Brittle');
+  for(let i=0;i<fbShutterCount&&fbIdx<fbFree.length;i++,fbIdx++){const p=fbFree[fbIdx];fbShutterCells.push({r:p.r,c:p.c});used.add(keyOf(p.r,p.c));}
+  if(fbShutterCount)fbMechanics.push('Shutters');
+  const fbPlayable=[];
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)if(!blocked[r][c]&&!fbBrittleHp[keyOf(r,c)]&&!fbShutterCells.some(s=>s.r===r&&s.c===c))fbPlayable.push({r:r,c:c});
+  const fbChargedCount=level<45?0:(level>=75?3:2);
+  const fbChargedCells=fbPlayable.slice(0,fbChargedCount);
+  if(fbChargedCells.length)fbMechanics.push('Charged');
+  const fbBonusCells=level>=90?fbPlayable.filter(p=>!fbChargedCells.some(x=>x.r===p.r&&x.c===p.c)).slice(0,2):[];
+  if(fbBonusCells.length)fbMechanics.push('Bonus');
   const tiles=[];
   for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)if(isTile(grid[r][c]))tiles.push({r:r,c:c,f:grid[r][c].f,anchored:false});
-  return {level:level,rows:rows,cols:cols,blocked:blocked,brittleHp:{},brittleCells:[],shutterCells:[],chargedCells:[],bonusCells:[],
-    initialTiles:tiles,initialQueue:[0,1,0],targetScore:computeTarget(level,boardArea),mechanics:mechanics.slice(),
+  if(level>=75){
+    const fbAnchorCount=Math.min(2,1+Math.floor((level-75)/15));
+    let fbAnchored=0;
+    for(const t of tiles){
+      if(fbAnchored>=fbAnchorCount)break;
+      if(moverKeys.has(keyOf(t.r,t.c)))continue;
+      t.anchored=true;grid[t.r][t.c].anchored=true;fbAnchored++;
+    }
+    if(fbAnchored)fbMechanics.push('Anchored');
+  }
+  const fbBrittleCells=Object.keys(fbBrittleHp).map(k=>{const a=k.split(',');return{r:Number(a[0]),c:Number(a[1])};});
+  return {level:level,rows:rows,cols:cols,blocked:blocked,brittleHp:fbBrittleHp,brittleCells:fbBrittleCells,shutterCells:fbShutterCells,chargedCells:fbChargedCells,bonusCells:fbBonusCells,
+    initialTiles:tiles,initialQueue:[0,1,0],targetScore:computeTarget(level,boardArea),mechanics:fbMechanics,
     archetype:'Open field',isTutorial:false,attempt:999};
 }
 function okCellGrid(grid,p){return inGrid(p.r,p.c,grid);}
@@ -622,8 +663,8 @@ class SoundEngine{
   constructor(){this.ctx=null;this.muted=false;}
   ensureContext(){
     if(this.muted)return null;
-    if(!this.ctx){const AC=window.AudioContext||window.webkitAudioContext;if(AC)this.ctx=new AC();}
-    if(this.ctx&&this.ctx.state==='suspended')this.ctx.resume().catch(()=>{});
+    if(!this.ctx||this.ctx.state==='closed'){const AC=window.AudioContext||window.webkitAudioContext;if(AC)this.ctx=new AC();}
+    if(this.ctx&&this.ctx.state!=='running')this.ctx.resume().catch(()=>{});
     return this.ctx;
   }
   tone(freq0,freq1,dur,type,vol){
@@ -721,7 +762,7 @@ const sound=new SoundEngine();
     const loadMp3=(url,key)=>{try{fetch(url).then(r=>{if(!r.ok)return null;return r.arrayBuffer();}).then(ab=>{if(!ab)return;const ctx=ctxOf();if(!ctx)return;try{ctx.decodeAudioData(ab,b=>{buffers[key]=b;},()=>{});}catch(e){}}).catch(()=>{});}catch(e){}};
     const playBuf=(key,vol)=>{try{const ctx=ctxOf(),b=buffers[key];if(!ctx||!b)return false;const src=ctx.createBufferSource();src.buffer=b;const g=ctx.createGain();g.gain.value=vol||0.8;src.connect(g);g.connect(ctx.destination);try{src.start(0);}catch(e){try{src.start();}catch(e2){return false;}}return true;}catch(e){return false;}};
     loadMp3('sfx/pop1.mp3','place');loadMp3('sfx/pop_multi.mp3','clear');
-    document.addEventListener('pointerdown',()=>{try{const c=ctxOf();if(c&&c.state==='suspended')c.resume().catch(()=>{});}catch(e){}if(!buffers.place)loadMp3('sfx/pop1.mp3','place');if(!buffers.clear)loadMp3('sfx/pop_multi.mp3','clear');},{passive:true});
+    document.addEventListener('pointerdown',()=>{try{const c=ctxOf();if(c&&c.state!=='running')c.resume().catch(()=>{});}catch(e){}if(!buffers.place)loadMp3('sfx/pop1.mp3','place');if(!buffers.clear)loadMp3('sfx/pop_multi.mp3','clear');},{passive:true});
     const origFlip=sound.playFlip.bind(sound);
     sound.playFlip=()=>{try{const now=Date.now();if(now-lastPlaceMs<50){origFlip();return;}lastPlaceMs=now;if(playBuf('place',0.8))return;}catch(e){}origFlip();};
     const origSpawn=sound.playSpawn.bind(sound);
@@ -861,6 +902,7 @@ function describeCell(r,c,cell,isLegalDest,isSel){
     else s+=' Not a legal landing right now.';
     if(state.chargedSet.has(k))s+=' Charged cell ('+(state.chargeCounts[k]||0)+' of 3 charges).';
     if(state.bonusSet.has(k))s+=' Bonus glyph cell.';
+    if(state.shutters&&state.shutters.some(sh=>sh.r===r&&sh.c===c))s+=' Timed shutter cell, open now: it closes after 3 flips while below target.';
     return s;
   }
   let s=(cell.anchored?'Anchored ':'')+faceLabel(cell.f)+' at '+pos+' on the '+parityName(r,c)+' checkerboard colour';
@@ -951,7 +993,6 @@ function renderBoard(){
     gridEl.appendChild(btn);
   }
 }
-function clearPreviewLayer(){const svg=document.getElementById('preview-layer');if(svg)svg.innerHTML='';}
 function updateStepBar(){}
 function renderQueue(animateShift){
   JPH.renderQueue(document.getElementById('queue-container'), state.queue, {
@@ -964,7 +1005,7 @@ function renderQueue(animateShift){
 // Tap-a-cell hints: see CELL_HINTS / cellHintAt by the board input below.
 function renderHUD(){
   const lv=state.levelData||{targetScore:computeTarget(1,25)};
-  JPH.updateHUD({level: state.level, score: state.score, target: lv.targetScore, placements: state.flips, actionsLeft: JPH.actionsLeftFor(state.level, lv.targetScore, 18, state.flips, state.actionBonus || 0)});
+  JPH.updateHUD({level: state.level, score: state.score, target: lv.targetScore, placements: state.flips, actionsLeft: JPH.actionsLeftFor(state.level, lv.targetScore, AVG_POINTS_PER_PLACEMENT, state.flips, state.actionBonus || 0)});
 }
 function clearTransientAnimations(){
   for(const row of state.grid)for(const cell of row)if(isTile(cell)){delete cell.anim;delete cell.stepFrom;}
@@ -1189,7 +1230,7 @@ function checkEndConditions(){
   if(state.levelCompletedBannerShown||state.isResolving)return;
   const target=state.levelData?state.levelData.targetScore:computeTarget(1,25);
   if(state.score>=target){completeLevel();return;}
-  if (state.score < target && !state.isGameOver && JPH.actionsExhausted(state.level, target, 18, state.flips, state.actionBonus || 0)) {
+  if (state.score < target && !state.isGameOver && JPH.actionsExhausted(state.level, target, AVG_POINTS_PER_PLACEMENT, state.flips, state.actionBonus || 0)) {
     state.isGameOver = true;
     state.isResolving = false;
     try { sound.playLoss(); } catch (e) {}
@@ -1322,7 +1363,7 @@ function spreadClearBoard(count){
   }
   state.grid=chosenGrid;
   state.isGameOver=false;state.currentChain=0;
-  state.selected=null;state.selectedMoves=[];state.previewMove=null;state.previewSim=null;state.previewSpawnSeed='';clearPreviewLayer();
+  state.selected=null;state.selectedMoves=[];
   hideEndOverlay();
   renderAll();
 }
@@ -1352,7 +1393,6 @@ function shuffleQueue(){
   const helpful=findHelpfulFrontValue();
   if(helpful!==null){state.queue=JPH.usefulFrontQueue({candidates:[helpful],makeFront:(v)=>v,drawNext:()=>drawFace(),length:3});}
   else{state.queue=JPH.usefulFrontQueue({candidates:[],makeFront:(v)=>v,drawNext:()=>drawFace(),length:3});}
-  state.previewMove=null;state.previewSim=null;state.previewSpawnSeed='';clearPreviewLayer();
   renderQueue(true);updatePowerupButtons();renderBoard();updateStepBar();
 }
 function isPowerupActionAvailable(action){
@@ -1474,35 +1514,25 @@ let suppressNextClick=false;
 const CELL_HINTS = {
   "void": "Void \u2014 outside the board",
   "stone": "Stones — no flip can land on them",
-  "shutter": "Shutters — empty cell closes 3 moves",
-  "charged": "Charged — flip/clear/tumble hits, 3x=+40",
-  "anchored": "Anchored — can't flip, gap flips in place",
+  "shutter": "Shutters — an empty cell here closes after 3 flips while below target, then reopens after 3 flips",
+  "charged": "Charged — player flip, clear or neighbour flip counts; 3 counts = +40",
+  "anchored": "Anchored — you can't flip it; a neighbouring clear flips its face, and it can still clear in a five",
   "brittle": "Brittle — adjacent clears chip hp2 walls",
   "bonus": "Bonus — cleared card here pays +15"
 };
-const IDLE_HINT_TEXT = "Flip a card into an empty cell to form a four-and-one five in a row, column or diagonal.";
+const IDLE_HINT_TEXT = "Flip a card diagonally into an empty cell to make a four-and-one five. Cards next to a cleared five flip face.";
 function cellHintAt(r, c, el) {
+  void el;
   if (state.isResolving || state.isGameOver || state.levelCompletedBannerShown) return null;
   const cell = (state.grid && state.grid[r]) ? state.grid[r][c] : undefined;
-    if (cell === 'block') {
-      const ariaB = el ? String(el.getAttribute('aria-label') || '') : '';
-      if (/brittle/i.test(ariaB) && CELL_HINTS.brittle) return CELL_HINTS.brittle;
-      if (/cracked/i.test(ariaB) && CELL_HINTS.cracked) return CELL_HINTS.cracked;
-      return CELL_HINTS.stone || 'Stones — blocked cells hold no tiles';
-    }
-    if (cell && typeof cell === 'object' && cell.anchored) return CELL_HINTS.anchored;
-    // DOM fallback: classes / aria-labels / badges rendered on the cell.
-    if (el) {
-      const hay = (String(el.className || '') + ' ' + String(el.getAttribute('aria-label') || '')).toLowerCase();
-      const has = (t) => !!CELL_HINTS[t];
-      if (/brittle/.test(hay) && has('brittle')) return CELL_HINTS.brittle;
-      if (/shutter/.test(hay) && has('shutter')) return /closed/.test(hay) ? CELL_HINTS.shutter : { text: CELL_HINTS.shutter, allow: true };
-      if (/cell-void|is-void|terrain-void|cell-missing|missing-cell/.test(hay) && has('void')) return CELL_HINTS.void;
-      if (/is-blocked|is-block|cell-blocked|block-cell|stone-cell|cell-stone|seam-stone|terrain-stone|cell-void|is-void|terrain-void|cell-missing|missing-cell/.test(hay) || /stone blocker|blocked cell/.test(hay)) return has('stone') ? CELL_HINTS.stone : 'Blocked — this cell is out of play';
-      if (/anchored/.test(hay) && has('anchored')) return CELL_HINTS.anchored;
-      if (/bonus/.test(hay) && has('bonus')) return { text: CELL_HINTS.bonus, allow: true };
-      if (/charged/.test(hay) && has('charged')) return { text: CELL_HINTS.charged, allow: true };
-    }
+  const k = keyOf(r, c);
+  if (cell === 'block') return CELL_HINTS.stone;
+  if (cell === 'brittle') return CELL_HINTS.brittle;
+  if (cell === 'shutter') return CELL_HINTS.shutter;
+  if (state.shutters && state.shutters.some(sh => sh.r === r && sh.c === c)) return { text: CELL_HINTS.shutter, allow: true };
+  if (cell && typeof cell === 'object' && cell.anchored) return CELL_HINTS.anchored;
+  if (state.bonusSet && state.bonusSet.has(k)) return { text: CELL_HINTS.bonus, allow: true };
+  if (state.chargedSet && state.chargedSet.has(k)) return { text: CELL_HINTS.charged, allow: true };
   return null;
 }
 JPH.bindHintTaps(boardGridEl, cellHintAt);

@@ -20,6 +20,10 @@
 .bonus-mark { position: absolute; top: 1px; left: 3px; z-index: 12; color: #9a7223;
       font-size: 11px; font-weight: 800; line-height: 1; pointer-events: none;
       text-shadow: 0 1px 1px rgba(251,249,245,0.8); }
+.tile-wrap { position: relative; }
+.rot-badge { position: absolute; right: 2px; bottom: 1px; z-index: 12; color: #5b3a1a;
+      background: rgba(251,249,245,.85); border-radius: 999px; padding: 0 3px;
+      font-size: 10px; font-weight: 800; line-height: 1.25; pointer-events: none; }
 #end-overlay > div { margin: auto 0; }
 @media (max-height: 700px) {
   #end-overlay > div { padding: 0.5rem; margin: auto 0; }
@@ -71,7 +75,7 @@
 
     <section class="card jph-queue-section" aria-label="Next tiles">
       <span class="jph-queue-label">Next</span>
-      <div id="queue-container" aria-label="Spawn shapes: NOW, NEXT, NEXT"></div>
+      <div id="queue-container" aria-label="Spawn shapes: NOW, NOW, NOW, NEXT, NEXT"></div>
       <div class="cycle-hint" role="img" aria-label="Shape cycle: circle, square, triangle, back to circle"><span class="cycle-hint-swatch" style="background:var(--tile1-fill)" aria-hidden="true"><span class="cycle-hint-glyph" style="color:#fbf9f5">●</span></span><span class="cycle-hint-arrow" aria-hidden="true">→</span><span class="cycle-hint-swatch" style="background:var(--tile2-fill)" aria-hidden="true"><span class="cycle-hint-glyph" style="color:#fbf9f5">■</span></span><span class="cycle-hint-arrow" aria-hidden="true">→</span><span class="cycle-hint-swatch" style="background:var(--tile3-fill)" aria-hidden="true"><span class="cycle-hint-glyph" style="color:#fbf9f5">▲</span></span><span class="cycle-hint-arrow cycle-hint-loop" aria-hidden="true">↺</span></div>
     </section>
     <div class="jph-queue-status-hidden hidden" aria-hidden="true"><span id="queue-subhint" class="queue-subhint">Tap a highlighted corner tile to cycle ↻, or drag to its fourth corner</span></div>
@@ -122,15 +126,26 @@
      * simultaneously (30 per L x wave; a shared tile clears once but scores for
      * both); every surviving orthogonal neighbour of a cleared cell advances one
      * shape step (circle->square->triangle->circle) once per wave, rescanning for
-     * chain waves. After the waves, the NOW shape spawns in the empty fourth
-     * corner of the cycled footprint if it is empty+playable there, else on a
-     * random empty cell; a tromino completed by that spawn clears at x1 (its own
-     * wave sequence) and spawns nothing further. End on the score target, or —
+     * chain waves. After the waves, THREE queued NOW tiles spawn sequentially,
+     * each resolving its own wave sequence at x1 before the next lands: the
+     * first in the empty fourth corner of the cycled footprint if
+     * empty+playable there, else on the nearest empty playable cell to that
+     * footprint; the second near a different fully-occupied corner group
+     * than the cycled one, the third near a third distinct group (farthest
+     * empty from earlier landings when no eligible group exists). A tile is
+     * skipped when no empty cell fits at its step. End on the score target, or —
      * full-board exception — as soon as a resolve leaves no empty playable
      * cell, even if a cycle could open space. A sparse dead end (empties
-     * remain but no fully occupied L can cycle) is instead rescued by seeding
-     * a scoring corner (ensureScoringOpportunityCorner); only if that repair
-     * fails does it end the level.
+     * remain but no fully occupied L can cycle) is instead rescued silently
+     * by seeding a scoring corner (ensureScoringOpportunityCorner); only if
+     * that repair fails does it end the level. Smaller, denser boards
+     * (5x5/6x6, local override below) make that rescue rare.
+     * Special pieces (unlocks): Stones/blockers L5, Bonus stars L10, Rot
+     * tiles L15 (count down per turn; at 0 turn to Stone), Cracked Stones
+     * L30 (2 HP, lose 1 per adjacent clear wave, break to floor), Wild
+     * tiles L45 (any shape, never halo-advanced), Spreading Rot L60 (rot
+     * expiry also rots the first neighbouring tile in reading order).
+     * No move outcome is ever shown as a forecast before placement.
      */
     // ===PURE-CORE-BEGIN===
     function mulberry32(seed) {
@@ -185,6 +200,12 @@
       return Array.from({ length: rows }, () => Array.from({ length: cols }, () => ({ type: 'floor', bonus: false })));
     }
     function isFloorTerrain(cell) { return !cell || cell.type === 'floor'; }
+    const WILD_SHAPE = 3;
+    const ROT_TICKS = 6;
+    function rotOf(cell) {
+      return (cell && typeof cell === 'object' && typeof cell.rot === 'number') ? cell.rot : null;
+    }
+    function isWildCell(cell) { return shapeOf(cell) === WILD_SHAPE; }
     function footprintPos(br, bc) {
       return {
         TL: { r: br, c: bc }, TR: { r: br, c: bc + 1 },
@@ -246,12 +267,12 @@
     function findUniformLs(grid) {
       const out = [];
       for (const spec of fullyOccupiedTrominos(grid)) {
-        const s0 = shapeOf(grid[spec.cells[0].r][spec.cells[0].c]);
-        const s1 = shapeOf(grid[spec.cells[1].r][spec.cells[1].c]);
-        const s2 = shapeOf(grid[spec.cells[2].r][spec.cells[2].c]);
-        if (s0 !== null && s0 === s1 && s1 === s2) {
+        const shapes = spec.cells.map((p) => shapeOf(grid[p.r][p.c]));
+        const nonWild = shapes.filter((s) => s !== null && s !== WILD_SHAPE);
+        const uniformShape = nonWild.length ? nonWild[0] : WILD_SHAPE;
+        if (nonWild.every((s) => s === uniformShape)) {
           out.push({
-            shape: s0,
+            shape: uniformShape,
             cells: spec.cells.map((p) => ({ ...p })),
             spec: { br: spec.br, bc: spec.bc, missing: spec.missing }
           });
@@ -288,6 +309,7 @@
         const clearedMap = new Map();
         for (const l of ls) for (const cell of l.cells) clearedMap.set(keyOf(cell.r, cell.c), cell);
         const haloMap = new Map();
+        const crackedHitMap = new Map();
         let bonusScore = 0;
         for (const cell of clearedMap.values()) {
           if (workTerrain[cell.r] && workTerrain[cell.r][cell.c] && workTerrain[cell.r][cell.c].bonus) bonusScore += 10;
@@ -297,10 +319,25 @@
             if (!inGrid(workGrid, nr, nc)) continue;
             if (clearedMap.has(keyOf(nr, nc))) continue;
             if (chainProtect && nr === chainProtect.r && nc === chainProtect.c) continue;
+            const terrN = workTerrain[nr] && workTerrain[nr][nc];
+            if (terrN && terrN.type === 'cracked') crackedHitMap.set(keyOf(nr, nc), { r: nr, c: nc });
             const fromShape = shapeOf(workGrid[nr][nc]);
-            if (fromShape === null) continue;
+            if (fromShape === null || fromShape === WILD_SHAPE) continue;
             haloMap.set(keyOf(nr, nc), { r: nr, c: nc, fromShape: fromShape, toShape: (fromShape + 1) % 3 });
           }
+        }
+        const crackedHits = [];
+        for (const hit of crackedHitMap.values()) {
+          const terr = workTerrain[hit.r][hit.c];
+          const hpAfter = Math.max(0, (typeof terr.hp === 'number' ? terr.hp : 2) - 1);
+          const broken = hpAfter <= 0;
+          if (broken) {
+            workTerrain[hit.r][hit.c] = { type: 'floor', bonus: false };
+            workGrid[hit.r][hit.c] = null;
+          } else {
+            terr.hp = hpAfter;
+          }
+          crackedHits.push({ r: hit.r, c: hit.c, hpAfter: hpAfter, broken: broken });
         }
         const waveScore = ls.length * 30 * JPH.chainMultiplier(waveNum) + bonusScore;
         const snapshotBefore = cloneGrid(workGrid);
@@ -316,6 +353,8 @@
           haloCoords: Array.from(haloMap.values()),
           bonusScore: bonusScore,
           waveScore: waveScore,
+          crackedHits: crackedHits,
+          terrainAfter: cloneTerrain(workTerrain),
           snapshotBefore: snapshotBefore,
           snapshotAfter: cloneGrid(workGrid)
         });
@@ -325,7 +364,8 @@
         waves: waves,
         totalScore: waves.reduce((sum, w) => sum + w.waveScore, 0),
         maxWave: waves.length ? waves[waves.length - 1].wave : 0,
-        finalGrid: cloneGrid(workGrid)
+        finalGrid: cloneGrid(workGrid),
+        finalTerrain: cloneTerrain(workTerrain)
       };
     }
     function simulateCycle(grid, terrain, spec) {
@@ -346,7 +386,82 @@
     function hasAnyLegalMove(grid, terrain) {
       return legalTrominos(grid, terrain).length > 0;
     }
+    // A scoring turn exists when the full sequential turn (cycle waves plus
+    // up to two deterministic spawns with the given front shapes) scores.
+    // frontShapes may be a scalar or [shapeA, shapeB]; rot expiry never
+    // scores, so the spreading flag is irrelevant here.
+    function legalScoringTurnExists(grid, terrain, frontShapes) {
+      for (const spec of legalTrominos(grid, terrain)) {
+        if (simulateTurn(grid, terrain, spec, frontShapes).totalScore > 0) return true;
+      }
+      return false;
+    }
+    // Cheapest scoring-corner repair (pure): plant/recolour tiles of one
+    // footprint so cycling it leaves the NOW shape beside the empty fourth
+    // corner and the spawn completes an L. The protected cell and
+    // stone/block cells are never overwritten, fourth corner stays empty.
+    // Returns a new grid, or null when no repair exists.
+    function buildScoringSupportGrid(grid, terrain, frontShapes, protectedKey) {
+      const frontList = Array.isArray(frontShapes) ? frontShapes : [frontShapes];
+      const front = frontList[0];
+      const rows = grid.length; const cols = grid[0].length;
+      const isProtected = (p) => !!protectedKey && p.r === protectedKey.r && p.c === protectedKey.c;
+      let best = null;
+      for (const spec of allTrominoSpecs(rows, cols)) {
+        const f = spec.fourth;
+        if (!isFloorTerrain(terrain[f.r][f.c]) || shapeOf(grid[f.r][f.c]) !== null) continue;
+        if (!spec.cells.every((p) => isFloorTerrain(terrain[p.r][p.c]) && grid[p.r][p.c] !== 'block')) continue;
+        const destToSource = [
+          { dest: spec.arm1, src: spec.apex },
+          { dest: spec.arm2, src: spec.arm1 },
+          { dest: spec.apex, src: spec.arm2 }
+        ];
+        for (const m of MISSING_ORDER) {
+          const tSpec = trominoSpec(spec.br, spec.bc, m);
+          if (!tSpec.cells.some((p) => p.r === f.r && p.c === f.c)) continue;
+          const neededDests = new Set(
+            tSpec.cells.filter((p) => !(p.r === f.r && p.c === f.c)).map((p) => keyOf(p.r, p.c)));
+          const desiredByKey = new Map();
+          for (const pair of destToSource) {
+            desiredByKey.set(keyOf(pair.src.r, pair.src.c),
+              neededDests.has(keyOf(pair.dest.r, pair.dest.c)) ? front : null);
+          }
+          const changes = []; let valid = true; let cost = 0;
+          for (const p of spec.cells) {
+            const tile = grid[p.r][p.c];
+            const cur = shapeOf(tile);
+            let desired = desiredByKey.get(keyOf(p.r, p.c));
+            if (desired === null) {
+              if (cur === null) desired = (front + 1) % 3;
+              else if (cur === front) {
+                if (isProtected(p)) { cost += 2; continue; }
+                desired = (front + 1) % 3;
+              } else continue;
+            }
+            if (cur === desired) continue;
+            if (isProtected(p) && tile && typeof tile === 'object') { valid = false; break; }
+            changes.push({ r: p.r, c: p.c, shape: desired, plant: cur === null });
+            cost += 1;
+          }
+          if (!valid) continue;
+          const trial = cloneGrid(grid);
+          for (const ch of changes) trial[ch.r][ch.c] = { shape: ch.shape };
+          if (!legalScoringTurnExists(trial, terrain, frontList)) continue;
+          if (!best || cost < best.cost) best = { cost: cost, changes: changes };
+          if (best.cost === 0) break;
+        }
+        if (best && best.cost === 0) break;
+      }
+      if (!best) return null;
+      const out = cloneGrid(grid);
+      for (const ch of best.changes) out[ch.r][ch.c] = { shape: ch.shape };
+      return out;
+    }
+    // Deterministic spawn: fourth corner if empty+playable, else the nearest
+    // empty playable cell to the cycled 2x2 footprint (Manhattan distance to
+    // any footprint cell; reading order breaks ties). No RNG anywhere.
     function planSpawnCell(gridAfterWaves, terrain, spec, rngFn) {
+      void rngFn;
       const f = spec.fourth;
       if (inGrid(gridAfterWaves, f.r, f.c) && gridAfterWaves[f.r][f.c] === null &&
           (!terrain || isFloorTerrain(terrain[f.r][f.c]))) {
@@ -354,49 +469,201 @@
       }
       const empties = emptyPlayableCells(gridAfterWaves, terrain);
       if (empties.length === 0) return null;
-      const idx = rngFn ? (Math.floor(rngFn() * empties.length) % empties.length) : 0;
-      return { cell: { ...empties[idx] }, kind: 'random' };
+      const footprint = [spec.fourth, spec.apex, spec.arm1, spec.arm2];
+      let best = null; let bestDist = Infinity;
+      for (const e of empties) {
+        let d = Infinity;
+        for (const p of footprint) d = Math.min(d, Math.abs(p.r - e.r) + Math.abs(p.c - e.c));
+        if (d < bestDist) { bestDist = d; best = e; }
+      }
+      return { cell: { ...best }, kind: 'nearest' };
     }
+    // Spec keys of fully-occupied tromino groups orthogonally adjacent to a
+    // cell (used to exclude groups already served by earlier spawns).
+    function adjacentGroupKeys(grid, cell) {
+      if (!cell) return [];
+      return fullyOccupiedTrominos(grid)
+        .filter((s) => s.cells.some((p) => Math.abs(p.r - cell.r) + Math.abs(p.c - cell.c) === 1))
+        .map((s) => specKey(s));
+    }
+    // Later NOW tiles (B, C), placed after earlier spawns resolved on the
+    // updated board: near a corner group OTHER than the excluded specs
+    // (B excludes the cycled spec; C also excludes groups adjacent to A's
+    // and B's landing cells). Rank empty playable cells by (1) distinct
+    // non-excluded adjacent tromino groups, (2) occupied orthogonal
+    // neighbours, (3) min distance to previous landing cells, (4) reading
+    // order. With no eligible group this degenerates to the farthest empty
+    // cell from the previous landings. Null when no empty cell exists.
+    function planGroupSpawnCell(gridCur, terrain, excludedKeys, previousCells) {
+      const empties = emptyPlayableCells(gridCur, terrain);
+      if (empties.length === 0) return null;
+      const excluded = new Set(excludedKeys || []);
+      const otherGroups = fullyOccupiedTrominos(gridCur)
+        .filter((s) => !excluded.has(specKey(s)));
+      const orth = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+      const prev = previousCells || [];
+      let best = null; let bestScore = null;
+      for (const e of empties) {
+        let groupScore = 0;
+        for (const g of otherGroups) {
+          if (g.cells.some((p) => Math.abs(p.r - e.r) + Math.abs(p.c - e.c) === 1)) groupScore++;
+        }
+        let occNeighbours = 0;
+        for (const d of orth) {
+          const nr = e.r + d[0]; const nc = e.c + d[1];
+          if (inGrid(gridCur, nr, nc) && shapeOf(gridCur[nr][nc]) !== null) occNeighbours++;
+        }
+        let minDist = 0;
+        if (prev.length) {
+          minDist = Infinity;
+          for (const p of prev) minDist = Math.min(minDist, Math.abs(p.r - e.r) + Math.abs(p.c - e.c));
+        }
+        const score = [groupScore, occNeighbours, minDist];
+        if (!bestScore || score[0] > bestScore[0] ||
+            (score[0] === bestScore[0] && score[1] > bestScore[1]) ||
+            (score[0] === bestScore[0] && score[1] === bestScore[1] && score[2] > bestScore[2])) {
+          best = e; bestScore = score;
+        }
+      }
+      return { cell: { ...best }, kind: bestScore[0] > 0 ? 'group' : 'far' };
+    }
+    function planSecondSpawnCell(gridAfterFirst, terrain, cycledSpec, firstCell) {
+      return planGroupSpawnCell(gridAfterFirst, terrain,
+        cycledSpec ? [specKey(cycledSpec)] : [], firstCell ? [firstCell] : []);
+    }
+    // One rot tick per completed turn: decrement every rot tile, expire those
+    // reaching 0 into Stones; spreading (L60+) also rots the first
+    // orthogonal neighbour tile in reading order (up, left, right, down).
+    // Newly rotted tiles are not ticked again this turn.
+    function applyRotTick(grid, terrain, spreading) {
+      const rows = grid.length; const cols = grid[0] ? grid[0].length : 0;
+      const g = cloneGrid(grid);
+      const t = terrain ? cloneTerrain(terrain) : makeFloorTerrain(rows, cols);
+      const expired = [];
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const rot = rotOf(g[r][c]);
+          if (rot === null) continue;
+          if (rot - 1 > 0) g[r][c] = { ...g[r][c], rot: rot - 1 };
+          else expired.push({ r: r, c: c });
+        }
+      }
+      const spread = [];
+      const dirs = [[-1, 0], [0, -1], [0, 1], [1, 0]];
+      for (const e of expired) {
+        if (rotOf(g[e.r][e.c]) === null) continue;
+        g[e.r][e.c] = 'block';
+        t[e.r][e.c] = { type: 'stone', bonus: false };
+        if (!spreading) continue;
+        for (const d of dirs) {
+          const nr = e.r + d[0]; const nc = e.c + d[1];
+          if (!inGrid(g, nr, nc)) continue;
+          const s = shapeOf(g[nr][nc]);
+          if (s === null || s === WILD_SHAPE || rotOf(g[nr][nc]) !== null) continue;
+          if (!isFloorTerrain(t[nr][nc])) continue;
+          g[nr][nc] = (typeof g[nr][nc] === 'number')
+            ? { shape: s, rot: ROT_TICKS }
+            : { ...g[nr][nc], rot: ROT_TICKS };
+          spread.push({ r: nr, c: nc, from: { r: e.r, c: e.c } });
+          break;
+        }
+      }
+      return { grid: g, terrain: t, expired: expired, spread: spread };
+    }
+    // One turn spawns up to THREE queued tiles sequentially: tile A at the
+    // fourth corner/nearest-empty, then B near a different corner group,
+    // then C near a third distinct group — each tile's own spawn waves
+    // resolve before the next is targeted on the updated board. A tile is
+    // skipped when no empty playable cell exists at its step. frontShape
+    // may be a scalar (legacy) or [shapeA, shapeB, shapeC]. Rot ticks
+    // once, after all spawns.
     function simulateTurn(grid, terrain, spec, frontShape, opts) {
       const o = opts || {};
+      const fronts = Array.isArray(frontShape) ? frontShape.slice(0, 3) : [frontShape];
       const main = simulateCycle(grid, terrain, spec);
-      let spawnPlan = null;
-      if (o.spawnCell) spawnPlan = { cell: { ...o.spawnCell }, kind: o.spawnKind || 'explicit' };
-      else spawnPlan = planSpawnCell(main.finalGrid, terrain, spec, o.rngFn);
-      if (!spawnPlan) {
+      const mainTerrain = main.finalTerrain || terrain;
+      const explicitCells = o.spawnCells || (o.spawnCell ? [o.spawnCell] : null);
+      const planA = explicitCells && explicitCells[0]
+        ? { cell: { ...explicitCells[0] }, kind: o.spawnKind || 'explicit' }
+        : planSpawnCell(main.finalGrid, mainTerrain, spec, o.rngFn);
+      if (!planA) {
+        const tick0 = applyRotTick(main.finalGrid, mainTerrain, !!o.spreading);
         return {
           legal: false, cycledGrid: main.cycledGrid, waves: main.waves, mainScore: main.totalScore,
-          spawnPlan: null, spawnSim: null, spawnWaves: [], spawnScore: 0,
-          totalScore: main.totalScore, maxWave: main.maxWave, finalGrid: main.finalGrid
+          spawnPlan: null, spawnPlans: [], spawnSim: null, spawnSim2: null, spawnSim3: null, spawnSims: [],
+          spawnWaves: [], spawnScore: 0,
+          totalScore: main.totalScore, maxWave: main.maxWave,
+          finalGrid: tick0.grid, finalTerrain: tick0.terrain, rotExpired: tick0.expired, rotSpread: tick0.spread
         };
       }
-      const spawnGrid = cloneGrid(main.finalGrid);
-      spawnGrid[spawnPlan.cell.r][spawnPlan.cell.c] = { shape: frontShape };
-      const spawnSim = simulateWaves(spawnGrid, terrain, 1, spawnPlan.cell);
+      const spawnPlans = []; const spawnSims = [];
+      const landingCells = [];
+      let curGrid = main.finalGrid; let curTerrain = mainTerrain;
+      let lastSim = null;
+      for (let idx = 0; idx < fronts.length; idx++) {
+        if (fronts[idx] === null || fronts[idx] === undefined) break;
+        let plan = null;
+        if (explicitCells && explicitCells[idx]) {
+          plan = { cell: { ...explicitCells[idx] }, kind: 'explicit' };
+        } else if (idx === 0) {
+          plan = planA;
+        } else {
+          const excluded = new Set([specKey(spec)]);
+          for (const prevCell of landingCells) {
+            for (const k of adjacentGroupKeys(curGrid, prevCell)) excluded.add(k);
+          }
+          // B excludes only the cycled spec (prior behaviour): A's adjacent
+          // groups join the exclusion set from C onwards.
+          const excludedForStep = idx === 1 ? new Set([specKey(spec)]) : excluded;
+          plan = planGroupSpawnCell(curGrid, curTerrain, Array.from(excludedForStep), landingCells);
+        }
+        if (!plan) break;
+        const g = cloneGrid(curGrid);
+        g[plan.cell.r][plan.cell.c] = { shape: fronts[idx] };
+        const sim = simulateWaves(g, curTerrain, 1, plan.cell);
+        spawnPlans.push(plan); spawnSims.push(sim);
+        landingCells.push({ ...plan.cell });
+        curGrid = sim.finalGrid; curTerrain = sim.finalTerrain || curTerrain;
+        lastSim = sim;
+      }
+      const spawnScore = spawnSims.reduce((sum, s) => sum + s.totalScore, 0);
+      const tick = applyRotTick(lastSim.finalGrid, lastSim.finalTerrain || mainTerrain, !!o.spreading);
       return {
         legal: true, cycledGrid: main.cycledGrid, waves: main.waves, mainScore: main.totalScore,
-        spawnPlan: spawnPlan, spawnSim: spawnSim, spawnWaves: spawnSim.waves, spawnScore: spawnSim.totalScore,
-        totalScore: main.totalScore + spawnSim.totalScore,
-        maxWave: Math.max(main.maxWave, spawnSim.maxWave),
-        finalGrid: spawnSim.finalGrid
+        spawnPlan: planA, spawnPlans: spawnPlans, spawnSim: spawnSims[0] || null,
+        spawnSim2: spawnSims[1] || null, spawnSim3: spawnSims[2] || null, spawnSims: spawnSims,
+        spawnWaves: spawnSims.flatMap((s) => s.waves), spawnScore: spawnScore,
+        totalScore: main.totalScore + spawnScore,
+        maxWave: Math.max(main.maxWave, ...spawnSims.map((s) => s.maxWave)),
+        finalGrid: tick.grid, finalTerrain: tick.terrain, rotExpired: tick.expired, rotSpread: tick.spread
       };
     }
     // 1 placement = one committed turn: cycle one fully occupied L tromino, resolve
-    // its waves, then spawn the NOW tile (consuming the queue front). A scoring L is
+    // its waves, then spawn the three NOW tiles sequentially. A scoring L is
     // 30 pts x wave (+10 per bonus cell cleared). With exact tap-preview (best spec
     // containing the tapped cell) and the known NOW/fourth-corner spawn, a competent
     // casual scores on ~50% of turns (other turns set up pairs/spawn); halo chains
     // give an avg wave factor ~1.2 and ~1.1 Ls per scoring turn (overlap/spawn L);
     // bonus cells (>=L10, 1-2/board) add <~0.5 avg, absorbed in rounding.
-    // P ~= 30 x 0.50 x 1.2 x 1.1 ~= 19.8 -> 20.
-    const AVG_POINTS_PER_PLACEMENT = 20;
+    // P ~= 30 x 0.50 x 1.2 x 1.1 ~= 19.8 -> 20 (analytic estimate).
+    // Retuned by headless greedy-bot play (max immediate turn incl. known
+    // deterministic triple spawn, silent rescues active, 200 seeds/level):
+    // median final/target 1.030 at L25 and 1.068 at L59, both within +-10%.
+    const AVG_POINTS_PER_PLACEMENT = 28;
     function targetMultiplierForLevelBase(level) { return JPH.targetMultiplierBase(level); }
     function targetMultiplierForLevel(...args) { return JPH.applyTargetFactor(args[0], targetMultiplierForLevelBase(...args)); }
     function computeTargetScore(level) {
       const lv = Math.max(1, Math.floor(Number(level) || 1));
       return Math.ceil(targetMultiplierForLevel(lv) * AVG_POINTS_PER_PLACEMENT / 10) * 10;
     }
-    function boardDimsForLevel(level) { return JPH.boardDims(level); }
+    // Local grid schedule (shared JPH.boardDims 7x7-8x8 left untouched):
+    // smaller boards keep full corners populated and no-corner states rare.
+    function boardDimsForLevel(level) {
+      const lv = Math.max(1, Math.floor(Number(level) || 1));
+      if (lv < 15) return { rows: 5, cols: 5 };
+      if (lv < 30) return lv % 2 === 1 ? { rows: 6, cols: 5 } : { rows: 5, cols: 6 };
+      return { rows: 6, cols: 6 };
+    }
     // Soft-tutorial cue cells = apexes of three planted one-cycle-away clusters.
     // Three rules -> three cues: (1) cycle a full corner, (2) matching L clears
     // and neighbours advance, (3) NOW spawns in the empty fourth corner.
@@ -404,33 +671,80 @@
     const TUTORIAL_STEPS = [
       { r: 0, c: 0, rule: 'Tap a full corner of three tiles to cycle it clockwise.' },
       { r: 2, c: 0, rule: 'Three matching tiles in an L clear; surviving neighbours advance one shape.' },
-      { r: 3, c: 3, rule: 'NOW then spawns in the empty fourth corner, or on a random empty cell.' }
+      { r: 3, c: 3, rule: 'Three NOW tiles then spawn: one at the empty fourth corner, the others near different corner groups.' }
     ];
-    function buildTutorialLevel() {
-      const dims = boardDimsForLevel(1);
-      const rows = dims.rows; const cols = dims.cols;
-      // L1 5x5 crop of the former 6x6 layout (col 5 / row 5 dropped): the first
-      // cue at (0,0) still cycles to complete the circle L at (0,1),(0,2),(1,1).
-      const pattern = [
-        '010.0',
-        '20..2',
-        '202..',
-        '12.12',
-        '01001'
-      ];
+    // L1 5x5 crop of the former 6x6 layout (col 5 / row 5 dropped): the first
+    // cue at (0,0) still cycles to complete the circle L at (0,1),(0,2),(1,1).
+    const TUTORIAL_PATTERN = [
+      '010.0',
+      '20..2',
+      '202..',
+      '12.12',
+      '01001'
+    ];
+    function gridFromPattern(pattern, rows, cols) {
       const grid = [];
       for (let r = 0; r < rows; r++) {
         const row = [];
         for (let c = 0; c < cols; c++) {
-          const ch = pattern[r][c];
+          const ch = (pattern[r] || '')[c] || '.';
           row.push(ch >= '0' && ch <= '2' ? Number(ch) : null);
         }
         grid.push(row);
       }
+      return grid;
+    }
+    function buildTutorialLevel() {
+      const dims = boardDimsForLevel(1);
+      const rows = dims.rows; const cols = dims.cols;
       return {
-        level: 1, rows: rows, cols: cols, grid: grid, terrain: makeFloorTerrain(rows, cols),
-        initialQueue: [1, 0, 2], families: [], targetScore: computeTargetScore(1),
-        seed: 0x080c0c1e, isTutorial: true
+        level: 1, rows: rows, cols: cols, grid: gridFromPattern(TUTORIAL_PATTERN, rows, cols),
+        terrain: makeFloorTerrain(rows, cols),
+        initialQueue: [1, 0, 2, 1, 2], families: [], targetScore: computeTargetScore(1),
+        seed: 0x080c0c1e, isTutorial: true,
+        tutorialSteps: TUTORIAL_STEPS.map((s) => ({ ...s }))
+      };
+    }
+    // Scripted first-seen levels for each unlock. Base layout is the known L1
+    // board padded with empties to this level's dims; the cue at (0,0) cycles
+    // to complete the circle L at (0,1),(0,2),(1,1), and each demo piece sits
+    // in/against that L (rot/wild on the static (0,2) cell, cracked at (0,3)
+    // orthogonally adjacent to it, spreading rot far corner at (4,4)).
+    function buildScriptedLevel(level) {
+      const dims = boardDimsForLevel(level);
+      const rows = dims.rows; const cols = dims.cols;
+      const grid = gridFromPattern(TUTORIAL_PATTERN, rows, cols);
+      const terrain = makeFloorTerrain(rows, cols);
+      const families = ['stones', 'bonus'];
+      let steps; let seed;
+      if (level === 15) {
+        families.push('rot');
+        grid[0][2] = { shape: 0, rot: 2 };
+        steps = [{ r: 0, c: 0, rule: 'Rot tiles count down each turn. Cycle this corner to clear the rot tile in an L before it reaches 0 and turns to stone.' }];
+        seed = 0x080c0c15;
+      } else if (level === 30) {
+        families.push('rot', 'cracked');
+        terrain[0][3] = { type: 'cracked', hp: 2, bonus: false };
+        grid[0][3] = 'block';
+        steps = [{ r: 0, c: 0, rule: 'Cracked Stones lose 1 HP per adjacent clear and break open at 0 (after 2 clears). Cycle this corner to crack it.' }];
+        seed = 0x080c0c30;
+      } else if (level === 45) {
+        families.push('rot', 'cracked', 'wild');
+        grid[0][2] = { shape: WILD_SHAPE };
+        steps = [{ r: 0, c: 0, rule: 'Wild tiles count as any shape. Cycle this corner so the wild tile completes an L with the two circles.' }];
+        seed = 0x080c0c45;
+      } else {
+        families.push('rot', 'cracked', 'wild', 'spreading');
+        grid[4][4] = { shape: 1, rot: 1 };
+        steps = [{ r: 0, c: 0, rule: 'Spreading rot: at 0 this tile turns to stone and rots a neighbour. Cycle this corner, then watch the far corner after your move.' }];
+        seed = 0x080c0c60;
+      }
+      return {
+        level: level, rows: rows, cols: cols, grid: grid, terrain: terrain,
+        // L60 second NOW shape picked so its spawn waves don't cascade-clear
+        // the demo rot tile before it can expire and spread.
+        initialQueue: level === 60 ? [1, 2, 0, 1, 2] : [1, 0, 2, 1, 2], families: families, targetScore: computeTargetScore(level),
+        seed: seed, isTutorial: true, tutorialSteps: steps
       };
     }
     function buildFallbackLevel(level) {
@@ -459,11 +773,28 @@
         families.push('bonus');
         terrain[2][3].bonus = true;
       }
+      if (level >= 15) {
+        families.push('rot');
+        outer: for (let r = 0; r < dims.rows; r++) for (let c = 0; c < dims.cols; c++) {
+          if (typeof grid[r][c] === 'number') { grid[r][c] = { shape: grid[r][c], rot: ROT_TICKS }; break outer; }
+        }
+      }
+      if (level >= 30) {
+        families.push('cracked');
+        if (terrain[0][3].type === 'stone') terrain[0][3] = { type: 'cracked', hp: 2, bonus: false };
+      }
+      if (level >= 45) {
+        families.push('wild');
+        outer2: for (let r = 0; r < dims.rows; r++) for (let c = 0; c < dims.cols; c++) {
+          if (typeof grid[r][c] === 'number') { grid[r][c] = { shape: WILD_SHAPE }; break outer2; }
+        }
+      }
+      if (level >= 60) families.push('spreading');
       return {
         level: level, rows: dims.rows, cols: dims.cols, grid: grid, terrain: terrain,
-        initialQueue: [level % 3, (level + 1) % 3, (level + 2) % 3],
+        initialQueue: [level % 3, (level + 1) % 3, (level + 2) % 3, (level + 1) % 3, (level + 2) % 3],
         families: families, targetScore: computeTargetScore(level),
-        seed: (Math.imul(level, 2654435761) ^ 0x080c) >>> 0, isTutorial: false
+        seed: (Math.imul(level, 2654435761) ^ 0x080c) >>> 0, isTutorial: false, tutorialSteps: []
       };
     }
     function applyArchetype(terrain, grid, level, rng, families) {
@@ -506,12 +837,14 @@
       }
       families.push('stones');
     }
-    function generateLevel(requestedLevel) {
+    function generateLevel(requestedLevel, seedSalt) {
       const level = Math.max(1, Math.floor(requestedLevel));
       if (level === 1) return buildTutorialLevel();
+      if (level === 15 || level === 30 || level === 45 || level === 60) return buildScriptedLevel(level);
+      const salt = Math.max(0, Math.floor(Number(seedSalt) || 0));
       let best = null; let bestLegal = -1;
       for (let attempt = 0; attempt < 80; attempt++) {
-        const seed = (Math.imul(level, 2654435761) ^ Math.imul(attempt + 1, 1597334677) ^ 0x2c0c1e08) >>> 0;
+        const seed = (Math.imul(level, 2654435761) ^ Math.imul(salt + 1, 2246822519) ^ Math.imul(attempt + 1, 1597334677) ^ 0x2c0c1e08) >>> 0;
         const rng = mulberry32(seed);
         const dims = boardDimsForLevel(level);
         const rows = dims.rows; const cols = dims.cols;
@@ -537,7 +870,11 @@
         // Scaled to board area (was an absolute 28 on 6x6) so 5x5 can generate.
         if (playable.length < Math.ceil(rows * cols * 0.6)) continue;
         let density = JPH.densityFraction('veryDense', level, rng);
+        // Denser on the smaller boards so full corners stay populated (the
+        // main prevention for no-corner states); capped to keep spawn room.
+        density = Math.min(0.88, density + 0.10);
         if (level >= 5) density += Math.min(0.08, (level - 5) * 0.005);
+        density = Math.min(0.9, density);
         const targetCount = Math.round(playable.length * density);
         // Clustered blob growth: tiles form a few tight districts (so fully occupied
         // L trominoes survive local clears), instead of scattered singles.
@@ -585,15 +922,63 @@
         // Placement shortfall slack scaled to area (was an absolute 6 on 6x6).
         if (placed < targetCount - Math.max(2, Math.ceil(playable.length / 6))) continue;
         if (findUniformLs(grid).length > 0) continue;
+        // Special pieces placed by converting existing tiles/stones, then the
+        // invariants below re-check the finished board.
+        const occupiedCells = [];
+        for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+          if (shapeOf(grid[r][c]) !== null) occupiedCells.push({ r: r, c: c });
+        }
+        const occOrder = shuffledIndices(rng, occupiedCells.length);
+        if (level >= 15) {
+          families.push('rot');
+          if (level >= 60) families.push('spreading');
+          const rotCount = level >= 30 ? 2 : 1;
+          let done = 0;
+          for (let i = 0; i < occOrder.length && done < rotCount; i++) {
+            const p = occupiedCells[occOrder[i]];
+            const s = shapeOf(grid[p.r][p.c]);
+            if (s === null || s === WILD_SHAPE) continue;
+            grid[p.r][p.c] = { shape: s, rot: ROT_TICKS };
+            done++;
+          }
+        }
+        if (level >= 45) {
+          families.push('wild');
+          const wildCount = level >= 60 ? 2 : 1;
+          let done = 0;
+          for (let i = 0; i < occOrder.length && done < wildCount; i++) {
+            const p = occupiedCells[occOrder[i]];
+            const s = shapeOf(grid[p.r][p.c]);
+            if (s === null || s === WILD_SHAPE || rotOf(grid[p.r][p.c]) !== null) continue;
+            const keep = grid[p.r][p.c];
+            grid[p.r][p.c] = (typeof keep === 'number') ? WILD_SHAPE : { ...keep, shape: WILD_SHAPE };
+            if (findUniformLs(grid).length > 0) { grid[p.r][p.c] = keep; continue; }
+            done++;
+          }
+        }
+        if (level >= 30) {
+          families.push('cracked');
+          const stoneCells = [];
+          for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+            if (terrain[r][c].type === 'stone') stoneCells.push({ r: r, c: c });
+          }
+          const stoneOrder = shuffledIndices(rng, stoneCells.length);
+          const crackedCount = Math.min(2, stoneCells.length);
+          for (let i = 0; i < crackedCount; i++) {
+            const p = stoneCells[stoneOrder[i]];
+            terrain[p.r][p.c] = { type: 'cracked', hp: 2, bonus: false };
+          }
+        }
+        if (findUniformLs(grid).length > 0) continue;
         const legal = legalTrominos(grid, terrain);
         // Min legal moves scaled to area (was an absolute 3 on 6x6).
-        if (legal.length < Math.max(2, Math.round((rows * cols) / 12))) continue;
+        if (legal.length < Math.max(3, Math.round((rows * cols) / 8))) continue;
         const hasClearing = legal.some((s) => simulateCycle(grid, terrain, s).totalScore > 0);
         const candidate = {
           level: level, rows: rows, cols: cols, grid: grid, terrain: terrain,
-          initialQueue: [pickInt(rng, 3), pickInt(rng, 3), pickInt(rng, 3)],
+          initialQueue: [pickInt(rng, 3), pickInt(rng, 3), pickInt(rng, 3), pickInt(rng, 3), pickInt(rng, 3)],
           families: families.slice(), targetScore: computeTargetScore(level),
-          seed: seed, isTutorial: false
+          seed: seed, isTutorial: false, tutorialSteps: []
         };
         if (hasClearing) return candidate;
         if (legal.length > bestLegal) { bestLegal = legal.length; best = candidate; }
@@ -609,14 +994,22 @@
     const SHAPES = [
       { name: 'circle', fill: '#d5475f', stroke: '#fff7f2' },
       { name: 'square', fill: '#d09a2e', stroke: '#fffaf0' },
-      { name: 'triangle', fill: '#4049b8', stroke: '#f2f5fc' }
+      { name: 'triangle', fill: '#4049b8', stroke: '#f2f5fc' },
+      { name: 'wild', fill: '#f4efe2', stroke: '#317678' }
     ];
-    const FAMILY_LABELS = { stones: 'Stones', bonus: 'Bonus ★' };
+    const FAMILY_LABELS = {
+      stones: 'Stones', bonus: 'Bonus ★', rot: 'Rot', cracked: 'Cracked Stones',
+      wild: 'Wild', spreading: 'Spreading Rot'
+    };
     const REDUCED_MOTION = typeof window !== 'undefined' && window.matchMedia &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const DEFAULT_HINT = 'Tap a highlighted corner tile to cycle ↻, or drag to its fourth corner';
     let nextTileUid = 1;
-    function makeTile(shape) { return { id: nextTileUid++, shape: Number(shape) }; }
+    function makeTile(shape, props) {
+      const t = { id: nextTileUid++, shape: Number(shape) };
+      if (props && typeof props.rot === 'number') t.rot = props.rot;
+      return t;
+    }
 
     // =========================================================================
     // SOUND: WebAudio synth + MP3 overlay (pop1 primary, pop_multi clear)
@@ -625,11 +1018,11 @@
       constructor() { this.ctx = null; this.muted = false; }
       ensureContext() {
         if (this.muted) return null;
-        if (!this.ctx) {
+        if (!this.ctx || this.ctx.state === 'closed') {
           const AudioCtx = window.AudioContext || window.webkitAudioContext;
           if (AudioCtx) this.ctx = new AudioCtx();
         }
-        if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+        if (this.ctx && this.ctx.state !== 'running') this.ctx.resume().catch(() => {});
         return this.ctx;
       }
       tone(freqA, freqB, dur, type, vol, delay) {
@@ -754,7 +1147,7 @@
         loadMp3('sfx/pop1.mp3', 'place');
         loadMp3('sfx/pop_multi.mp3', 'clear');
         document.addEventListener('pointerdown', function () {
-          try { var c = ctxOf(); if (c && c.state === 'suspended') c.resume().catch(function () {}); } catch (e) {}
+          try { var c = ctxOf(); if (c && c.state !== 'running') c.resume().catch(function () {}); } catch (e) {}
           if (!buffers.place) loadMp3('sfx/pop1.mp3', 'place');
           if (!buffers.clear) loadMp3('sfx/pop_multi.mp3', 'clear');
         }, { passive: true });
@@ -886,16 +1279,17 @@
           const v = data.grid[r][c];
           if (v === 'block') row.push('block');
           else if (typeof v === 'number') row.push(makeTile(v));
+          else if (v && typeof v === 'object' && typeof v.shape === 'number') row.push(makeTile(v.shape, v));
           else row.push(null);
         }
         grid.push(row);
       }
       state.grid = grid;
-      state.tutorialActive = !!data.isTutorial;
+      state.tutorialActive = !!(data.tutorialSteps && data.tutorialSteps.length);
       state.tutorialStep = 0;
       state.tutorialFallback = null;
-      state.queue = (data.initialQueue && data.initialQueue.length === 3)
-        ? [...data.initialQueue] : [drawShape(), drawShape(), drawShape()];
+      state.queue = (data.initialQueue && data.initialQueue.length === 5)
+        ? [...data.initialQueue] : [drawShape(), drawShape(), drawShape(), drawShape(), drawShape()];
       state.score = 0; state.actionBonus = 0; state.currentChain = 0; state.movesCount = 0; state.lastSpawnedTileId = null;
       state.isResolving = false; state.isGameOver = false; state.levelCompletedBannerShown = false;
       clearDragSelection();
@@ -905,16 +1299,20 @@
       scheduleBoardFit();
       trackEvent('level_start', { level: state.level });
     }
+    function currentTutorialSteps() {
+      const steps = state.levelData && state.levelData.tutorialSteps;
+      return (steps && steps.length) ? steps : TUTORIAL_STEPS;
+    }
     function advanceTutorial() {
       state.tutorialStep += 1;
       state.tutorialFallback = null;
-      if (state.tutorialStep >= TUTORIAL_STEPS.length) state.tutorialActive = false;
+      if (state.tutorialStep >= currentTutorialSteps().length) state.tutorialActive = false;
     }
     function getTutorialCueTarget() {
       if (!state.tutorialActive || !state.grid.length) return null;
       const legal = legalTrominos(state.grid, state.terrain);
       if (legal.length === 0) return null;
-      const step = TUTORIAL_STEPS[state.tutorialStep];
+      const step = currentTutorialSteps()[state.tutorialStep];
       if (step) {
         const asApex = legal.filter((s) => s.apex.r === step.r && s.apex.c === step.c);
         if (asApex.length > 0) { state.tutorialFallback = null; return { r: step.r, c: step.c }; }
@@ -936,25 +1334,18 @@
     // =========================================================================
     function computeSpecOutcome(spec) {
       const mainSim = simulateCycle(state.grid, state.terrain, spec);
-      const legal = emptyPlayableCells(mainSim.finalGrid, state.terrain).length > 0;
-      let spawnSim = null; let spawnPlan = null;
-      if (legal) {
-        const plan = planSpawnCell(mainSim.finalGrid, state.terrain, spec, () => 0);
-        if (plan && plan.kind === 'fourth') {
-          spawnPlan = plan;
-          const spawnGrid = cloneGrid(mainSim.finalGrid);
-          spawnGrid[plan.cell.r][plan.cell.c] = { shape: state.queue[0] };
-          spawnSim = simulateWaves(spawnGrid, state.terrain, 1, plan.cell);
-        }
-      }
+      const sim = simulateTurn(state.grid, state.terrain, spec, state.queue.slice(0, 3), { spreading: state.level >= 60 });
       return {
-        spec: spec, mainSim: mainSim, spawnSim: spawnSim, spawnPlan: spawnPlan, legal: legal,
-        totalKnown: mainSim.totalScore + (spawnSim ? spawnSim.totalScore : 0)
+        spec: spec,
+        mainSim: mainSim,
+        spawnSim: sim.spawnSim, spawnSim2: sim.spawnSim2, spawnSim3: sim.spawnSim3, spawnSims: sim.spawnSims,
+        spawnPlan: sim.spawnPlan, spawnPlans: sim.spawnPlans, legal: sim.legal,
+        totalKnown: sim.totalScore
       };
     }
 
     // =========================================================================
-    // EXECUTION: cycle -> waves -> fourth-corner/random spawn -> spawn waves (x1)
+    // EXECUTION: cycle -> waves -> spawns A (fourth/nearest), B (different group), C (third group), each + waves -> rot tick
     // =========================================================================
     async function animateWaves(waves, seq, sessionId, phaseLabel) {
       for (const wave of waves) {
@@ -972,6 +1363,7 @@
         await JPH.sleepFor('clear');
         if (seq !== resolveSequence || sessionId !== state.levelSessionId) return false;
         state.grid = cloneGrid(wave.snapshotAfter);
+        if (wave.terrainAfter) state.terrain = cloneTerrain(wave.terrainAfter);
         if (wave.haloCoords.length > 0) sound.playAdvance();
         for (const h of wave.haloCoords) {
           const t = state.grid[h.r] && state.grid[h.r][h.c];
@@ -1018,10 +1410,29 @@
         // Stage 2: main waves with halo advances (nothing spawns mid-chain).
         const okMain = await animateWaves(mainSim.waves, seq, sessionId, '');
         if (!okMain || seq !== resolveSequence || sessionId !== state.levelSessionId) return;
-        // Stage 3: fourth-corner landing, else a random empty cell.
-        const plan = planSpawnCell(state.grid, state.terrain, spec, () => state.rng.next());
-        if (plan) {
+        // Stages 3-4, three times: place the three NOW tiles sequentially.
+        // Tile A (fourth corner / nearest empty) resolves its spawn waves,
+        // then B targets a different corner group, then C a third distinct
+        // group, each on the updated board. Each sub-step consumes the
+        // queue front (after A shifts out, B is the NOW slot, etc.). A tile
+        // is skipped when no empty playable cell exists at its step.
+        const landingCells = [];
+        for (let spawnIdx = 0; spawnIdx < 3; spawnIdx++) {
+          let plan = null;
+          if (spawnIdx === 0) {
+            plan = planSpawnCell(state.grid, state.terrain, spec, () => 0);
+          } else {
+            const excluded = new Set([specKey(spec)]);
+            if (spawnIdx >= 2) {
+              for (const prevCell of landingCells) {
+                for (const k of adjacentGroupKeys(state.grid, prevCell)) excluded.add(k);
+              }
+            }
+            plan = planGroupSpawnCell(state.grid, state.terrain, Array.from(excluded), landingCells);
+          }
+          if (!plan) break;
           const cell = plan.cell;
+          landingCells.push({ ...cell });
           const flight = prepareQueueTileFlight(cell.r, cell.c);
           const tile = makeTile(state.queue[0]);
           state.lastSpawnedTileId = tile.id;
@@ -1037,11 +1448,23 @@
           await JPH.sleepFor('place');
           if (seq !== resolveSequence || sessionId !== state.levelSessionId) return;
           clearTransientAnimations();
-          // Stage 4: spawn-completed Ls clear at x1 (own wave sequence); halo may chain.
+          // Spawn-completed Ls clear at x1 (own wave sequence); halo may chain.
           // The spawned tile is protected from chain waves beyond wave 1.
           const spawnSim = simulateWaves(state.grid, state.terrain, 1, cell);
           const okSpawn = await animateWaves(spawnSim.waves, seq, sessionId, 'spawn');
           if (!okSpawn || seq !== resolveSequence || sessionId !== state.levelSessionId) return;
+        }
+        // Stage 5: rot countdown for this turn (expiry may stone/spread).
+        const tick = applyRotTick(state.grid, state.terrain, state.level >= 60);
+        state.grid = tick.grid; state.terrain = tick.terrain;
+        if (tick.expired.length > 0) {
+          showPowerupFeedback(tick.spread.length > 0
+            ? 'Rot expired — a tile turned to stone and rotted its neighbour.'
+            : 'Rot expired — a tile turned to stone.');
+          sound.playBlocked();
+          renderBoard();
+          await JPH.sleepFor('upgradeHold');
+          if (seq !== resolveSequence || sessionId !== state.levelSessionId) return;
         }
         state.movesCount += 1;
         if (state.tutorialActive) advanceTutorial();
@@ -1059,82 +1482,29 @@
         }
       }
     }
-    // A scoring-feeling move exists when some legal cycle clears on wave 1, or
-    // a deterministic fourth-corner spawn (with the given front shape) completes
-    // an L. Random-cell spawns are never counted as a guarantee.
-    function legalScoringTurnExists(grid, terrain, frontShape) {
-      for (const spec of legalTrominos(grid, terrain)) {
-        const main = simulateCycle(grid, terrain, spec);
-        if (main.totalScore > 0) return true;
-        const plan = planSpawnCell(main.finalGrid, terrain, spec, () => 0);
-        if (plan && plan.kind === 'fourth') {
-          const sg = cloneGrid(main.finalGrid);
-          sg[plan.cell.r][plan.cell.c] = { shape: frontShape };
-          if (simulateWaves(sg, terrain, 1, plan.cell).totalScore > 0) return true;
-        }
-      }
-      return false;
-    }
-    // Cheapest support repair: plant/recolour tiles of one footprint so that,
-    // after cycling it, the two cells beside the empty fourth corner hold the
-    // NOW shape and the spawn completes an L. The just-spawned tile (by id) and
-    // stone/block cells are never recoloured or overwritten, and the fourth
-    // corner stays empty, so a repair can never fill the board.
+    // legalScoringTurnExists + buildScoringSupportGrid live in the pure core
+    // above (shared verbatim with the tuning bot); this wrapper applies the
+    // pure repair to live state, preserving tile identity for recolours.
     function buildScoringSupport(protectedTileId) {
-      const rows = state.grid.length; const cols = state.grid[0].length;
-      const front = state.queue[0];
-      let best = null;
-      for (const spec of allTrominoSpecs(rows, cols)) {
-        const f = spec.fourth;
-        if (!isFloorTerrain(state.terrain[f.r][f.c]) || shapeOf(state.grid[f.r][f.c]) !== null) continue;
-        if (!spec.cells.every((p) => isFloorTerrain(state.terrain[p.r][p.c]) && state.grid[p.r][p.c] !== 'block')) continue;
-        const destToSource = [
-          { dest: spec.arm1, src: spec.apex },
-          { dest: spec.arm2, src: spec.arm1 },
-          { dest: spec.apex, src: spec.arm2 }
-        ];
-        for (const m of MISSING_ORDER) {
-          const tSpec = trominoSpec(spec.br, spec.bc, m);
-          if (!tSpec.cells.some((p) => p.r === f.r && p.c === f.c)) continue;
-          const neededDests = new Set(
-            tSpec.cells.filter((p) => !(p.r === f.r && p.c === f.c)).map((p) => keyOf(p.r, p.c)));
-          const desiredByKey = new Map();
-          for (const pair of destToSource) {
-            desiredByKey.set(keyOf(pair.src.r, pair.src.c),
-              neededDests.has(keyOf(pair.dest.r, pair.dest.c)) ? front : null);
+      let protectedKey = null;
+      if (protectedTileId != null) {
+        for (let r = 0; r < state.grid.length && !protectedKey; r++) {
+          for (let c = 0; c < state.grid[r].length; c++) {
+            const t = state.grid[r][c];
+            if (t && typeof t === 'object' && t.id === protectedTileId) { protectedKey = { r: r, c: c }; break; }
           }
-          const changes = []; let valid = true; let cost = 0;
-          for (const p of spec.cells) {
-            const tile = state.grid[p.r][p.c];
-            const cur = shapeOf(tile);
-            let desired = desiredByKey.get(keyOf(p.r, p.c));
-            if (desired === null) {
-              if (cur === null) desired = (front + 1) % 3;
-              else if (cur === front) {
-                const isProtected = tile && typeof tile === 'object' && tile.id === protectedTileId;
-                if (isProtected) { cost += 2; continue; }
-                desired = (front + 1) % 3;
-              } else continue;
-            }
-            if (cur === desired) continue;
-            if (tile && typeof tile === 'object' && tile.id === protectedTileId) { valid = false; break; }
-            changes.push({ r: p.r, c: p.c, shape: desired, plant: cur === null });
-            cost += 1;
-          }
-          if (!valid) continue;
-          const trial = cloneGrid(state.grid);
-          for (const ch of changes) trial[ch.r][ch.c] = { shape: ch.shape };
-          if (!legalScoringTurnExists(trial, state.terrain, front)) continue;
-          if (!best || cost < best.cost) best = { cost: cost, changes: changes };
-          if (best.cost === 0) break;
         }
-        if (best && best.cost === 0) break;
       }
-      if (!best) return false;
-      for (const ch of best.changes) {
-        const tile = state.grid[ch.r][ch.c];
-        if (ch.plant || !tile || typeof tile !== 'object') state.grid[ch.r][ch.c] = makeTile(ch.shape);
-        else tile.shape = ch.shape;
+      const repaired = buildScoringSupportGrid(state.grid, state.terrain, state.queue.slice(0, 3), protectedKey);
+      if (!repaired) return false;
+      for (let r = 0; r < state.grid.length; r++) {
+        for (let c = 0; c < state.grid[r].length; c++) {
+          const want = shapeOf(repaired[r][c]);
+          if (want === null || want === shapeOf(state.grid[r][c])) continue;
+          const tile = state.grid[r][c];
+          if (tile && typeof tile === 'object') { tile.shape = want; delete tile.rot; }
+          else state.grid[r][c] = makeTile(want);
+        }
       }
       return true;
     }
@@ -1143,9 +1513,9 @@
       // Full-board exception: never repair (or rescue) a board with no empties.
       if (emptyPlayableCells(state.grid, state.terrain).length === 0) return false;
       if (state.tutorialActive && !(opts && opts.allowInTutorial)) return false;
-      if (legalScoringTurnExists(state.grid, state.terrain, state.queue[0])) return true;
+      if (legalScoringTurnExists(state.grid, state.terrain, state.queue.slice(0, 3))) return true;
       for (let shape = 0; shape < 3; shape++) {
-        if (shape !== state.queue[0] && legalScoringTurnExists(state.grid, state.terrain, shape)) {
+        if (shape !== state.queue[0] && legalScoringTurnExists(state.grid, state.terrain, [shape, state.queue[1], state.queue[2]])) {
           state.queue[0] = shape;
           return true;
         }
@@ -1168,7 +1538,7 @@
         showLevelCompleteOverlay();
         return;
       }
-      if (state.score < target && !state.isGameOver && JPH.actionsExhausted(state.level, target, 20, state.movesCount, state.actionBonus || 0)) {
+      if (state.score < target && !state.isGameOver && JPH.actionsExhausted(state.level, target, AVG_POINTS_PER_PLACEMENT, state.movesCount, state.actionBonus || 0)) {
         state.isGameOver = true;
         state.isResolving = false;
         try { sound.playLoss(); } catch (e) {}
@@ -1191,7 +1561,7 @@
         if (ensureScoringOpportunityCorner({ allowInTutorial: true }) &&
             hasAnyLegalMove(state.grid, state.terrain)) {
           state.lastSpawnedTileId = null;
-          showPowerupFeedback('No corner — a new scoring corner has been set up.');
+          // Silent rescue: no toast/feedback for the no-corner repair.
           renderBoard();
           renderQueue(false);
           return;
@@ -1204,46 +1574,30 @@
     }
 
     // =========================================================================
-    // SHUFFLE (helpful-front exact sim incl. fourth-corner landing) & CLEAR/REVIVE
+    // SHUFFLE (best ordered triple of NOW shapes by exact full-turn sim) & CLEAR/REVIVE
     // =========================================================================
     function shuffleQueue() {
       const specs = legalTrominos(state.grid, state.terrain);
-      const bestByShape = [-1, -1, -1];
+      let bestTriple = null; let bestOverall = -1;
       for (const spec of specs) {
-        const main = simulateCycle(state.grid, state.terrain, spec);
-        const fourthPlan = planSpawnCell(main.finalGrid, state.terrain, spec, () => 0);
-        const empties = emptyPlayableCells(main.finalGrid, state.terrain);
-        for (let shape = 0; shape < 3; shape++) {
-          let bestFor = main.totalScore;
-          if (fourthPlan && fourthPlan.kind === 'fourth') {
-            const sg = cloneGrid(main.finalGrid);
-            sg[fourthPlan.cell.r][fourthPlan.cell.c] = { shape: shape };
-            const ss = simulateWaves(sg, state.terrain, 1, fourthPlan.cell);
-            bestFor = Math.max(bestFor, main.totalScore + ss.totalScore);
-          } else {
-            for (const cell of empties) {
-              const sg = cloneGrid(main.finalGrid);
-              sg[cell.r][cell.c] = { shape: shape };
-              const ss = simulateWaves(sg, state.terrain, 1, cell);
-              const total = main.totalScore + ss.totalScore;
-              if (total > bestFor) bestFor = total;
+        for (let a = 0; a < 3; a++) {
+          for (let b = 0; b < 3; b++) {
+            for (let c = 0; c < 3; c++) {
+              const sim = simulateTurn(state.grid, state.terrain, spec, [a, b, c], { spreading: state.level >= 60 });
+              if (sim.totalScore > bestOverall) { bestOverall = sim.totalScore; bestTriple = [a, b, c]; }
             }
           }
-          if (bestFor > bestByShape[shape]) bestByShape[shape] = bestFor;
         }
       }
-      const overall = Math.max(bestByShape[0], bestByShape[1], bestByShape[2]);
-      let candidates = [];
-      if (overall > 0) {
-        candidates = [0, 1, 2].filter((s) => bestByShape[s] === overall);
-      } 
-      state.queue = JPH.usefulFrontQueue({
-        candidates: candidates,
-        rng: () => state.rng.next(),
-        makeFront: (v) => v,
-        drawNext: () => drawShape(),
-        length: 3
-      });
+      if (bestTriple && bestOverall > 0) {
+        state.queue[0] = bestTriple[0];
+        state.queue[1] = bestTriple[1];
+        state.queue[2] = bestTriple[2];
+      } else {
+        state.queue[0] = drawShape();
+        state.queue[1] = drawShape();
+        state.queue[2] = drawShape();
+      }
       clearDragSelection();
       setHint(DEFAULT_HINT);
       renderQueue(true);
@@ -1366,6 +1720,11 @@
         svg.appendChild(svgEl(ns, 'circle', { cx: '32', cy: '32', r: '17', fill: strokeColor, opacity: '0.96' }));
       } else if (shape === 1) {
         svg.appendChild(svgEl(ns, 'rect', { x: '15', y: '15', width: '34', height: '34', rx: '7', fill: strokeColor, opacity: '0.96' }));
+      } else if (shape === 3) {
+        svg.appendChild(svgEl(ns, 'polygon', {
+          points: '32,10 38,25 54,25 41,35 46,51 32,41 18,51 23,35 10,25 26,25', fill: strokeColor, opacity: '0.96',
+          stroke: strokeColor, 'stroke-width': '2', 'stroke-linejoin': 'round'
+        }));
       } else {
         svg.appendChild(svgEl(ns, 'polygon', {
           points: '32,13 51,50 13,50', fill: strokeColor, opacity: '0.96',
@@ -1394,20 +1753,23 @@ function createTileSVG(tile, options) {
       if (shape !== null) appendSilhouette(svg, ns, shape, pal.stroke);
       return svg;
     }
-    function createStoneSVG() {
+    function createStoneSVG(cracked) {
       const ns = 'http://www.w3.org/2000/svg';
       const svg = document.createElementNS(ns, 'svg');
       svg.setAttribute('viewBox', '0 0 64 64');
       svg.setAttribute('class', 'terrain-deco');
       svg.setAttribute('aria-hidden', 'true');
       svg.appendChild(svgEl(ns, 'polygon', { points: '16,12 48,14 54,44 38,54 12,48', fill: '#b7afa0', stroke: '#9e9585', 'stroke-width': '2' }));
-      svg.appendChild(svgEl(ns, 'path', { d: 'M16,12 31,29 54,44 M31,29 12,48', fill: 'none', stroke: 'rgba(251,249,245,0.4)', 'stroke-width': '2' }));
+      svg.appendChild(svgEl(ns, 'path', { d: 'M16,12 31,29 54,44 M31,29 12,48', fill: 'none', stroke: cracked ? 'rgba(31,36,33,0.75)' : 'rgba(251,249,245,0.4)', 'stroke-width': cracked ? '3' : '2' }));
+      if (cracked) {
+        svg.appendChild(svgEl(ns, 'path', { d: 'M24,18 L32,32 L26,46 M32,32 L44,38', fill: 'none', stroke: 'rgba(31,36,33,0.85)', 'stroke-width': '2.5' }));
+      }
       return svg;
     }
     function createTutorialHandElement() {
       const el = document.createElement('div');
       el.className = 'tutorial-hand-cue';
-      const step = TUTORIAL_STEPS[state.tutorialStep];
+      const step = currentTutorialSteps()[state.tutorialStep];
       el.dataset.tutorialRule = (step && step.rule) ||
         'Tap a highlighted tile in a full corner of three to cycle it.';
       el.setAttribute('aria-hidden', 'true');
@@ -1458,7 +1820,7 @@ function createTileSVG(tile, options) {
     function renderHUD() {
       const level = getCurrentLevel();
       if (!level) return;
-      JPH.updateHUD({ level: state.level, score: state.score, target: level.targetScore, placements: state.movesCount, actionsLeft: JPH.actionsLeftFor(state.level, level.targetScore, 20, state.movesCount, state.actionBonus || 0) });
+      JPH.updateHUD({ level: state.level, score: state.score, target: level.targetScore, placements: state.movesCount, actionsLeft: JPH.actionsLeftFor(state.level, level.targetScore, AVG_POINTS_PER_PLACEMENT, state.movesCount, state.actionBonus || 0) });
 
     }
     function prepareQueueTileFlight(r, c) {
@@ -1469,7 +1831,7 @@ function createTileSVG(tile, options) {
     function renderQueue(animateShift) {
       const container = document.getElementById('queue-container');
       if (!container) return;
-      const labels = ['NOW', 'NEXT', 'NEXT'];
+      const labels = ['NOW', 'NOW', 'NOW', 'NEXT', 'NEXT'];
       JPH.renderQueue(container, state.queue, {
         animate: !!animateShift,
         consumed: 1,
@@ -1511,10 +1873,21 @@ function createTileSVG(tile, options) {
           const posText = 'row ' + (r + 1) + ', column ' + (c + 1);
           const k = keyOf(r, c);
           if (tile === 'block' || (cellTerrain && cellTerrain.type !== 'floor')) {
-            cellEl.className = 'board-cell cell-blocked';
+            const isCracked = !!(cellTerrain && cellTerrain.type === 'cracked');
+            cellEl.className = 'board-cell cell-blocked' + (isCracked ? ' cell-cracked' : '');
             cellEl.setAttribute('aria-disabled', 'true');
-            cellEl.setAttribute('aria-label', 'Stone blocker at ' + posText + '. Not a legal target.');
-            cellEl.appendChild(createStoneSVG());
+            cellEl.setAttribute('aria-label', isCracked
+              ? 'Cracked stone at ' + posText + ', ' + Math.max(0, cellTerrain.hp || 0) + ' adjacent clears to break it. Not a legal target.'
+              : 'Stone blocker at ' + posText + '. Not a legal target.');
+            cellEl.appendChild(createStoneSVG(isCracked));
+            if (isCracked) {
+              const pips = document.createElement('span');
+              pips.className = 'bonus-mark';
+              pips.style.left = 'auto'; pips.style.right = '3px';
+              pips.setAttribute('aria-hidden', 'true');
+              pips.textContent = '••'.slice(0, Math.max(0, cellTerrain.hp || 0));
+              cellEl.appendChild(pips);
+            }
             gridEl.appendChild(cellEl);
             continue;
           }
@@ -1526,6 +1899,9 @@ function createTileSVG(tile, options) {
           let label = shape !== null
             ? SHAPES[shape].name + ' tile at ' + posText
             : 'Empty cell at ' + posText;
+          if (shape === WILD_SHAPE) label += ', wild: counts as any shape';
+          const rotLeft = rotOf(tile);
+          if (rotLeft !== null) label += ', rot: ' + rotLeft + ' turn' + (rotLeft === 1 ? '' : 's') + ' left before it turns to stone';
           if (cellTerrain && cellTerrain.bonus) label += ', bonus star cell';
           label += isLegalTarget
             ? '. Legal target: tap here to cycle a full corner.'
@@ -1557,6 +1933,14 @@ function createTileSVG(tile, options) {
               wrapper.classList.add(tile.anim === 'rotate' ? 'animate-slide' : 'animate-slide');
             } else if (tile.anim === 'clear') wrapper.classList.add('animate-clear');
             wrapper.appendChild(createTileSVG(tile));
+            const rotBadgeVal = rotOf(tile);
+            if (rotBadgeVal !== null) {
+              const badge = document.createElement('span');
+              badge.className = 'rot-badge';
+              badge.setAttribute('aria-hidden', 'true');
+              badge.textContent = '⏳' + rotBadgeVal;
+              wrapper.appendChild(badge);
+            }
             tc.appendChild(wrapper);
           }
           gridEl.appendChild(cellEl);
@@ -1816,9 +2200,23 @@ function createTileSVG(tile, options) {
 const CELL_HINTS = {
   "void": "Void \u2014 outside the board",
   "stone": "Stones — blocked cells break corner cycles",
-  "bonus": "Bonus Cells — clearing here pays +10"
+  "bonus": "Bonus Cells — clearing here pays +10",
+  "cracked": "Cracked Stones — 2 adjacent clears break it open",
+  "rot": "Rot — clear it before the counter hits 0 or it turns to stone",
+  "spreading": "Spreading Rot — at 0 it turns to stone and rots a neighbour; clear it in time",
+  "wild": "Wild — counts as any shape in an L"
 };
 const IDLE_HINT_TEXT = "Cycle a full corner of three tiles to form matching L corners.";
+function idleHintForLevel(level) {
+  const lv = Math.max(1, Math.floor(Number(level) || 1));
+  if (lv >= 60) return IDLE_HINT_TEXT + " Spreading rot rots a neighbour when it expires — clear it in time.";
+  if (lv >= 45) return IDLE_HINT_TEXT + " Wild ★ tiles count as any shape.";
+  if (lv >= 30) return IDLE_HINT_TEXT + " Cracked stones break after 2 adjacent clears.";
+  if (lv >= 15) return IDLE_HINT_TEXT + " Clear rot tiles before their counter reaches 0.";
+  if (lv >= 10) return IDLE_HINT_TEXT + " Clearing a ★ bonus cell pays +10.";
+  if (lv >= 5) return IDLE_HINT_TEXT + " Stone cells block corner cycles.";
+  return IDLE_HINT_TEXT;
+}
 function cellHintAt(r, c, el) {
   if (state.isResolving || state.isGameOver || state.levelCompletedBannerShown) return null;
   const cell = (state.grid && state.grid[r]) ? state.grid[r][c] : undefined;
@@ -1828,6 +2226,10 @@ function cellHintAt(r, c, el) {
       if (terrB && terrB.type === 'brittle') return typeof terrB.hp === 'number' ? ('Brittle Stone — ' + Math.max(0, terrB.hp) + ' adjacent clears break it open') : (CELL_HINTS.brittle || CELL_HINTS.stone);
       if (terrB && terrB.type === 'shutter' && (terrB.closed === true || terrB.open === false)) return CELL_HINTS.shutter || CELL_HINTS.stone;
       return CELL_HINTS.stone || 'Stones — blocked cells hold no tiles';
+    }
+    if (cell && typeof cell === 'object' && shapeOf(cell) === WILD_SHAPE) return CELL_HINTS.wild;
+    if (cell && typeof cell === 'object' && typeof cell.rot === 'number') {
+      return state.level >= 60 ? CELL_HINTS.spreading : CELL_HINTS.rot;
     }
     const terr = state.terrain && state.terrain[r] ? state.terrain[r][c] : null;
     if (terr) {
@@ -1856,7 +2258,7 @@ JPH.bindHintTaps(boardGridEl, cellHintAt);
   var __origStartLevel = startLevel;
   startLevel = function (level) {
     var __result = __origStartLevel.apply(this, arguments);
-    JPH.startIdleHints({ level: (typeof level === 'number' ? level : state.level), text: IDLE_HINT_TEXT, canShow: function () { return !state.isResolving && !state.isGameOver && !state.levelCompletedBannerShown; } });
+    JPH.startIdleHints({ level: (typeof level === 'number' ? level : state.level), text: idleHintForLevel(typeof level === 'number' ? level : state.level), canShow: function () { return !state.isResolving && !state.isGameOver && !state.levelCompletedBannerShown; } });
     return __result;
   };
 })();

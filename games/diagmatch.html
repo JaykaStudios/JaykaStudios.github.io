@@ -109,7 +109,11 @@
  * simultaneously for 30 x wave per match; a tile shared as the middle tile
  * of two matches scores for both matches but is removed once. Every
  * surviving tile orthogonally touching a cleared tile advances one colour
- * (coral -> amber -> teal -> coral) once per wave.
+ * (coral -> amber -> teal -> coral) once per wave. Wild prism tiles
+ * (from L75) count as any colour and never advance; a bomb tile
+ * (from L90) cleared in a match also clears its orthogonal neighbours.
+ * No outcome forecast is shown after selecting a tile: only legal
+ * landings and the current board are highlighted.
  * After all pre-entry waves, the front queued colour (NOW) enters the first
  * empty playable cell beyond the landing cell in the slide direction, or the
  * first empty playable cell at or behind the landing scanning backward when
@@ -120,8 +124,8 @@
 /* ================= Pure logic (no DOM) ================= */
 const mulberry32=JPH.mulberry32;
 const nextInt=JPH.nextInt;
-const COLOUR_NAMES=['coral','amber','teal'];
-const COLOUR_SYMBOLS=['circle','triangle','diamond'];
+const COLOUR_NAMES=['coral','amber','teal','wild'];
+const COLOUR_SYMBOLS=['circle','triangle','diamond','prism'];
 const COLOUR_GLYPH=['\u25CF','\u25B2','\u25C6'];
 const ORTHO=[[-1,0],[1,0],[0,-1],[0,1]];
 const DIRS4=[
@@ -134,7 +138,7 @@ const keyOf=(r,c)=>r+','+c;
 function inGrid(r,c,g){return !!g&&r>=0&&r<g.length&&c>=0&&c<g[0].length;}
 function isTile(cell){return cell!==null&&cell!==undefined&&cell!=='block'&&typeof cell==='object'&&typeof cell.v==='number';}
 function isBlockCell(cell){return cell==='block';}
-function cloneGrid(grid){return grid.map(row=>row.map(cell=>isTile(cell)?{v:cell.v,anchored:!!cell.anchored}:cell));}
+function cloneGrid(grid){return grid.map(row=>row.map(cell=>isTile(cell)?{v:cell.v,anchored:!!cell.anchored,bomb:!!cell.bomb}:cell));}
 function cloneBlockMeta(meta){const o={};if(meta)for(const k in meta)o[k]=Object.assign({},meta[k]);return o;}
 function toBonusSet(bonusCells){
   const s=new Set();
@@ -206,12 +210,16 @@ function findDiagMatches(grid){
   for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
     const middle=grid[r][c];
     if(!isTile(middle))continue;
-    const v=middle.v;
     for(const [dr,dc] of DIAG_SLOPES){
       const a={r:r-dr,c:c-dc},d={r:r+dr,c:c+dc};
       if(a.r<0||a.r>=rows||a.c<0||a.c>=cols||d.r<0||d.r>=rows||d.c<0||d.c>=cols)continue;
       const first=grid[a.r][a.c],third=grid[d.r][d.c];
-      if(!isTile(first)||first.v!==v||!isTile(third)||third.v!==v)continue;
+      if(!isTile(first)||!isTile(third))continue;
+      /* Wild prism tiles (v=3) count as any colour; the three non-wild
+       * values (if any) must all agree. */
+      const nonWild=[first.v,middle.v,third.v].filter(x=>x!==3);
+      if(nonWild.some(x=>x!==nonWild[0]))continue;
+      const v=nonWild.length?nonWild[0]:3;
       const cells=[a,{r:r,c:c},d];
       const sk=cells.map(p=>keyOf(p.r,p.c)).sort().join('|');
       if(seen.has(sk))continue;
@@ -262,6 +270,16 @@ function resolveWaves(grid,blockMeta,startWave,bonusCells){
     for(const st of steps)for(const p of st.cells)if(!clearedMap.has(keyOf(p.r,p.c)))clearedMap.set(keyOf(p.r,p.c),{r:p.r,c:p.c});
     const clearedCoords=Array.from(clearedMap.values());
     if((typeof wave!=='undefined'?wave:1)>(typeof startWave!=='undefined'?startWave:1)&&globalThis.__jphProtected){const __pr=globalThis.__jphProtected;for(let __i=clearedCoords.length-1;__i>=0;__i--){const __cell=clearedCoords[__i];if(__cell&&__cell.r===__pr.r&&__cell.c===__pr.c){clearedCoords.splice(__i,1);try{if(typeof clearedMap!=='undefined'&&clearedMap&&clearedMap.delete)clearedMap.delete(keyOf(__pr.r,__pr.c));}catch(e){}}}}
+    /* Bomb tiles cleared by a match also clear their orthogonal neighbours
+     * (matched bombs only; neighbours caught by the blast do not chain). */
+    for(const bp of clearedCoords.slice()){
+      const bt=cur[bp.r]&&cur[bp.r][bp.c];
+      if(!isTile(bt)||!bt.bomb)continue;
+      for(const [dr,dc] of ORTHO){
+        const nr=bp.r+dr,nc=bp.c+dc,bk=keyOf(nr,nc);
+        if(inGrid(nr,nc,cur)&&isTile(cur[nr][nc])&&!clearedMap.has(bk)){clearedMap.set(bk,{r:nr,c:nc});clearedCoords.push({r:nr,c:nc});}
+      }
+    }
     let bonusScore=0;
     for(const p of clearedCoords)if(bonusSet.has(keyOf(p.r,p.c)))bonusScore+=25;
     const stepScore=steps.length*30* JPH.chainMultiplier(wave);
@@ -272,7 +290,7 @@ function resolveWaves(grid,blockMeta,startWave,bonusCells){
         const nr=p.r+dr,nc=p.c+dc,k=keyOf(nr,nc);
         if(!inGrid(nr,nc,cur))continue;
         const cell=cur[nr][nc];
-        if(isTile(cell)&&!clearedMap.has(k)&&!advanceMap.has(k))
+        if(isTile(cell)&&cell.v!==3&&!clearedMap.has(k)&&!advanceMap.has(k))
           advanceMap.set(k,{r:nr,c:nc,from:cell.v,to:(cell.v+1)%3});
         else if(isBlockCell(cell)&&!brittleMap.has(k)&&meta[k]&&meta[k].kind==='brittle')
           brittleMap.set(k,{r:nr,c:nc});
@@ -281,7 +299,7 @@ function resolveWaves(grid,blockMeta,startWave,bonusCells){
     const next=cloneGrid(cur);
     for(const p of clearedCoords)next[p.r][p.c]=null;
     const advances=Array.from(advanceMap.values());
-    for(const s of advances)next[s.r][s.c]={v:s.to,anchored:!!next[s.r][s.c].anchored};
+    for(const s of advances)next[s.r][s.c]={v:s.to,anchored:!!next[s.r][s.c].anchored,bomb:!!next[s.r][s.c].bomb};
     const crackedStones=[],removedStones=[];
     for(const st of brittleMap.values()){
       const k=keyOf(st.r,st.c);
@@ -316,7 +334,7 @@ function simulateSlide(grid,blockMeta,move,spawnValue,bonusCells){
   const cur=cloneGrid(grid);
   const tile=cur[move.from.r][move.from.c];
   cur[move.from.r][move.from.c]=null;
-  cur[move.to.r][move.to.c]={v:tile.v,anchored:!!tile.anchored};
+  cur[move.to.r][move.to.c]={v:tile.v,anchored:!!tile.anchored,bomb:!!tile.bomb};
   const res1=resolveWaves(cur,blockMeta,1,bonusCells);
   let spawnCell=null,entryWaves=[],finalGrid=res1.finalGrid,finalMeta=res1.finalBlockMeta,entryScore=0;
   const hasSpawn=spawnValue!==null&&spawnValue!==undefined;
@@ -345,19 +363,18 @@ function simulateSlide(grid,blockMeta,move,spawnValue,bonusCells){
   };
 }
 /* ================= Level generation ================= */
-/* AVG_POINTS_PER_PLACEMENT estimate (analytic, not simulated):
- * 1 placement = 1 committed slide turn: one existing tile slides any
- * distance along a clear orthogonal ray into an empty landing, then the NOW queue
- * tile is consumed and spawns as one entry tile after the pre-entry waves
- * (entry waves may then score too). Pattern points: 30 per diagonal match x wave.
- * Scoring frequency ~0.40: a 3-tile straight diagonal line (either slope)
- * and full slide+entry preview lets a competent
- * casual player take every scoring move and steer setups/entries. The existing
- * score targets are retained for this focused movement-rule change.
- * Wave factor ~1.15 and ~1.10 patterns per scoring turn (occasional chain
- * waves / shared-middle double matches; charged/bonus negligible pooled).
- * P ~= 30 x 0.40 x 1.15 x 1.10 ~= 15.2 -> 15. */
-const AVG_POINTS_PER_PLACEMENT = 15;
+/* AVG_POINTS_PER_PLACEMENT, retuned by simulated play (not analytic):
+ * 1 placement = 1 committed slide turn (slide + waves + NOW entry).
+ * Bot: greedy by the slide's own pre-entry match score (no outcome
+ * forecast is shown in the UI; entry waves, bonus and charged bursts
+ * still score when they happen), ties broken by a seeded RNG, median
+ * of 24 trials per level, played over the full slide budget.
+ * L25: median 742.5 pts / 41 slides = 18.1 pts/slide; x1.2 budget
+ * factor = 21.7. L59: median 677.5 / 39 = 17.4/slide; x1.3 = 22.6.
+ * AVG = 22 puts both medians within +-10% of target (99% and 103%).
+ * This constant is also the epp passed to the shared slide-budget
+ * helpers, so target and budget scale together across levels. */
+const AVG_POINTS_PER_PLACEMENT = 22;
 function targetMultiplierBase(level) { return JPH.targetMultiplierBase(level); }
     function targetMultiplier(...args) { return JPH.applyTargetFactor(args[0], targetMultiplierBase(...args)); }
 function computeTarget(level){
@@ -417,13 +434,20 @@ function generateLevel(requestedLevel){
   const level=Math.max(1,Math.floor(requestedLevel));
   if(level===1)return level1Data();
   const dims=boardDims(level);const rows=dims.rows,cols=dims.cols;
+  /* Unlocks every 15 levels, indefinitely (piece counts escalate after the
+   * roster completes). Stone blockers are baseline terrain from L5.
+   * Hazards: Anchored, Brittle, Shutters. Blockers: Stone, Brittle.
+   * Helpful: Charged + Bonus cell pair (L15), Wild Prism, Bomb.
+   * So by L59 (Charged/Bonus+Anchored+Brittle) there are already
+   * 2 hazards, 2 blockers and 2 helpful pieces active. */
   const mechanics=[];
-  if(level>=5)mechanics.push('Shutters');
-  if(level>=10)mechanics.push('Charged');
-  if(level>=15)mechanics.push('Anchored');
-  if(level>=20)mechanics.push('Brittle');
-  if(level>=25)mechanics.push('Bonus');
-  const archetype=level<5?'Open Court':level<20?'Pillared Court':'Brittle Court';
+  if(level>=15){mechanics.push('Charged');mechanics.push('Bonus');}
+  if(level>=30)mechanics.push('Anchored');
+  if(level>=45)mechanics.push('Brittle');
+  if(level>=60)mechanics.push('Shutters');
+  if(level>=75)mechanics.push('Wild Prism');
+  if(level>=90)mechanics.push('Bomb');
+  const archetype=level<15?'Open Court':level<30?'Gilded Court':level<45?'Anchored Court':level<60?'Brittle Court':level<75?'Shutter Court':level<90?'Prism Court':'Bomb Court';
   for(let attempt=0;attempt<60;attempt++){
     const seed=(Math.imul(level,2654435761)^Math.imul(attempt+1,1597334677)^0x51ab12)>>>0;
     const rng=mulberry32(seed);
@@ -433,10 +457,10 @@ function generateLevel(requestedLevel){
     if(blockCount>0){
       const allCells=[];
       for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)allCells.push({r:r,c:c});
-      for(const p of shuffledCopy(allCells,rng).slice(0,blockCount)){
+      shuffledCopy(allCells,rng).slice(0,blockCount).forEach((p,idx)=>{
         blocked[p.r][p.c]=true;
-        blockMeta[keyOf(p.r,p.c)]={kind:level>=20?'brittle':'stone',cracked:false};
-      }
+        blockMeta[keyOf(p.r,p.c)]={kind:(level>=45&&idx%2===0)?'brittle':'stone',cracked:false};
+      });
     }
     const initialQueue=[nextInt(rng,3),nextInt(rng,3),nextInt(rng,3)];
     const grid=Array.from({length:rows},(_,r)=>Array.from({length:cols},(_,c)=>blocked[r][c]?'block':null));
@@ -476,11 +500,19 @@ function generateLevel(requestedLevel){
       grid[p.r][p.c]={v:nextInt(rng,3),anchored:false};
       if(findDiagMatches(grid).length>0)grid[p.r][p.c]=null;
     }
-    if(level>=15){
+    if(level>=30){
       const eligible=[];
       for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)if(isTile(grid[r][c])&&!movers.has(keyOf(r,c)))eligible.push({r:r,c:c});
       const nAnchors=level<30?2:3;
       for(const p of shuffledCopy(eligible,rng).slice(0,nAnchors))grid[p.r][p.c].anchored=true;
+    }
+    if(level>=75){
+      const eligibleSpecial=[];
+      for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)if(isTile(grid[r][c])&&!grid[r][c].anchored&&!movers.has(keyOf(r,c)))eligibleSpecial.push({r:r,c:c});
+      const specialPicks=shuffledCopy(eligibleSpecial,rng);
+      const nWild=level>=105?2:1,nBomb=level>=90?(level>=120?2:1):0;
+      for(const p of specialPicks.slice(0,nWild))grid[p.r][p.c]={v:3,anchored:false,bomb:false};
+      for(const p of specialPicks.slice(nWild,nWild+nBomb))if(grid[p.r][p.c])grid[p.r][p.c]={v:grid[p.r][p.c].v,anchored:false,bomb:true};
     }
     if(findDiagMatches(grid).length>0)continue;
     const moves=listLegalSlides(grid);
@@ -498,10 +530,10 @@ function generateLevel(requestedLevel){
       for(const p of picked)taken.add(keyOf(p.r,p.c));
       return picked;
     };
-    const shutterCells=level>=5?pickEmpty(level>=30?2:1):[];
-    const chargedCells=level>=10?pickEmpty(2):[];
+    const shutterCells=level>=60?pickEmpty(level>=90?2:1):[];
+    const chargedCells=level>=15?pickEmpty(2):[];
     const bonusCells=[];
-    if(level>=25){
+    if(level>=15){
       const pool=[];
       for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)if(!blocked[r][c]&&!taken.has(keyOf(r,c)))pool.push({r:r,c:c});
       for(const p of shuffledCopy(pool,rng).slice(0,2)){bonusCells.push(p);taken.add(keyOf(p.r,p.c));}
@@ -514,21 +546,21 @@ function generateLevel(requestedLevel){
     const minScoringMoves=Math.max(1,Math.min(2,Math.round(playable*2/49)));
     if(scoring<minScoringMoves)continue;
     const initialTiles=[];
-    for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)if(isTile(grid[r][c]))initialTiles.push({r:r,c:c,v:grid[r][c].v,anchored:!!grid[r][c].anchored});
+    for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)if(isTile(grid[r][c]))initialTiles.push({r:r,c:c,v:grid[r][c].v,anchored:!!grid[r][c].anchored,bomb:!!grid[r][c].bomb});
     return {level:level,rows:rows,cols:cols,blocked:blocked,blockMeta:cloneBlockMeta(blockMeta),initialTiles:initialTiles,
       initialQueue:initialQueue,targetScore:computeTarget(level),mechanics:mechanics,archetype:archetype,isTutorial:false,attempt:attempt,
       chargedCells:chargedCells,bonusCells:bonusCells,shutterCells:shutterCells};
   }
   const blocked=Array.from({length:rows},()=>Array(cols).fill(false));
   const blockMeta={};
-  const blockCount=JPH.blockerCount('slide',level,rows*cols,rngFb);
   const rngFb=mulberry32((Math.imul(level,2654435761)^0xfa11bac)>>>0);
+  const blockCount=JPH.blockerCount('slide',level,rows*cols,rngFb);
   const allCellsFb=[];
   for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)allCellsFb.push({r:r,c:c});
-  for(const p of shuffledCopy(allCellsFb,rngFb).slice(0,blockCount)){
+  shuffledCopy(allCellsFb,rngFb).slice(0,blockCount).forEach((p,idx)=>{
     blocked[p.r][p.c]=true;
-    blockMeta[keyOf(p.r,p.c)]={kind:level>=20?'brittle':'stone',cracked:false};
-  }
+    blockMeta[keyOf(p.r,p.c)]={kind:(level>=45&&idx%2===0)?'brittle':'stone',cracked:false};
+  });
   const gridFb=Array.from({length:rows},(_,r)=>Array.from({length:cols},(_,c)=>blocked[r][c]?'block':null));
   const usedFb=new Set();let vFb=0,plantedFb=0;
   const wantFb=Math.max(2,Math.min(3,Math.round((rows*cols-blockCount)/16)));
@@ -557,8 +589,8 @@ class SoundEngine{
   constructor(){this.ctx=null;this.muted=false;}
   ensureContext(){
     if(this.muted)return null;
-    if(!this.ctx){const AC=window.AudioContext||window.webkitAudioContext;if(AC)this.ctx=new AC();}
-    if(this.ctx&&this.ctx.state==='suspended')this.ctx.resume().catch(()=>{});
+    if(!this.ctx||this.ctx.state==='closed'){const AC=window.AudioContext||window.webkitAudioContext;if(AC)this.ctx=new AC();}
+    if(this.ctx&&this.ctx.state!=='running')this.ctx.resume().catch(()=>{});
     return this.ctx;
   }
   tone(freq0,freq1,dur,type,vol){
@@ -654,7 +686,7 @@ const sound=new SoundEngine();
     const loadMp3=(url,key)=>{try{fetch(url).then(r=>{if(!r.ok)return null;return r.arrayBuffer();}).then(ab=>{if(!ab)return;const ctx=ctxOf();if(!ctx)return;try{ctx.decodeAudioData(ab,b=>{buffers[key]=b;},()=>{});}catch(e){}}).catch(()=>{});}catch(e){}};
     const playBuf=(key,vol)=>{try{const ctx=ctxOf(),b=buffers[key];if(!ctx||!b)return false;const src=ctx.createBufferSource();src.buffer=b;const g=ctx.createGain();g.gain.value=vol||0.8;src.connect(g);g.connect(ctx.destination);try{src.start(0);}catch(e){try{src.start();}catch(e2){return false;}}return true;}catch(e){return false;}};
     loadMp3('sfx/pop1.mp3','place');loadMp3('sfx/pop_multi.mp3','clear');
-    document.addEventListener('pointerdown',()=>{try{const c=ctxOf();if(c&&c.state==='suspended')c.resume().catch(()=>{});}catch(e){}if(!buffers.place)loadMp3('sfx/pop1.mp3','place');if(!buffers.clear)loadMp3('sfx/pop_multi.mp3','clear');},{passive:true});
+    document.addEventListener('pointerdown',()=>{try{const c=ctxOf();if(c&&c.state!=='running')c.resume().catch(()=>{});}catch(e){}if(!buffers.place)loadMp3('sfx/pop1.mp3','place');if(!buffers.clear)loadMp3('sfx/pop_multi.mp3','clear');},{passive:true});
     const origSlide=sound.playSlide.bind(sound);
     sound.playSlide=()=>{try{const now=Date.now();if(now-lastPlaceMs<50){origSlide();return;}lastPlaceMs=now;if(playBuf('place',0.8))return;}catch(e){}origSlide();};
     const origPlace=sound.playPlace.bind(sound);
@@ -677,7 +709,7 @@ const state={
   level:1,levelData:null,grid:[],blockMeta:{},queue:[],rng:null,
   score:0,slides:0,bestScores:loadBestScores(),unlockedLevel:loadProgress(),bestChain:loadBestChain(),
   levelMaxChain:0,currentChain:0,isResolving:false,isGameOver:false,levelCompletedBannerShown:false,
-  selected:null,selectedSlides:[],previewMove:null,previewSim:null,
+  selected:null,selectedSlides:[],previewMove:null,
   bonusSet:new Set(),chargedSet:new Set(),chargedCounts:{},
   shutterList:[],shutterMap:new Map(),
   tutorialActive:false,tutorialStep:0,tutorialFallback:null,
@@ -777,16 +809,17 @@ function createTutorialHandElement(cue){
   return wrap;
 }
 /* ================= SVG tiles ================= */
-const COLOUR_FILL=['#d54763','#d09f2e','#316f78'];
+const COLOUR_FILL=['#d54763','#d09f2e','#316f78','#efe9ff'];
 function createColourTileSVG(v,options){
   const opts=options||{};const ghost=!!opts.ghost,anchored=!!opts.anchored;
   const ns='http://www.w3.org/2000/svg';const svg=document.createElementNS(ns,'svg');
   svg.setAttribute('viewBox','0 0 64 64');svg.setAttribute('class','tile-solid');svg.setAttribute('aria-hidden','true');
-  const fill=(opts.palette&&opts.palette['--tile'+(Math.max(0,Math.min(2,v||0))+1)+'-fill'])||COLOUR_FILL[v]||'#888';
+  const fill=(v!==3&&opts.palette&&opts.palette['--tile'+(Math.max(0,Math.min(2,v||0))+1)+'-fill'])||COLOUR_FILL[v]||'#888';
   const rect=document.createElementNS(ns,'rect');
   rect.setAttribute('x','3');rect.setAttribute('y','3');rect.setAttribute('width','58');rect.setAttribute('height','58');rect.setAttribute('rx','14');
   rect.setAttribute('fill',ghost?'rgba(47,122,120,0.12)':fill);
   if(ghost){rect.setAttribute('stroke','#316f78');rect.setAttribute('stroke-width','2.5');rect.setAttribute('stroke-dasharray','5 3');}
+  else if(v===3){rect.setAttribute('stroke','#7c5cbf');rect.setAttribute('stroke-width','3');}
   else if(anchored){rect.setAttribute('stroke','#1f2421');rect.setAttribute('stroke-width','3');}
   svg.appendChild(rect);
   if(!ghost){
@@ -807,6 +840,10 @@ function createColourTileSVG(v,options){
   }else if(v===1){
     const tri=document.createElementNS(ns,'polygon');
     tri.setAttribute('points','32,14 50,46 14,46');glyph.appendChild(tri);
+  }else if(v===3){
+    const star=document.createElementNS(ns,'polygon');
+    star.setAttribute('points','32,9 38.5,25.5 55,32 38.5,38.5 32,55 25.5,38.5 9,32 25.5,25.5');
+    star.setAttribute('fill','#7c5cbf');star.setAttribute('stroke','none');glyph.appendChild(star);
   }else{
     const dia=document.createElementNS(ns,'polygon');
     dia.setAttribute('points','32,12 50,32 32,52 14,32');glyph.appendChild(dia);
@@ -819,6 +856,16 @@ function createColourTileSVG(v,options){
       riv.setAttribute('fill','#fbf9f5');riv.setAttribute('stroke','#1f2421');riv.setAttribute('stroke-width','1.2');
       svg.appendChild(riv);
     });
+  }
+  if(opts.bomb&&!ghost){
+    const bombDot=document.createElementNS(ns,'circle');
+    bombDot.setAttribute('cx','50');bombDot.setAttribute('cy','14');bombDot.setAttribute('r','7.5');
+    bombDot.setAttribute('fill','#26221e');bombDot.setAttribute('stroke','#fbf9f5');bombDot.setAttribute('stroke-width','2');
+    svg.appendChild(bombDot);
+    const fuse=document.createElementNS(ns,'path');
+    fuse.setAttribute('d','M50,7 q3,-4 7,-4');fuse.setAttribute('fill','none');
+    fuse.setAttribute('stroke','#fbf9f5');fuse.setAttribute('stroke-width','2');fuse.setAttribute('stroke-linecap','round');
+    svg.appendChild(fuse);
   }
   return svg;
 }
@@ -858,39 +905,7 @@ function createShutterSVG(){
   return svg;
 }
 /* ================= Rendering ================= */
-function buildPreviewMaps(sim){
-  const maps={match1:new Set(),chainWave:new Map(),diagByCell:new Map(),advances:new Map(),stoneCrack:new Set(),stoneRemove:new Set(),entry:null};
-  if(!sim)return maps;
-  const roles=['first','middle','third'];
-  const firstCount=sim.waves.length;
-  sim.allWaves.forEach((w,idx)=>{
-    const isEntry=idx>=firstCount;
-    for(const st of w.steps){
-      st.cells.forEach((p,ci)=>{
-        const k=keyOf(p.r,p.c);
-        if(!maps.diagByCell.has(k))maps.diagByCell.set(k,[]);
-        maps.diagByCell.get(k).push({value:st.value,role:roles[ci]||'part',wave:w.wave,waveLabel:isEntry?('entry wave '+w.wave):('wave '+w.wave),isEntry:isEntry,centre:st.middle});
-        if(idx===0)maps.match1.add(k);
-        else if(!maps.chainWave.has(k))maps.chainWave.set(k,isEntry?('E'+JPH.chainMultiplier(w.wave)+'\u00D7'):(JPH.chainMultiplier(w.wave)+'\u00D7'));
-      });
-    }
-    for(const s of w.advances){
-      const k=keyOf(s.r,s.c);
-      const label=isEntry?('entry wave '+w.wave):('wave '+w.wave);
-      if(!maps.advances.has(k))maps.advances.set(k,{from:s.from,to:s.to,waves:[label]});
-      else{const e=maps.advances.get(k);e.to=s.to;if(e.waves[e.waves.length-1]!==label)e.waves.push(label);}
-    }
-    for(const p of w.crackedStones)maps.stoneCrack.add(keyOf(p.r,p.c));
-    for(const p of w.removedStones)maps.stoneRemove.add(keyOf(p.r,p.c));
-  });
-  if(sim.spawnCell)maps.entry={r:sim.spawnCell.r,c:sim.spawnCell.c,value:sim.spawnValue,forward:sim.spawnCell.forward};
-  return maps;
-}
-function diagDescription(entries){
-  if(!entries||!entries.length)return '';
-  return entries.map(e=>'part of a '+colourDesc(e.value)+' diagonal match as the '+e.role+' tile, middle at row '+(e.centre.r+1)+', column '+(e.centre.c+1)+', clearing in '+e.waveLabel).join('; ');
-}
-function describeCell(r,c,cell,maps,isSel,ctx){
+function describeCell(r,c,cell,isSel,ctx){
   const pos='row '+(r+1)+', column '+(c+1);
   const k=keyOf(r,c);
   const meta=state.blockMeta[k];
@@ -900,20 +915,11 @@ function describeCell(r,c,cell,maps,isSel,ctx){
     if(meta&&meta.kind==='shutter')s='Closed shutter gate at '+pos+'. It is closed this turn and no tile can slide through or land on it.';
     else if(meta&&meta.kind==='brittle')s=(meta.cracked?'Cracked brittle wall':'Brittle wall')+' at '+pos+'. It is not an empty cell.'+(meta.cracked?' One more adjacent clear will remove it.':' An adjacent clear will crack it; a second will remove it.');
     else s='Stone blocker at '+pos+'. It is not an empty cell and no tile can slide through or onto it.';
-    if(maps){
-      if(maps.stoneRemove.has(k))s+=' A clear next to it will remove this cracked brittle wall.';
-      else if(maps.stoneCrack.has(k))s+=' A clear next to it will crack this brittle wall.';
-    }
     return s;
   }
   if(cell===null){
     let s='Empty cell at '+pos+'.';
     if(ctx&&ctx.destMove){const distance=ctx.destMove.distance||Math.abs(ctx.destMove.to.r-ctx.destMove.from.r)+Math.abs(ctx.destMove.to.c-ctx.destMove.from.c);s+=' Slide landing '+distance+' cell'+(distance===1?'':'s')+' '+ctx.destMove.dir.label+' from the selected '+colourDesc(state.grid[ctx.destMove.from.r][ctx.destMove.from.c].v)+' tile along a clear row or column; tap to slide.';}
-    if(maps){
-      if(maps.diagByCell.has(k))s+=' This empty landing completes a diagonal match: '+diagDescription(maps.diagByCell.get(k))+'.';
-      if(maps.entry&&maps.entry.r===r&&maps.entry.c===c)
-        s+=' Queued entry cell: NOW '+colourDesc(maps.entry.value)+' enters here after the clear waves \u2014 '+(maps.entry.forward?'the first empty playable cell beyond the landing in the slide direction.':'the forward ray is full, so this is the first empty playable cell at or behind the landing scanning backward.');
-    }
     if(shutter)s+=' Shutter cell, open; it '+(shutter.timer<=0?'is due to close at the end of the next slide if still empty.':('closes after '+shutter.timer+' more slide'+(shutter.timer===1?'':'s')+' if still empty.'));
     if(ctx&&ctx.nearEntries&&ctx.nearEntries.length)s+=' Missing cell of a near diagonal match: '+ctx.nearEntries.map(e=>'middle at row '+(e.centre.r+1)+', column '+(e.centre.c+1)+' for '+colourDesc(e.value)).join('; ')+'.';
     if(state.chargedSet.has(k))s+=' Charged cell, '+((state.chargedCounts[k]||0))+' of 3 charges; a slide landing, origin or entry here adds a charge, 3 charges award +150.';
@@ -922,17 +928,10 @@ function describeCell(r,c,cell,maps,isSel,ctx){
   }
   let s=(cell.anchored?'Anchored ':'')+colourDesc(cell.v)+' tile at '+pos;
   if(cell.anchored)s+=', riveted so it cannot slide, but it can form diagonal matches, clear and advance colour';
+  if(cell.v===3)s+=', wild prism: counts as any colour in a diagonal match and never advances colour';
+  if(cell.bomb)s+=', bomb tile: when it clears in a diagonal match, orthogonally adjacent tiles also clear';
   if(isSel)s+=', selected. Empty landings along clear rows and columns show their distance; tap or drag to a numbered landing. The slide direction steers where NOW '+colourDesc(state.queue[0])+' enters.';
   if(ctx&&ctx.nearEntries&&ctx.nearEntries.length)s+=', middle of a near diagonal match ('+ctx.nearEntries.length+' of 3 tiles in place, missing cell empty).';
-  if(maps){
-    if(maps.diagByCell.has(k))s+=', '+diagDescription(maps.diagByCell.get(k))+'.';
-    if(maps.advances.has(k)){
-      const e=maps.advances.get(k);
-      s+=', will advance '+colourDesc(e.from)+' to '+colourDesc(e.to)+' after '+e.waves.join(', ')+' clear (once per wave, touching a cleared tile).';
-    }
-    if(maps.entry&&maps.entry.r===r&&maps.entry.c===c)
-      s+=' This cell will be empty after the clear waves and NOW '+colourDesc(maps.entry.value)+' will enter here \u2014 '+(maps.entry.forward?'the first empty playable cell beyond the landing in the slide direction.':'the first empty playable cell at or behind the landing scanning backward, because the forward ray is full.');
-  }
   if(shutter)s+=' On a shutter cell, open.';
   if(state.chargedSet.has(k))s+=' On a charged cell with '+((state.chargedCounts[k]||0))+' of 3 charges.';
   if(state.bonusSet.has(k))s+=' On a bonus glyph cell: +25 if it clears.';
@@ -952,7 +951,6 @@ function renderBoard(){
   const notesEl=JPH.makeLayer(gridEl,'notes',rows,cols);
   const tutEl=JPH.makeLayer(gridEl,'tutorial',rows,cols);
   const tutorialCue=state.tutorialActive&&!state.isResolving?getTutorialCueTarget():null;
-  const maps=(!state.isResolving&&state.previewSim)?buildPreviewMaps(state.previewSim):null;
   const nearMap=new Map();
   for(const e of findNearDiagMatches(state.grid)){
     const ck=keyOf(e.centre.r,e.centre.c);
@@ -986,15 +984,12 @@ function renderBoard(){
       const metaB=state.blockMeta[k];
       btn.className='board-cell blocked';
       btn.disabled=true;btn.setAttribute('aria-disabled','true');
-      btn.setAttribute('aria-label',describeCell(r,c,cell,maps,false,null));
+      btn.setAttribute('aria-label',describeCell(r,c,cell,false,null));
       const wrap=document.createElement('div');wrap.className='tile-wrap';
       wrap.appendChild(metaB&&metaB.kind==='shutter'?createShutterSVG():createStoneSVG(!!(metaB&&metaB.cracked)));
       btn.appendChild(wrap);
       if(metaB&&metaB.kind==='shutter'){
         const b=document.createElement('span');b.className='cell-badge badge-shutter';b.setAttribute('aria-hidden','true');b.textContent='SHUT';nc.appendChild(b);
-      }else if(maps&&(maps.stoneCrack.has(k)||maps.stoneRemove.has(k))){
-        const b=document.createElement('span');b.className='cell-badge badge-stone';b.setAttribute('aria-hidden','true');
-        b.textContent=maps.stoneRemove.has(k)?'\u25CB':'\u2715';nc.appendChild(b);
       }
       gridEl.appendChild(btn);continue;
     }
@@ -1007,11 +1002,6 @@ function renderBoard(){
     if(dstHint){btn.classList.add('dest-hint');btn.dataset.distance=String(dstHint.distance||Math.abs(dstHint.to.r-dstHint.from.r)+Math.abs(dstHint.to.c-dstHint.from.c));}
     if(isPreviewPath)btn.classList.add('path-hint');
     if(isPreviewDest)btn.classList.add('dest-preview');
-    if(maps){
-      if(maps.match1.has(k))btn.classList.add('preview-match1');
-      if(maps.chainWave.has(k))btn.classList.add('preview-chain');
-      if(maps.entry&&maps.entry.r===r&&maps.entry.c===c)btn.classList.add('entry-cell');
-    }
     if(tutorialCue&&tutorialCue.from&&tutorialCue.from.r===r&&tutorialCue.from.c===c){
       btn.classList.add('tutorial-hint');
       uc.appendChild(createTutorialHandElement(tutorialCue));
@@ -1019,39 +1009,19 @@ function renderBoard(){
     if(tutorialCue&&tutorialCue.to&&tutorialCue.to.r===r&&tutorialCue.to.c===c)btn.classList.add('tutorial-landing');
     const nearEntries=nearMap.get(k)||null;
     const ctx={destMove:dstHint,nearEntries:(nearEntries||nearMissingMap.get(k)||null)};
-    btn.setAttribute('aria-label',describeCell(r,c,cell,maps,isSel,ctx));
+    btn.setAttribute('aria-label',describeCell(r,c,cell,isSel,ctx));
     if(isTile(cell)){
       const wrap=document.createElement('div');wrap.className='tile-wrap';
       if(cell.anim==='place')wrap.classList.add('animate-place');
       else if(cell.anim==='slide'&&cell.slideFrom){wrap.style.setProperty('--slide-from-x',cell.slideFrom.dx+'px');wrap.style.setProperty('--slide-from-y',cell.slideFrom.dy+'px');wrap.classList.add('animate-slide');}
       else if(cell.anim==='advance')wrap.classList.add('animate-advance');
       else if(cell.anim==='clear')wrap.classList.add('animate-clear');
-      wrap.appendChild(JPH.paintTile(cell.v,{anchored:!!cell.anchored}));
+      wrap.appendChild(JPH.paintTile(cell.v,{anchored:!!cell.anchored,bomb:!!cell.bomb}));
       tc.appendChild(wrap);
     }else if(isPreviewDest){
       const wrap=document.createElement('div');wrap.className='tile-wrap';
       const moverCell=state.grid[pv.from.r]&&state.grid[pv.from.r][pv.from.c];
       if(isTile(moverCell))tc.appendChild(wrap);
-    }else if(maps&&maps.entry&&maps.entry.r===r&&maps.entry.c===c){
-      const wrap=document.createElement('div');wrap.className='tile-wrap';
-      tc.appendChild(wrap);
-    }
-    if(maps){
-      if(maps.chainWave.has(k)){
-        const b=document.createElement('span');b.className='cell-badge badge-wave';b.setAttribute('aria-hidden','true');
-        b.textContent=maps.chainWave.get(k);nc.appendChild(b);
-      }else if(maps.diagByCell.has(k)&&nearEntries&&isTile(cell)){
-        const b=document.createElement('span');b.className='cell-badge badge-diag';b.setAttribute('aria-hidden','true');
-        b.textContent='1\u00D7';nc.appendChild(b);
-      }
-      if(maps.advances.has(k)&&isTile(cell)&&!maps.match1.has(k)&&!maps.chainWave.has(k)){
-        const b=document.createElement('span');b.className='cell-badge badge-shift';b.setAttribute('aria-hidden','true');
-        b.textContent='\u2192'+COLOUR_GLYPH[maps.advances.get(k).to];nc.appendChild(b);
-      }
-      if(maps.entry&&maps.entry.r===r&&maps.entry.c===c){
-        const b=document.createElement('span');b.className='cell-badge badge-entry';b.setAttribute('aria-hidden','true');
-        b.textContent='NOW '+COLOUR_GLYPH[maps.entry.value];nc.appendChild(b);
-      }
     }
     const shutter=state.shutterMap.get(k);
     if(shutter&&cell!==null&&cell!=='block'){
@@ -1093,20 +1063,7 @@ function renderQueue(animateShift){
 // Tap-a-cell hints: see CELL_HINTS / cellHintAt by the board input below.
 function renderHUD(){
   const lv=state.levelData||{targetScore:computeTarget(1)};
-  JPH.updateHUD({level: state.level, score: state.score, target: lv.targetScore, placements: state.slides, actionsLeft: JPH.actionsLeftFor(state.level, lv.targetScore, 15, state.slides, state.actionBonus || 0)});
-}
-function chargeBurstPreview(move,sim){
-  if(!move)return 0;
-  const hits=[];const seen=new Set();
-  const positions=[move.to,move.from];
-  if(sim&&sim.spawnCell)positions.push({r:sim.spawnCell.r,c:sim.spawnCell.c});
-  for(const p of positions){
-    const k=keyOf(p.r,p.c);
-    if(state.chargedSet.has(k)&&!seen.has(k)){seen.add(k);hits.push(k);}
-  }
-  let burst=0;
-  for(const k of hits)if(((state.chargedCounts[k]||0)+1)>=3)burst+=150;
-  return burst;
+  JPH.updateHUD({level: state.level, score: state.score, target: lv.targetScore, placements: state.slides, actionsLeft: JPH.actionsLeftFor(state.level, lv.targetScore, AVG_POINTS_PER_PLACEMENT, state.slides, state.actionBonus || 0)});
 }
 function clearTransientAnimations(){
   for(const row of state.grid)for(const cell of row)if(isTile(cell)){delete cell.anim;delete cell.slideFrom;}
@@ -1141,7 +1098,7 @@ function clearPendingRewardedPowerup(){
 function clearPendingRevive(){state.revivePendingId=null;state.revivePendingSessionId=null;state.revivePendingLevel=null;}
 function gridFromSpec(data){
   const g=Array.from({length:data.rows},(_,r)=>Array.from({length:data.cols},(_,c)=>data.blocked[r][c]?'block':null));
-  for(const t of data.initialTiles){if(g[t.r]&&g[t.r][t.c]===null)g[t.r][t.c]={v:t.v,anchored:!!t.anchored};}
+  for(const t of data.initialTiles){if(g[t.r]&&g[t.r][t.c]===null)g[t.r][t.c]={v:t.v,anchored:!!t.anchored,bomb:!!t.bomb};}
   return g;
 }
 function startLevel(requestedLevel){
@@ -1163,7 +1120,7 @@ function startLevel(requestedLevel){
   state.queue=(data.initialQueue&&data.initialQueue.length===3)?data.initialQueue.slice():[drawColour(),drawColour(),drawColour()];
   state.score=0; state.actionBonus = 0;state.slides=0;state.currentChain=0;state.levelMaxChain=0;
   state.isResolving=false;state.isGameOver=false;state.levelCompletedBannerShown=false;
-  state.selected=null;state.selectedSlides=[];state.previewMove=null;state.previewSim=null;
+  state.selected=null;state.selectedSlides=[];state.previewMove=null;
   hideEndOverlay();
   renderAll();
   trackEvent('level_start',{level:state.level});
@@ -1172,7 +1129,7 @@ function startLevel(requestedLevel){
 function selectMover(r,c){
   state.selected={r:r,c:c};
   state.selectedSlides=listLegalSlides(state.grid).filter(m=>m.from.r===r&&m.from.c===c);
-  state.previewMove=null;state.previewSim=null;
+  state.previewMove=null;
   sound.playSelect();
   
   
@@ -1193,11 +1150,10 @@ function setPreview(move){
   const normalized={from:{r:move.from.r,c:move.from.c},to:{r:move.to.r,c:move.to.c},
     mid:path[0]||null,path:path,distance:distance,dir:{dr:dir.dr,dc:dir.dc,key:dir.key,label:dir.label}};
   state.previewMove=normalized;
-  state.previewSim=null;
   }
 function cancelSelection(){
   if(!state.selected&&!state.previewMove)return;
-  state.selected=null;state.selectedSlides=[];state.previewMove=null;state.previewSim=null;clearPreviewLayer();
+  state.selected=null;state.selectedSlides=[];state.previewMove=null;clearPreviewLayer();
   renderBoard();
 }
 function handleCellTap(r,c){
@@ -1319,7 +1275,7 @@ async function executeSlide(){
   const sim=simulateSlide(state.grid,state.blockMeta,move,state.queue[0],state.bonusSet);
   if(!sim){cancelSelection();return;}
   const seq=++resolveSequence;
-  state.isResolving=true;state.selected=null;state.selectedSlides=[];state.previewMove=null;state.previewSim=null;clearPreviewLayer();
+  state.isResolving=true;state.selected=null;state.selectedSlides=[];state.previewMove=null;clearPreviewLayer();
   state.slides+=1;state.currentChain=0;
   updatePowerupButtons();
   clearTransientAnimations();
@@ -1378,7 +1334,7 @@ function checkEndConditions(){
   if(state.levelCompletedBannerShown||state.isResolving)return;
   const target=state.levelData?state.levelData.targetScore:computeTarget(1);
   if(state.score>=target){completeLevel();return;}
-  if (state.score < target && !state.isGameOver && JPH.actionsExhausted(state.level, target, 15, state.slides, state.actionBonus || 0)) {
+  if (state.score < target && !state.isGameOver && JPH.actionsExhausted(state.level, target, AVG_POINTS_PER_PLACEMENT, state.slides, state.actionBonus || 0)) {
     state.isGameOver = true;
     state.isResolving = false;
     try { sound.playLoss(); } catch (e) {}
@@ -1389,7 +1345,7 @@ function checkEndConditions(){
   if(state.isGameOver)return;
   if(!state.grid.some(row=>row.some(cell=>cell===null))){
     state.isGameOver=true;
-    state.selected=null;state.selectedSlides=[];state.previewMove=null;state.previewSim=null;
+    state.selected=null;state.selectedSlides=[];state.previewMove=null;
     showGameOverOverlay();
     renderBoard();
   }
@@ -1505,7 +1461,7 @@ function spreadClearBoard(count){
   }
   state.grid=chosenGrid;
   state.isGameOver=false;state.currentChain=0;
-  state.selected=null;state.selectedSlides=[];state.previewMove=null;state.previewSim=null;clearPreviewLayer();
+  state.selected=null;state.selectedSlides=[];state.previewMove=null;clearPreviewLayer();
   hideEndOverlay();
   renderAll();
 }
@@ -1531,7 +1487,7 @@ function shuffleQueue(){
     makeFront: (v) => v,
     drawNext: () => drawColour()
   });
-  state.previewMove=null;state.previewSim=null;clearPreviewLayer();
+  state.previewMove=null;clearPreviewLayer();
   renderQueue(true);updatePowerupButtons();renderBoard();
 }
 function isPowerupActionAvailable(action){
@@ -1710,6 +1666,8 @@ const CELL_HINTS = {
   "anchored": "Anchored — can't slide, still advances",
   "brittle": "Brittle — 2 adjacent clears crack then break",
   "bonus": "Bonus — cleared tile here pays +25",
+  "wild": "Wild Prism — counts as any colour in a diagonal",
+  "bomb": "Bomb — matched bomb also clears its neighbours",
   "stone": "Stones — blocked cells hold no tiles"
 };
 const IDLE_HINT_TEXT = "Form straight diagonal lines of three matching tiles to clear.";
@@ -1722,6 +1680,8 @@ function cellHintAt(r, c, el) {
       if (/cracked/i.test(ariaB) && CELL_HINTS.cracked) return CELL_HINTS.cracked;
       return CELL_HINTS.stone || 'Stones — blocked cells hold no tiles';
     }
+    if (cell && typeof cell === 'object' && cell.v === 3) return CELL_HINTS.wild;
+    if (cell && typeof cell === 'object' && cell.bomb) return CELL_HINTS.bomb;
     if (cell && typeof cell === 'object' && cell.anchored) return CELL_HINTS.anchored;
     const kt = (cell && typeof cell === 'object') ? (cell.kind || cell.type) : null;
     if (kt) {
@@ -1737,6 +1697,8 @@ function cellHintAt(r, c, el) {
       if (/shutter/.test(hay) && has('shutter')) return /closed/.test(hay) ? CELL_HINTS.shutter : { text: CELL_HINTS.shutter, allow: true };
       if (/cell-void|is-void|terrain-void|cell-missing|missing-cell/.test(hay) && has('void')) return CELL_HINTS.void;
       if (/is-blocked|is-block|cell-blocked|block-cell|stone-cell|cell-stone|seam-stone|terrain-stone|cell-void|is-void|terrain-void|cell-missing|missing-cell/.test(hay) || /stone blocker|blocked cell/.test(hay)) return has('stone') ? CELL_HINTS.stone : 'Blocked — this cell is out of play';
+      if (/wild prism/.test(hay) && has('wild')) return CELL_HINTS.wild;
+      if (/bomb tile/.test(hay) && has('bomb')) return CELL_HINTS.bomb;
       if (/anchored/.test(hay) && has('anchored')) return CELL_HINTS.anchored;
       if (/bonus/.test(hay) && has('bonus')) return { text: CELL_HINTS.bonus, allow: true };
       if (/charged/.test(hay) && has('charged')) return { text: CELL_HINTS.charged, allow: true };

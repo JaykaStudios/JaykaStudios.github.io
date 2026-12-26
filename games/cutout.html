@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Cutout — Pack-the-Run Puzzle</title>
+  <title>Cutout — Push-the-Run Puzzle</title>
   <link rel="stylesheet" href="jph-common.css" />
 <style>
   :root {
@@ -15,20 +15,6 @@
     --tile2-fill: #d0c22e; --tile2-stroke: #fff8e6;
     --tile3-fill: #31786f; --tile3-stroke: #eefaf8;
   }
-.preview-run { box-shadow: inset 0 0 0 2.5px #31786f, 0 0 0 1.5px rgba(47,122,120,0.3) !important; border-color: #31786f !important; }
-.pack-cell { outline: 2px dashed rgba(31,36,33,0.55); outline-offset: -6px; }
-.stay-cell { outline: 2px dashed rgba(104,109,103,0.8); outline-offset: -6px; }
-.pack-arrow {
-      position: absolute; right: 1px; bottom: 0px; z-index: 12; pointer-events: none;
-      font-size: 12px; font-weight: 800; line-height: 1.2; color: #1f2421;
-      background: rgba(251,249,245,0.88); border-radius: 6px; padding: 0 3px;
-      box-shadow: 0 1px 2px rgba(31,36,33,0.25);
-    }
-.stay-mark {
-      position: absolute; left: 1px; bottom: 0px; z-index: 12; pointer-events: none;
-      font-size: 10px; font-weight: 800; line-height: 1.2; color: #686d67;
-      background: rgba(251,249,245,0.88); border-radius: 6px; padding: 0 3px;
-    }
 .charged-dots {
       position: absolute; left: 50%; bottom: 2px; transform: translateX(-50%); z-index: 7; pointer-events: none;
       display: flex; gap: 3px;
@@ -58,7 +44,7 @@
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
       </button>
     </div>
-    <span class="jph-game-title-wrap"><button type="button" class="jph-game-icon-btn" data-jph-icon-download="cutout.svg" title="Download Cutout icon (SVG)" aria-label="Download Cutout icon as SVG"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>Cutout — tile cut out, neighbours advance +1</title><rect x="0" y="0" width="64" height="64" rx="12" fill="#e6e1d6"/><rect x="22.5" y="22.5" width="19" height="19" rx="4.5" fill="#efeae0" stroke="#1f2421" stroke-width="1.4" stroke-dasharray="3.2 2.4"/><rect x="1.5" y="22.5" width="19" height="19" rx="4.5" fill="#d0c22e"/><path d="M1.5 27.5Q1.5 22.5 6.5 22.5L16.5 22.5Q20.5 22.5 20.5 27.5L20.5 29.5Q11 25.5 1.5 29.5Z" fill="#ffffff" opacity="0.22"/><polygon points="11,25.8 17.2,32 11,38.2 4.8,32" fill="#fff8e6" stroke="rgba(31,36,33,0.35)" stroke-width="0.7"/><rect x="43.5" y="22.5" width="19" height="19" rx="4.5" fill="#31786f"/><path d="M43.5 27.5Q43.5 22.5 48.5 22.5L58.5 22.5Q62.5 22.5 62.5 27.5L62.5 29.5Q53 25.5 43.5 29.5Z" fill="#ffffff" opacity="0.22"/><polygon points="53,26.4 58.6,36.9 47.4,36.9" fill="#eefaf8" stroke="rgba(31,36,33,0.3)" stroke-width="0.7" stroke-linejoin="round"/><rect x="22.5" y="43.5" width="19" height="19" rx="4.5" fill="#d56a47"/><path d="M22.5 48.5Q22.5 43.5 27.5 43.5L37.5 43.5Q41.5 43.5 41.5 48.5L41.5 50.5Q32 46.5 22.5 50.5Z" fill="#ffffff" opacity="0.22"/><circle cx="32" cy="53" r="4.6" fill="none" stroke="#fff3ee" stroke-width="1.5"/><circle cx="32" cy="53" r="1.6" fill="#fff3ee"/><g opacity="0.55" transform="rotate(6 35 11)"><rect x="25.5" y="1.5" width="19" height="19" rx="4.5" fill="#d56a47" stroke="#fff3ee" stroke-width="1" stroke-dasharray="2.5 1.8"/><path d="M25.5 6.5Q25.5 1.5 30.5 1.5L40.5 1.5Q44.5 1.5 44.5 6.5L44.5 8.5Q35 4.5 25.5 8.5Z" fill="#ffffff" opacity="0.22"/><circle cx="35" cy="11" r="4.6" fill="none" stroke="#fff3ee" stroke-width="1.5"/><circle cx="35" cy="11" r="1.6" fill="#fff3ee"/><path d="M28.5 17.5L41.5 4.5" fill="none" stroke="#1f2421" stroke-width="1.6" stroke-dasharray="3 2" stroke-linecap="round" opacity="0.8"/></g><polygon points="20.5,32 16.3,28.6 16.3,35.4" fill="#1f2421"/><polygon points="43.5,32 47.7,28.6 47.7,35.4" fill="#fbf9f5"/><polygon points="32,43.5 28.6,47.7 35.4,47.7" fill="#fbf9f5"/><g font-family="Arial, sans-serif" font-size="7" font-weight="800" fill="#fbf9f5" text-anchor="middle"><rect x="2" y="15" width="13" height="8" rx="4" fill="#31786f"/><path d="M6.93,20.72L6.93,19.68L5.88,19.68L5.88,18.96L6.93,18.96L6.93,17.92L7.63,17.92L7.63,18.96L8.68,18.96L8.68,19.68L7.63,19.68L7.63,20.72ZM11.12,21.3L10.35,21.3L10.35,18.4Q9.93,18.79 9.36,18.98L9.36,18.29Q9.66,18.19 10.01,17.91Q10.37,17.64 10.5,17.27L11.12,17.27Z" fill="#fbf9f5"/><rect x="47" y="15" width="13" height="8" rx="4" fill="#31786f"/><path d="M51.93,20.72L51.93,19.68L50.88,19.68L50.88,18.96L51.93,18.96L51.93,17.92L52.63,17.92L52.63,18.96L53.68,18.96L53.68,19.68L52.63,19.68L52.63,20.72ZM56.12,21.3L55.35,21.3L55.35,18.4Q54.93,18.79 54.36,18.98L54.36,18.29Q54.66,18.19 55.01,17.91Q55.37,17.64 55.5,17.27L56.12,17.27Z" fill="#fbf9f5"/><rect x="10.5" y="45" width="13" height="8" rx="4" fill="#31786f"/><path d="M15.43,50.72L15.43,49.68L14.38,49.68L14.38,48.96L15.43,48.96L15.43,47.92L16.13,47.92L16.13,48.96L17.18,48.96L17.18,49.68L16.13,49.68L16.13,50.72ZM19.62,51.3L18.85,51.3L18.85,48.4Q18.43,48.79 17.86,48.98L17.86,48.29Q18.16,48.19 18.51,47.91Q18.87,47.64 19,47.27L19.62,47.27Z" fill="#fbf9f5"/></g></svg></button><h1 class="jph-title">Cutout</h1></span>
+    <span class="jph-game-title-wrap"><button type="button" class="jph-game-icon-btn" data-jph-icon-download="cutout.svg" title="Download Cutout icon (SVG)" aria-label="Download Cutout icon as SVG"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>Cutout — tile cut out, neighbours pushed outward</title><rect x="0" y="0" width="64" height="64" rx="12" fill="#e6e1d6"/><rect x="22.5" y="22.5" width="19" height="19" rx="4.5" fill="#efeae0" stroke="#1f2421" stroke-width="1.4" stroke-dasharray="3.2 2.4"/><rect x="1.5" y="22.5" width="19" height="19" rx="4.5" fill="#d0c22e"/><path d="M1.5 27.5Q1.5 22.5 6.5 22.5L16.5 22.5Q20.5 22.5 20.5 27.5L20.5 29.5Q11 25.5 1.5 29.5Z" fill="#ffffff" opacity="0.22"/><polygon points="11,25.8 17.2,32 11,38.2 4.8,32" fill="#fff8e6" stroke="rgba(31,36,33,0.35)" stroke-width="0.7"/><rect x="43.5" y="22.5" width="19" height="19" rx="4.5" fill="#31786f"/><path d="M43.5 27.5Q43.5 22.5 48.5 22.5L58.5 22.5Q62.5 22.5 62.5 27.5L62.5 29.5Q53 25.5 43.5 29.5Z" fill="#ffffff" opacity="0.22"/><polygon points="53,26.4 58.6,36.9 47.4,36.9" fill="#eefaf8" stroke="rgba(31,36,33,0.3)" stroke-width="0.7" stroke-linejoin="round"/><rect x="22.5" y="43.5" width="19" height="19" rx="4.5" fill="#d56a47"/><path d="M22.5 48.5Q22.5 43.5 27.5 43.5L37.5 43.5Q41.5 43.5 41.5 48.5L41.5 50.5Q32 46.5 22.5 50.5Z" fill="#ffffff" opacity="0.22"/><circle cx="32" cy="53" r="4.6" fill="none" stroke="#fff3ee" stroke-width="1.5"/><circle cx="32" cy="53" r="1.6" fill="#fff3ee"/><g opacity="0.55" transform="rotate(6 35 11)"><rect x="25.5" y="1.5" width="19" height="19" rx="4.5" fill="#d56a47" stroke="#fff3ee" stroke-width="1" stroke-dasharray="2.5 1.8"/><path d="M25.5 6.5Q25.5 1.5 30.5 1.5L40.5 1.5Q44.5 1.5 44.5 6.5L44.5 8.5Q35 4.5 25.5 8.5Z" fill="#ffffff" opacity="0.22"/><circle cx="35" cy="11" r="4.6" fill="none" stroke="#fff3ee" stroke-width="1.5"/><circle cx="35" cy="11" r="1.6" fill="#fff3ee"/><path d="M28.5 17.5L41.5 4.5" fill="none" stroke="#1f2421" stroke-width="1.6" stroke-dasharray="3 2" stroke-linecap="round" opacity="0.8"/></g><polygon points="20.5,32 16.3,28.6 16.3,35.4" fill="#1f2421"/><polygon points="43.5,32 47.7,28.6 47.7,35.4" fill="#fbf9f5"/><polygon points="32,43.5 28.6,47.7 35.4,47.7" fill="#fbf9f5"/></svg></button><h1 class="jph-title">Cutout</h1></span>
     <div class="jph-header-side jph-header-side--right">
       <button id="level-pill-btn" type="button" class="level-pill" title="Select Level" aria-label="Select Level" aria-haspopup="dialog">
         <span class="lab">Level</span><span id="hud-level" class="val">1</span>
@@ -90,16 +76,7 @@
     <section class="card jph-queue-section" aria-label="Next tiles">
       <span class="jph-queue-label">Next</span>
       <div id="queue-container" aria-label="Turn queue"></div>
-      <div class="cycle-hint" role="img" aria-label="Colour cycle: coral, amber, teal, back to coral">
-        <span class="cycle-hint-swatch" style="background:var(--tile1-fill)" aria-hidden="true"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="16" fill="none" stroke="var(--tile1-stroke)" stroke-width="7"/><circle cx="32" cy="32" r="5.5" fill="var(--tile1-stroke)"/></svg></span>
-        <span class="cycle-hint-arrow" aria-hidden="true">→</span>
-        <span class="cycle-hint-swatch" style="background:var(--tile2-fill)" aria-hidden="true"><svg viewBox="0 0 64 64"><polygon points="32,13 51,32 32,51 13,32" fill="var(--tile2-stroke)"/></svg></span>
-        <span class="cycle-hint-arrow" aria-hidden="true">→</span>
-        <span class="cycle-hint-swatch" style="background:var(--tile3-fill)" aria-hidden="true"><svg viewBox="0 0 64 64"><polygon points="32,15 49,47 15,47" fill="var(--tile3-stroke)"/></svg></span>
-        <span class="cycle-hint-arrow cycle-hint-loop" aria-hidden="true">↺</span>
-      </div>
     </section>
-    <div class="jph-queue-status-hidden hidden" aria-hidden="true"><span id="preview-status" class="is-default" aria-live="polite">Cut a tile: neighbours advance +1</span></div>
 
     <div id="powerup-feedback" class="powerup-feedback hidden" role="status" aria-live="polite"></div>
 
@@ -141,15 +118,15 @@
 <script src="jph-shell.js"></script>
 <script>
     /**
-     * CUTOUT — remove the slot-1 colour; orthogonal neighbours advance one step
-     * coral -> amber -> teal -> coral. Maximal straight runs of 3+ clear at once
-     * (crossing tile clears once, scores both runs; 30 x run length x wave).
-     * Tiles beyond a run of EXACTLY 3 pack-slide into the cleared cells toward
-     * the run centre; tiles beyond a run of 4+ stay (breather). Cleared-run
-     * neighbours advance +1 once per wave per tile (pack-slid tiles keep their
-     * colour so the packed run can clear next wave). After resolution, slot 2
-     * then slot 3 spawn on random empty cells; a spawn-completed run clears as
-     * the following wave. Queue refills to 3 from a reshuffled 12-tile bag.
+     * CUTOUT — remove the slot-1 colour; its orthogonal neighbours are pushed
+     * one cell straight outwards if that cell is empty (blocked pushes stay).
+     * Orthogonally connected same-colour groups of 3+ tiles clear at once
+     * (diagonals do not connect; 30 x group size x wave); surviving neighbours
+     * of the cleared cells are pushed outwards in turn. Tiles keep their
+     * colour when pushed, so a push can complete a group cleared in the next
+     * wave. After resolution, slot 2 then slot 3 spawn on random empty cells;
+     * a spawn-completed group clears as the following wave. Queue refills to 3
+     * from a reshuffled 12-tile bag.
      */
 
     /*PURE-LOGIC-START*/
@@ -170,126 +147,81 @@
     }
     function encodeVal(color, anchored) { return anchored ? color + 10 : color; }
     function cloneVals(vals) { return vals.map((row) => row.slice()); }
-    function nextColor(color) { return (color + 1) % 3; }
 
-    // Maximal straight H/V runs of 3+ same-colour tiles.
-    function findRuns(vals) {
+    // Maximal orthogonally connected same-colour groups (flood fill;
+    // diagonals never connect). Groups of 3+ tiles clear.
+    function findGroups(vals) {
       const rows = vals.length, cols = vals[0] ? vals[0].length : 0;
-      const runs = [];
+      const visited = Array.from({ length: rows }, () => Array(cols).fill(false));
+      const groups = [];
       for (let r = 0; r < rows; r++) {
-        let c = 0;
-        while (c < cols) {
+        for (let c = 0; c < cols; c++) {
+          if (visited[r][c]) continue;
           const d = decodeVal(vals[r][c]);
-          if (!d) { c++; continue; }
-          let end = c;
-          while (end + 1 < cols) {
-            const nd = decodeVal(vals[r][end + 1]);
-            if (!nd || nd.color !== d.color) break;
-            end++;
+          if (!d) { visited[r][c] = true; continue; }
+          const cells = [];
+          const stack = [{ r, c }];
+          visited[r][c] = true;
+          while (stack.length > 0) {
+            const cur = stack.pop();
+            cells.push(cur);
+            for (const [dr, dc] of ORTHO) {
+              const nr = cur.r + dr, nc = cur.c + dc;
+              if (nr < 0 || nr >= rows || nc < 0 || nc >= cols || visited[nr][nc]) continue;
+              const nd = decodeVal(vals[nr][nc]);
+              if (!nd || nd.color !== d.color) continue;
+              visited[nr][nc] = true;
+              stack.push({ r: nr, c: nc });
+            }
           }
-          const len = end - c + 1;
-          if (len >= 3) {
-            const cells = [];
-            for (let cc = c; cc <= end; cc++) cells.push({ r, c: cc });
-            runs.push({ dir: 'H', color: d.color, len, cells });
-          }
-          c = end + 1;
+          if (cells.length >= 3) groups.push({ color: d.color, len: cells.length, cells });
         }
       }
-      for (let c = 0; c < cols; c++) {
-        let r = 0;
-        while (r < rows) {
-          const d = decodeVal(vals[r][c]);
-          if (!d) { r++; continue; }
-          let end = r;
-          while (end + 1 < rows) {
-            const nd = decodeVal(vals[end + 1][c]);
-            if (!nd || nd.color !== d.color) break;
-            end++;
-          }
-          const len = end - r + 1;
-          if (len >= 3) {
-            const cells = [];
-            for (let rr = r; rr <= end; rr++) cells.push({ r: rr, c });
-            runs.push({ dir: 'V', color: d.color, len, cells });
-          }
-          r = end + 1;
-        }
-      }
-      return runs;
+      return groups;
     }
 
-    // Same-colour tiles beyond a run's ends in its row/column. Scans outward
-    // through empty cells; stops at blockers/cracked/closed, a different-colour
-    // tile, an anchored tile (resists sliding), or another cleared cell.
-    function collectBeyond(vals, run, side, clearedSet) {
+    // Push moves for tiles orthogonally adjacent to any origin cell: a tile
+    // moves one cell straight away from the origin it neighbours when that
+    // cell is in bounds and empty in the snapshot; tiles that cannot move
+    // (edge, occupied, stone/cracked/closed shutter, anchored) stay put.
+    // Origins are swept row-major in ORTHO order, so a tile neighbouring
+    // several origins pushes along the first direction found and a contested
+    // destination goes to the first tile that claims it.
+    function computePushMoves(vals, origins) {
       const rows = vals.length, cols = vals[0] ? vals[0].length : 0;
-      const out = [];
-      const cells = run.cells;
-      const first = cells[0], last = cells[cells.length - 1];
-      const anchorCell = side < 0 ? first : last;
-      let step = 1;
-      while (true) {
-        const r = anchorCell.r + (run.dir === 'V' ? side * step : 0);
-        const c = anchorCell.c + (run.dir === 'H' ? side * step : 0);
-        if (r < 0 || r >= rows || c < 0 || c >= cols) break;
-        if (clearedSet.has(cellKey(r, c))) break;
-        const v = vals[r][c];
-        if (v === EMPTY) { step++; continue; }
-        const d = decodeVal(v);
-        if (!d) break; // stone / cracked / closed shutter
-        if (d.color !== run.color) break;
-        if (d.anchored) break;
-        // Distance from the nearest run cell, in cells along the line.
-        const dist = run.dir === 'H' ? Math.abs(c - anchorCell.c) : Math.abs(r - anchorCell.r);
-        out.push({ r, c, color: d.color, dist });
-        step++;
-      }
-      return out;
-    }
-
-    // Packing for runs of EXACTLY 3: beyond tiles from both ends are gathered
-    // in line order, the nearest three (ties by line order) slide into the
-    // cleared cells in line order, preserving order. Runs of 4+ never pack.
-    function computePackMoves(vals, runs, clearedSet) {
       const moves = [];
       const usedSources = new Set();
       const usedDests = new Set();
-      const eligible = runs.filter((run) => run.len === 3).slice().sort((a, b) => {
-        if (a.dir !== b.dir) return a.dir === 'H' ? -1 : 1;
-        const pa = a.cells[0], pb = b.cells[0];
-        return pa.r - pb.r || pa.c - pb.c;
-      });
-      for (const run of eligible) {
-        const before = collectBeyond(vals, run, -1, clearedSet); // near -> far
-        const after = collectBeyond(vals, run, 1, clearedSet);   // near -> far
-        const lineOrdered = before.slice().reverse().concat(after);
-        lineOrdered.forEach((tile, idx) => { tile.lineIdx = idx; });
-        const selected = lineOrdered.slice()
-          .sort((a, b) => a.dist - b.dist || a.lineIdx - b.lineIdx)
-          .slice(0, 3)
-          .sort((a, b) => a.lineIdx - b.lineIdx);
-        let destIdx = 0;
-        for (const tile of selected) {
-          const sk = cellKey(tile.r, tile.c);
+      const sorted = origins.slice().sort((a, b) => a.r - b.r || a.c - b.c);
+      for (const origin of sorted) {
+        for (const [dr, dc] of ORTHO) {
+          const sr = origin.r + dr, sc = origin.c + dc;
+          if (sr < 0 || sr >= rows || sc < 0 || sc >= cols) continue;
+          const sk = cellKey(sr, sc);
           if (usedSources.has(sk)) continue;
-          while (destIdx < run.cells.length && usedDests.has(cellKey(run.cells[destIdx].r, run.cells[destIdx].c))) destIdx++;
-          if (destIdx >= run.cells.length) break;
-          const dest = run.cells[destIdx];
+          const d = decodeVal(vals[sr][sc]);
+          if (!d || d.anchored) continue;
+          const tr = sr + dr, tc = sc + dc;
+          if (tr < 0 || tr >= rows || tc < 0 || tc >= cols) continue;
+          const tk = cellKey(tr, tc);
+          if (usedDests.has(tk)) continue;
+          if (vals[tr][tc] !== EMPTY) continue;
           usedSources.add(sk);
-          usedDests.add(cellKey(dest.r, dest.c));
-          moves.push({ from: { r: tile.r, c: tile.c }, to: { r: dest.r, c: dest.c }, color: tile.color, dir: run.dir });
-          destIdx++;
+          usedDests.add(tk);
+          moves.push({ from: { r: sr, c: sc }, to: { r: tr, c: tc }, color: d.color });
         }
       }
       return moves;
     }
+    function applyPushMoves(vals, moves) {
+      for (const m of moves) vals[m.from.r][m.from.c] = EMPTY;
+      for (const m of moves) vals[m.to.r][m.to.c] = encodeVal(m.color, false);
+    }
 
-    // Wave-by-wave resolution on a cloned abstract board. Each wave: runs
-    // score 30 x run length x wave (crossing tile counts in both runs, clears
-    // once), exactly-3 runs pack-slide, surviving neighbours of cleared cells
-    // advance +1 once per tile (pack-slid tiles keep their colour), brittle
-    // cracks chip. Runs formed by advancing/sliding clear in the next wave.
+    // Wave-by-wave resolution on a cloned abstract board. Each wave: groups
+    // score 30 x group size x wave, brittle cracks chip, and surviving
+    // neighbours of the cleared cells push one cell outwards (keeping their
+    // colour). Groups formed by pushes clear in the next wave.
     function simulateWaves(inputVals, startWave) {
       const vals = cloneVals(inputVals);
       const rows = vals.length, cols = vals[0] ? vals[0].length : 0;
@@ -297,17 +229,14 @@
       let totalScore = 0;
       let waveNum = startWave;
       for (let guard = 0; guard < 40; guard++) {
-        const runs = findRuns(vals);
-        if (runs.length === 0) break;
+        const groups = findGroups(vals);
+        if (groups.length === 0) break;
         const clearedMap = new Map();
-        for (const run of runs) for (const cell of run.cells) clearedMap.set(cellKey(cell.r, cell.c), cell);
+        for (const group of groups) for (const cell of group.cells) clearedMap.set(cellKey(cell.r, cell.c), cell);
         const cleared = Array.from(clearedMap.values());
     if((typeof wave!=='undefined'?wave:1)>(typeof startWave!=='undefined'?startWave:1)&&globalThis.__jphProtected){const __pr=globalThis.__jphProtected;const __v=cleared;if(__v&&typeof __v[Symbol.iterator]==='function'&&!(__v instanceof Map)){const __items=Array.from(__v);for(const __cell of __items){if(__cell&&__cell.r===__pr.r&&__cell.c===__pr.c){if(typeof __v.delete==='function')__v.delete(__cell);else if(typeof __v.splice==='function')__v.splice(__v.indexOf(__cell),1);}}}}
-        const clearedSet = new Set(clearedMap.keys());
         let score = 0;
-        for (const run of runs) score += 30 * run.len * JPH.chainMultiplier(waveNum);
-        const packMoves = computePackMoves(vals, runs, clearedSet);
-        const movedDestSet = new Set(packMoves.map((m) => cellKey(m.to.r, m.to.c)));
+        for (const group of groups) score += 30 * group.len * JPH.chainMultiplier(waveNum);
         // Brittle chips from the pre-clear snapshot.
         const crackedChipped = [];
         const crackedOpened = [];
@@ -326,78 +255,53 @@
             }
           }
         }
-        waves.push({ wave: waveNum, runs, cleared, score, packMoves, advanceCells: [], crackedChipped, crackedOpened });
+        waves.push({ wave: waveNum, groups, cleared, score, pushMoves: [], crackedChipped, crackedOpened });
         totalScore += score;
-        // Apply clears and pack slides.
+        // Apply clears, brittle chips, then outward pushes of the surviving
+        // neighbours of cleared cells, computed on the post-clear snapshot.
         for (const cell of cleared) vals[cell.r][cell.c] = EMPTY;
-        for (const m of packMoves) {
-          vals[m.from.r][m.from.c] = EMPTY;
-          vals[m.to.r][m.to.c] = encodeVal(m.color, false);
-        }
         for (const cell of crackedChipped) {
           if (vals[cell.r][cell.c] === CRACK2) vals[cell.r][cell.c] = CRACK1;
           else if (vals[cell.r][cell.c] === CRACK1) vals[cell.r][cell.c] = EMPTY;
         }
-        // Neighbour advances on the post-slide board (moved tiles excluded).
-        const advanceSeen = new Set();
-        const advanceCells = [];
-        for (const cell of cleared) {
-          for (const [dr, dc] of ORTHO) {
-            const nr = cell.r + dr, nc = cell.c + dc;
-            if (nr < 0 || nr >= rows || nc < 0 || nc >= cols) continue;
-            const k = cellKey(nr, nc);
-            if (advanceSeen.has(k) || movedDestSet.has(k)) continue;
-            const d = decodeVal(vals[nr][nc]);
-            if (!d || d.anchored) continue;
-            advanceSeen.add(k);
-            advanceCells.push({ r: nr, c: nc });
-          }
-        }
-        for (const cell of advanceCells) {
-          const d = decodeVal(vals[cell.r][cell.c]);
-          vals[cell.r][cell.c] = encodeVal(nextColor(d.color), false);
-        }
-        waves[waves.length - 1].advanceCells = advanceCells;
+        const pushMoves = computePushMoves(vals, cleared);
+        applyPushMoves(vals, pushMoves);
+        waves[waves.length - 1].pushMoves = pushMoves;
         waveNum++;
       }
       return { waves, totalScore, finalVals: vals, nextWave: waveNum };
     }
 
-    function boardAfterCut(inputVals, r, c) {
+    function cutBoard(inputVals, r, c) {
       const rows = inputVals.length, cols = inputVals[0] ? inputVals[0].length : 0;
       if (r < 0 || r >= rows || c < 0 || c >= cols) return null;
       if (!decodeVal(inputVals[r][c])) return null;
       const vals = cloneVals(inputVals);
       vals[r][c] = EMPTY;
-      for (const [dr, dc] of ORTHO) {
-        const nr = r + dr, nc = c + dc;
-        if (nr < 0 || nr >= rows || nc < 0 || nc >= cols) continue;
-        const d = decodeVal(vals[nr][nc]);
-        if (d && !d.anchored) vals[nr][nc] = encodeVal(nextColor(d.color), false);
-      }
-      return vals;
+      const moves = computePushMoves(vals, [{ r, c }]);
+      applyPushMoves(vals, moves);
+      return { vals, moves };
+    }
+    function boardAfterCut(inputVals, r, c) {
+      const cut = cutBoard(inputVals, r, c);
+      return cut ? cut.vals : null;
     }
 
-    // Exact simulation of a cut: removal advances orthogonal neighbours, then
-    // all clear waves resolve. Caller enforces the slot-1 colour match.
+    // Exact simulation of a cut: removal pushes orthogonal neighbours one
+    // cell outwards where possible, then all clear waves resolve. Caller
+    // enforces the slot-1 colour match.
     function simulateRemoval(inputVals, r, c) {
   try{globalThis.__jphProtected=({r:r,c:c})||null;}catch(e){}
       const rows = inputVals.length, cols = inputVals[0] ? inputVals[0].length : 0;
       if (r < 0 || r >= rows || c < 0 || c >= cols) return null;
       const removed = decodeVal(inputVals[r][c]);
       if (!removed) return null;
-      const vals = boardAfterCut(inputVals, r, c);
-      const echoCells = [];
-      for (const [dr, dc] of ORTHO) {
-        const nr = r + dr, nc = c + dc;
-        if (nr < 0 || nr >= rows || nc < 0 || nc >= cols) continue;
-        const d = decodeVal(inputVals[nr][nc]);
-        if (d && !d.anchored) echoCells.push({ r: nr, c: nc });
-      }
-      const res = simulateWaves(vals, 1);
+      const cut = cutBoard(inputVals, r, c);
+      if (!cut) return null;
+      const res = simulateWaves(cut.vals, 1);
       return {
         removedColor: removed.color,
-        echoCells,
+        pushMoves: cut.moves,
         waves: res.waves,
         totalScore: res.totalScore,
         waveCount: res.waves.length,
@@ -406,7 +310,7 @@
     }
 
     // Place spawn tiles in order (slot 2 first, then slot 3) on given cells,
-    // then resolve any spawn-completed runs as following waves.
+    // then resolve any spawn-completed groups as following waves.
     function applySpawns(inputVals, spawnTiles, startWave) {
       const vals = cloneVals(inputVals);
       const placed = [];
@@ -466,7 +370,7 @@
       return n;
     }
 
-    // Empty cells where a landing tile could plausibly complete a run.
+    // Empty cells where a landing tile could plausibly complete a group.
     function relevantEmpties(vals) {
       const rows = vals.length, cols = vals[0] ? vals[0].length : 0;
       const out = [];
@@ -546,20 +450,17 @@
     }
 
     // 1 placement = 1 committed turn: cut the slot-1 tile (its neighbours
-    // advance +1), then the slot-2/slot-3 tiles spawn and any spawn-completed
-    // run clears as later waves of that same turn.
-    // Pattern points: the modal scoring event is a single 3-run at wave 1,
-    // 30 * 3 * 1 = 90 (4+ runs/crossings are rarer and longer, folded below).
-    // Assumed scoring frequency ~0.35 of turns for a competent casual player:
-    // the exact preview over every slot-1-colour tile finds a scoring cut
-    // whenever one exists, 2-in-a-line setups are common on a ~1/3-full
-    // 3-colour board, and random spawns complete a run on a minority of the
-    // remaining turns; all other turns score 0.
-    // Wave factor ~1.20 (wave-2+ advance/pack chains and spawn waves pay
-    // x2/x3, while most scoring turns are a lone wave-1 run) x avg patterns
-    // per scoring turn ~1.05. Bonus-glyph (+30) and charged (+90) points are
-    // rare level-gated cells and are ignored as immaterial on average.
-    // P ~= 90 * 0.35 * 1.20 * 1.05 ~= 39.7 -> 40.
+    // push one cell outwards where they can), resolve clear waves, then the
+    // slot-2/slot-3 tiles spawn and any spawn-completed group clears as later
+    // waves of that same turn.
+    // Retuned by simulation under the push + connected-group rules: a greedy
+    // 1-ply bot (best exact simulated score per turn incl. bonus/charged
+    // points, real random spawns) plays full levels. Uncapped full-budget
+    // means at AVG=33 implied 38.9 pts/turn at L25 and 48.3 at L59; AVG=40
+    // centres both capped results (200 trials each: L25 mean 1274 vs target
+    // 1350, ratio 0.94; L59 mean 1236 vs target 1200, ratio 1.03), inside
+    // the +-10% band.
+
     const AVG_POINTS_PER_PLACEMENT = 40;
 
     function targetMultiplierForLevelBase(level) { return JPH.targetMultiplierBase(level); }
@@ -571,21 +472,24 @@
 
     function boardDimsForLevel(level) { return JPH.boardDims(level); }
 
-    // Early unlocks faithful (5 shutters, 10 charged, 15 anchored, 20 brittle,
-    // 25 bonus); later milestones rotate this pool, at most two active.
-    const SIMPLIFIED_MECHANICS = ['shutters', 'charged', 'anchored', 'brittle', 'bonus'];
+    // New mechanics unlock every 15th level: 15 shutters (hazard), 30 brittle
+    // (blocker), 45 charged (helpful), 60 stone (blocker), 75 bonus (helpful),
+    // 90 anchored (hazard). Milestone levels teach the new mechanic alone;
+    // other levels rotate at most two from the unlocked pool.
+    const MECHANIC_UNLOCKS = [
+      [15, 'shutters'], [30, 'brittle'], [45, 'charged'],
+      [60, 'stone'], [75, 'bonus'], [90, 'anchored']
+    ];
     const MECHANIC_LABELS = {
       shutters: 'Timed Shutters', charged: 'Charged Cells', anchored: 'Anchored Tiles',
-      brittle: 'Brittle Walls', bonus: 'Bonus Glyphs'
+      brittle: 'Brittle Walls', bonus: 'Bonus Glyphs', stone: 'Stone Blockers'
     };
     function getLevelMechanics(level, rng) {
-      if (level < 5) return [];
-      if (level % 5 === 0) {
-        if (level >= 100) return ['shutters', 'bonus'];
-        const idx = (Math.floor(level / 5) - 1) % SIMPLIFIED_MECHANICS.length;
-        return [SIMPLIFIED_MECHANICS[idx]];
-      }
-      const pool = SIMPLIFIED_MECHANICS.filter((_, i) => (i + 1) * 5 <= level);
+      if (level < 15) return [];
+      const milestone = MECHANIC_UNLOCKS.find((entry) => entry[0] === level);
+      if (milestone) return [milestone[1]];
+      if (level % 15 === 0) return ['shutters', 'bonus'];
+      const pool = MECHANIC_UNLOCKS.filter((entry) => entry[0] <= level).map((entry) => entry[1]);
       const result = [];
       if (pool.includes('shutters') && rng() < 0.6) result.push('shutters');
       const others = pool.filter((k) => k !== 'shutters');
@@ -600,17 +504,24 @@
 
     // SOFT tutorial: prepopulated board + full queue, non-blocking cue on
     // every valid removal anywhere (fallback: random legal tile).
-    // 5x5 board: the two former c=5 tiles (old 6-wide tutorial) relocate
-    // in-bounds ((3,5)->(3,4), (2,5)->(4,4)). The hero first cue (1,2) still
-    // cuts coral, advances (2,2) to amber, and completes the row-2 amber
-    // 3-run for the same wave-1 90 points; no live run at start.
+    // 5x5 board. Step 1 (hero): cutting coral at (2,2) pushes the amber at
+    // (3,2) south into the empty (4,2), completing the row-4 amber group
+    // (4,1)-(4,3) for a wave-1 clear; the other neighbours of (2,2) are
+    // empty, so only that one push happens. Step 2: cutting coral at (1,4)
+    // pushes the amber at (1,3) west into the empty (1,2), joining the ambers
+    // at (1,1) and (0,2) into a connected group of 3 that clears; its north
+    // neighbour (0,4) stays put (off-board push). Step 3 is a free cut.
+    // Colours for steps 2/3 match the seeded queue refills; no live group
+    // exists at start.
     const TUTORIAL_STEPS = [
-  { r: 1, c: 2 }, { r: 0, c: 4 }, { r: 2, c: 2 }
+  { r: 2, c: 2 }, { r: 1, c: 4 }, { r: 1, c: 0 }
 ];
     const TUTORIAL_TILES = [
-      { r: 0, c: 4, color: 0 }, { r: 1, c: 2, color: 0 }, { r: 2, c: 2, color: 0 }, { r: 3, c: 4, color: 0 },
-      { r: 1, c: 4, color: 1 }, { r: 2, c: 0, color: 1 }, { r: 2, c: 3, color: 1 }, { r: 2, c: 4, color: 1 },
-      { r: 0, c: 1, color: 2 }, { r: 4, c: 4, color: 2 }, { r: 3, c: 1, color: 2 }, { r: 4, c: 0, color: 2 }
+      { r: 2, c: 2, color: 0 }, { r: 3, c: 2, color: 1 }, { r: 4, c: 1, color: 1 }, { r: 4, c: 3, color: 1 },
+      { r: 0, c: 4, color: 0 }, { r: 0, c: 3, color: 2 }, { r: 0, c: 2, color: 1 }, { r: 1, c: 4, color: 0 },
+      { r: 1, c: 3, color: 1 }, { r: 1, c: 1, color: 1 },
+      { r: 0, c: 1, color: 2 }, { r: 1, c: 0, color: 2 }, { r: 2, c: 0, color: 0 }, { r: 3, c: 4, color: 0 },
+      { r: 4, c: 4, color: 2 }
     ];
 
     function floorTerrain(rows, cols) {
@@ -632,11 +543,12 @@
       const rows = dims.rows;
       const cols = dims.cols;
       const terrain = floorTerrain(rows, cols);
-      const mechanics = level >= 5 ? getLevelMechanics(level, mulberry32(level * 7919)) : [];
+      const mechanics = level >= 15 ? getLevelMechanics(level, mulberry32(level * 7919)) : [];
       if (mechanics.includes('brittle')) terrain[1][1] = { type: 'cracked', hp: 2 };
       if (mechanics.includes('shutters')) terrain[rows - 2][cols - 2] = { type: 'shutter', closed: false, timer: 3 };
       if (mechanics.includes('charged')) terrain[2][2] = { type: 'charged', charges: 0 };
       if (mechanics.includes('bonus')) terrain[3][3] = { type: 'bonus' };
+      if (mechanics.includes('stone')) terrain[1][cols - 2] = { type: 'stone' };
       const initialTiles = TUTORIAL_TILES
         .filter((t) => t.r < rows && t.c < cols && isTileCellType(terrain[t.r][t.c].type))
         .map((t) => ({ r: t.r, c: t.c, color: t.color, anchored: false }));
@@ -648,10 +560,27 @@
       };
     }
 
-    function wouldFormRun(vals, r, c, color) {
-      const h = contiguousCount(vals, r, c, 0, -1, color) + contiguousCount(vals, r, c, 0, 1, color) + 1;
-      const v = contiguousCount(vals, r, c, -1, 0, color) + contiguousCount(vals, r, c, 1, 0, color) + 1;
-      return h >= 3 || v >= 3;
+    // True when placing a `color` tile at the empty (r,c) would create an
+    // orthogonally connected group of 3+ (diagonals do not connect).
+    function wouldFormGroup(vals, r, c, color) {
+      let size = 1;
+      const seen = new Set([cellKey(r, c)]);
+      const stack = [{ r, c }];
+      while (stack.length > 0) {
+        const cur = stack.pop();
+        for (const [dr, dc] of ORTHO) {
+          const nr = cur.r + dr, nc = cur.c + dc;
+          if (nr < 0 || nr >= vals.length || nc < 0 || nc >= vals[0].length) continue;
+          const k = cellKey(nr, nc);
+          if (seen.has(k)) continue;
+          const nd = decodeVal(vals[nr][nc]);
+          if (!nd || nd.color !== color) continue;
+          seen.add(k);
+          size++;
+          stack.push({ r: nr, c: nc });
+        }
+      }
+      return size >= 3;
     }
 
     function generateLevel(requestedLevel) {
@@ -690,6 +619,7 @@
         if (mechanics.includes('charged')) placeTerrain('charged', 2);
         if (mechanics.includes('brittle')) placeTerrain('cracked', 2);
         if (mechanics.includes('bonus')) placeTerrain('bonus', 2);
+        if (mechanics.includes('stone')) placeTerrain('stone', 2);
 
         const tileCells = [];
         const vals = Array.from({ length: rows }, (_, r) =>
@@ -719,13 +649,13 @@
           }
           let chosen = -1;
           for (const color of order) {
-            if (!wouldFormRun(vals, cell.r, cell.c, color)) { chosen = color; break; }
+            if (!wouldFormGroup(vals, cell.r, cell.c, color)) { chosen = color; break; }
           }
           if (chosen === -1) continue;
           vals[cell.r][cell.c] = chosen;
           placedTiles++;
         }
-        if (findRuns(vals).length > 0) continue; // reject live-run seeds
+        if (findGroups(vals).length > 0) continue; // reject live-group seeds
         // Min tiles per colour scaled with the board (was absolute 4 on the
         // old ~15-tile 7x7 boards; 2 on a 7-9 tile 5x5 board).
         const minPerColor = Math.max(2, Math.round(targetCount / 4));
@@ -771,11 +701,11 @@
       constructor() { this.ctx = null; this.muted = false; }
       ensureContext() {
         if (this.muted) return null;
-        if (!this.ctx) {
+        if (!this.ctx || this.ctx.state === 'closed') {
           const AudioCtx = window.AudioContext || window.webkitAudioContext;
           if (AudioCtx) this.ctx = new AudioCtx();
         }
-        if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+        if (this.ctx && this.ctx.state !== 'running') this.ctx.resume().catch(() => {});
         return this.ctx;
       }
       tone(freq, type, dur, vol, delay) {
@@ -880,7 +810,7 @@
 }catch(e){}})();
 
 
-    // MP3 SFX overlay: pop1 = cut/place, pop_multi = run clear (synth fallback).
+    // MP3 SFX overlay: pop1 = cut/place, pop_multi = group clear (synth fallback).
     (function initMp3SfxOverlay() {
       try {
         if (window.location.protocol === 'file:') return;
@@ -911,7 +841,7 @@
         loadMp3('sfx/pop1.mp3', 'place');
         loadMp3('sfx/pop_multi.mp3', 'clear');
         document.addEventListener('pointerdown', () => {
-          try { const c = ctxOf(); if (c && c.state === 'suspended') c.resume().catch(() => {}); } catch (e) {}
+          try { const c = ctxOf(); if (c && c.state !== 'running') c.resume().catch(() => {}); } catch (e) {}
           if (!buffers.place) loadMp3('sfx/pop1.mp3', 'place');
           if (!buffers.clear) loadMp3('sfx/pop_multi.mp3', 'clear');
         }, { passive: true });
@@ -985,9 +915,6 @@
       tutorialActive: false,
       tutorialStep: 0,
       tutorialCell: null,
-      previewCell: null,
-      selectedCell: null,
-      hoverCell: null,
       landingPulse: false,
       turnToken: 0,
       rewardedPending: null,
@@ -1102,9 +1029,6 @@
       state.isGameOver = false;
       state.levelCompletedBannerShown = false;
       state.landingPulse = false;
-      state.previewCell = null;
-      state.selectedCell = null;
-      state.hoverCell = null;
       state.tutorialActive = !!data.isTutorial;
       state.tutorialStep = 0;
       state.tutorialCell = state.tutorialActive ? resolveTutorialCell(TUTORIAL_STEPS[0]) : null;
@@ -1245,7 +1169,7 @@
       const t = terrainAt(r, c);
       const where = 'row ' + (r + 1) + ', column ' + (c + 1);
       if (t && t.type === 'stone') return 'Stone blocker at ' + where;
-      if (t && t.type === 'cracked') return 'Brittle wall at ' + where + ', ' + (t.hp || 2) + ' chips left. Clear a run beside it to chip it';
+      if (t && t.type === 'cracked') return 'Brittle wall at ' + where + ', ' + (t.hp || 2) + ' chips left. Clear a group beside it to chip it';
       if (t && t.type === 'shutter' && t.closed) return 'Closed shutter at ' + where + '. It reopens in ' + (t.timer || 3) + ' turns';
       const terrainNote =
         t && t.type === 'charged' ? ', on a charged cell (' + (t.charges || 0) + ' of 3 charges)' :
@@ -1255,7 +1179,7 @@
       if (!tile) return 'Empty cell at ' + where + terrainNote + '. The two spawns land in random empty cells';
       const legal = tile.color === state.queue[0];
       return COLOR_NAMES[tile.color] + ' ' + COLOR_SYMBOLS[tile.color] + ' tile at ' + where +
-        (tile.anchored ? ', anchored: keeps its colour and never pack-slides' : '') + terrainNote +
+        (tile.anchored ? ', anchored: never pushed, keeps its colour' : '') + terrainNote +
         (legal ? '. Slot 1 removes this colour: tap to cut' : '. Not a remove target this turn');
     }
 
@@ -1265,7 +1189,7 @@
 // Tap-a-cell hints: see CELL_HINTS / cellHintAt by the board input below.
     function renderHUD() {
       const target = state.levelData ? state.levelData.targetScore : computeTargetScore(1);
-      JPH.updateHUD({ level: state.level, score: state.score, target: target, placements: Math.max(0, state.turnToken - (state.turnBase || 0)), actionsLeft: JPH.actionsLeftFor(state.level, target, 40, Math.max(0, state.turnToken - (state.turnBase || 0)), state.actionBonus || 0) });
+      JPH.updateHUD({ level: state.level, score: state.score, target: target, placements: Math.max(0, state.turnToken - (state.turnBase || 0)), actionsLeft: JPH.actionsLeftFor(state.level, target, AVG_POINTS_PER_PLACEMENT, Math.max(0, state.turnToken - (state.turnBase || 0)), state.actionBonus || 0) });
     }
     JPH.registerBoard({ densityClass: 'standard', blockerClass: 'standard' });
   JPH.registerTiles({
@@ -1284,12 +1208,6 @@
         ariaLabel: 'Remove ' + COLOR_NAMES[state.queue[0]] + ' ' + COLOR_SYMBOLS[state.queue[0]] + ' this turn. Then spawn ' + COLOR_NAMES[state.queue[1]] + ' ' + COLOR_SYMBOLS[state.queue[1]] + ' first, then ' + COLOR_NAMES[state.queue[2]] + ' ' + COLOR_SYMBOLS[state.queue[2]] + ', each in a random empty cell.'
       });
     }
-    function btnAt(r, c) {
-      return boardGridEl.querySelector('.board-cell[data-row="' + r + '"][data-col="' + c + '"]');
-    }
-    function notesAt(r, c) {
-      return boardGridEl.querySelector('#board-notes .board-overlay-cell[data-row="' + r + '"][data-col="' + c + '"]');
-    }
     function renderBoard() {
       const rows = state.grid.length, cols = state.grid[0] ? state.grid[0].length : 0;
       if (!rows || !cols) return;
@@ -1300,10 +1218,6 @@
       const tilesEl = JPH.makeLayer(boardGridEl, 'tiles', rows, cols);
       const notesEl = JPH.makeLayer(boardGridEl, 'notes', rows, cols);
       const tutEl = JPH.makeLayer(boardGridEl, 'tutorial', rows, cols);
-      const legalSet = new Set();
-      if (!state.isResolving && !state.isGameOver && !state.levelCompletedBannerShown) {
-        for (const cell of legalRemovalCells()) legalSet.add(cellKey(cell.r, cell.c));
-      }
       for (let r = 0; r < rows; r++) {
         for (let c = 0; c < cols; c++) {
           const terrain = terrainAt(r, c);
@@ -1344,13 +1258,6 @@
               }
               wrapper.appendChild(createTileSVG(tile.color, { anchored: !!tile.anchored }));
               tc.appendChild(wrapper);
-              if (legalSet.has(cellKey(r, c))) btn.classList.add('is-legal');
-              if (legalSet.has(cellKey(r, c)) && !(state.previewCell && state.previewCell.r === r && state.previewCell.c === c)) {
-                const dot = document.createElement('span');
-                dot.className = 'legal-dot';
-                dot.setAttribute('aria-hidden', 'true');
-                nc.appendChild(dot);
-              }
             }
             if (terrain && terrain.type === 'charged') {
               const dots = document.createElement('span');
@@ -1389,21 +1296,6 @@
           boardGridEl.appendChild(btn);
         }
       }
-      applyPreviewDecorations();
-    }
-    function setPreviewStatus(text, isDefault) {
-      const el = $('preview-status');
-      if (!el) return;
-      el.textContent = text;
-      el.classList.toggle('is-default', !!isDefault);
-    }
-    function clearPreviewDecorations() {
-      boardGridEl.querySelectorAll('.preview-next, .pack-arrow, .stay-mark, .preview-badge').forEach((el) => el.remove());
-      boardGridEl.querySelectorAll('.preview-selected, .preview-echo, .preview-run, .preview-chain, .preview-wave-echo, .pack-cell, .stay-cell, .landing-shimmer')
-        .forEach((el) => el.classList.remove('preview-selected', 'preview-echo', 'preview-run', 'preview-chain', 'preview-wave-echo', 'pack-cell', 'stay-cell', 'landing-shimmer'));
-    }
-    function appendAria(btn, text) {
-      if (btn) btn.setAttribute('aria-label', btn.getAttribute('aria-label') + ' ' + text);
     }
     function bonusPointsForCells(cells) {
       let n = 0;
@@ -1412,162 +1304,6 @@
         if (t && t.type === 'bonus') n += 30;
       }
       return n;
-    }
-    function predictedChargeBonus(sim, removedCell) {
-      const local = new Map();
-      const baseCharges = (cell) => {
-        const t = terrainAt(cell.r, cell.c);
-        return t && t.type === 'charged' ? (t.charges || 0) : 0;
-      };
-      let bonus = 0;
-      const events = [removedCell].concat(sim.echoCells);
-      for (const w of sim.waves) for (const cell of w.advanceCells) events.push(cell);
-      for (const ev of events) {
-        const t = terrainAt(ev.r, ev.c);
-        if (!t || t.type !== 'charged') continue;
-        const k = cellKey(ev.r, ev.c);
-        if (!local.has(k)) local.set(k, baseCharges(ev));
-        let n = local.get(k) + 1;
-        if (n >= 3) { bonus += 90; n = 0; }
-        local.set(k, n);
-      }
-      return bonus;
-    }
-    // Exact local preview: neighbour advances (+ resulting colours), every
-    // run with length and score, pack-slide arrows for exactly-3 runs,
-    // stay marks for breather (4+) runs, spawn region = empty cells.
-    function applyPreviewDecorations() {
-      clearPreviewDecorations();
-      const slot1 = state.queue[0];
-      const defaultText = 'Cut a ' + COLOR_NAMES[slot1] + ' tile · neighbours advance +1 · then 2 spawns';
-      const cell = state.previewCell || state.selectedCell;
-      if (!cell || state.isResolving || state.isGameOver || state.levelCompletedBannerShown) {
-        setPreviewStatus(defaultText, true);
-        return;
-      }
-      const tile = tileAt(cell.r, cell.c);
-      if (!tile) { setPreviewStatus(defaultText, true); return; }
-      if (tile.color !== slot1) {
-        setPreviewStatus('Slot 1 removes ' + COLOR_NAMES[slot1] + ' — this is ' + COLOR_NAMES[tile.color], false);
-        return;
-      }
-            setPreviewStatus(defaultText, true); return;
-      const selectedBtn = btnAt(cell.r, cell.c);
-      if (selectedBtn) {
-        selectedBtn.classList.add('preview-selected');
-        appendAria(selectedBtn, 'Selected to cut.');
-      }
-      for (const echo of sim.echoCells) {
-        const btn = btnAt(echo.r, echo.c);
-        const echoTile = tileAt(echo.r, echo.c);
-        if (!btn || !echoTile) continue;
-        const nc = notesAt(echo.r, echo.c);
-        btn.classList.add('preview-echo');
-        appendAria(btn, 'Will advance to ' + COLOR_NAMES[nextColor(echoTile.color)] + '.');
-        const ghost = document.createElement('span');
-        ghost.className = 'preview-next';
-        ghost.setAttribute('aria-hidden', 'true');
-        (nc || btn).appendChild(ghost);
-      }
-      // Breather stay marks for wave-1 runs of 4+.
-      let afterCut = null;
-      try { afterCut = boardAfterCut(abstractFromState(), cell.r, cell.c); } catch (e) { afterCut = null; }
-      let hasBreather = false;
-      if (afterCut && sim.waves.length > 0) {
-        const clearedSet1 = new Set();
-        for (const cc of sim.waves[0].cleared) clearedSet1.add(cellKey(cc.r, cc.c));
-        for (const run of sim.waves[0].runs) {
-          if (run.len < 4) continue;
-          hasBreather = true;
-          for (const side of [-1, 1]) {
-            const beyond = collectBeyond(afterCut, run, side, clearedSet1);
-            for (const b of beyond) {
-              const btn = btnAt(b.r, b.c);
-              const nc = btn ? notesAt(b.r, b.c) : null;
-              if (!btn || (nc && nc.querySelector('.stay-mark')) || (!nc && btn.querySelector('.stay-mark'))) continue;
-              btn.classList.add('stay-cell');
-              appendAria(btn, 'Beyond a run of ' + run.len + ': stays put (breather).');
-              const mark = document.createElement('span');
-              mark.className = 'stay-mark';
-              mark.textContent = '‖';
-              mark.setAttribute('aria-hidden', 'true');
-              (nc || btn).appendChild(mark);
-            }
-          }
-        }
-      }
-      let runCount = 0;
-      let hasPack = false;
-      sim.waves.forEach((wave, waveIdx) => {
-        const isChain = waveIdx > 0;
-        for (const run of wave.runs) {
-          runCount++;
-          const runScore = 30 * run.len * JPH.chainMultiplier(wave.wave);
-          for (const cc of run.cells) {
-            const btn = btnAt(cc.r, cc.c);
-            if (!btn) continue;
-            btn.classList.add(isChain ? 'preview-chain' : 'preview-run');
-            appendAria(btn, 'In a run of ' + run.len + ' (' + COLOR_NAMES[run.color] + ') worth +' + runScore +
-              (run.len === 3 ? '; exactly 3 packs shut' : '; ' + run.len + ' stays open as a breather') + '.');
-          }
-          const mid = run.cells[Math.floor(run.cells.length / 2)];
-          const midBtn = btnAt(mid.r, mid.c);
-          const midNc = midBtn ? notesAt(mid.r, mid.c) : null;
-          if (midBtn && !((midNc || midBtn).querySelector('.preview-badge'))) {
-            const badge = document.createElement('span');
-            badge.className = 'preview-badge' + (isChain ? ' preview-badge-chain' : '');
-            badge.textContent = '+' + runScore + (wave.wave > 1 ? ' ×' + JPH.fmtMult(JPH.chainMultiplier(wave.wave)) : '');
-            (midNc || midBtn).appendChild(badge);
-          }
-        }
-        for (const move of wave.packMoves) {
-          hasPack = true;
-          const srcBtn = btnAt(move.from.r, move.from.c);
-          const dstBtn = btnAt(move.to.r, move.to.c);
-          if (srcBtn) {
-            srcBtn.classList.add('pack-cell');
-            appendAria(srcBtn, 'Packs: slides ' + (move.to.r !== move.from.r ? (move.to.r > move.from.r ? 'down' : 'up') : (move.to.c > move.from.c ? 'right' : 'left')) + ' into the cleared run.');
-            const srcNc = notesAt(move.from.r, move.from.c);
-            if (!((srcNc || srcBtn).querySelector('.pack-arrow'))) {
-              const arrow = document.createElement('span');
-              arrow.className = 'pack-arrow';
-              arrow.textContent = move.to.r !== move.from.r ? (move.to.r > move.from.r ? '↓' : '↑') : (move.to.c > move.from.c ? '→' : '←');
-              arrow.setAttribute('aria-hidden', 'true');
-              (srcNc || srcBtn).appendChild(arrow);
-            }
-          }
-          if (dstBtn) dstBtn.classList.add('pack-cell');
-        }
-        for (const echo of wave.advanceCells) {
-          const btn = btnAt(echo.r, echo.c);
-          if (btn && !btn.classList.contains('preview-run') && !btn.classList.contains('preview-chain')) {
-            btn.classList.add('preview-wave-echo');
-          }
-        }
-      });
-      // Spawn region shimmer on empty playable cells.
-      for (let r = 0; r < state.grid.length; r++) {
-        for (let c = 0; c < state.grid[0].length; c++) {
-          if (isPlayableCell(r, c) && !tileAt(r, c)) {
-            const btn = btnAt(r, c);
-            if (btn) btn.classList.add('landing-shimmer');
-          }
-        }
-      }
-      let bonusPts = 0;
-      for (const w of sim.waves) bonusPts += bonusPointsForCells(w.cleared);
-      const chargeBonus = predictedChargeBonus(sim, cell);
-      const total = sim.totalScore + bonusPts + chargeBonus;
-      const waveText = sim.waves.length > 1 ? ' · ' + sim.waves.length + ' waves' : '';
-      const packText = hasPack ? ' · run of 3 packs shut →' : '';
-      const breatherText = hasBreather ? ' · run of 4+ stays open (breather ‖)' : '';
-      if (total > 0) {
-        setPreviewStatus('+' + total + ' · ' + runCount + (runCount === 1 ? ' run' : ' runs') + waveText + packText + breatherText + ' · 2 spawns to random empties', false);
-      } else if (sim.echoCells.length > 0) {
-        setPreviewStatus('Neighbours advance +1 · no run yet · 2 spawns to random empties', false);
-      } else {
-        setPreviewStatus('Cut: no neighbours to advance · 2 spawns to random empties', false);
-      }
     }
     function renderAll() {
       renderHUD();
@@ -1619,12 +1355,15 @@
         showPowerupFeedback('Charged cell burst: +90.');
       }
     }
-    function advanceTile(r, c) {
-      const tile = tileAt(r, c);
+    function applyPushMove(move) {
+      const tile = tileAt(move.from.r, move.from.c);
       if (!tile || tile.anchored) return false;
-      tile.color = nextColor(tile.color);
-      tile.anim = 'cycle';
-      chargeCell(r, c);
+      state.grid[move.from.r][move.from.c] = null;
+      tile.anim = 'slide';
+      tile.slideFrom = { dr: move.from.r - move.to.r, dc: move.from.c - move.to.c };
+      state.grid[move.to.r][move.to.c] = tile;
+      chargeCell(move.from.r, move.from.c);
+      chargeCell(move.to.r, move.to.c);
       return true;
     }
     async function animateWave(waveSim, token) {
@@ -1651,27 +1390,13 @@
           if (t.hp <= 0) state.terrain[cell.r][cell.c] = { type: 'floor' };
         }
       }
-      let anyPack = false;
-      for (const move of waveSim.packMoves) {
-        const tile = tileAt(move.from.r, move.from.c);
-        if (!tile) continue;
-        state.grid[move.from.r][move.from.c] = null;
-        tile.anim = 'slide';
-        tile.slideFrom = { dr: move.from.r - move.to.r, dc: move.from.c - move.to.c };
-        state.grid[move.to.r][move.to.c] = tile;
-        anyPack = true;
+      let anyPush = false;
+      for (const move of waveSim.pushMoves) {
+        if (applyPushMove(move)) anyPush = true;
       }
-      if (anyPack) sound.playPlace();
+      if (anyPush) sound.playPlace();
       renderBoard();
-      await JPH.sleepFor(anyPack ? 'slide' : 'noopHold');
-      if (token !== state.turnToken) return false;
-      let anyAdvance = false;
-      for (const cell of waveSim.advanceCells) {
-        if (advanceTile(cell.r, cell.c)) anyAdvance = true;
-      }
-      if (anyAdvance) sound.playCycle();
-      renderBoard();
-      await JPH.sleepFor(anyAdvance ? 'upgradeHold' : 'noopHold');
+      await JPH.sleepFor(anyPush ? 'slide' : 'noopHold');
       if (token !== state.turnToken) return false;
       clearTransientAnimations();
       return true;
@@ -1710,9 +1435,6 @@
       if (!tile) return;
       const token = ++state.turnToken;
       state.isResolving = true;
-      state.previewCell = null;
-      state.selectedCell = null;
-      state.hoverCell = null;
       state.currentChain = 0;
       updatePowerupButtons();
       let sim = null;
@@ -1720,7 +1442,7 @@
       if (!sim) { state.isResolving = false; return; }
       const target = state.levelData.targetScore;
 
-      // 1) Remove the cut tile, then advance its orthogonal neighbours.
+      // 1) Remove the cut tile, then push its orthogonal neighbours outwards.
       chargeCell(r, c);
       tile.anim = 'clear';
       sound.playPluck();
@@ -1728,17 +1450,17 @@
       await JPH.sleepFor('clearHold');
       if (token !== state.turnToken) return;
       state.grid[r][c] = null;
-      let anyEcho = false;
-      for (const echo of sim.echoCells) {
-        if (advanceTile(echo.r, echo.c)) anyEcho = true;
+      let anyPush = false;
+      for (const move of sim.pushMoves) {
+        if (applyPushMove(move)) anyPush = true;
       }
-      if (anyEcho) sound.playCycle();
+      if (anyPush) sound.playPlace();
       renderBoard();
       await JPH.sleepFor('upgradeHold');
       if (token !== state.turnToken) return;
       clearTransientAnimations();
 
-      // 2) Removal clear waves (pack slides + neighbour advances inside).
+      // 2) Removal clear waves (neighbour pushes inside).
       for (const waveSim of sim.waves) {
         const continued = await animateWave(waveSim, token);
         if (!continued) return;
@@ -1799,7 +1521,7 @@
       }
 
       if (!spawnFailed) {
-        // 4) Queue refills to three fresh bag draws; spawn runs clear as
+        // 4) Queue refills to three fresh bag draws; spawn groups clear as
         //    the following waves of this same turn.
         JPH.shiftAndSpawn(state.queue, 3, () => state.bag.draw());
         renderQueue(true);
@@ -1841,7 +1563,7 @@
         showLevelCompleteOverlay();
         return;
       }
-      if (state.score < target && !state.isGameOver && JPH.actionsExhausted(state.level, target, 40, Math.max(0, state.turnToken - (state.turnBase || 0)), state.actionBonus || 0)) {
+      if (state.score < target && !state.isGameOver && JPH.actionsExhausted(state.level, target, AVG_POINTS_PER_PLACEMENT, Math.max(0, state.turnToken - (state.turnBase || 0)), state.actionBonus || 0)) {
         triggerGameOver('Out of Actions', 'Revive for +10 moves.');
         JPH.markActionsOutOverlay(state.score, target, 'Cuts');
         return;
@@ -1931,8 +1653,6 @@
       const adjusted = guaranteeSlot1Match();
       state.isGameOver = false;
       state.currentChain = 0;
-      state.previewCell = null;
-      state.selectedCell = null;
       hideEndOverlay();
       renderAll();
       if (cleared > 0) {
@@ -2202,45 +1922,32 @@
     }
 
     // =========================================================================
-    // INPUT: hover/focus preview and tap to cut; Enter/Space cuts from focus preview.
+    // INPUT: tap a tile to cut it.
     // =========================================================================
-    function extractCellCoords(target) {
-      if (!target || typeof target.closest !== 'function') return null;
-      const cellBtn = target.closest('.board-cell[data-row][data-col]');
-      if (!cellBtn || !boardGridEl.contains(cellBtn)) return null;
-      const r = Number(cellBtn.dataset.row), c = Number(cellBtn.dataset.col);
-      if (!Number.isInteger(r) || !Number.isInteger(c)) return null;
-      return { r, c };
-    }
-    function sameCell(a, b) { return !!a && !!b && a.r === b.r && a.c === b.c; }
     function handleCellClick(r, c, event) {
       try { sound.ensureContext(); } catch (e) {}
       if (state.isResolving || state.isGameOver || state.levelCompletedBannerShown) return;
       if (!isPlayableCell(r, c)) return;
       const tile = tileAt(r, c);
       if (!tile) {
-        state.selectedCell = null;
-        state.previewCell = null;
-        applyPreviewDecorations();
         sound.playBlocked();
         showPowerupFeedback('Tap a tile to cut it.');
         return;
       }
-      state.previewCell = { r, c };
       commitCut(r, c);
       return;
     }
 const CELL_HINTS = {
   "void": "Void \u2014 outside the board",
   "shutter": "Timed Shutters — close 3 turns if empty",
-  "charged": "Charged Cells — cut/advance hits, 3x=+90",
-  "anchored": "Anchored Tiles — resist slides & advances",
-  "brittle": "Brittle Walls — run clears chip hp2 walls",
+  "charged": "Charged Cells — cut or pushed on/off charges it, 3 hits = +90",
+  "anchored": "Anchored Tiles — never pushed",
+  "brittle": "Brittle Walls — group clears chip hp2 walls",
   "bonus": "Bonus Glyphs — cleared here pays +30",
   "stone": "Stones — blocked cells hold no tiles",
   "cracked": "Cracked Stone — adjacent clears break it"
 };
-const IDLE_HINT_TEXT = "Remove a tile to cycle neighbours forward and clear runs of three or more.";
+const IDLE_HINT_TEXT = "Remove a tile to shove its neighbours outward and clear groups of 3+ connected tiles.";
 function cellHintAt(r, c, el) {
   if (state.isResolving || state.isGameOver || state.levelCompletedBannerShown) return null;
   const cell = (state.grid && state.grid[r]) ? state.grid[r][c] : undefined;
@@ -2287,19 +1994,6 @@ JPH.bindHintTaps(boardGridEl, cellHintAt);
       canInteract: () => !state.isResolving && !state.isGameOver && !state.levelCompletedBannerShown,
       onTap: (info) => handleCellClick(info.from.r, info.from.c)
     });
-    JPH.input.bindHover(boardGridEl, {
-      onHover: () => {},
-      onLeave: () => {
-        state.hoverCell = null;
-        if (!state.selectedCell) {
-          state.previewCell = null;
-          applyPreviewDecorations();
-        }
-      }
-    });
-    
-    
-
     $('level-pill-btn').addEventListener('click', () => {
       try { sound.ensureContext(); sound.playSelect(); } catch (e) {}
       openLevelModal();
@@ -2312,11 +2006,6 @@ JPH.bindHintTaps(boardGridEl, cellHintAt);
       if (event.key === 'Escape') {
         const modal = $('level-modal');
         if (modal && !modal.classList.contains('hidden')) closeLevelModal();
-        else if (state.selectedCell) {
-          state.selectedCell = null;
-          state.previewCell = null;
-          applyPreviewDecorations();
-        }
       }
     });
 
@@ -2331,7 +2020,7 @@ JPH.bindHintTaps(boardGridEl, cellHintAt);
     });
     JPH.input.watchBoardFit(scheduleBoardFit);
 
-    JPH.tutorial.init({ rule: 'Remove a tile to cycle neighbours forward and clear runs of three or more.' });
+    JPH.tutorial.init({ rule: 'Remove a tile to push its neighbours outward and clear groups of 3+ connected tiles.' });
 
     // Boot into the highest unlocked level.
     startLevel(state.unlockedLevel);

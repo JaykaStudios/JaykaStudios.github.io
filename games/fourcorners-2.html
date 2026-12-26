@@ -705,11 +705,11 @@ class SoundEngine {
   constructor() { this.ctx = null; this.muted = false; }
   ensureContext() {
     if (this.muted) return null;
-    if (!this.ctx) {
+    if (!this.ctx || this.ctx.state === 'closed') {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (AudioCtx) { try { this.ctx = new AudioCtx(); } catch (e) { this.ctx = null; } }
     }
-    if (this.ctx && this.ctx.state === 'suspended') { try { const p = this.ctx.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
+    if (this.ctx && this.ctx.state !== 'running') { try { const p = this.ctx.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
     return this.ctx;
   }
   tone(f0, f1, dur, type, vol, delay) {
@@ -829,7 +829,7 @@ const sound = new SoundEngine();
     loadMp3('sfx/pop1.mp3', 'place');
     loadMp3('sfx/pop_multi.mp3', 'clear');
     document.addEventListener('pointerdown', () => {
-      try { const c = ctxOf(); if (c && c.state === 'suspended') c.resume().catch(() => {}); } catch (e) {}
+      try { const c = ctxOf(); if (c && c.state !== 'running') c.resume().catch(() => {}); } catch (e) {}
       if (!buffers.place) loadMp3('sfx/pop1.mp3', 'place');
       if (!buffers.clear) loadMp3('sfx/pop_multi.mp3', 'clear');
     }, { passive: true });

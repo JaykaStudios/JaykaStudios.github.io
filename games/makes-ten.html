@@ -857,11 +857,11 @@
 
       ensureContext() {
         if (this.muted) return null;
-        if (!this.ctx) {
+        if (!this.ctx || this.ctx.state === 'closed') {
           const AudioCtx = window.AudioContext || window.webkitAudioContext;
           if (AudioCtx) this.ctx = new AudioCtx();
         }
-        if (this.ctx && this.ctx.state === 'suspended') {
+        if (this.ctx && this.ctx.state !== 'running') {
           this.ctx.resume().catch(() => {});
         }
         return this.ctx;
@@ -1125,7 +1125,7 @@
         document.addEventListener('pointerdown', function () {
           try {
             var c = ctxOf();
-            if (c && c.state === 'suspended') c.resume().catch(function () {});
+            if (c && c.state !== 'running') c.resume().catch(function () {});
           } catch (e) {}
           if (!buffers.place) loadMp3('sfx/pop1.mp3', 'place');
           if (!buffers.clear) loadMp3('sfx/pop_multi.mp3', 'clear');

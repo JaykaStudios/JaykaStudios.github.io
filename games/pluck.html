@@ -632,11 +632,11 @@
       constructor() { this.ctx = null; this.muted = false; }
       ensureContext() {
         if (this.muted) return null;
-        if (!this.ctx) {
+        if (!this.ctx || this.ctx.state === 'closed') {
           const AudioCtx = window.AudioContext || window.webkitAudioContext;
           if (AudioCtx) this.ctx = new AudioCtx();
         }
-        if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+        if (this.ctx && this.ctx.state !== 'running') this.ctx.resume().catch(() => {});
         return this.ctx;
       }
       tone(freq, type, dur, vol, delay) {
@@ -772,7 +772,7 @@
         loadMp3('sfx/pop1.mp3', 'place');
         loadMp3('sfx/pop_multi.mp3', 'clear');
         document.addEventListener('pointerdown', () => {
-          try { const c = ctxOf(); if (c && c.state === 'suspended') c.resume().catch(() => {}); } catch (e) {}
+          try { const c = ctxOf(); if (c && c.state !== 'running') c.resume().catch(() => {}); } catch (e) {}
           if (!buffers.place) loadMp3('sfx/pop1.mp3', 'place');
           if (!buffers.clear) loadMp3('sfx/pop_multi.mp3', 'clear');
         }, { passive: true });
