@@ -7,29 +7,31 @@
 <link rel="stylesheet" href="jph-common.css" />
 <style>
   :root {
-    --accent: #316378; --accent-light: #468dab;
-    --teal: #316378;
+    /* Theme: desert gold — hero: pentagon tile */
+    --stage-glow: #5c4420; --stage-deep: #2b1f0e;
+    --accent: #ffc95e; --accent-light: #ffe08a;
+    --teal: #c99a2e;
     --power-shuffle: #5e3178;
     --power-shuffle-hover: #502966;
     --power-clear: #d5476a;
     --power-clear-hover: #be4060;
-    --coral: #cb3c60;
-    --slate: #4049b8;
-    --sage: #2f9e44;
-    --amber: #b18a26;
-    --plum: #b84fa0;
-    --tile1-fill: #cb3c60; --tile1-stroke: #fbf9f5;
-    --tile2-fill: #4049b8; --tile2-stroke: #fbf9f5;
-    --tile3-fill: #2f9e44; --tile3-stroke: #fbf9f5;
-    --tile4-fill: #b18a26; --tile4-stroke: #fbf9f5;
-    --tile5-fill: #b84fa0; --tile5-stroke: #fbf9f5;
+    --coral: #e0325c;
+    --slate: #3548d8;
+    --sage: #229e3d;
+    --amber: #e0a81c;
+    --plum: #c23a9e;
+    --tile1-fill: #e0325c; --tile1-stroke: #fff7f2; --tile1-dark: #991f3f; --tile1-light: #ff7fa0;
+    --tile2-fill: #3548d8; --tile2-stroke: #f2f5fc; --tile2-dark: #222e8a; --tile2-light: #7f8fff;
+    --tile3-fill: #229e3d; --tile3-stroke: #f4faef; --tile3-dark: #146b27; --tile3-light: #63d97e;
+    --tile4-fill: #e0a81c; --tile4-stroke: #fffaf0; --tile4-dark: #9a6a06; --tile4-light: #ffd76a;
+    --tile5-fill: #c23a9e; --tile5-stroke: #fdf4fa; --tile5-dark: #8a1f6e; --tile5-light: #f07ac8;
   }
 .board-cell.legal-source {box-shadow:inset 0 0 0 2px rgba(49,99,120,.38),inset 0 1px 3px rgba(31,36,33,.12)}
 .board-cell.legal-target::before {content:"";position:absolute;inset:24%;border:2px dashed rgba(47,122,120,.55);border-radius:8px;pointer-events:none}
 .board-cell.drag-dest {border-color:var(--teal);box-shadow:inset 0 0 0 3px rgba(47,122,120,.65),inset 0 1px 3px rgba(31,36,33,.12)}
 .board-cell.legal-swap-target {box-shadow:inset 0 0 0 2px rgba(213,71,106,.55),inset 0 1px 3px rgba(31,36,33,.12)}
 .board-cell.preview-landing {box-shadow:inset 0 0 0 3px rgba(49,99,120,.8),inset 0 1px 3px rgba(31,36,33,.12);z-index:6}
-.badge-crate {bottom:-4px;right:-4px;padding:0 5px;border-radius:9999px;background:#8a5a2b;color:#fff;font-size:9px;border:1.5px solid var(--surface);z-index:8}
+.badge-crate {bottom:-4px;right:-4px;padding:0 5px;border-radius:5px;background:#8a5a2b;color:#fff;font-size:9px;border:1.5px solid var(--surface);z-index:8}
 .drag-swap-ghost {position:absolute;inset:0;z-index:7;pointer-events:none;opacity:.55}
 
 #drag-layer {position:absolute;inset:0;width:100%;height:100%;overflow:hidden;pointer-events:none;z-index:11}
@@ -45,7 +47,7 @@
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
       </button>
     </div>
-    <span class="jph-game-title-wrap"><button class="jph-game-icon-btn" data-jph-icon-download="castaway.svg" title="Download Castaway icon (SVG)" aria-label="Download Castaway icon as SVG"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>Castaway — pentagon tile drifting to join its matching group</title><rect x="0" y="0" width="64" height="64" rx="12" fill="#e6e1d6"/><rect x="23" y="44" width="19" height="19" rx="5" fill="#efeae0"/><rect x="44" y="44" width="19" height="19" rx="5" fill="#efeae0" stroke="#316378" stroke-width="3.5" stroke-dasharray="4 2.5"/><rect x="44" y="2" width="19" height="19" rx="5" fill="#2f9e44"/><polygon points="53.5,5.3 60,17.1 47,17.1" fill="#fbf9f5"/><rect x="23" y="23" width="19" height="19" rx="5" fill="#4049b8"/><rect x="27.5" y="27.5" width="10.1" height="10.1" rx="1.8" fill="#fbf9f5"/><rect x="44" y="23" width="19" height="19" rx="5" fill="#cb3c60"/><circle cx="53.5" cy="32.5" r="5.3" fill="#fbf9f5"/><circle cx="53.5" cy="32.5" r="2.2" fill="#cb3c60"/><rect x="2" y="44" width="19" height="19" rx="5" fill="#b84fa0"/><polygon points="11.5,47.3 17.4,51.9 15.2,58.5 8.8,58.5 5.6,51.9" fill="#fbf9f5"/><path d="M22 53.5 H43" fill="none" stroke="#316378" stroke-width="3.5" stroke-linecap="round"/><path d="M39.5 49.5 L43.5 53.5 L39.5 57.5" fill="none" stroke="#316378" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="32.5" cy="53.5" r="6.5" fill="#316378"/><path d="M28.8 53.5 H36.2 M32.5 49.8 V57.2" fill="none" stroke="#fbf9f5" stroke-width="3.5" stroke-linecap="round"/></svg></button><h1 class="jph-title">Castaway</h1></span>
+    <span class="jph-game-title-wrap"><button class="jph-game-icon-btn" data-jph-icon-download="castaway.svg" title="Download Castaway icon (SVG)" aria-label="Download Castaway icon as SVG"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>Castaway — drifting pentagon tile</title><rect x="9" y="12" width="46" height="46" rx="12" fill="#8a1f6e"/><rect x="9" y="9" width="46" height="46" rx="12" fill="#c23a9e" stroke="#f07ac8" stroke-width="2"/><ellipse cx="22" cy="20" rx="8" ry="3.5" fill="#ffffff" opacity="0.35" transform="rotate(-24 22 20)"/><polygon points="32,19 44.6,28.7 39.8,43.6 24.2,43.6 19.4,28.7" fill="#fdf4fa" stroke="#fdf4fa" stroke-width="2" stroke-linejoin="round"/></svg></button><h1 class="jph-title">Castaway</h1></span>
     <div class="jph-header-side jph-header-side--right">
 
       <button id="level-pill-btn" type="button" class="level-pill" title="Select Level" aria-label="Select Level">
@@ -122,6 +124,7 @@
 </div>
 
 <script src="jph-shell.js"></script>
+<script src="jph-fx.js"></script>
 <script>
 /**
  * CASTAWAY — move one tile that touches another tile onto ANY empty square,
@@ -141,7 +144,9 @@ const mulberry32=JPH.mulberry32;
 const nextInt=JPH.nextInt;
 const SHAPES=['circle','square','triangle','diamond','pentagon'];
 const SHAPE_CHAR=['\u25CF','\u25A0','\u25B2','\u25C6','\u2B1F']; // ● ■ ▲ ◆ ⬟
-const SHAPE_FILL=['#cb3c60','#4049b8','#2f9e44','#b18a26','#b84fa0'];
+const SHAPE_FILL=['#e0325c','#3548d8','#229e3d','#e0a81c','#c23a9e'];
+const SHAPE_DARK=['#991f3f','#222e8a','#146b27','#9a6a06','#8a1f6e'];
+const SHAPE_LIGHT=['#ff7fa0','#7f8fff','#63d97e','#ffd76a','#f07ac8'];
 const DIRS=[{dr:-1,dc:0,key:'N',label:'up'},{dr:1,dc:0,key:'S',label:'down'},{dr:0,dc:-1,key:'W',label:'left'},{dr:0,dc:1,key:'E',label:'right'}];
 const keyOf=(r,c)=>r+','+c;
 function inGrid(r,c,g){return !!g&&r>=0&&r<g.length&&c>=0&&c<g[0].length;}
@@ -821,19 +826,32 @@ function createShapeTileSVG(shape,options){
   svg.setAttribute('viewBox','0 0 64 64');svg.setAttribute('class','tile-solid');svg.setAttribute('aria-hidden','true');
   function el(name,attrs){const e=document.createElementNS(ns,name);for(const k in attrs)e.setAttribute(k,attrs[k]);return e;}
   if(kind==='wild'){
-    svg.appendChild(el('rect',{x:'3',y:'3',width:'58',height:'58',rx:'14',fill:'#fbf9f5',stroke:'#316378','stroke-width':'3','stroke-dasharray':'6 4'}));
-    svg.appendChild(el('polygon',{points:'32,10 38,25 54,27 41,38 45,54 32,45 19,54 23,38 10,27 26,25',fill:'#468dab','stroke-linejoin':'round'}));
+    // Dashed provisional body: shade copy only, no specular (honours ghost).
+    svg.appendChild(el('rect',{x:'3',y:'5',width:'58',height:'58',rx:'14',fill:'#c9b797'}));
+    svg.appendChild(el('rect',{x:'3',y:'3',width:'58',height:'58',rx:'14',fill:'#fbf9f5',stroke:'#9a6a06','stroke-width':'3','stroke-dasharray':'6 4'}));
+    svg.appendChild(el('polygon',{points:'32,10 38,25 54,27 41,38 45,54 32,45 19,54 23,38 10,27 26,25',fill:'#ffc95e','stroke-linejoin':'round'}));
     [[16,16],[48,16],[16,48],[48,48]].forEach(([cx,cy],i)=>{
       svg.appendChild(el('circle',{cx:String(cx),cy:String(cy),r:'3.4',fill:SHAPE_FILL[i%5]}));
     });
     return svg;
   }
-  const fill=(opts.palette&&opts.palette['--tile'+(Math.max(0,Math.min(4,shape||0))+1)+'-fill'])||SHAPE_FILL[shape]||'#888';
-  const stroke=(opts.palette&&opts.palette['--tile'+(Math.max(0,Math.min(4,shape||0))+1)+'-stroke'])||'#fbf9f5';
-  const rect=el('rect',{x:'3',y:'3',width:'58',height:'58',rx:'14',fill:fill});
-  svg.appendChild(rect);
-  const rim=el('path',{d:'M3,17 Q3,3 17,3 L47,3 Q61,3 61,17 L61,21 Q32,11 3,21 Z',fill:'#ffffff',opacity:'0.2'});
-  svg.appendChild(rim);
+  const shapeIdx=Math.max(0,Math.min(4,shape||0));
+  const fill=(opts.palette&&opts.palette['--tile'+(shapeIdx+1)+'-fill'])||SHAPE_FILL[shape]||'#888';
+  const stroke=(opts.palette&&opts.palette['--tile'+(shapeIdx+1)+'-stroke'])||'#fbf9f5';
+  const dark=(opts.palette&&opts.palette['--tile'+(shapeIdx+1)+'-dark'])||SHAPE_DARK[shape]||fill;
+  const light=(opts.palette&&opts.palette['--tile'+(shapeIdx+1)+'-light'])||SHAPE_LIGHT[shape]||fill;
+  if(opts.ghost){
+    // Ghost preview: dashed provisional outline, no shade or specular.
+    const grect=el('rect',{x:'3',y:'3',width:'58',height:'58',rx:'14',fill:fill,'fill-opacity':'0.45',stroke:stroke,'stroke-width':'2.5','stroke-dasharray':'5 3'});
+    svg.appendChild(grect);
+  }else{
+    // Materialised body: dark shade offset 2px down, main fill with a light
+    // rim, white specular ellipse inside the silhouette.
+    svg.appendChild(el('rect',{x:'3',y:'5',width:'58',height:'58',rx:'14',fill:dark}));
+    const rect=el('rect',{x:'3',y:'3',width:'58',height:'58',rx:'14',fill:fill,stroke:light,'stroke-width':'2'});
+    svg.appendChild(rect);
+    svg.appendChild(el('ellipse',{cx:'20',cy:'15',rx:'9',ry:'4',fill:'#ffffff',opacity:'0.35',transform:'rotate(-24 20 15)'}));
+  }
   svg.appendChild(shapeGlyphEl(shape,stroke,fill));
   if(kind==='rust'){
     svg.appendChild(el('rect',{x:'3',y:'3',width:'58',height:'58',rx:'14',fill:'#8a5a2b',opacity:'0.18','pointer-events':'none'}));
@@ -856,9 +874,67 @@ function createShapeTileSVG(shape,options){
 }
 JPH.registerBoard({ densityClass: 'dense', blockerClass: 'standard' });
   JPH.registerTiles({
-  paletteVars: ['--tile1-fill','--tile1-stroke','--tile2-fill','--tile2-stroke','--tile3-fill','--tile3-stroke','--tile4-fill','--tile4-stroke','--tile5-fill','--tile5-stroke'],
+  paletteVars: ['--tile1-fill','--tile1-stroke','--tile1-dark','--tile1-light','--tile2-fill','--tile2-stroke','--tile2-dark','--tile2-light','--tile3-fill','--tile3-stroke','--tile3-dark','--tile3-light','--tile4-fill','--tile4-stroke','--tile4-dark','--tile4-light','--tile5-fill','--tile5-stroke','--tile5-dark','--tile5-light'],
   paint: (v, ctx) => createShapeTileSVG(v, ctx)
 });
+
+/* Desert gold VFX hooks (jph-fx.js; guarded fire-and-forget) */
+function fxCellCenter(r,c){
+  const el=document.querySelector('.board-cell[data-row="'+r+'"][data-col="'+c+'"]');
+  if(!el)return null;
+  const b=el.getBoundingClientRect();
+  if(!b.width)return null;
+  return {x:b.left+b.width/2,y:b.top+b.height/2,rect:{left:b.left,top:b.top,width:b.width,height:b.height}};
+}
+function fxPalForTile(tile){
+  if(!isTile(tile))return {fill:SHAPE_FILL[0],light:SHAPE_LIGHT[0],dark:SHAPE_DARK[0]};
+  if(cellKind(tile)==='wild')return {fill:'#ffc95e',light:'#ffe08a',dark:'#9a6a06'};
+  const s=Math.max(0,Math.min(4,tile.s||0));
+  return {fill:SHAPE_FILL[s],light:SHAPE_LIGHT[s],dark:SHAPE_DARK[s]};
+}
+/* Colours captured BEFORE removal; rects measured AFTER render. */
+function fxCaptureCells(cells){
+  return (cells||[]).map(p=>{
+    const t=state.grid[p.r]&&state.grid[p.r][p.c];
+    return [p.r,p.c,fxPalForTile(t)];
+  });
+}
+function fxShardWave(cellPals){
+  if(!window.JPHFX||!cellPals||!cellPals.length)return;
+  const per=Math.max(4,Math.min(18,Math.round(140/cellPals.length)));
+  const or=cellPals[0][0],oc=cellPals[0][1];
+  for(const entry of cellPals){
+    const r=entry[0],c=entry[1],pal=entry[2];
+    const ctr=fxCellCenter(r,c);
+    if(!ctr||!pal)continue;
+    const delay=Math.min(0.16,(Math.abs(r-or)+Math.abs(c-oc))*0.035);
+    window.JPHFX.shards(ctr.rect,{colors:[pal.fill,pal.light,pal.dark].filter(Boolean),count:per,delay:delay});
+  }
+}
+function fxSparkleCell(r,c,color,delay){
+  if(!window.JPHFX)return;
+  const ctr=fxCellCenter(r,c);
+  if(ctr)window.JPHFX.sparkle(ctr.x,ctr.y,{colors:color?[color,'#fff6d8']:undefined,count:6,delay:delay||0});
+}
+function fxRingAtCells(cells,color){
+  if(!window.JPHFX||!cells||!cells.length)return;
+  let x=0,y=0,n=0;
+  for(const cell of cells){
+    const r=Array.isArray(cell)?cell[0]:cell.r;
+    const c=Array.isArray(cell)?cell[1]:cell.c;
+    const ctr=fxCellCenter(r,c);
+    if(ctr){x+=ctr.x;y+=ctr.y;n++;}
+  }
+  if(n)window.JPHFX.ring(x/n,y/n,{color:color||'#ffc95e'});
+}
+
+function fxLandCell(r,c,tile){
+  if(!window.JPHFX)return;
+  const pal=fxPalForTile(tile);
+  fxSparkleCell(r,c,pal&&pal.light);
+  const ctr=fxCellCenter(r,c);
+  if(ctr)window.JPHFX.ring(ctr.x,ctr.y,{color:(pal&&pal.light)||'#ffc95e',r1:30,width:3.5});
+}
 function createWallSVG(){
   const ns='http://www.w3.org/2000/svg';const svg=document.createElementNS(ns,'svg');
   svg.setAttribute('viewBox','0 0 64 64');svg.setAttribute('style','width:100%;height:100%');svg.setAttribute('aria-hidden','true');
@@ -1159,6 +1235,8 @@ async function playWaveList(waves,seq,isSpawn){
     sound.playClearWave(w.wave-1);
     for(const pt of w.clearedCoords){const t=state.grid[pt.r]&&state.grid[pt.r][pt.c];if(isTile(t))t.anim='clear';}
     renderHUD();renderBoard();
+    fxShardWave(fxCaptureCells(w.clearedCoords));
+    
     if(w.score>0){
       const centres=(w.groups&&w.groups.length)?w.groups.map(g=>g.centre):w.scoredCoords;
       if(centres.length)spawnScorePopup(centres,w.score,w.wave);
@@ -1196,6 +1274,8 @@ async function executePlacement(move){
     state.grid[move.to.r][move.to.c]=tile;
     sound.playSeparate();
     renderHUD();renderBoard();
+    fxLandCell(move.to.r,move.to.c,tile);
+    if(isSwap)fxLandCell(move.from.r,move.from.c,state.grid[move.from.r][move.from.c]);
     await JPH.sleepFor('slide');if(seq!==resolveSequence)return;
     clearTransientAnimations();
     let ok=true;
@@ -1214,6 +1294,7 @@ async function executePlacement(move){
         JPH.shiftAndSpawn(state.queue, 1, () => drawShape());
         sound.playSpawn();
         renderQueue(true);renderBoard();
+        fxLandCell(spawnCell.r,spawnCell.c,state.grid[spawnCell.r][spawnCell.c]);
         await queueFlight();if(seq!==resolveSequence)return;
         clearTransientAnimations();
         // A spawn-made group resolves as its own wave-1 chain (x1 restart).
@@ -1273,6 +1354,11 @@ function completeLevel(){
   document.getElementById('overlay-restart-btn').textContent='Replay';
   document.getElementById('overlay-revive-btn').classList.add('hidden');
   overlay.classList.remove('hidden'); // overlay visible FIRST
+  if(window.JPHFX){
+    window.JPHFX.confetti({count:90});
+    const card=overlay.querySelector('.overlay-card');
+    if(card)window.JPHFX.celebrate(card,{perPoint:5});
+  }
   syncOverlayCompact();
   sound.playWin();
   JPH.bridge.interstitial('castaway_level_complete');
@@ -1675,6 +1761,7 @@ document.getElementById('game-back-btn').addEventListener('click',()=>{
 JPH.input.watchBoardFit(scheduleBoardFit);
 
 JPH.tutorial.init({ rule: 'Connect 3 or more matching tiles to clear them.' });
+if(window.JPHFX)window.JPHFX.init();
 /* Boot into highest unlocked level */
 startLevel(state.unlockedLevel);
 scheduleBoardFit();

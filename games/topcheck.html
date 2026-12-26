@@ -7,10 +7,12 @@
 <link rel="stylesheet" href="jph-common.css" />
   <style>
 :root {
-  --accent: #316a78;
-  --tile1-fill: #c5416d; --tile1-stroke: #fff7f2;
-  --tile2-fill: #ca8a2b; --tile2-stroke: #fff7f2;
-  --tile3-fill: #296d7e; --tile3-stroke: #fff7f2;
+  /* Theme: sapphire court — hero: 2x2 checkerboard tops */
+  --stage-glow: #1d2a5c; --stage-deep: #0e1533;
+  --accent: #8ab0ff; --accent-light: #c2d4ff;
+  --tile1-fill: #e0325c; --tile1-stroke: #fff1d6; --tile1-dark: #9e1b3e; --tile1-light: #ff7a9a;
+  --tile2-fill: #f0a91e; --tile2-stroke: #fff7e6; --tile2-dark: #b96f06; --tile2-light: #ffd76a;
+  --tile3-fill: #1593b8; --tile3-stroke: #eaf7ff; --tile3-dark: #0b5f7a; --tile3-light: #6fd3e8;
   --c0: var(--tile1-fill);
   --c1: var(--tile2-fill);
   --c2: var(--tile3-fill);
@@ -27,12 +29,18 @@
 .card-face{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;justify-content:center;color:#fff7f2;
     border:1px solid rgba(31,36,33,.20);background-image:linear-gradient(180deg,rgba(255,255,255,.26) 0%,rgba(255,255,255,.07) 42%,rgba(31,36,33,.07) 100%);box-shadow:0 2px 2px rgba(31,36,33,.28),inset 0 1px 0 rgba(255,255,255,.38);z-index:2}
 .face-solo{height:82%;border-radius:24%}
+.card-face.c0{background-image:linear-gradient(180deg,rgba(255,255,255,.26) 0%,rgba(255,255,255,.07) 42%,rgba(0,0,0,.08) 100%),linear-gradient(180deg,var(--tile1-light),var(--tile1-fill) 48%,var(--tile1-dark))}
+.card-face.c1{background-image:linear-gradient(180deg,rgba(255,255,255,.30) 0%,rgba(255,255,255,.08) 42%,rgba(0,0,0,.10) 100%),linear-gradient(180deg,var(--tile2-light),var(--tile2-fill) 48%,var(--tile2-dark));color:#6b3a00}
+.card-face.c2{background-image:linear-gradient(180deg,rgba(255,255,255,.26) 0%,rgba(255,255,255,.07) 42%,rgba(0,0,0,.08) 100%),linear-gradient(180deg,var(--tile3-light),var(--tile3-fill) 48%,var(--tile3-dark))}
+.edge-strip.c1 .edge-sym{color:#6b3a00;text-shadow:none}
+.q-tile.c1{color:#6b3a00}
+.card-face,.q-tile{box-shadow:0 2px 3px rgba(0,0,0,.35),inset 0 2px 0 rgba(255,255,255,.38),inset 0 -3px 0 rgba(0,0,0,.20)}
 .face-over{height:74%;border-radius:24%}
 .face-sym{font-size:clamp(15px,4.8vw,24px);font-weight:800;line-height:1;text-shadow:0 1px 2px rgba(31,36,33,.35)}
-.badge-wave-all{top:-6px;right:-4px;padding:2px 5px;border-radius:9999px;background:var(--teal);color:#fff;font-size:8px;letter-spacing:.03em}
-.badge-wave-top{top:-6px;right:-4px;padding:2px 5px;border-radius:9999px;background:#ad7725;color:#fff;font-size:8px;letter-spacing:.03em}
-.badge-advance{bottom:-5px;right:-4px;padding:2px 5px;border-radius:9999px;background:var(--ink);color:var(--surface);font-size:9px}
-.badge-charge{top:-6px;left:-6px;padding:1px 5px;border-radius:9999px;background:#ad7725;color:#fff;font-size:9px;z-index:15}
+.badge-wave-all{top:-6px;right:-4px;padding:2px 5px;border-radius:5px;background:var(--teal);color:#fff;font-size:8px;letter-spacing:.03em}
+.badge-wave-top{top:-6px;right:-4px;padding:2px 5px;border-radius:5px;background:#ad7725;color:#fff;font-size:8px;letter-spacing:.03em}
+.badge-advance{bottom:-5px;right:-4px;padding:2px 5px;border-radius:5px;background:var(--ink);color:var(--surface);font-size:9px}
+.badge-charge{top:-6px;left:-6px;padding:1px 5px;border-radius:5px;background:#ad7725;color:#fff;font-size:9px;z-index:15}
 @media (max-height:700px){#board-section{gap:6px}}
 @media (max-height:600px){#board-section{gap:5px}}
   </style>
@@ -45,7 +53,7 @@
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
       </button>
     </div>
-    <span class="jph-game-title-wrap"><button class="jph-game-icon-btn" data-jph-icon-download="topcheck.svg" title="Download TOPCHECK icon (SVG)" aria-label="Download TOPCHECK icon as SVG"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>Topcheck — checkerboard stack tops, amber top entering over red foundation</title><rect x="0" y="0" width="64" height="64" rx="12" fill="#e6e1d6"/><rect x="9" y="10" width="20" height="20" rx="5" fill="#c5416d" stroke="#1f2421" stroke-opacity="0.28"/><rect x="36" y="10" width="20" height="20" rx="5" fill="#c5416d" stroke="#1f2421" stroke-opacity="0.28"/><rect x="9" y="40" width="20" height="20" rx="5" fill="#c5416d" stroke="#1f2421" stroke-opacity="0.28"/><rect x="7" y="6" width="24" height="20" rx="5" fill="#ca8a2b" stroke="#1f2421" stroke-opacity="0.2"/><polygon points="19,10 25,16 19,22 13,16" fill="#fff7f2"/><rect x="34" y="6" width="24" height="20" rx="5" fill="#296d7e" stroke="#1f2421" stroke-opacity="0.2"/><polygon points="46,10.5 52,21 40,21" fill="#fff7f2"/><rect x="7" y="36" width="24" height="20" rx="5" fill="#296d7e" stroke="#1f2421" stroke-opacity="0.2"/><polygon points="19,40.5 25,51 13,51" fill="#fff7f2"/><rect x="34" y="36" width="24" height="20" rx="5" fill="#c5416d" stroke="#1f2421" stroke-opacity="0.2"/><circle cx="46" cy="46" r="5.5" fill="#fff7f2"/><rect x="34" y="22" width="24" height="20" rx="5" fill="#ca8a2b" stroke="#1f2421" stroke-opacity="0.3" stroke-width="1.3"/><polygon points="46,26 52,32 46,38 40,32" fill="#fff7f2"/></svg></button><h1 class="jph-title">TOPCHECK</h1></span>
+    <span class="jph-game-title-wrap"><button class="jph-game-icon-btn" data-jph-icon-download="topcheck.svg" title="Download TOPCHECK icon (SVG)" aria-label="Download TOPCHECK icon as SVG"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>Topcheck — sapphire checkerboard royal crest</title><rect x="2" y="2" width="60" height="60" rx="13" fill="#0e1533" stroke="#8ab0ff" stroke-width="2"/><rect x="9" y="9" width="46" height="46" rx="7" fill="#e0325c"/><rect x="32" y="9" width="23" height="23" fill="#1593b8"/><rect x="9" y="32" width="23" height="23" fill="#1593b8"/><polygon points="20,15 26,21 20,27 14,21" fill="#fff1d6"/><ellipse cx="43" cy="18" rx="5" ry="2.4" fill="#ffffff" opacity="0.35" transform="rotate(-24 43 18)"/></svg></button><h1 class="jph-title">TOPCHECK</h1></span>
     <div class="jph-header-side jph-header-side--right">
 
       <button id="level-pill-btn" type="button" class="level-pill" title="Select Level" aria-label="Select Level" aria-haspopup="dialog">
@@ -119,6 +127,7 @@
 </div>
 
 <script src="jph-shell.js"></script>
+<script src="jph-fx.js"></script>
 <script>
 /*PURE-LOGIC-START*/
 /**
@@ -708,11 +717,11 @@ function createStoneSVG(){
   svg.setAttribute('viewBox','0 0 64 64');svg.setAttribute('aria-hidden','true');
   svg.setAttribute('style','width:88%;height:88%');
   const poly=document.createElementNS(ns,'polygon');
-  poly.setAttribute('points','16,12 48,14 54,44 38,54 12,48');poly.setAttribute('fill','#b7afa0');poly.setAttribute('stroke','#9e9585');poly.setAttribute('stroke-width','2');
+  poly.setAttribute('points','16,12 48,14 54,44 38,54 12,48');poly.setAttribute('fill','#8f88a8');poly.setAttribute('stroke','#5d5577');poly.setAttribute('stroke-width','2');
   svg.appendChild(poly);
   const facet=document.createElementNS(ns,'path');
   facet.setAttribute('d','M16,12 31,29 54,44 M31,29 12,48');facet.setAttribute('fill','none');
-  facet.setAttribute('stroke','rgba(251,249,245,0.4)');facet.setAttribute('stroke-width','2');svg.appendChild(facet);
+  facet.setAttribute('stroke','rgba(194,212,255,0.45)');facet.setAttribute('stroke-width','2');svg.appendChild(facet);
   return svg;
 }
 function createStackElement(pile,anim,isGhostTop){
@@ -733,14 +742,72 @@ function createStackElement(pile,anim,isGhostTop){
 }
 const LAYER_ANIM={place:'animate-layer-place',clear:'animate-layer-clear',clearAll:'animate-layer-clear',clearTop:'animate-layer-clear',reveal:'animate-layer-reveal',step:'animate-layer-advance',shed:'animate-layer-shed',advance:'animate-layer-advance'};
 JPH.registerBoard({ densityClass: 'sparse', blockerClass: 'standard' });
+  var FX_QUEUE_PAL=[{fill:'#e0325c',dark:'#9e1b3e',light:'#ff7a9a'},{fill:'#f0a91e',dark:'#b96f06',light:'#ffd76a'},{fill:'#1593b8',dark:'#0b5f7a',light:'#6fd3e8'}];
   JPH.registerTiles({
-  paletteVars: ['--tile1-fill', '--tile1-stroke', '--tile2-fill', '--tile2-stroke', '--tile3-fill', '--tile3-stroke'],
+  paletteVars: ['--tile1-fill', '--tile1-stroke', '--tile1-dark', '--tile1-light', '--tile2-fill', '--tile2-stroke', '--tile2-dark', '--tile2-light', '--tile3-fill', '--tile3-stroke', '--tile3-dark', '--tile3-light'],
   paint: (v, ctx) => {
-    const tile=document.createElement('div');tile.className='q-tile c'+v;
+    const pal=FX_QUEUE_PAL[Math.max(0,Math.min(2,Number(v)||0))];
+    const p=ctx.palette||{};
+    const fill=p['--tile'+(Math.max(0,Math.min(2,Number(v)||0))+1)+'-fill']||pal.fill;
+    const dark=p['--tile'+(Math.max(0,Math.min(2,Number(v)||0))+1)+'-dark']||pal.dark;
+    const light=p['--tile'+(Math.max(0,Math.min(2,Number(v)||0))+1)+'-light']||pal.light;
+    const tile=document.createElement('div');tile.className='q-tile c'+v+(ctx.ghost?' ghost-layer':'');
+    tile.style.background='linear-gradient(180deg,'+light+','+fill+' 48%,'+dark+')';
     const sym=document.createElement('span');sym.className='q-sym';sym.textContent=COLOUR_GLYPHS[v];
     tile.appendChild(sym);return tile;
   }
 });
+    /* Royal VFX hooks (jph-fx.js; guarded fire-and-forget, no logic changes) */
+    var FX_TILE_DEFAULTS = [{fill:'#e0325c',dark:'#9e1b3e',light:'#ff7a9a'},{fill:'#f0a91e',dark:'#b96f06',light:'#ffd76a'},{fill:'#1593b8',dark:'#0b5f7a',light:'#6fd3e8'}];
+    function fxCellCenter(r, c) {
+      var el = document.querySelector('.board-cell[data-row="' + r + '"][data-col="' + c + '"]');
+      if (!el) return null;
+      var b = el.getBoundingClientRect();
+      if (!b.width) return null;
+      return { x: b.left + b.width / 2, y: b.top + b.height / 2, rect: { left: b.left, top: b.top, width: b.width, height: b.height } };
+    }
+    function fxTilePal(v) {
+      var pal = (typeof JPH.palette === 'function') ? JPH.palette() : {};
+      var idx = Math.max(0, Math.min(2, Number(v) || 0));
+      var d = FX_TILE_DEFAULTS[idx];
+      var k = idx + 1;
+      return { fill: pal['--tile' + k + '-fill'] || d.fill, dark: pal['--tile' + k + '-dark'] || d.dark, light: pal['--tile' + k + '-light'] || d.light };
+    }
+    function fxSparkleCell(r, c, color, delay) {
+      if (!window.JPHFX) return;
+      var ctr = fxCellCenter(r, c);
+      if (ctr) window.JPHFX.sparkle(ctr.x, ctr.y, { colors: color ? [color, '#fff6d8'] : undefined, count: 6, delay: delay || 0 });
+    }
+    function fxShardWave(cells) {
+      if (!window.JPHFX || !cells.length) return;
+      var per = Math.max(4, Math.min(18, Math.round(140 / cells.length)));
+      var or = cells[0][0], oc = cells[0][1];
+      for (var i = 0; i < cells.length; i++) {
+        var r = cells[i][0], c = cells[i][1];
+        var ctr = fxCellCenter(r, c);
+        if (!ctr) continue;
+        var pal = fxTilePal(cells[i][2]);
+        var delay = Math.min(0.16, (Math.abs(r - or) + Math.abs(c - oc)) * 0.035);
+        window.JPHFX.shards(ctr.rect, { colors: [pal.fill, pal.light, pal.dark], count: per, delay: delay });
+      }
+    }
+    function fxRingAtCells(cells, color) {
+      if (!window.JPHFX || !cells.length) return;
+      var x = 0, y = 0, n = 0;
+      for (var i = 0; i < cells.length; i++) {
+        var ctr = fxCellCenter(cells[i][0], cells[i][1]);
+        if (ctr) { x += ctr.x; y += ctr.y; n++; }
+      }
+      if (n) window.JPHFX.ring(x / n, y / n, { color: color || '#ffd76a' });
+    }
+    
+    function fxWinCelebrate(overlay) {
+      if (!window.JPHFX || !overlay) return;
+      window.JPHFX.confetti({ count: 90 });
+      var card = overlay.querySelector('.overlay-card');
+      if (card) window.JPHFX.celebrate(card, { perPoint: 5 });
+    }
+
 function createLayerPips(cell){
   const span=document.createElement('span');span.className='layer-pips';span.setAttribute('aria-hidden','true');
   for(let i=0;i<2;i++){
@@ -1048,7 +1115,9 @@ async function executeCover(r,c){
       if(liveCell.charges>=3){chargeBonus=100;liveCell.discharged=true;liveCell.charges=0;addScore(100);}
     }
     renderHUD();renderBoard();await runFlight();if(seq!==resolveSequence)return;
-    if(chargeBonus){spawnScorePopup([{r:r,c:c}],100,1);}
+    fxSparkleCell(r,c,fxTilePal(value).light);
+    if(window.JPHFX){const ctr=fxCellCenter(r,c);if(ctr)window.JPHFX.ring(ctr.x,ctr.y,{color:fxTilePal(value).light,r1:30,width:3.5});}
+    if(chargeBonus){spawnScorePopup([{r:r,c:c}],100,1);;}
     await JPH.sleepFor('place');if(seq!==resolveSequence)return;
     clearTransientAnimations();
     for(const w of sim.waves){
@@ -1061,6 +1130,8 @@ async function executeCover(r,c){
       for(const p of w.clearedCoords)state.animMap[keyOf(p.r,p.c)]=clearAnim;
       renderHUD();renderBoard();
       spawnScorePopup(w.clearedCoords,w.score,w.wave);
+      fxShardWave(w.clearedCoords.map(p=>[p.r,p.c,topOf(state.grid[p.r][p.c])]));
+      if(w.wave>1)fxRingAtCells(w.clearedCoords);
       await JPH.sleepFor('clearHold');if(seq!==resolveSequence)return;
       // Wave 1 removes every card in its footprints; wave >=2 removes only
       // tops, leaving bottoms as one-card stacks. Shared cards go once.
@@ -1083,6 +1154,7 @@ async function executeCover(r,c){
         if(!advSoundPlayed){sound.playStep();advSoundPlayed=true;}
       }
       renderBoard();
+      w.advances.forEach((adv,idx)=>fxSparkleCell(adv.r,adv.c,fxTilePal(adv.to).light,Math.min(0.15,idx*0.04)));
       await JPH.sleepFor('upgradeHold');if(seq!==resolveSequence)return;
       clearTransientAnimations();
     }
@@ -1163,6 +1235,7 @@ function completeLevel(){
   overlay.classList.remove('hidden'); // overlay visible FIRST
   syncOverlayCompact();
   sound.playWin();
+  fxWinCelebrate(overlay);
   JPH.bridge.interstitial('topcheck_level_complete');
   trackEvent('level_complete',{level:state.level,score:state.score});
 }
@@ -1170,7 +1243,7 @@ function showGameOverOverlay(){
   saveBestScoreNow();
   const overlay=document.getElementById('end-overlay');
   document.getElementById('overlay-eyebrow').textContent='Every Square Full \u00B7 No Legal Cover';
-  document.getElementById('overlay-eyebrow').style.color='#c5416d';
+  document.getElementById('overlay-eyebrow').style.color='#ff7a9a';
   document.getElementById('overlay-title').textContent='No Room to Cover';
   document.getElementById('overlay-desc').textContent='Final Score: '+state.score.toLocaleString()+' / '+(state.levelData?state.levelData.targetScore:computeTarget(1,25)).toLocaleString()+' pts. Every playable square holds two cards and no footprint clear is pending.';
   document.getElementById('overlay-continue-btn').classList.add('hidden');
@@ -1221,6 +1294,7 @@ function pickSpreadClearCells(count){
 }
 function spreadClearBoard(count){
   const cells=pickSpreadClearCells(count);
+  const fxCells=cells.map(p=>[p.r,p.c,topOf(state.grid[p.r][p.c])]);
   for(const p of cells){
     const cell=state.grid[p.r][p.c];
     if(cell.pile.length)cell.pile.pop(); // peel one top; foundations/setup bottoms stay
@@ -1246,6 +1320,7 @@ function spreadClearBoard(count){
   state.previewCell=null;state.previewSim=null;clearPreviewLayer();
   hideEndOverlay();
   renderAll();
+  fxShardWave(fxCells);
 }
 function findHelpfulFrontValue(){
   // Exact-sim search: every legal cover cell x every colour, best total score.
@@ -1460,6 +1535,7 @@ document.getElementById('game-back-btn').addEventListener('click',()=>{
 });
 JPH.input.watchBoardFit(scheduleBoardFit);
 
+if (window.JPHFX) window.JPHFX.init();
 JPH.tutorial.init({ rule: 'Cover squares to finish 2x2 checkerboard tops over matching bottoms' });
 /* Boot into highest unlocked level */
 startLevel(state.unlockedLevel);

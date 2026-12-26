@@ -6,37 +6,37 @@
 <title>Loner — Separate-and-Surround Puzzle</title>
 <link rel="stylesheet" href="jph-common.css" />
 <style>
+  /* Theme: frost crystal — hero: lone surrounded tile */
   :root {
-    --accent: #316f78; --accent-light: #469eab;
-    --teal: #316f78;
-    --power-shuffle: #603178;
-    --power-shuffle-hover: #522966;
-    --power-clear: #d54763;
-    --power-clear-hover: #be4059;
-    --coral: #cb3c58;
-    --slate: #4049b8;
-    --sage: #2f9e44;
-    --amber: #b18726;
-    --gold: #d9ae4a;
-    --tile1-fill: #cb3c58; --tile1-stroke: #fbf9f5;
-    --tile2-fill: #d09f2e; --tile2-stroke: #fbf9f5;
-    --tile3-fill: #4049b8; --tile3-stroke: #fbf9f5;
-    --tile4-fill: #2f9e44; --tile4-stroke: #fbf9f5;
+    --stage-glow: #1d3a5c; --stage-deep: #0e1e33;
+    --accent: #7cc4ff; --accent-light: #b3ddff;
+    --teal: #2f7fb8;
+    --power-shuffle: #603178; --power-shuffle-hover: #522966;
+    --power-clear: #d54763; --power-clear-hover: #be4059;
+    --coral: #e0324b;
+    --slate: #3565d8;
+    --sage: #1fa84a;
+    --amber: #9a6508;
+    --gold: #f2b52e;
+    --tile1-fill: #e0324b; --tile1-stroke: #fff1d6; --tile1-dark: #9e1b32; --tile1-light: #ff7a8a;
+    --tile2-fill: #f0a91e; --tile2-stroke: #fff8e6; --tile2-dark: #b96f06; --tile2-light: #ffd76a;
+    --tile3-fill: #3565d8; --tile3-stroke: #eaf2ff; --tile3-dark: #1f3f96; --tile3-light: #7ea2ff;
+    --tile4-fill: #1fa84a; --tile4-stroke: #eaffea; --tile4-dark: #0f6e2e; --tile4-light: #63d97e;
   }
 .board-cell.dest-bad {border-style:dashed;border-color:var(--coral)}
-.board-cell.preview-loner {box-shadow:inset 0 0 0 3px var(--teal),inset 0 1px 3px rgba(31,36,33,.12) !important;border-color:var(--teal) !important;background:#e9f0e8}
-.board-cell.preview-loner-chain {box-shadow:inset 0 0 0 3px var(--amber),inset 0 0 0 5px rgba(185,125,30,.22) !important;border-color:var(--amber) !important;border-style:dashed !important;background:#f3ecdc}
+.board-cell.preview-loner {box-shadow:inset 0 0 0 3px var(--teal),inset 0 1px 3px rgba(31,36,33,.12) !important;border-color:var(--teal) !important;background:#1d3a5c}
+.board-cell.preview-loner-chain {box-shadow:inset 0 0 0 3px var(--amber),inset 0 0 0 5px rgba(185,125,30,.22) !important;border-color:var(--amber) !important;border-style:dashed !important;background:#33270d}
 .board-cell.preview-push {box-shadow:inset 0 0 0 2px rgba(185,125,30,.75),inset 0 1px 3px rgba(31,36,33,.12) !important}
-.badge-loner {top:-5px;left:-5px;padding:2px 5px;border-radius:9999px;background:var(--teal);color:#fbf9f5;font-size:9px;border:1.5px solid var(--surface)}
+.badge-loner {top:-5px;left:-5px;padding:2px 5px;border-radius:5px;background:var(--teal);color:#fbf9f5;font-size:9px;border:1.5px solid var(--surface)}
 .badge-loner.chain {background:var(--amber)}
-.badge-loner.braced {background:var(--ink)}
+.badge-loner.braced {background:#0e1e33;color:#fff3d6}
 .badge-loner.braced.chain {background:#755919}
-.badge-push {bottom:-4px;right:-4px;width:20px;height:20px;border-radius:50%;background:var(--amber);color:#fff;font-size:11px;border:1.5px solid var(--surface)}
-.badge-beyond-ok {top:-4px;right:-4px;width:17px;height:17px;border-radius:50%;background:var(--surface);border:2px solid var(--teal);color:var(--teal);font-size:10px}
-.badge-beyond-block {top:-4px;right:-4px;width:17px;height:17px;border-radius:50%;background:var(--ink);color:#fbf9f5;font-size:10px;border:1.5px solid var(--surface)}
-.badge-viol {bottom:-4px;right:-4px;width:18px;height:18px;border-radius:50%;background:var(--coral);color:#fff;font-size:11px;border:1.5px solid var(--surface)}
-.badge-charged {top:-5px;left:-5px;padding:1px 5px;border-radius:9999px;background:var(--gold);color:var(--ink);font-size:9px;border:1.5px solid var(--surface)}
-.badge-glyph {bottom:-4px;left:-4px;width:18px;height:18px;border-radius:50%;background:var(--gold);color:var(--ink);font-size:11px;border:1.5px solid var(--surface)}
+.badge-push {bottom:-4px;right:-4px;width:20px;height:20px;border-radius:5px;background:var(--amber);color:#fff;font-size:11px;border:1.5px solid var(--surface)}
+.badge-beyond-ok {top:-4px;right:-4px;width:17px;height:17px;border-radius:5px;background:var(--surface);border:2px solid var(--teal);color:var(--accent-light);font-size:10px}
+.badge-beyond-block {top:-4px;right:-4px;width:17px;height:17px;border-radius:5px;background:#0e1e33;color:#fff3d6;font-size:10px;border:1.5px solid var(--surface)}
+.badge-viol {bottom:-4px;right:-4px;width:18px;height:18px;border-radius:5px;background:var(--coral);color:#fff;font-size:11px;border:1.5px solid var(--surface)}
+.badge-charged {top:-5px;left:-5px;padding:1px 5px;border-radius:5px;background:var(--gold);color:#3a2400;font-size:9px;border:1.5px solid var(--surface)}
+.badge-glyph {bottom:-4px;left:-4px;width:18px;height:18px;border-radius:5px;background:var(--gold);color:#3a2400;font-size:11px;border:1.5px solid var(--surface)}
 </style>
 
 
@@ -49,7 +49,7 @@
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
       </button>
     </div>
-    <span class="jph-game-title-wrap"><button type="button" class="jph-game-icon-btn" data-jph-icon-download="loner.svg" title="Download Loner icon (SVG)" aria-label="Download Loner icon as SVG"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>Loner — lone 2 tile surrounded on all four sides, neighbours closing in</title><rect x="0" y="0" width="64" height="64" rx="12" fill="#e6e1d6"/><rect x="3" y="3" width="18" height="18" rx="4.5" fill="#efeae0" stroke="#ddd6c8"/><rect x="43" y="3" width="18" height="18" rx="4.5" fill="#efeae0" stroke="#ddd6c8"/><rect x="3" y="43" width="18" height="18" rx="4.5" fill="#efeae0" stroke="#ddd6c8"/><rect x="43" y="43" width="18" height="18" rx="4.5" fill="#efeae0" stroke="#ddd6c8"/><path d="M8 8l7 7M10.5 15H15v-4.5M56 8l-7 7M53.5 15H49v-4.5M8 56l7-7M10.5 49H15v4.5M56 56l-7-7M53.5 49H49v4.5" fill="none" stroke="#316f78" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><rect x="23" y="3" width="18" height="18" rx="4.5" fill="#cb3c58"/><path d="M23 7.5Q23 3 27.5 3h9Q41 3 41 7.5v1Q32 6 23 8.5Z" fill="#ffffff" opacity="0.2"/><circle cx="32" cy="12" r="5.3" fill="rgba(251,249,245,0.22)"/><path d="M33.38,15.66L32.18,15.66L32.18,11.11Q31.51,11.73 30.62,12.03L30.62,10.93Q31.09,10.78 31.64,10.35Q32.2,9.91 32.4,9.34L33.38,9.34Z" fill="#fbf9f5"/><rect x="3" y="23" width="18" height="18" rx="4.5" fill="#4049b8"/><path d="M3 27.5Q3 23 7.5 23h9Q21 23 21 27.5v1Q12 26 3 28.5Z" fill="#ffffff" opacity="0.2"/><polygon points="12,26 18.5,37.5 5.5,37.5" fill="rgba(251,249,245,0.22)"/><path d="M9.91,33.94L11.08,33.8Q11.13,34.24 11.38,34.48Q11.62,34.72 11.97,34.72Q12.34,34.72 12.6,34.43Q12.86,34.15 12.86,33.67Q12.86,33.21 12.61,32.94Q12.37,32.68 12.01,32.68Q11.78,32.68 11.46,32.77L11.59,31.78Q12.08,31.8 12.34,31.57Q12.6,31.35 12.6,30.97Q12.6,30.65 12.41,30.47Q12.22,30.28 11.91,30.28Q11.6,30.28 11.38,30.49Q11.16,30.71 11.11,31.12L10,30.93Q10.11,30.36 10.35,30.02Q10.58,29.67 11,29.48Q11.42,29.28 11.94,29.28Q12.83,29.28 13.37,29.85Q13.81,30.32 13.81,30.9Q13.81,31.73 12.9,32.22Q13.44,32.34 13.77,32.74Q14.09,33.15 14.09,33.72Q14.09,34.55 13.49,35.13Q12.88,35.72 11.98,35.72Q11.12,35.72 10.56,35.22Q10,34.73 9.91,33.94Z" fill="#fbf9f5"/><rect x="43" y="23" width="18" height="18" rx="4.5" fill="#4049b8"/><path d="M43 27.5Q43 23 47.5 23h9Q61 23 61 27.5v1Q52 26 43 28.5Z" fill="#ffffff" opacity="0.2"/><polygon points="52,26 58.5,37.5 45.5,37.5" fill="rgba(251,249,245,0.22)"/><path d="M49.91,33.94L51.08,33.8Q51.13,34.24 51.38,34.48Q51.62,34.72 51.97,34.72Q52.34,34.72 52.6,34.43Q52.86,34.15 52.86,33.67Q52.86,33.21 52.61,32.94Q52.37,32.68 52.01,32.68Q51.78,32.68 51.46,32.77L51.59,31.78Q52.08,31.8 52.34,31.57Q52.6,31.35 52.6,30.97Q52.6,30.65 52.41,30.47Q52.22,30.28 51.91,30.28Q51.6,30.28 51.38,30.49Q51.16,30.71 51.11,31.12L50,30.93Q50.11,30.36 50.35,30.02Q50.58,29.67 51,29.48Q51.42,29.28 51.94,29.28Q52.83,29.28 53.37,29.85Q53.81,30.32 53.81,30.9Q53.81,31.73 52.9,32.22Q53.44,32.34 53.77,32.74Q54.09,33.15 54.09,33.72Q54.09,34.55 53.49,35.13Q52.88,35.72 51.98,35.72Q51.12,35.72 50.56,35.22Q50,34.73 49.91,33.94Z" fill="#fbf9f5"/><rect x="23" y="43" width="18" height="18" rx="4.5" fill="#2f9e44"/><path d="M23 47.5Q23 43 27.5 43h9Q41 43 41 47.5v1Q32 46 23 48.5Z" fill="#ffffff" opacity="0.2"/><polygon points="32,45.5 38,52 32,58.5 26,52" fill="rgba(251,249,245,0.22)"/><path d="M32.31,55.66L32.31,54.39L29.74,54.39L29.74,53.34L32.47,49.34L33.48,49.34L33.48,53.33L34.26,53.33L34.26,54.39L33.48,54.39L33.48,55.66ZM32.31,53.33L32.31,51.18L30.87,53.33Z" fill="#fbf9f5"/><rect x="23" y="23" width="18" height="18" rx="4.5" fill="#d09f2e" stroke="#316f78" stroke-width="2"/><path d="M23 27.5Q23 23 27.5 23h9Q41 23 41 27.5v1Q32 26 23 28.5Z" fill="#ffffff" opacity="0.2"/><rect x="27.2" y="27.2" width="9.6" height="9.6" rx="1.7" fill="rgba(251,249,245,0.22)"/><path d="M34.12,34.54L34.12,35.66L29.88,35.66Q29.95,35.03 30.3,34.46Q30.64,33.89 31.65,32.95Q32.47,32.19 32.66,31.92Q32.9,31.54 32.9,31.18Q32.9,30.77 32.69,30.56Q32.47,30.34 32.09,30.34Q31.71,30.34 31.49,30.57Q31.26,30.79 31.23,31.32L30.03,31.2Q30.13,30.21 30.7,29.77Q31.27,29.34 32.12,29.34Q33.05,29.34 33.58,29.84Q34.12,30.34 34.12,31.09Q34.12,31.52 33.96,31.9Q33.81,32.29 33.48,32.71Q33.26,32.99 32.69,33.51Q32.12,34.03 31.97,34.21Q31.81,34.38 31.72,34.54Z" fill="#fbf9f5"/></svg></button><h1 class="jph-title">Loner</h1></span>
+    <span class="jph-game-title-wrap"><button type="button" class="jph-game-icon-btn" data-jph-icon-download="loner.svg" title="Download Loner icon (SVG)" aria-label="Download Loner icon as SVG"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>Loner — lone frost tile</title><rect x="2" y="2" width="60" height="60" rx="14" fill="#0e1e33" stroke="#7cc4ff" stroke-width="2"/><rect x="6.5" y="9.5" width="51" height="51" rx="12" fill="#b96f06"/><rect x="6.5" y="6.5" width="51" height="51" rx="12" fill="#f0a91e" stroke="#ffd76a" stroke-width="2"/><ellipse cx="22" cy="18" rx="9" ry="3.8" fill="#ffffff" opacity="0.38" transform="rotate(-24 22 18)"/><text x="32" y="34" text-anchor="middle" dominant-baseline="central" font-size="34" font-weight="800" fill="#fff8e6" stroke="#b96f06" stroke-width="1.2" paint-order="stroke" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif">2</text></svg></button><h1 class="jph-title">Loner</h1></span>
     <div class="jph-header-side jph-header-side--right">
 
       <button id="level-pill-btn" type="button" class="level-pill" title="Select Level" aria-label="Select Level">
@@ -122,6 +122,7 @@
 </div>
 
 <script src="jph-shell.js"></script>
+<script src="jph-fx.js"></script>
 <script>
 /**
  * LONER (GDD 038) — Separate: choose a tile touching another tile of the same
@@ -150,7 +151,9 @@
 const mulberry32=JPH.mulberry32;
 const nextInt=JPH.nextInt;
 const DIRS=[{dr:-1,dc:0,key:'N',label:'up'},{dr:0,dc:1,key:'E',label:'right'},{dr:1,dc:0,key:'S',label:'down'},{dr:0,dc:-1,key:'W',label:'left'}];
-const NUM_FILL={1:'#cb3c58',2:'#d09f2e',3:'#4049b8',4:'#2f9e44'};
+const NUM_FILL={1:'#e0324b',2:'#f0a91e',3:'#3565d8',4:'#1fa84a'};
+const NUM_DARK={1:'#9e1b32',2:'#b96f06',3:'#1f3f96',4:'#0f6e2e'};
+const NUM_LIGHT={1:'#ff7a8a',2:'#ffd76a',3:'#7ea2ff',4:'#63d97e'};
 const keyOf=(r,c)=>r+','+c;
 function inGrid(r,c,g){return !!g&&r>=0&&r<g.length&&c>=0&&c<g[0].length;}
 function isTile(cell){return cell!==null&&cell!==undefined&&cell!=='block'&&typeof cell==='object'&&typeof cell.n==='number';}
@@ -767,18 +770,30 @@ function createNumberTileSVG(n,options){
   const opts=options||{};const ghost=!!opts.ghost,anchored=!!opts.anchored;
   const ns='http://www.w3.org/2000/svg';const svg=document.createElementNS(ns,'svg');
   svg.setAttribute('viewBox','0 0 64 64');svg.setAttribute('class','tile-solid');svg.setAttribute('aria-hidden','true');
-  const fill=(opts.palette&&opts.palette['--tile'+(Math.max(1,Math.min(4,n||1)))+'-fill'])||NUM_FILL[n]||'#888';
-  const stroke=(opts.palette&&opts.palette['--tile'+(Math.max(1,Math.min(4,n||1)))+'-stroke'])||'#fbf9f5';
+  const tileIdx=Math.max(1,Math.min(4,n||1));
+  const fill=(opts.palette&&opts.palette['--tile'+tileIdx+'-fill'])||NUM_FILL[n]||'#888';
+  const stroke=(opts.palette&&opts.palette['--tile'+tileIdx+'-stroke'])||'#fbf9f5';
+  const dark=(opts.palette&&opts.palette['--tile'+tileIdx+'-dark'])||NUM_DARK[tileIdx]||'#333333';
+  const light=(opts.palette&&opts.palette['--tile'+tileIdx+'-light'])||NUM_LIGHT[tileIdx]||'#ffffff';
+  const shade=document.createElementNS(ns,'rect');
+  shade.setAttribute('x','3');shade.setAttribute('y','5.5');shade.setAttribute('width','58');shade.setAttribute('height','58');shade.setAttribute('rx','14');
+  shade.setAttribute('fill',ghost?'none':dark);
+  if(ghost){shade.setAttribute('stroke','#7cc4ff');shade.setAttribute('stroke-width','2.5');shade.setAttribute('stroke-dasharray','5 3');}
+  svg.appendChild(shade);
   const rect=document.createElementNS(ns,'rect');
   rect.setAttribute('x','3');rect.setAttribute('y','3');rect.setAttribute('width','58');rect.setAttribute('height','58');rect.setAttribute('rx','14');
-  rect.setAttribute('fill',ghost?'rgba(47,122,120,0.12)':fill);
-  if(ghost){rect.setAttribute('stroke','#316f78');rect.setAttribute('stroke-width','2.5');rect.setAttribute('stroke-dasharray','5 3');}
+  rect.setAttribute('fill',ghost?'rgba(124,196,255,0.14)':fill);
+  if(ghost){rect.setAttribute('stroke','#b3ddff');rect.setAttribute('stroke-width','2.5');rect.setAttribute('stroke-dasharray','5 3');}
   else if(anchored){rect.setAttribute('stroke','#1f2421');rect.setAttribute('stroke-width','3');}
   svg.appendChild(rect);
   if(!ghost){
     const rim=document.createElementNS(ns,'path');
     rim.setAttribute('d','M3,17 Q3,3 17,3 L47,3 Q61,3 61,17 L61,21 Q32,11 3,21 Z');
     rim.setAttribute('fill','#ffffff');rim.setAttribute('opacity','0.2');svg.appendChild(rim);
+    const spec=document.createElementNS(ns,'ellipse');
+    spec.setAttribute('cx','21');spec.setAttribute('cy','15');spec.setAttribute('rx','8');spec.setAttribute('ry','3.6');spec.setAttribute('fill','#ffffff');spec.setAttribute('opacity','0.38');spec.setAttribute('transform','rotate(-24 21 15)');svg.appendChild(spec);
+    const rimIn=document.createElementNS(ns,'rect');
+    rimIn.setAttribute('x','7.5');rimIn.setAttribute('y','7.5');rimIn.setAttribute('width','49');rimIn.setAttribute('height','49');rimIn.setAttribute('rx','11');rimIn.setAttribute('fill','none');rimIn.setAttribute('stroke',light);rimIn.setAttribute('stroke-width','1.8');rimIn.setAttribute('opacity','0.55');svg.appendChild(rimIn);
   }
   const glyph=document.createElementNS(ns,'g');glyph.setAttribute('fill','rgba(251,249,245,0.22)');
   if(n===1){
@@ -793,12 +808,12 @@ function createNumberTileSVG(n,options){
   svg.appendChild(glyph);
   const txt=document.createElementNS(ns,'text');
   txt.setAttribute('x','32');txt.setAttribute('y','34');txt.setAttribute('text-anchor','middle');txt.setAttribute('dominant-baseline','central');
-  txt.setAttribute('fill',ghost?'#21636d':stroke);txt.setAttribute('font-size','30');txt.setAttribute('font-weight','800');
+  txt.setAttribute('fill',ghost?'#b3ddff':stroke);txt.setAttribute('font-size','30');txt.setAttribute('font-weight','800');
+  if(!ghost){txt.setAttribute('stroke',dark);txt.setAttribute('stroke-width','1.4');txt.setAttribute('paint-order','stroke');}
   txt.textContent=String(n);svg.appendChild(txt);
   if(anchored&&!ghost){
     [[11,11],[53,11],[11,53],[53,53]].forEach(([cx,cy])=>{
-      const riv=document.createElementNS(ns,'circle');
-      riv.setAttribute('cx',String(cx));riv.setAttribute('cy',String(cy));riv.setAttribute('r','2.6');
+      const riv = document.createElementNS(ns, 'rect'); riv.setAttribute('x', String(cx - 2.6)); riv.setAttribute('y', String(cy - 2.6)); riv.setAttribute('width', '5.2'); riv.setAttribute('height', '5.2'); riv.setAttribute('rx', '1.2');
       riv.setAttribute('fill','#fbf9f5');riv.setAttribute('stroke','#1f2421');riv.setAttribute('stroke-width','1.2');
       svg.appendChild(riv);
     });
@@ -807,7 +822,7 @@ function createNumberTileSVG(n,options){
 }
 JPH.registerBoard({ densityClass: 'dense', blockerClass: 'standard' });
   JPH.registerTiles({
-  paletteVars: ['--tile1-fill','--tile1-stroke','--tile2-fill','--tile2-stroke','--tile3-fill','--tile3-stroke','--tile4-fill','--tile4-stroke'],
+  paletteVars: ['--tile1-fill','--tile1-stroke','--tile1-dark','--tile1-light','--tile2-fill','--tile2-stroke','--tile2-dark','--tile2-light','--tile3-fill','--tile3-stroke','--tile3-dark','--tile3-light','--tile4-fill','--tile4-stroke','--tile4-dark','--tile4-light'],
   paint: (v, ctx) => createNumberTileSVG(v, ctx)
 });
 function createStoneSVG(cracked){
@@ -1290,6 +1305,16 @@ function recordChainBest(wave){
   if(wave>state.levelMaxChain)state.levelMaxChain=wave;
   if(wave>state.bestChain){state.bestChain=wave;saveBestChain(wave);}
 }
+/* --- Frost crystal VFX hooks (jph-fx.js; guarded so loner alone still runs) --- */
+const FX_TILE_PAL={1:{fill:'#e0324b',light:'#ff7a8a',dark:'#9e1b32'},2:{fill:'#f0a91e',light:'#ffd76a',dark:'#b96f06'},3:{fill:'#3565d8',light:'#7ea2ff',dark:'#1f3f96'},4:{fill:'#1fa84a',light:'#63d97e',dark:'#0f6e2e'}};
+function fxPal(n){return FX_TILE_PAL[n]||FX_TILE_PAL[1];}
+function fxCellCenter(r,c){const el=document.querySelector('.board-cell[data-row="'+r+'"][data-col="'+c+'"]');if(!el)return null;const b=el.getBoundingClientRect();if(!b.width)return null;return{x:b.left+b.width/2,y:b.top+b.height/2,rect:{left:b.left,top:b.top,width:b.width,height:b.height}};}
+function fxRingAtCells(cells,color){if(!window.JPHFX||!cells.length)return;let x=0,y=0,n=0;for(const cell of cells){const r=Array.isArray(cell)?cell[0]:cell.r,c=Array.isArray(cell)?cell[1]:cell.c;const ctr=fxCellCenter(r,c);if(ctr){x+=ctr.x;y+=ctr.y;n++;}}if(n)window.JPHFX.ring(x/n,y/n,{color:color||'#ffd76a'});}
+
+function fxSparkleCell(r,c,val,delay){if(!window.JPHFX)return;const ctr=fxCellCenter(r,c);if(ctr)window.JPHFX.sparkle(ctr.x,ctr.y,{colors:[fxPal(val).light,'#fff6d8'],count:6,delay:delay||0});}
+function fxSparkleCells(cells){if(!window.JPHFX||!cells.length)return;cells.forEach(function(cell,idx){const t=state.grid[cell.r]&&state.grid[cell.r][cell.c];fxSparkleCell(cell.r,cell.c,isTile(t)?t.n:1,Math.min(0.15,idx*0.04));});}
+function fxLandCell(r,c,val){if(!window.JPHFX)return;fxSparkleCell(r,c,val);const ctr=fxCellCenter(r,c);if(ctr)window.JPHFX.ring(ctr.x,ctr.y,{color:fxPal(val).light,r1:30,width:3.5});}
+function fxShardWave(coords){if(!window.JPHFX||!coords.length)return;const per=Math.max(4,Math.min(18,Math.round(140/coords.length)));const or=coords[0].r,oc=coords[0].c;for(const pt of coords){const ctr=fxCellCenter(pt.r,pt.c);if(!ctr)continue;const tt=state.grid[pt.r]&&state.grid[pt.r][pt.c];const pal=fxPal(isTile(tt)?tt.n:1);const delay=Math.min(0.16,(Math.abs(pt.r-or)+Math.abs(pt.c-oc))*0.035);window.JPHFX.shards(ctr.rect,{colors:[pal.fill,pal.light,pal.dark],count:per,delay:delay});}}
 async function playWaveList(waves,seq,isSpawn){
   for(const w of waves){
     if(seq!==resolveSequence)return false;
@@ -1300,6 +1325,7 @@ async function playWaveList(waves,seq,isSpawn){
     for(const pt of w.clearedCoords){const t=state.grid[pt.r]&&state.grid[pt.r][pt.c];if(isTile(t))t.anim='clear';}
     renderHUD();renderBoard();
     spawnScorePopup(w.clearedCoords,w.score,w.wave);
+    fxShardWave(w.clearedCoords);if(w.wave>1)fxRingAtCells(w.clearedCoords,'#b3ddff');
     await JPH.sleepFor('clearHold');if(seq!==resolveSequence)return false;
     state.grid=cloneGrid(w.gridAfter);
     state.blockMeta=cloneBlockMeta(w.blockMetaAfter);
@@ -1308,6 +1334,7 @@ async function playWaveList(waves,seq,isSpawn){
     for(const p of w.pushes){const t=state.grid[p.to.r]&&state.grid[p.to.r][p.to.c];if(isTile(t))t.anim='shift';}
     if(w.pushes.length)sound.playPush();
     renderBoard();
+    if(w.pushes.length)fxSparkleCells(w.pushes.map(function(p){return p.to;}));
     await JPH.sleepFor(((w.pushes.length||w.crackedStones.length||w.removedStones.length||w.bonus))?'slideHold':'noopHold');
     if(seq!==resolveSequence)return false;
     clearTransientAnimations();
@@ -1332,6 +1359,7 @@ async function executeSeparation(){
     sound.playSeparate();
     renderHUD();renderBoard();
     await JPH.sleepFor('slide');if(seq!==resolveSequence)return;
+    fxLandCell(move.to.r,move.to.c,tile.n);
     clearTransientAnimations();
     let ok=true;
     if(sim.waves.length)ok=await playWaveList(sim.waves,seq,false);
@@ -1339,6 +1367,7 @@ async function executeSeparation(){
     if(sim.actionBonus>0){
       addScore(sim.actionBonus);
       spawnScorePopup([move.from,move.to],sim.actionBonus,1);
+      
       renderHUD();
     }
     // NOW spawns on a uniformly random empty cell only after the chain
@@ -1353,6 +1382,7 @@ async function executeSeparation(){
       sound.playPlace();
       renderBoard();
       await queueFlight();if(seq!==resolveSequence)return;
+      fxLandCell(pos.r,pos.c,state.grid[pos.r][pos.c]&&state.grid[pos.r][pos.c].n);
       clearTransientAnimations();
       const spawnRes=resolveWaves(state.grid,state.blockMeta,state.chargedMeta,state.glyphMeta,sim.waves.length+1);
       spawnMeta=spawnRes;
@@ -1414,7 +1444,8 @@ function completeLevel(){
   overlay.classList.remove('hidden');
   syncOverlayCompact();
   sound.playWin();
-  JPH.bridge.interstitial('loner_level_complete');
+  if(window.JPHFX){window.JPHFX.confetti({count:90});const card=overlay.querySelector('.overlay-card');if(card)window.JPHFX.celebrate(card,{perPoint:5});}
+JPH.bridge.interstitial('loner_level_complete');
   trackEvent('level_complete',{level:state.level,score:state.score});
 }
 function showGameOverOverlay(){
@@ -1749,6 +1780,7 @@ JPH.input.watchBoardFit(scheduleBoardFit);
 
 JPH.tutorial.init({ rule: 'Surround a tile with four different numbers to clear it as a loner.' });
 /* Boot into highest unlocked level */
+if(window.JPHFX)window.JPHFX.init();
 startLevel(state.unlockedLevel);
 scheduleBoardFit();
 </script>

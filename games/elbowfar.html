@@ -6,14 +6,16 @@
 <title>Elbowfar — Leapfrog Elbow Puzzle</title>
 <link rel="stylesheet" href="jph-common.css" />
 <style>
+  /* Theme: ember forge — hero: elbow corner bracket */
   :root {
-    --accent: #317860; --accent-light: #3da582;
+    --stage-glow: #5c2a16; --stage-deep: #2b1408;
+    --accent: #ff9a3c; --accent-light: #ffc27a;
     --power-shuffle: #4f3178; --power-shuffle-hover: #422966;
     --power-clear: #d58247; --power-clear-hover: #be7540;
-    --gold: #d9b24a; --gold-hover: #c69c2a;
-    --tile1-fill: #d58247; --tile1-stroke: #fff7f0;
-    --tile2-fill: #d0a52e; --tile2-stroke: #fffaf0;
-    --tile3-fill: #4049b8; --tile3-stroke: #f2f5fc;
+    --gold: #e8a83e; --gold-hover: #d1912a;
+    --tile1-fill: #e07a28; --tile1-stroke: #fff7f0; --tile1-dark: #9a4a12; --tile1-light: #ffb35c;
+    --tile2-fill: #d99a1f; --tile2-stroke: #fffaf0; --tile2-dark: #96690a; --tile2-light: #ffd76a;
+    --tile3-fill: #3565d8; --tile3-stroke: #f2f5fc; --tile3-dark: #1f3f96; --tile3-light: #7ea2ff;
   }
 .cell-shutter-open { background: #e6ede6; }
 .cell-illegal { box-shadow: inset 0 0 0 2.5px #b5784d, 0 0 0 2px rgba(184,74,84,0.25) !important; }
@@ -25,22 +27,22 @@
 .near-elbow { box-shadow: inset 0 0 0 2px rgba(47,122,120,0.22); }
 .cell-inner-dim .cell-tile-wrap > svg { opacity: 0.42; filter: saturate(0.35); }
 .hot-badge { position: absolute; bottom: -5px; left: -5px; z-index: 12; width: 18px; height: 18px;
-    display: grid; place-items: center; border-radius: 9999px; font-size: 11px; font-weight: 800; line-height: 1;
+    display: grid; place-items: center; border-radius:5px; font-size: 11px; font-weight: 800; line-height: 1;
     pointer-events: none; background: #317860; color: #fbf9f5; box-shadow: 0 1px 2px rgba(31,36,33,0.22); }
 .tuck-badge { position: absolute; top: -5px; right: -5px; z-index: 12; width: 18px; height: 18px;
-    display: grid; place-items: center; border-radius: 9999px; font-size: 11px; font-weight: 800; line-height: 1;
+    display: grid; place-items: center; border-radius:5px; font-size: 11px; font-weight: 800; line-height: 1;
     pointer-events: none; background: #d0a52e; color: #fbf9f5; box-shadow: 0 1px 2px rgba(31,36,33,0.22); }
 .stay-badge { position: absolute; top: -5px; right: -5px; z-index: 12; width: 18px; height: 18px;
-    display: grid; place-items: center; border-radius: 9999px; font-size: 11px; font-weight: 800; line-height: 1;
+    display: grid; place-items: center; border-radius:5px; font-size: 11px; font-weight: 800; line-height: 1;
     pointer-events: none; background: #b5784d; color: #fbf9f5; box-shadow: 0 1px 2px rgba(31,36,33,0.22); }
 .inner-badge { position: absolute; top: -5px; right: -5px; z-index: 12; width: 18px; height: 18px;
-    display: grid; place-items: center; border-radius: 9999px; font-size: 14px; font-weight: 800; line-height: 1;
+    display: grid; place-items: center; border-radius:5px; font-size: 14px; font-weight: 800; line-height: 1;
     pointer-events: none; background: #fbf9f5; color: #686d67; border: 1.5px solid #aba292; box-shadow: 0 1px 2px rgba(31,36,33,0.18); }
 .middle-badge { position: absolute; top: -5px; left: -5px; z-index: 12; width: 18px; height: 18px;
-    display: grid; place-items: center; border-radius: 9999px; font-size: 11px; font-weight: 800; line-height: 1;
+    display: grid; place-items: center; border-radius:5px; font-size: 11px; font-weight: 800; line-height: 1;
     pointer-events: none; background: #686d67; color: #fbf9f5; box-shadow: 0 1px 2px rgba(31,36,33,0.22); }
 .charged-badge { position: absolute; bottom: -4px; left: 50%; transform: translateX(-50%); z-index: 11;
-    padding: 0 4px; border-radius: 9999px; font-size: 8px; font-weight: 800; line-height: 1.4;
+    padding: 0 4px; border-radius:5px; font-size: 8px; font-weight: 800; line-height: 1.4;
     pointer-events: none; background: #fbf9f5; color: #876c22; border: 1px solid #d0a52e; white-space: nowrap; }
 #end-overlay > div { margin: auto 0; }
 @media (max-height: 700px) {
@@ -61,7 +63,7 @@
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
       </button>
     </div>
-    <span class="jph-game-title-wrap"><button type="button" class="jph-game-icon-btn" data-jph-icon-download="elbowfar.svg" title="Download Elbowfar icon (SVG)" aria-label="Download Elbowfar icon as SVG"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>Elbowfar — circle tile leaping over the elbow corner to the far east arm</title><rect x="0" y="0" width="64" height="64" rx="12" fill="#e6e1d6"/><rect x="3" y="23" width="19" height="19" rx="5" fill="#efeae0" stroke="#ddd6c8"/><rect x="23" y="43" width="19" height="19" rx="5" fill="#efeae0" stroke="#ddd6c8"/><path d="M12.5 50C16 30 26 14 38 16C48 18 52 28 52 41" fill="none" stroke="#317860" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="4 3"/><path d="M46.5 35.5L52 41L57.5 35.5" fill="none" stroke="#317860" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="43" y="43" width="19" height="19" rx="5" fill="#efeae0" stroke="#317860" stroke-width="2" stroke-dasharray="4 3"/><rect x="3" y="43" width="19" height="19" rx="5" fill="#d58247"/><circle cx="12.5" cy="52.5" r="5" fill="#fff7f0" stroke="#fff7f0" stroke-width="1.2"/><rect x="3" y="3" width="19" height="19" rx="5" fill="#d58247"/><circle cx="12.5" cy="12.5" r="5" fill="#fff7f0" stroke="#fff7f0" stroke-width="1.2"/><g transform="rotate(-14 38 17)"><rect x="28.5" y="7.5" width="19" height="19" rx="5" fill="#d58247"/><circle cx="38" cy="17" r="5" fill="#fff7f0" stroke="#fff7f0" stroke-width="1.2"/></g></svg></button><h1 class="jph-title">Elbowfar</h1></span>
+    <span class="jph-game-title-wrap"><button type="button" class="jph-game-icon-btn" data-jph-icon-download="elbowfar.svg" title="Download Elbowfar icon (SVG)" aria-label="Download Elbowfar icon as SVG"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>Elbowfar — ember elbow corner bracket</title><rect x="7" y="9.5" width="50" height="50" rx="12" fill="#9a4a12"/><rect x="7" y="7" width="50" height="50" rx="12" fill="#e07a28" stroke="#ffb35c" stroke-width="2"/><ellipse cx="22" cy="19" rx="8" ry="3.4" fill="#ffffff" opacity="0.35" transform="rotate(-24 22 19)"/><path d="M44 20 H20 V44" fill="none" stroke="#fff7f0" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="20" cy="20" r="4.5" fill="#ffd76a"/></svg></button><h1 class="jph-title">Elbowfar</h1></span>
     <div class="jph-header-side jph-header-side--right">
       <button id="level-pill-btn" type="button" class="level-pill" title="Select Level" aria-label="Select Level" aria-haspopup="dialog">
         <span class="lab">Level</span><span id="hud-level" class="val">1</span>
@@ -138,6 +140,7 @@
 </div>
 
 <script src="jph-shell.js"></script>
+<script src="jph-fx.js"></script>
 <script>
 /**
  * ELBOWFAR — leapfrog-swap elbow puzzle.
@@ -1149,10 +1152,11 @@ function advanceShutterClock() {
 // star. Never relies on colour alone.
 // =========================================================================
 const FACE_META = [
-  { name: 'circle', fill: '#d58247', stroke: '#fff7f0' },
-  { name: 'square', fill: '#d0a52e', stroke: '#fffaf0' },
-  { name: 'triangle', fill: '#4049b8', stroke: '#f2f5fc' }
+  { name: 'circle', fill: '#e07a28', stroke: '#fff7f0', dark: '#9a4a12', light: '#ffb35c' },
+  { name: 'square', fill: '#d99a1f', stroke: '#fffaf0', dark: '#96690a', light: '#ffd76a' },
+  { name: 'triangle', fill: '#3565d8', stroke: '#f2f5fc', dark: '#1f3f96', light: '#7ea2ff' }
 ];
+function fxPaletteForShape(shape) { const i = Math.max(0, Math.min(2, Number(shape) || 0)); return FACE_META[i]; }
 function svgEl(ns, tag, attrs) {
   const el = document.createElementNS(ns, tag);
   for (const k in attrs) el.setAttribute(k, attrs[k]);
@@ -1160,9 +1164,42 @@ function svgEl(ns, tag, attrs) {
 }
 JPH.registerBoard({ densityClass: 'veryDense', blockerClass: 'standard' });
   JPH.registerTiles({
-  paletteVars: ['--tile1-fill', '--tile1-stroke', '--tile2-fill', '--tile2-stroke', '--tile3-fill', '--tile3-stroke'],
+  paletteVars: ['--tile1-fill', '--tile1-stroke', '--tile1-dark', '--tile1-light', '--tile2-fill', '--tile2-stroke', '--tile2-dark', '--tile2-light', '--tile3-fill', '--tile3-stroke', '--tile3-dark', '--tile3-light'],
   paint: (tile, ctx) => createTileSVG(tile, { ghost: ctx.ghost, palette: ctx.palette })
 });
+/* Royal VFX hooks (jph-fx.js; guarded so the game still runs alone) */
+function fxCellCenter(r, c) {
+  const el = document.querySelector('.board-cell[data-row="' + r + '"][data-col="' + c + '"]');
+  if (!el) return null;
+  const b = el.getBoundingClientRect();
+  if (!b.width) return null;
+  return { x: b.left + b.width / 2, y: b.top + b.height / 2, rect: { left: b.left, top: b.top, width: b.width, height: b.height } };
+}
+function fxShardWave(cells) {
+  if (!window.JPHFX || !cells.length) return;
+  const per = Math.max(4, Math.min(18, Math.round(140 / cells.length)));
+  const orr = cells[0][0]; const occ = cells[0][1];
+  for (const [r, c, v] of cells) {
+    const ctr = fxCellCenter(r, c);
+    if (!ctr) continue;
+    const pal = fxPaletteForShape(v);
+    const delay = Math.min(0.16, (Math.abs(r - orr) + Math.abs(c - occ)) * 0.035);
+    window.JPHFX.shards(ctr.rect, { colors: [pal.fill, pal.light, pal.dark], count: per, delay });
+  }
+}
+function fxSparkleCell(r, c, color, delay) {
+  if (!window.JPHFX) return;
+  const ctr = fxCellCenter(r, c);
+  if (ctr) window.JPHFX.sparkle(ctr.x, ctr.y, { colors: color ? [color, '#fff6d8'] : undefined, count: 6, delay: delay || 0 });
+}
+function fxRingAtCells(cells, color) {
+  if (!window.JPHFX || !cells.length) return;
+  let x = 0; let y = 0; let n = 0;
+  for (const [r, c] of cells) { const ctr = fxCellCenter(r, c); if (ctr) { x += ctr.x; y += ctr.y; n++; } }
+  if (n) window.JPHFX.ring(x / n, y / n, { color: color || '#ffd76a' });
+}
+
+
 function createTileSVG(shapeVal, options) {
   const opts = options || {};
   const ghost = !!opts.ghost;
@@ -1170,22 +1207,30 @@ function createTileSVG(shapeVal, options) {
   const bonus = !!opts.bonus;
   const idx = Math.max(0, Math.min(2, Number(shapeVal) || 0));
   const metaBase = FACE_META[idx];
-  const meta = opts.palette ? Object.assign({}, metaBase, { fill: opts.palette['--tile' + (idx + 1) + '-fill'] || metaBase.fill, stroke: opts.palette['--tile' + (idx + 1) + '-stroke'] || metaBase.stroke }) : metaBase;
+  const meta = opts.palette ? Object.assign({}, metaBase, { fill: opts.palette['--tile' + (idx + 1) + '-fill'] || metaBase.fill, stroke: opts.palette['--tile' + (idx + 1) + '-stroke'] || metaBase.stroke, dark: opts.palette['--tile' + (idx + 1) + '-dark'] || metaBase.dark, light: opts.palette['--tile' + (idx + 1) + '-light'] || metaBase.light }) : metaBase;
   const ns = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(ns, 'svg');
   svg.setAttribute('viewBox', '0 0 64 64');
   svg.setAttribute('class', ghost ? 'is-ghost tile-solid' : 'tile-solid');
   svg.setAttribute('aria-hidden', 'true');
   if (ghost) svg.style.opacity = '0.62';
+  if (ghost) {
+    svg.appendChild(svgEl(ns, 'rect', { x: '3', y: '5.5', width: '58', height: '58', rx: '14', fill: meta.dark, stroke: meta.stroke, 'stroke-width': '2.5', 'stroke-dasharray': '4 3' }));
+  } else {
+    svg.appendChild(svgEl(ns, 'rect', { x: '3', y: '5.5', width: '58', height: '58', rx: '14', fill: meta.dark }));
+  }
   const rect = svgEl(ns, 'rect', { x: '3', y: '3', width: '58', height: '58', rx: '14', fill: meta.fill });
   if (ghost) {
     rect.setAttribute('stroke', meta.stroke); rect.setAttribute('stroke-width', '2.5');
     rect.setAttribute('stroke-dasharray', '4 3');
+  } else {
+    rect.setAttribute('stroke', meta.dark); rect.setAttribute('stroke-width', '1.5');
   }
   svg.appendChild(rect);
   if (!ghost) {
-    const rim = svgEl(ns, 'path', { d: 'M3,17 Q3,3 17,3 L47,3 Q61,3 61,17 L61,21 Q32,11 3,21 Z', fill: '#ffffff', opacity: '0.22' });
+    const rim = svgEl(ns, 'path', { d: 'M3,17 Q3,3 17,3 L47,3 Q61,3 61,17 L61,21 Q32,11 3,21 Z', fill: meta.light, opacity: '0.3' });
     svg.appendChild(rim);
+    svg.appendChild(svgEl(ns, 'ellipse', { cx: '20', cy: '14', rx: '7', ry: '3', fill: '#ffffff', opacity: '0.35', transform: 'rotate(-24 20 14)' }));
   }
   const sil = { fill: meta.stroke, stroke: meta.stroke, 'stroke-width': '2', 'stroke-linejoin': 'round' };
   if (idx === 0) {
@@ -1206,6 +1251,7 @@ function createTileSVG(shapeVal, options) {
   }
   return svg;
 }
+
 function createStoneSVG() {
   const ns = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(ns, 'svg');
@@ -1708,6 +1754,8 @@ async function runWavesRuntime(sessionId, affected) {
     for (const p of step.clearedCells) state.cellAnims[cellKey(p.r, p.c)] = 'animate-clear';
     sound.playClear(wave);
     renderBoard(); renderHUD();
+    fxShardWave(step.clearedCells.map(p => { const t = state.grid[p.r][p.c]; return t ? [p.r, p.c, t.shape] : null; }).filter(Boolean));
+    if (wave > 1) fxRingAtCells(step.clearedCells, '#ffc27a');
     await JPH.sleepFor('clear');
     if (sessionId !== state.levelSessionId) return -1;
     applyWaveToGrid(state.grid, step);
@@ -1724,6 +1772,7 @@ async function runWavesRuntime(sessionId, affected) {
       };
     }
     renderBoard();
+    step.tucks.forEach((t, idx) => fxSparkleCell(t.to.r, t.to.c, fxPaletteForShape(t.shape).light, Math.min(0.15, idx * 0.04)));
     await JPH.sleepFor('slide');
     if (sessionId !== state.levelSessionId) return -1;
     state.cellAnims = {};
@@ -1734,6 +1783,7 @@ async function runWavesRuntime(sessionId, affected) {
 // turn; at 3 charges it awards +30 and resets. Returns points gained.
 function awardChargesForCells(affectedByKey) {
   let bonus = 0;
+  const fxPayouts = [];
   for (const k of Object.keys(affectedByKey)) {
     const parts = k.split(',');
     const r = Number(parts[0]); const c = Number(parts[1]);
@@ -1745,10 +1795,12 @@ function awardChargesForCells(affectedByKey) {
       state.score += 30;
       bonus += 30;
       spawnFloatAtCell(r, c, '+30 charged', 1);
+      fxPayouts.push([r, c]);
       sound.playPlace();
     }
     renderHUD();
   }
+  for (const [pr, pc] of fxPayouts) ;
   return bonus;
 }
 function recordBestChain(maxWave) {
@@ -1793,6 +1845,9 @@ async function commitSwap(a, b) {
   };
   state.turnsPlayed += 1;
   renderBoard(); renderHUD();
+  fxSparkleCell(a.r, a.c, fxPaletteForShape(state.grid[a.r][a.c] && state.grid[a.r][a.c].shape).light);
+  fxSparkleCell(b.r, b.c, fxPaletteForShape(state.grid[b.r][b.c] && state.grid[b.r][b.c].shape).light);
+  fxRingAtCells([[a.r, a.c], [b.r, b.c]], '#ffc27a');
   sound.playSwap();
   await JPH.sleepFor('place');
   if (sessionId !== state.levelSessionId) return;
@@ -1837,6 +1892,8 @@ async function commitSwap(a, b) {
     renderBoard();
     await queueFlight();
     if (sessionId !== state.levelSessionId) return;
+    fxSparkleCell(spawnCell.r, spawnCell.c, fxPaletteForShape(spawnShape).light);
+    if (window.JPHFX) { const ctr0 = fxCellCenter(spawnCell.r, spawnCell.c); if (ctr0) window.JPHFX.ring(ctr0.x, ctr0.y, { color: fxPaletteForShape(spawnShape).light, r1: 30, width: 3.5 }); }
     state.cellAnims = {};
     JPH.shiftAndSpawn(state.queue, 1, () => drawNextShape());
     renderQueue();
@@ -2191,6 +2248,11 @@ function showLevelCompleteOverlay() {
   updatePowerupButtons();
   syncOverlayCompact();
   renderLevelTabs();
+  if (window.JPHFX) {
+    window.JPHFX.confetti({ count: 90 });
+    const card = overlay.querySelector('.overlay-card');
+    if (card) window.JPHFX.celebrate(card, { perPoint: 5 });
+  }
   try {
     JPH.bridge.interstitial('elbowfar_level_complete');
   } catch (e) {}
@@ -2337,6 +2399,7 @@ JPH.input.watchBoardFit(scheduleBoardFit);
 
 // Boot into the highest unlocked level (Level 1 shows the soft tutorial cue).
 JPH.tutorial.init({ rule: 'Swap any two tiles to complete an elbow of three matching shapes at a corner.' });
+if (window.JPHFX) window.JPHFX.init();
 startLevel(state.unlockedLevel);
 scheduleBoardFit();
 </script>

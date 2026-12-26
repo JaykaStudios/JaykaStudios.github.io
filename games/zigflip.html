@@ -7,12 +7,14 @@
 <link rel="stylesheet" href="jph-common.css" />
   <style>
     :root {
-      --accent: #317878; --accent-light: #3da5a5;
+      /* Theme: candy royal — hero: flipping zigzag tile */
+      --stage-glow: #5c1d4e; --stage-deep: #2b0f26;
+      --accent: #ff7ac8; --accent-light: #ffaad8;
       --power-shuffle: #5a3178; --power-shuffle-hover: #4d2966;
       --power-clear: #d54753; --power-clear-hover: #be404b;
-      --gold: #d9c14a; --gold-hover: #c6ac2a;
-      --tile1-fill: #c93c48; --tile1-stroke: #fff7f2;
-      --tile2-fill: #4049b8; --tile2-stroke: #f2f5fc;
+      --gold: #e8b93e; --gold-hover: #cfa12a;
+      --tile1-fill: #e0324b; --tile1-stroke: #fff7f2; --tile1-dark: #9e1b32; --tile1-light: #ff7a8a;
+      --tile2-fill: #3b4cd8; --tile2-stroke: #f2f5fc; --tile2-dark: #26359a; --tile2-light: #7b8cff;
     }
   </style>
 </head>
@@ -24,7 +26,7 @@
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"></path></svg>
       </button>
     </div>
-    <span class="jph-game-title-wrap"><button type="button" class="jph-game-icon-btn" data-jph-icon-download="zigflip.svg" title="Download Zigflip icon (SVG)" aria-label="Download Zigflip icon as SVG"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>Zigflip — square tile mid-flip to circle over its zigzag slot</title><rect x="0" y="0" width="64" height="64" rx="12" fill="#e6e1d6"/><rect x="22.5" y="21" width="19" height="19" rx="4.5" fill="#efeae0" stroke="#317878" stroke-width="2" stroke-dasharray="3.5 2.5"/><rect x="2" y="21" width="19" height="19" rx="4.5" fill="#c93c48"/><circle cx="11.5" cy="30.5" r="4.6" fill="none" stroke="#fff7f2" stroke-width="2.4"/><circle cx="11.5" cy="30.5" r="1.3" fill="#fff7f2"/><rect x="22.5" y="41.5" width="19" height="19" rx="4.5" fill="#c93c48"/><circle cx="32" cy="51" r="4.6" fill="none" stroke="#fff7f2" stroke-width="2.4"/><circle cx="32" cy="51" r="1.3" fill="#fff7f2"/><rect x="43" y="41.5" width="19" height="19" rx="4.5" fill="#c93c48"/><circle cx="52.5" cy="51" r="4.6" fill="none" stroke="#fff7f2" stroke-width="2.4"/><circle cx="52.5" cy="51" r="1.3" fill="#fff7f2"/><ellipse cx="32" cy="19.8" rx="10" ry="1.8" fill="#1f2421" opacity="0.16"/><path d="M20.5 11.5C22 5.5 27 2.2 33.5 2.8C39.5 3.3 43.2 6.3 44 10.8M40.9 10.1L44.2 11.1L43.3 7.3" fill="none" stroke="#1f2421" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><g transform="rotate(-10 32 12)"><rect x="23.5" y="8" width="8.6" height="8" rx="3" fill="#c93c48"/><rect x="31.9" y="8" width="8.6" height="8" rx="3" fill="#4049b8"/><circle cx="27.8" cy="12" r="2.5" fill="none" stroke="#fff7f2" stroke-width="1.6"/><circle cx="27.8" cy="12" r="0.9" fill="#fff7f2"/><rect x="34.2" y="10" width="4" height="4" rx="1" fill="#f2f5fc"/><rect x="35.4" y="11.2" width="1.6" height="1.6" rx="0.5" fill="#4049b8"/></g></svg></button><h1 class="jph-title">Zigflip</h1></span>
+    <span class="jph-game-title-wrap"><button type="button" class="jph-game-icon-btn" data-jph-icon-download="zigflip.svg" title="Download Zigflip icon (SVG)" aria-label="Download Zigflip icon as SVG"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>Zigflip — candy flipping zigzag tile</title><rect x="2" y="2" width="60" height="60" rx="13" fill="#2b0f26" stroke="#ff7ac8" stroke-width="1.6"/><g transform="translate(32 32) scale(0.9) translate(-32 -32)"><g transform="rotate(-8 32 32)"><rect x="7" y="10" width="50" height="50" rx="12" fill="#1d0820"/><rect x="7" y="7" width="50" height="50" rx="12" fill="#e0324b" stroke="#ff7a8a" stroke-width="2"/><ellipse cx="22" cy="18" rx="9" ry="3.8" fill="#ffffff" opacity="0.35" transform="rotate(-24 22 18)"/><path d="M16 42 H27 V30 H37 V42 H48" fill="none" stroke="#fff7f2" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/></g></g></svg></button><h1 class="jph-title">Zigflip</h1></span>
     <div class="jph-header-side jph-header-side--right">
 
       <button id="level-pill-btn" type="button" class="level-pill" title="Select Level" aria-label="Select Level">
@@ -107,6 +109,7 @@
 </div>
 
 <script src="jph-shell.js"></script>
+<script src="jph-fx.js"></script>
 <script>
 /**
  * ZIGFLIP — flip one card in place to complete a same-face skew zigzag.
@@ -917,8 +920,8 @@ function startLevel(requestedLevel) {
 // prism sparkle, ghost preview state with dashed base.
 // =========================================================================
 const FACE_META = [
-  { name: 'Circle', fill: '#c93c48', stroke: '#fff7f2' },
-  { name: 'Square', fill: '#4049b8', stroke: '#f2f5fc' }
+  { name: 'Circle', fill: '#e0324b', stroke: '#fff7f2', dark: '#9e1b32', light: '#ff7a8a' },
+  { name: 'Square', fill: '#3b4cd8', stroke: '#f2f5fc', dark: '#26359a', light: '#7b8cff' }
 ];
 function createFaceSVG(faceVal, options) {
   const opts = options || {};
@@ -926,29 +929,46 @@ function createFaceSVG(faceVal, options) {
   const anchored = !!opts.anchored;
   const prism = !!opts.prism;
   const idx = Math.max(0, Math.min(1, Number(faceVal) || 0));
-  const meta = opts.palette
-    ? { fill: opts.palette['--tile' + (idx + 1) + '-fill'] || '', stroke: opts.palette['--tile' + (idx + 1) + '-stroke'] || '' }
-    : FACE_META[idx];
+  const meta = {
+    fill: (opts.palette && opts.palette['--tile' + (idx + 1) + '-fill']) || FACE_META[idx].fill,
+    stroke: (opts.palette && opts.palette['--tile' + (idx + 1) + '-stroke']) || FACE_META[idx].stroke,
+    dark: (opts.palette && opts.palette['--tile' + (idx + 1) + '-dark']) || FACE_META[idx].dark,
+    light: (opts.palette && opts.palette['--tile' + (idx + 1) + '-light']) || FACE_META[idx].light
+  };
   const ns = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(ns, 'svg');
   svg.setAttribute('viewBox', '0 0 64 64');
   svg.setAttribute('class', ghost ? 'is-ghost' : 'tile-solid');
   svg.setAttribute('aria-hidden', 'true');
   if (ghost) svg.style.opacity = '0.62';
+  if (!ghost) {
+    const shade = document.createElementNS(ns, 'rect');
+    shade.setAttribute('x', '3'); shade.setAttribute('y', '6');
+    shade.setAttribute('width', '58'); shade.setAttribute('height', '58'); shade.setAttribute('rx', '14');
+    shade.setAttribute('fill', meta.dark);
+    svg.appendChild(shade);
+  }
   const rect = document.createElementNS(ns, 'rect');
   rect.setAttribute('x', '3'); rect.setAttribute('y', '3');
   rect.setAttribute('width', '58'); rect.setAttribute('height', '58'); rect.setAttribute('rx', '14');
   rect.setAttribute('fill', meta.fill);
   if (ghost) {
-    rect.setAttribute('stroke', meta.stroke); rect.setAttribute('stroke-width', '2.5');
+    rect.setAttribute('stroke', meta.light); rect.setAttribute('stroke-width', '2.5');
     rect.setAttribute('stroke-dasharray', '4 3');
   }
   svg.appendChild(rect);
   if (!ghost) {
-    const rim = document.createElementNS(ns, 'path');
-    rim.setAttribute('d', 'M3,17 Q3,3 17,3 L47,3 Q61,3 61,17 L61,21 Q32,11 3,21 Z');
-    rim.setAttribute('fill', '#ffffff'); rim.setAttribute('opacity', '0.22');
-    svg.appendChild(rim);
+    const bottomShade = document.createElementNS(ns, 'ellipse');
+    bottomShade.setAttribute('cx', '32'); bottomShade.setAttribute('cy', '50');
+    bottomShade.setAttribute('rx', '16'); bottomShade.setAttribute('ry', '5');
+    bottomShade.setAttribute('fill', meta.dark); bottomShade.setAttribute('opacity', '0.28');
+    svg.appendChild(bottomShade);
+    const spec = document.createElementNS(ns, 'ellipse');
+    spec.setAttribute('cx', '20'); spec.setAttribute('cy', '15');
+    spec.setAttribute('rx', '9'); spec.setAttribute('ry', '3.8');
+    spec.setAttribute('fill', '#ffffff'); spec.setAttribute('opacity', '0.4');
+    spec.setAttribute('transform', 'rotate(-24 20 15)');
+    svg.appendChild(spec);
   }
   if (anchored && !ghost) {
     const inner = document.createElementNS(ns, 'rect');
@@ -987,16 +1007,56 @@ function createFaceSVG(faceVal, options) {
   if (prism && !ghost) {
     const star = document.createElementNS(ns, 'polygon');
     star.setAttribute('points', '52,7 54,12 59,14 54,16 52,21 50,16 45,14 50,12');
-    star.setAttribute('fill', '#fbf9f5'); star.setAttribute('stroke', 'none');
+    star.setAttribute('fill', '#ffe9a8'); star.setAttribute('stroke', 'none');
     svg.appendChild(star);
   }
   return svg;
 }
 JPH.registerBoard({ densityClass: 'veryDense', blockerClass: 'standard' });
   JPH.registerTiles({
-  paletteVars: ['--tile1-fill', '--tile1-stroke', '--tile2-fill', '--tile2-stroke'],
+  paletteVars: ['--tile1-fill', '--tile1-stroke', '--tile1-dark', '--tile1-light', '--tile2-fill', '--tile2-stroke', '--tile2-dark', '--tile2-light'],
   paint: (faceVal, ctx) => createFaceSVG(faceVal, ctx)
 });
+/* Royal VFX hooks (jph-fx.js; guarded fire-and-forget, no logic changes) */
+function fxCellCenter(r, c) {
+  const el = document.querySelector('.board-cell[data-row="' + r + '"][data-col="' + c + '"]');
+  if (!el) return null;
+  const b = el.getBoundingClientRect();
+  if (!b.width) return null;
+  return { x: b.left + b.width / 2, y: b.top + b.height / 2, rect: { left: b.left, top: b.top, width: b.width, height: b.height } };
+}
+function fxFaceColors(face) {
+  const pal = (window.JPH && JPH.palette) ? JPH.palette() : {};
+  const idx = Math.max(0, Math.min(1, Number(face) || 0));
+  return {
+    fill: pal['--tile' + (idx + 1) + '-fill'] || FACE_META[idx].fill,
+    dark: pal['--tile' + (idx + 1) + '-dark'] || FACE_META[idx].dark,
+    light: pal['--tile' + (idx + 1) + '-light'] || FACE_META[idx].light
+  };
+}
+function fxSparkleCell(r, c, color, delay) {
+  if (!window.JPHFX) return;
+  const ctr = fxCellCenter(r, c);
+  if (ctr) window.JPHFX.sparkle(ctr.x, ctr.y, { colors: color ? [color, '#fff6d8'] : undefined, count: 6, delay: delay || 0 });
+}
+function fxRingCell(r, c, color) {
+  if (!window.JPHFX) return;
+  const ctr = fxCellCenter(r, c);
+  if (ctr) window.JPHFX.ring(ctr.x, ctr.y, { color: color || '#ffaad8', r1: 30, width: 3.5 });
+}
+function fxShardWave(cleared) {
+  if (!window.JPHFX || !cleared.length) return;
+  const per = Math.max(4, Math.min(18, Math.round(140 / cleared.length)));
+  const or = cleared[0].r, oc = cleared[0].c;
+  for (const p of cleared) {
+    const ctr = fxCellCenter(p.r, p.c);
+    if (!ctr) continue;
+    const pal = fxFaceColors(p.face);
+    const delay = Math.min(0.16, (Math.abs(p.r - or) + Math.abs(p.c - oc)) * 0.035);
+    window.JPHFX.shards(ctr.rect, { colors: [pal.fill, pal.light, pal.dark], count: per, delay: delay });
+  }
+}
+
 function createStoneSVG(hits) {
   const ns = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(ns, 'svg');
@@ -1005,18 +1065,18 @@ function createStoneSVG(hits) {
   svg.setAttribute('aria-hidden', 'true');
   const rock = document.createElementNS(ns, 'polygon');
   rock.setAttribute('points', '14,48 10,28 22,14 42,10 54,24 52,46 38,54 20,54');
-  rock.setAttribute('fill', '#b7ae9e'); rock.setAttribute('stroke', '#8f8778'); rock.setAttribute('stroke-width', '2.5');
+  rock.setAttribute('fill', '#9a8aa8'); rock.setAttribute('stroke', '#6a5f86'); rock.setAttribute('stroke-width', '2.5');
   rock.setAttribute('stroke-linejoin', 'round');
   svg.appendChild(rock);
   const crack = document.createElementNS(ns, 'path');
   crack.setAttribute('d', 'M24 20 L32 32 L27 44 M32 32 L43 28');
-  crack.setAttribute('fill', 'none'); crack.setAttribute('stroke', '#6f695c');
+  crack.setAttribute('fill', 'none'); crack.setAttribute('stroke', '#453258');
   crack.setAttribute('stroke-width', hits ? '2.6' : '1.6'); crack.setAttribute('stroke-linecap', 'round');
   svg.appendChild(crack);
   if (hits) {
     const crack2 = document.createElementNS(ns, 'path');
     crack2.setAttribute('d', 'M32 32 L38 42 M27 44 L33 52');
-    crack2.setAttribute('fill', 'none'); crack2.setAttribute('stroke', '#6f695c');
+    crack2.setAttribute('fill', 'none'); crack2.setAttribute('stroke', '#453258');
     crack2.setAttribute('stroke-width', '2.2'); crack2.setAttribute('stroke-linecap', 'round');
     svg.appendChild(crack2);
   }
@@ -1032,13 +1092,13 @@ function createMirrorSVG() {
   const frame = document.createElementNS(ns, 'rect');
   frame.setAttribute('x', '14'); frame.setAttribute('y', '14');
   frame.setAttribute('width', '36'); frame.setAttribute('height', '36'); frame.setAttribute('rx', '6');
-  frame.setAttribute('fill', 'none'); frame.setAttribute('stroke', '#317878');
+  frame.setAttribute('fill', 'none'); frame.setAttribute('stroke', '#ff7ac8');
   frame.setAttribute('stroke-width', '2.5'); frame.setAttribute('stroke-dasharray', '5 3');
   svg.appendChild(frame);
   const slash = document.createElementNS(ns, 'line');
   slash.setAttribute('x1', '22'); slash.setAttribute('y1', '42');
   slash.setAttribute('x2', '42'); slash.setAttribute('y2', '22');
-  slash.setAttribute('stroke', '#317878'); slash.setAttribute('stroke-width', '3');
+  slash.setAttribute('stroke', '#ff7ac8'); slash.setAttribute('stroke-width', '3');
   slash.setAttribute('stroke-linecap', 'round');
   svg.appendChild(slash);
   return svg;
@@ -1369,6 +1429,8 @@ async function commitMove() {
   state.cellAnims[cellKey(sel.r, sel.c)] = 'animate-place';
   renderBoard(); renderHUD();
   sound.playPlace();
+  fxSparkleCell(sel.r, sel.c, fxFaceColors(check.flipped.to).light);
+  fxRingCell(sel.r, sel.c, fxFaceColors(check.flipped.to).light);
   await JPH.sleepFor('place');
   if (sessionId !== state.levelSessionId) return;
   state.cellAnims = {};
@@ -1386,12 +1448,17 @@ async function commitMove() {
       for (const p of step.clearedCells) state.cellAnims[cellKey(p.r, p.c)] = 'animate-clear';
       sound.playClear(wave);
       renderBoard(); renderHUD();
+      const clearedFx = step.clearedCells.map((p) => { const t = state.grid[p.r][p.c]; return { r: p.r, c: p.c, face: t ? t.face : 0, prism: !!(t && t.prism) }; });
+      fxShardWave(clearedFx);
+      if (wave > 1) fxRingCell(step.clearedCells[0].r, step.clearedCells[0].c, '#ffaad8');
+      const prismFx = clearedFx.filter((p) => p.prism);
       await JPH.sleepFor('clearHold');
       if (sessionId !== state.levelSessionId) return -1;
       applyWaveToGrid(state.grid, state.terrain, step);
       state.cellAnims = {};
       for (const t of step.toggles) state.cellAnims[cellKey(t.r, t.c)] = 'animate-unlock';
       renderBoard();
+      step.toggles.forEach((t, idx) => fxSparkleCell(t.r, t.c, fxFaceColors(t.to).light, Math.min(0.16, idx * 0.03)));
       await JPH.sleepFor('upgradeHold');
       if (sessionId !== state.levelSessionId) return -1;
       state.cellAnims = {};
@@ -1417,6 +1484,8 @@ async function commitMove() {
     state.cellAnims[cellKey(pick.r, pick.c)] = 'animate-place';
     sound.playPlace();
     renderBoard();
+    fxSparkleCell(pick.r, pick.c, fxFaceColors(f).light);
+    fxRingCell(pick.r, pick.c, fxFaceColors(f).light);
     await queueFlight();
     if (sessionId !== state.levelSessionId) return;
     state.cellAnims = {};
@@ -1514,6 +1583,10 @@ function doShuffleQueue() {
   renderQueue();
   renderBoard();
   updatePowerupButtons();
+  if (window.JPHFX) {
+    const front = JPH.queueFrontEl(document.getElementById('queue-container'));
+    if (front) { const b = front.getBoundingClientRect(); if (b.width) window.JPHFX.sparkle(b.left + b.width / 2, b.top + b.height / 2, { count: 10 }); }
+  }
   sound.playSelect();
   return helpful;
 }
@@ -1764,6 +1837,11 @@ function showLevelCompleteOverlay() {
   updatePowerupButtons();
   syncOverlayCompact();
   renderLevelTabs();
+  if (window.JPHFX) {
+    window.JPHFX.confetti({ count: 90 });
+    const card = overlay.querySelector('.overlay-card');
+    if (card) window.JPHFX.celebrate(card, { perPoint: 5 });
+  }
   JPH.bridge.interstitial('zigflip_level_complete');
   trackEvent('level_complete', { level: state.level, score: state.score });
 }
@@ -1906,6 +1984,7 @@ JPH.input.watchBoardFit(scheduleBoardFit);
 
 JPH.tutorial.init({ rule: 'Flip a card to complete a zigzag skew of four matching faces' });
 
+if (window.JPHFX) window.JPHFX.init();
 // Boot into the highest unlocked level (Level 1 shows the soft tutorial cue).
 startLevel(state.unlockedLevel);
 scheduleBoardFit();

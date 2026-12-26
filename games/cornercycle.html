@@ -7,13 +7,16 @@
 <link rel="stylesheet" href="jph-common.css" />
 <style>
   :root {
-    --accent: #317678; --accent-light: #3da2a5;
+    /* Theme: violet neon — hero: cycling triangle tile */
+    --stage-glow: #34245c; --stage-deep: #191034;
+    --accent: #b78cff; --accent-light: #d3b8ff;
     --power-shuffle: #633178; --power-shuffle-hover: #542966;
     --power-clear: #d5475f; --power-clear-hover: #be4055;
     --gold: #d9a94a; --gold-hover: #c6922a;
-    --tile1-fill: #d5475f; --tile1-stroke: #fff7f2;
-    --tile2-fill: #d09a2e; --tile2-stroke: #fffaf0;
-    --tile3-fill: #4049b8; --tile3-stroke: #f2f5fc;
+    --tile1-fill: #e2324b; --tile1-stroke: #fff7f2; --tile1-dark: #9e1b32; --tile1-light: #ff7a8a;
+    --tile2-fill: #f0a91e; --tile2-stroke: #fffaf0; --tile2-dark: #b96f06; --tile2-light: #ffd76a;
+    --tile3-fill: #3b4cd8; --tile3-stroke: #f2f5fc; --tile3-dark: #26359a; --tile3-light: #7b8cff;
+    --tile4-fill: #f4efe2; --tile4-stroke: #8a5cff; --tile4-dark: #c9b797; --tile4-light: #ffffff;
   }
 .board-cell.legal-target { border-color: rgba(49,120,101,.58); box-shadow: inset 0 0 0 1px rgba(49,120,101,.3), inset 0 1px 3px rgba(31,36,33,.12); }
 .board-cell.drag-target { box-shadow: inset 0 0 0 3px #317678; border-color: #317678 !important; }
@@ -43,7 +46,7 @@
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
       </button>
     </div>
-    <span class="jph-game-title-wrap"><button class="jph-game-icon-btn" data-jph-icon-download="cornercycle.svg" title="Download Cornercycle icon (SVG)" aria-label="Download Cornercycle icon as SVG"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>Cornercycle — three L-tromino tiles cycling clockwise around the centre, tile entering the fourth corner</title><rect x="0" y="0" width="64" height="64" rx="12" fill="#e6e1d6"/><rect x="6" y="6" width="26" height="26" rx="6" fill="#d5475f"/><circle cx="19" cy="19" r="7" fill="#fff7f2" stroke="#fff7f2" stroke-width="3.5"/><rect x="34" y="6" width="26" height="26" rx="6" fill="#d09a2e"/><rect x="40" y="12" width="14" height="14" rx="3" fill="#fffaf0" stroke="#fffaf0" stroke-width="3.5"/><rect x="6" y="34" width="26" height="26" rx="6" fill="#4049b8"/><polygon points="19,40 26.5,53.5 11.5,53.5" fill="#f2f5fc" stroke="#f2f5fc" stroke-width="3.5" stroke-linejoin="round"/><rect x="34" y="34" width="26" height="26" rx="6" fill="#efeae0" stroke="#317678" stroke-width="3.5" stroke-dasharray="5 3"/><path d="M50 39v11M44 45.5 50 51.5 56 45.5" fill="none" stroke="#317678" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="32" cy="32" r="11" fill="#1f2421" stroke="#fbf9f5" stroke-width="2"/><path d="M38.2 32A6.2 6.2 0 1 1 32 25.8" fill="none" stroke="#fbf9f5" stroke-width="3.5" stroke-linecap="round"/><polygon points="39.5,25.8 34.8,22.8 34.8,28.8" fill="#fbf9f5"/></svg></button><h1 class="jph-title">Cornercycle</h1></span>
+    <span class="jph-game-title-wrap"><button class="jph-game-icon-btn" data-jph-icon-download="cornercycle.svg" title="Download Cornercycle icon (SVG)" aria-label="Download Cornercycle icon as SVG"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>Cornercycle — cycling triangle tile</title><rect x="9" y="12" width="46" height="46" rx="12" fill="#26359a"/><rect x="9" y="9" width="46" height="46" rx="12" fill="#3b4cd8" stroke="#7b8cff" stroke-width="2"/><ellipse cx="22" cy="20" rx="8" ry="3.5" fill="#ffffff" opacity="0.35" transform="rotate(-24 22 20)"/><path d="M45 32 A13 13 0 1 1 32 19" fill="none" stroke="#f2f5fc" stroke-width="3.5" stroke-linecap="round"/><polygon points="31,14 39,19 31,24" fill="#f2f5fc"/><polygon points="32,25 39,38 25,38" fill="#f2f5fc"/></svg></button><h1 class="jph-title">Cornercycle</h1></span>
     <div class="jph-header-side jph-header-side--right">
       <button id="level-pill-btn" type="button" class="level-pill" title="Select Level" aria-label="Select Level" aria-haspopup="dialog">
         <span class="lab">Level</span><span id="hud-level" class="val">1</span>
@@ -117,6 +120,7 @@
 </div>
 
 <script src="jph-shell.js"></script>
+<script src="jph-fx.js"></script>
 <script>
     /**
      * CORNERCYCLE — cycle any fully occupied L tromino (3 tiles in a 2x2 footprint,
@@ -992,10 +996,10 @@
     // SHAPES: 0 circle, 1 square, 2 triangle (silhouette identity, never colour alone)
     // =========================================================================
     const SHAPES = [
-      { name: 'circle', fill: '#d5475f', stroke: '#fff7f2' },
-      { name: 'square', fill: '#d09a2e', stroke: '#fffaf0' },
-      { name: 'triangle', fill: '#4049b8', stroke: '#f2f5fc' },
-      { name: 'wild', fill: '#f4efe2', stroke: '#317678' }
+      { name: 'circle', fill: '#e2324b', stroke: '#fff7f2', dark: '#9e1b32', light: '#ff7a8a' },
+      { name: 'square', fill: '#f0a91e', stroke: '#fffaf0', dark: '#b96f06', light: '#ffd76a' },
+      { name: 'triangle', fill: '#3b4cd8', stroke: '#f2f5fc', dark: '#26359a', light: '#7b8cff' },
+      { name: 'wild', fill: '#f4efe2', stroke: '#8a5cff', dark: '#c9b797', light: '#ffffff' }
     ];
     const FAMILY_LABELS = {
       stones: 'Stones', bonus: 'Bonus ★', rot: 'Rot', cracked: 'Cracked Stones',
@@ -1360,6 +1364,8 @@
         }
         renderHUD(); renderBoard();
         spawnScorePopup(wave.clearedCoords, wave.waveScore, wave.wave, wave.ls.length, phaseLabel);
+        fxShardWave(fxCaptureCells(wave.clearedCoords));
+        
         await JPH.sleepFor('clear');
         if (seq !== resolveSequence || sessionId !== state.levelSessionId) return false;
         state.grid = cloneGrid(wave.snapshotAfter);
@@ -1370,6 +1376,12 @@
           if (t && typeof t === 'object') t.anim = 'advance';
         }
         renderBoard();
+        for (const h of wave.haloCoords) {
+          const t = state.grid[h.r] && state.grid[h.r][h.c];
+          const pal = fxPalForTile(t);
+          fxSparkleCell(h.r, h.c, pal && pal.light);
+        }
+        if (wave.haloCoords.length) fxRingAtCells(wave.haloCoords, '#b78cff');
         await JPH.sleepFor('upgradeHold');
         if (seq !== resolveSequence || sessionId !== state.levelSessionId) return false;
         clearTransientAnimations();
@@ -1403,6 +1415,9 @@
       arm2Tile.slideFrom = { dr: spec.arm2.r - spec.apex.r, dc: spec.arm2.c - spec.apex.c }; arm2Tile.anim = 'rotate';
       sound.playCycle();
       renderBoard();
+      fxLandCell(spec.apex.r, spec.apex.c, state.grid[spec.apex.r][spec.apex.c]);
+      fxLandCell(spec.arm1.r, spec.arm1.c, state.grid[spec.arm1.r][spec.arm1.c]);
+      fxLandCell(spec.arm2.r, spec.arm2.c, state.grid[spec.arm2.r][spec.arm2.c]);
       try {
         await JPH.sleepFor('slide');
         if (seq !== resolveSequence || sessionId !== state.levelSessionId) return;
@@ -1445,6 +1460,7 @@
           tile.anim = 'place';
           sound.playPlace();
           renderBoard();
+          fxLandCell(cell.r, cell.c, tile);
           await JPH.sleepFor('place');
           if (seq !== resolveSequence || sessionId !== state.levelSessionId) return;
           clearTransientAnimations();
@@ -1734,22 +1750,91 @@
     }
     JPH.registerBoard({ densityClass: 'veryDense', blockerClass: 'standard' });
   JPH.registerTiles({
-  paletteVars: ['--tile1-fill', '--tile1-stroke', '--tile2-fill', '--tile2-stroke', '--tile3-fill', '--tile3-stroke'],
+  paletteVars: ['--tile1-fill', '--tile1-stroke', '--tile1-dark', '--tile1-light', '--tile2-fill', '--tile2-stroke', '--tile2-dark', '--tile2-light', '--tile3-fill', '--tile3-stroke', '--tile3-dark', '--tile3-light', '--tile4-fill', '--tile4-stroke', '--tile4-dark', '--tile4-light'],
   paint: (tile, ctx) => createTileSVG(tile, { ghost: ctx.ghost, palette: ctx.palette })
 });
+
+    // --- Violet neon VFX hooks (jph-fx.js; guarded fire-and-forget) ---
+    function fxCellCenter(r, c) {
+      const el = document.querySelector(`.board-cell[data-row="${r}"][data-col="${c}"]`);
+      if (!el) return null;
+      const b = el.getBoundingClientRect();
+      if (!b.width) return null;
+      return { x: b.left + b.width / 2, y: b.top + b.height / 2, rect: { left: b.left, top: b.top, width: b.width, height: b.height } };
+    }
+    function fxPalForTile(tile) {
+      const shape = shapeOf(tile);
+      return SHAPES[shape === null ? 0 : shape] || SHAPES[0];
+    }
+    // Colours captured BEFORE removal; rects measured AFTER render.
+    function fxCaptureCells(cells) {
+      return (cells || []).map((p) => {
+        const t = state.grid[p.r] && state.grid[p.r][p.c];
+        return [p.r, p.c, fxPalForTile(t)];
+      });
+    }
+    function fxShardWave(cellPals) {
+      if (!window.JPHFX || !cellPals || !cellPals.length) return;
+      const per = Math.max(4, Math.min(18, Math.round(140 / cellPals.length)));
+      const [or, oc] = cellPals[0];
+      for (const [r, c, pal] of cellPals) {
+        const ctr = fxCellCenter(r, c);
+        if (!ctr || !pal) continue;
+        const delay = Math.min(0.16, (Math.abs(r - or) + Math.abs(c - oc)) * 0.035);
+        window.JPHFX.shards(ctr.rect, { colors: [pal.fill, pal.light, pal.dark].filter(Boolean), count: per, delay });
+      }
+    }
+    function fxSparkleCell(r, c, color, delay) {
+      if (!window.JPHFX) return;
+      const ctr = fxCellCenter(r, c);
+      if (ctr) window.JPHFX.sparkle(ctr.x, ctr.y, { colors: color ? [color, '#fff6d8'] : undefined, count: 6, delay: delay || 0 });
+    }
+    function fxRingAtCells(cells, color) {
+      if (!window.JPHFX || !cells || !cells.length) return;
+      let x = 0, y = 0, n = 0;
+      for (const cell of cells) {
+        const r = Array.isArray(cell) ? cell[0] : cell.r;
+        const c = Array.isArray(cell) ? cell[1] : cell.c;
+        const ctr = fxCellCenter(r, c);
+        if (ctr) { x += ctr.x; y += ctr.y; n++; }
+      }
+      if (n) window.JPHFX.ring(x / n, y / n, { color: color || '#b78cff' });
+    }
+    
+    function fxLandCell(r, c, tile) {
+      if (!window.JPHFX) return;
+      const pal = fxPalForTile(tile);
+      fxSparkleCell(r, c, pal && pal.light);
+      const ctr = fxCellCenter(r, c);
+      if (ctr) window.JPHFX.ring(ctr.x, ctr.y, { color: (pal && pal.light) || '#b78cff', r1: 30, width: 3.5 });
+    }
+
 function createTileSVG(tile, options) {
       const shape = shapeOf(tile);
       const palBase = SHAPES[shape === null ? 0 : shape];
-      const pal = (options && options.palette) ? Object.assign({}, palBase, { fill: options.palette['--tile' + ((shape === null ? 0 : shape) + 1) + '-fill'] || palBase.fill, stroke: options.palette['--tile' + ((shape === null ? 0 : shape) + 1) + '-stroke'] || palBase.stroke }) : palBase;
+      const pal = (options && options.palette) ? Object.assign({}, palBase, { fill: options.palette['--tile' + ((shape === null ? 0 : shape) + 1) + '-fill'] || palBase.fill, stroke: options.palette['--tile' + ((shape === null ? 0 : shape) + 1) + '-stroke'] || palBase.stroke, dark: options.palette['--tile' + ((shape === null ? 0 : shape) + 1) + '-dark'] || palBase.dark || palBase.fill, light: options.palette['--tile' + ((shape === null ? 0 : shape) + 1) + '-light'] || palBase.light || palBase.fill }) : palBase;
+      const ghost = !!(options && options.ghost);
       const ns = 'http://www.w3.org/2000/svg';
       const svg = document.createElementNS(ns, 'svg');
       svg.setAttribute('viewBox', '0 0 64 64');
       svg.setAttribute('class', 'tile-solid');
       svg.setAttribute('aria-hidden', 'true');
-      const rect = svgEl(ns, 'rect', { x: '3', y: '3', width: '58', height: '58', rx: '14' });
-      rect.setAttribute('fill', pal.fill);
-      svg.appendChild(rect);
-      svg.appendChild(svgEl(ns, 'path', { d: 'M3,17 Q3,3 17,3 L47,3 Q61,3 61,17 L61,21 Q32,11 3,21 Z', fill: '#ffffff', opacity: '0.2' }));
+      if (ghost) {
+        // Ghost preview: dashed provisional outline, no shade or specular.
+        const grect = svgEl(ns, 'rect', { x: '3', y: '3', width: '58', height: '58', rx: '14', fill: pal.fill });
+        grect.setAttribute('fill-opacity', '0.45');
+        grect.setAttribute('stroke', pal.stroke); grect.setAttribute('stroke-width', '2.5'); grect.setAttribute('stroke-dasharray', '5 3');
+        svg.appendChild(grect);
+      } else {
+        // Materialised body: dark shade offset 2px down, main fill with a
+        // light rim, white specular ellipse inside the silhouette.
+        svg.appendChild(svgEl(ns, 'rect', { x: '3', y: '5', width: '58', height: '58', rx: '14', fill: pal.dark }));
+        const rect = svgEl(ns, 'rect', { x: '3', y: '3', width: '58', height: '58', rx: '14' });
+        rect.setAttribute('fill', pal.fill);
+        rect.setAttribute('stroke', pal.light); rect.setAttribute('stroke-width', '2');
+        svg.appendChild(rect);
+        svg.appendChild(svgEl(ns, 'ellipse', { cx: '20', cy: '15', rx: '9', ry: '4', fill: '#ffffff', opacity: '0.35', transform: 'rotate(-24 20 15)' }));
+      }
       if (shape !== null) appendSilhouette(svg, ns, shape, pal.stroke);
       return svg;
     }
@@ -1885,7 +1970,7 @@ function createTileSVG(tile, options) {
               pips.className = 'bonus-mark';
               pips.style.left = 'auto'; pips.style.right = '3px';
               pips.setAttribute('aria-hidden', 'true');
-              pips.textContent = '••'.slice(0, Math.max(0, cellTerrain.hp || 0));
+              pips.textContent = '■■'.slice(0, Math.max(0, cellTerrain.hp || 0));
               cellEl.appendChild(pips);
             }
             gridEl.appendChild(cellEl);
@@ -1994,6 +2079,11 @@ function createTileSVG(tile, options) {
       document.getElementById('overlay-restart-btn').textContent = 'Replay';
       document.getElementById('overlay-revive-btn').classList.add('hidden');
       overlay.classList.remove('hidden');
+      if (window.JPHFX) {
+        window.JPHFX.confetti({ count: 90 });
+        const card = overlay.querySelector('.overlay-card');
+        if (card) window.JPHFX.celebrate(card, { perPoint: 5 });
+      }
       updatePowerupButtons();
       syncOverlayCompact();
       renderLevelTabs();
@@ -2309,6 +2399,7 @@ JPH.bindHintTaps(boardGridEl, cellHintAt);
 
     // Boot into highest unlocked level.
     JPH.tutorial.init({ rule: 'Cycle a full corner of three tiles to form matching L corners.' });
+    if (window.JPHFX) window.JPHFX.init();
     startLevel(state.unlockedLevel);
     scheduleBoardFit();
   </script>

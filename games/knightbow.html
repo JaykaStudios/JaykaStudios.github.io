@@ -7,35 +7,37 @@
 <link rel="stylesheet" href="jph-common.css" />
 <style>
   :root {
-    --accent: #316378; --accent-light: #468dab;
-    --teal: #316378;
+    /* Theme: crimson court — hero: knight hourglass */
+    --stage-glow: #5c1d24; --stage-deep: #2b0e13;
+    --accent: #ff6b6b; --accent-light: #ffa49d;
+    --teal: #ff6b6b;
     --power-shuffle: #5e3178;
     --power-shuffle-hover: #502966;
     --power-clear: #d5476a;
     --power-clear-hover: #be4060;
-    --coral: #cb3c60;
-    --slate: #4049b8;
-    --amber: #b18925;
-    --tile1-fill: #4049b8; --tile1-stroke: #fbf9f5;
-    --tile2-fill: #cb3c60; --tile2-stroke: #fbf9f5;
-    --tile3-fill: #b18925; --tile3-stroke: #fbf9f5;
+    --coral: #e0324b;
+    --slate: #2f49e0;
+    --amber: #eaa810;
+    --tile1-fill: #2f49e0; --tile1-stroke: #eef4ff; --tile1-dark: #1d2a7a; --tile1-light: #8296ff;
+    --tile2-fill: #e0324b; --tile2-stroke: #fff5f5; --tile2-dark: #9e1b32; --tile2-light: #ff7a8a;
+    --tile3-fill: #eaa810; --tile3-stroke: #fffaf0; --tile3-dark: #96690a; --tile3-light: #ffd76a;
   }
 .swap-actions {display:flex;flex-direction:column;gap:6px;align-items:stretch;flex-shrink:0}
 #btn-swap {min-height:44px;padding:8px 13px;border-radius:12px;background:var(--teal);color:#fff;font-weight:800;font-size:14px;cursor:pointer;box-shadow:0 2px 4px rgba(47,122,120,.3);transition:transform .1s,opacity .15s}
-#btn-swap:hover {background:#274f60}
+#btn-swap:hover {background:#d94f4f}
 #btn-swap:active {transform:scale(.96)}
 #btn-swap:disabled {opacity:.38;cursor:default;box-shadow:none}
-.board-cell.selected-swap {border-color:var(--teal);box-shadow:0 0 0 3px rgba(47,122,120,.45),0 2px 6px rgba(31,36,33,.2);z-index:5}
+.board-cell.selected-swap {border-color:var(--teal);box-shadow:0 0 0 3px rgba(255,107,107,.45),0 2px 6px rgba(31,36,33,.2);z-index:5}
 .board-cell.partner-hint {border-style:dashed;border-color:var(--teal)}
 .board-cell.partner-illegal {border-style:dashed;border-color:#a9a296;opacity:.72}
-.board-cell.preview-swap {border-color:var(--teal);box-shadow:0 0 0 3px rgba(47,122,120,.5);z-index:5}
-.board-cell.spawn-possible {border-style:dashed;box-shadow:inset 0 0 0 2px rgba(47,122,120,.35),inset 0 1px 3px rgba(31,36,33,.12)}
-.board-cell.preview-hg1 {box-shadow:inset 0 0 0 3px var(--teal),inset 0 1px 3px rgba(31,36,33,.12) !important;border-color:var(--teal) !important}
-.badge-partner {top:-6px;left:50%;transform:translateX(-50%);padding:1px 5px;border-radius:9999px;background:var(--teal);color:#fbf9f5;font-size:9px}
+.board-cell.preview-swap {border-color:var(--teal);box-shadow:0 0 0 3px rgba(255,107,107,.5);z-index:5}
+.board-cell.spawn-possible {border-style:dashed;box-shadow:inset 0 0 0 2px rgba(255,107,107,.35),inset 0 1px 3px rgba(31,36,33,.12)}
+.board-cell.preview-hg1 {box-shadow:inset 0 0 0 3px var(--teal),inset 0 1px 3px rgba(255,107,107,.18) !important;border-color:var(--teal) !important}
+.badge-partner {top:-6px;left:50%;transform:translateX(-50%);padding:1px 5px;border-radius:5px;background:var(--teal);color:#fbf9f5;font-size:9px}
 .badge-partner.illegal {background:#8a8f89}
-.badge-axis-lock {top:-6px;left:50%;transform:translateX(-50%);padding:1px 5px;border-radius:9999px;background:var(--surface);border:1.5px solid var(--teal);color:var(--teal);font-size:9px}
-.badge-near {top:-6px;left:50%;transform:translateX(-50%);padding:1px 5px;border-radius:9999px;background:var(--surface);border:1.5px solid var(--amber);color:var(--amber);font-size:9px}
-.badge-pull {bottom:-4px;right:-4px;padding:1px 5px;border-radius:9999px;background:var(--teal);color:#fbf9f5;font-size:10px}
+.badge-axis-lock {top:-6px;left:50%;transform:translateX(-50%);padding:1px 5px;border-radius:5px;background:var(--surface);border:1.5px solid var(--teal);color:var(--teal);font-size:9px}
+.badge-near {top:-6px;left:50%;transform:translateX(-50%);padding:1px 5px;border-radius:5px;background:var(--surface);border:1.5px solid var(--amber);color:var(--amber);font-size:9px}
+.badge-pull {bottom:-4px;right:-4px;padding:1px 5px;border-radius:5px;background:var(--teal);color:#fbf9f5;font-size:10px}
 @media (max-width:430px){
 #btn-swap {padding:8px 10px;font-size:13px}
 }
@@ -51,7 +53,7 @@
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
       </button>
     </div>
-    <span class="jph-game-title-wrap"><button type="button" class="jph-game-icon-btn" data-jph-icon-download="knightbow.svg" title="Download Knightbow icon (SVG)" aria-label="Download Knightbow icon as SVG"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>Knightbow — dashed knight L-leap swapping tiles over an hourglass</title><rect x="0" y="0" width="64" height="64" rx="12" fill="#e6e1d6"/><polygon points="12,6 52,6 32,32" fill="#316378" opacity="0.10"/><polygon points="12,58 52,58 32,32" fill="#316378" opacity="0.10"/><rect x="5" y="11" width="24" height="24" rx="6" fill="#fbf9f5" stroke="#316378" stroke-width="2.5"/><rect x="37" y="27" width="24" height="24" rx="6" fill="#fbf9f5" stroke="#316378" stroke-width="2.5" stroke-dasharray="5 3"/><path d="M17 23H49V39" fill="none" stroke="#316378" stroke-width="3" stroke-dasharray="4.5 3.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="17" cy="23" r="8" fill="#4049b8" stroke="rgba(31,36,33,0.22)" stroke-width="1.5"/><circle cx="17" cy="23" r="5" fill="#ffffff" opacity="0.16"/><polygon points="41,31 57,31 57,47 41,47" fill="#cb3c60" stroke="rgba(31,36,33,0.22)" stroke-width="1.5" stroke-linejoin="round"/><polygon points="44,34 54,34 54,44 44,44" fill="#ffffff" opacity="0.16"/><circle cx="17" cy="23" r="2.2" fill="#316378" stroke="#fbf9f5" stroke-width="1"/><polygon points="43.5,28 54.5,28 49,36" fill="#316378"/></svg></button><h1 class="jph-title">Knightbow</h1></span>
+    <span class="jph-game-title-wrap"><button type="button" class="jph-game-icon-btn" data-jph-icon-download="knightbow.svg" title="Download Knightbow icon (SVG)" aria-label="Download Knightbow icon as SVG"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>Knightbow — glossy crimson hourglass</title><rect x="3" y="3" width="58" height="58" rx="13" fill="#2b0e13" stroke="#ff6b6b" stroke-width="2"/><path d="M10 8 L54 8 L37 32 L54 56 L10 56 L27 32 Z" fill="#9e1b32" transform="translate(0 2.5)"/><path d="M10 8 L54 8 L37 32 L54 56 L10 56 L27 32 Z" fill="#e0324b" stroke="#ff7a8a" stroke-width="2" stroke-linejoin="round"/><ellipse cx="26" cy="16" rx="6" ry="2.6" fill="#ffffff" opacity="0.38" transform="rotate(-24 26 16)"/><circle cx="32" cy="32" r="3.2" fill="#ffd76a"/></svg></button><h1 class="jph-title">Knightbow</h1></span>
     <div class="jph-header-side jph-header-side--right">
 
       <button id="level-pill-btn" type="button" class="level-pill" title="Select Level" aria-label="Select Level">
@@ -128,6 +130,7 @@
 </div>
 
 <script src="jph-shell.js"></script>
+<script src="jph-fx.js"></script>
 <script>
 /**
  * KNIGHTBOW — swap two tiles a knight's move apart (wide = 2 east-west + 1
@@ -891,7 +894,10 @@ function createTutorialHandElement(){
   return wrap;
 }
 /* ================= SVG tiles ================= */
-const SHAPE_FILL=['#4049b8','#cb3c60','#b18925'];
+const SHAPE_FILL=['#2f49e0','#e0324b','#eaa810'];
+const SHAPE_DARK=['#1d2a7a','#9e1b32','#96690a'];
+const SHAPE_LIGHT=['#8296ff','#ff7a8a','#ffd76a'];
+const SHAPE_STROKE=['#eef4ff','#fff5f5','#fffaf0'];
 function makeSilhouette(s,attrs){
   const ns='http://www.w3.org/2000/svg';
   let el;
@@ -906,28 +912,88 @@ function createShapeTileSVG(s,options){
   const opts=options||{};const ghost=!!opts.ghost,anchored=!!opts.anchored;
   const ns='http://www.w3.org/2000/svg';const svg=document.createElementNS(ns,'svg');
   svg.setAttribute('viewBox','0 0 64 64');svg.setAttribute('class','shape-svg');svg.setAttribute('aria-hidden','true');
+  const idx=Math.max(0,Math.min(2,s||0));
+  const pal={fill:SHAPE_FILL[idx]||'#888888',stroke:SHAPE_STROKE[idx]||'#fbf9f5',dark:SHAPE_DARK[idx]||'#555555',light:SHAPE_LIGHT[idx]||'#ffffff'};
+  if(opts.palette){pal.fill=opts.palette['--tile'+(idx+1)+'-fill']||pal.fill;pal.stroke=opts.palette['--tile'+(idx+1)+'-stroke']||pal.stroke;pal.dark=opts.palette['--tile'+(idx+1)+'-dark']||pal.dark;pal.light=opts.palette['--tile'+(idx+1)+'-light']||pal.light;}
   if(ghost){
-    svg.appendChild(makeSilhouette(s,{fill:'rgba(47,122,120,0.14)',stroke:'#316378','stroke-width':'2.5','stroke-dasharray':'5 3'}));
+    svg.appendChild(makeSilhouette(s,{fill:'rgba(255,107,107,0.14)',stroke:'#ffa49d','stroke-width':'2.5','stroke-dasharray':'5 3'}));
     return svg;
   }
-  const fill=(opts.palette&&opts.palette['--tile'+(Math.max(0,Math.min(2,s||0))+1)+'-fill'])||SHAPE_FILL[s]||'#888888';
-  const stroke=(opts.palette&&opts.palette['--tile'+(Math.max(0,Math.min(2,s||0))+1)+'-stroke'])||'#fbf9f5';
-  svg.appendChild(makeSilhouette(s,{fill:fill,stroke:'rgba(31,36,33,0.22)','stroke-width':'2'}));
-  const inner=makeSilhouette(s,{fill:'#ffffff',opacity:'0.16',stroke:'none'});
-  inner.setAttribute('transform','translate(32 32) scale(0.62) translate(-32 -32)');
-  svg.appendChild(inner);
+  const shadeBase=makeSilhouette(s,{fill:pal.dark,stroke:'none'});
+  shadeBase.setAttribute('transform','translate(0 2.5)');
+  svg.appendChild(shadeBase);
+  svg.appendChild(makeSilhouette(s,{fill:pal.fill,stroke:pal.light,'stroke-width':'2'}));
+  const bottomShade=document.createElementNS(ns,'ellipse');bottomShade.setAttribute('cx','32');bottomShade.setAttribute('cy','46');bottomShade.setAttribute('rx','10');bottomShade.setAttribute('ry','3');bottomShade.setAttribute('fill',pal.dark);bottomShade.setAttribute('opacity','0.25');svg.appendChild(bottomShade);
   if(anchored){
-    const ring=makeSilhouette(s,{fill:'none',stroke:stroke,'stroke-width':'2','stroke-dasharray':'4 3',opacity:'0.95'});
+    const ring=makeSilhouette(s,{fill:'none',stroke:pal.stroke,'stroke-width':'2','stroke-dasharray':'4 3',opacity:'0.95'});
     ring.setAttribute('transform','translate(32 32) scale(0.8) translate(-32 -32)');
     svg.appendChild(ring);
+  }else{
+    const rim=makeSilhouette(s,{fill:'none',stroke:pal.light,'stroke-width':'2',opacity:'0.75'});
+    rim.setAttribute('transform','translate(32 32) scale(0.82) translate(-32 -32)');
+    svg.appendChild(rim);
   }
+  const spec=document.createElementNS(ns,'ellipse');
+  if(s===2){spec.setAttribute('cx','32');spec.setAttribute('cy','26');spec.setAttribute('rx','4');spec.setAttribute('ry','2.2');spec.setAttribute('transform','rotate(-24 32 26)');}
+  else if(s===0){spec.setAttribute('cx','24');spec.setAttribute('cy','20');spec.setAttribute('rx','6.5');spec.setAttribute('ry','3');spec.setAttribute('transform','rotate(-24 24 20)');}
+  else{spec.setAttribute('cx','21');spec.setAttribute('cy','19');spec.setAttribute('rx','8');spec.setAttribute('ry','3.5');spec.setAttribute('transform','rotate(-24 21 19)');}
+  spec.setAttribute('fill','#ffffff');spec.setAttribute('opacity','0.38');svg.appendChild(spec);
   return svg;
 }
 JPH.registerBoard({ densityClass: 'dense', blockerClass: 'slide' });
   JPH.registerTiles({
-  paletteVars: ['--tile1-fill','--tile1-stroke','--tile2-fill','--tile2-stroke','--tile3-fill','--tile3-stroke'],
+  paletteVars: ['--tile1-fill','--tile1-stroke','--tile1-dark','--tile1-light','--tile2-fill','--tile2-stroke','--tile2-dark','--tile2-light','--tile3-fill','--tile3-stroke','--tile3-dark','--tile3-light'],
   paint: (v, ctx) => createShapeTileSVG(v, ctx)
 });
+function fxPal(idx) { const i = Math.max(0, Math.min(2, idx || 0)); return { fill: SHAPE_FILL[i], stroke: SHAPE_STROKE[i], dark: SHAPE_DARK[i], light: SHAPE_LIGHT[i] }; }
+    // --- Crimson court VFX hooks (jph-fx.js; guarded so knightbow alone still runs) ---
+    function fxCellCenter(r, c) {
+      const el = document.querySelector(`.board-cell[data-row="${r}"][data-col="${c}"]`);
+      if (!el) return null;
+      const b = el.getBoundingClientRect();
+      if (!b.width) return null;
+      return { x: b.left + b.width / 2, y: b.top + b.height / 2, rect: { left: b.left, top: b.top, width: b.width, height: b.height } };
+    }
+    function fxShardWave(cellIdx) {
+      if (!window.JPHFX || !cellIdx.length) return;
+      const per = Math.max(4, Math.min(18, Math.round(140 / cellIdx.length)));
+      const [or, oc] = cellIdx[0];
+      for (const [r, c, idx] of cellIdx) {
+        const ctr = fxCellCenter(r, c);
+        if (!ctr) continue;
+        const pal = fxPal(idx);
+        const delay = Math.min(0.16, (Math.abs(r - or) + Math.abs(c - oc)) * 0.035);
+        window.JPHFX.shards(ctr.rect, { colors: [pal.fill, pal.light, pal.dark], count: per, delay });
+      }
+    }
+    function fxSparkleCell(r, c, color, delay) {
+      if (!window.JPHFX) return;
+      const ctr = fxCellCenter(r, c);
+      if (ctr) window.JPHFX.sparkle(ctr.x, ctr.y, { colors: color ? [color, '#fff6d8'] : undefined, count: 6, delay: delay || 0 });
+    }
+    function fxRingAtCells(cells, color) {
+      if (!window.JPHFX || !cells.length) return;
+      let x = 0, y = 0, n = 0;
+      for (const [r, c] of cells) {
+        const ctr = fxCellCenter(r, c);
+        if (ctr) { x += ctr.x; y += ctr.y; n++; }
+      }
+      if (n) window.JPHFX.ring(x / n, y / n, { color: color || '#ff6b6b' });
+    }
+    function fxLandCell(r, c, idx) {
+      if (!window.JPHFX) return;
+      const pal = fxPal(idx);
+      fxSparkleCell(r, c, pal.light);
+      const ctr = fxCellCenter(r, c);
+      if (ctr) window.JPHFX.ring(ctr.x, ctr.y, { color: pal.light, r1: 30, width: 3.5 });
+    }
+    
+    function fxWinOverlay(overlay) {
+      if (!window.JPHFX) return;
+      window.JPHFX.confetti({ count: 90 });
+      const card = overlay.querySelector('.overlay-card');
+      if (card) window.JPHFX.celebrate(card, { perPoint: 5 });
+    }
 function createStoneSVG(cracked){
   const ns='http://www.w3.org/2000/svg';const svg=document.createElementNS(ns,'svg');
   svg.setAttribute('viewBox','0 0 64 64');svg.setAttribute('class','w-full h-full');svg.setAttribute('style','width:100%;height:100%');svg.setAttribute('aria-hidden','true');
@@ -1315,6 +1381,8 @@ async function playWaveList(waves,seq,isSpawn){
     for(const pt of w.clearedCoords){const t=state.grid[pt.r]&&state.grid[pt.r][pt.c];if(isTile(t))t.anim='clear';}
     renderHUD();renderBoard();
     spawnScorePopup(w.clearedCoords,w.score,w.wave);
+    fxShardWave(w.clearedCoords.map(pt=>{const t=state.grid[pt.r]&&state.grid[pt.r][pt.c];return [pt.r,pt.c,isTile(t)?t.s:0];}));
+    if(w.wave>1)fxRingAtCells(w.clearedCoords.map(pt=>[pt.r,pt.c]));
     await JPH.sleepFor('clearHold');if(seq!==resolveSequence)return false;
     state.grid=cloneGrid(w.gridAfter);
     state.blockMeta=cloneBlockMeta(w.blockMetaAfter);
@@ -1324,6 +1392,7 @@ async function playWaveList(waves,seq,isSpawn){
     }
     if(w.pulls.length)sound.playPull();
     renderBoard();
+    w.pulls.forEach((pull,idx)=>{const t=state.grid[pull.to.r]&&state.grid[pull.to.r][pull.to.c];if(isTile(t))fxSparkleCell(pull.to.r,pull.to.c,SHAPE_LIGHT[t.s],Math.min(0.15,idx*0.04));});
     await JPH.sleepFor((w.pulls.length)?'slideHold':'noopHold');
     if(seq!==resolveSequence)return false;
     clearTransientAnimations();
@@ -1341,6 +1410,7 @@ function applyChargesForMove(move){
     if(state.chargedCounts[k]>=3){
       state.chargedCounts[k]=0;burstTotal+=150;
       spawnScorePopup([p],150,0,'CHARGED +150');
+      ;
     }
   }
   if(burstTotal>0){
@@ -1373,6 +1443,8 @@ async function executeSwap(){
     renderHUD();renderBoard();
     await JPH.sleepFor('slide');if(seq!==resolveSequence)return;
     clearTransientAnimations();
+    fxLandCell(move.b.r,move.b.c,tileA.s);
+    fxLandCell(move.a.r,move.a.c,tileB.s);
     if(sim.waves.length){
       const ok=await playWaveList(sim.waves,seq,false);
       if(!ok||seq!==resolveSequence)return;
@@ -1392,6 +1464,7 @@ async function executeSwap(){
       renderQueue(true);renderBoard();
       await queueFlight();if(seq!==resolveSequence)return;
       clearTransientAnimations();
+      fxLandCell(spawnCell.r,spawnCell.c,spawnShape);
       const spawnSim=resolveSpawnWave(state.grid,state.blockMeta,state.bonusSet);
       if(spawnSim.waves.length){
         const ok2=await playWaveList(spawnSim.waves,seq,true);
@@ -1445,6 +1518,7 @@ function completeLevel(){
   document.getElementById('overlay-revive-btn').classList.add('hidden');
   overlay.classList.remove('hidden');
   syncOverlayCompact();
+  fxWinOverlay(overlay);
   sound.playWin();
   JPH.bridge.interstitial('knightbow_level_complete');
   trackEvent('level_complete',{level:state.level,score:state.score});
@@ -1777,6 +1851,7 @@ document.getElementById('game-back-btn').addEventListener('click',()=>{
 JPH.input.watchBoardFit(scheduleBoardFit);
 
 JPH.tutorial.init({ rule: 'Swap tiles a knight move apart to build an hourglass of eight.' });
+if(window.JPHFX)window.JPHFX.init();
 /* Boot into highest unlocked level */
 startLevel(state.unlockedLevel);
 scheduleBoardFit();

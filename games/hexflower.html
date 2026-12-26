@@ -7,13 +7,15 @@
 <link rel="stylesheet" href="jph-common.css" />
 <style>
   :root {
-    --accent: #316678; --accent-light: #3d8ba5;
+    /* Theme: woodland — hero: ring hex flower */
+    --stage-glow: #2e4a22; --stage-deep: #16240f;
+    --accent: #a5d66a; --accent-light: #c9eba0;
     --power-shuffle: #6a3178; --power-shuffle-hover: #5a2966;
-    --power-clear: #d57647; --power-clear-hover: #be6a40;
+    --power-clear: #d55a47; --power-clear-hover: #be5140;
     --gold: #d9c54a; --gold-hover: #c6b12a;
-    --tile1-fill: #d57647; --tile1-stroke: #fff7f2;
-    --tile2-fill: #d2bc2d; --tile2-stroke: #fffaf0;
-    --tile3-fill: #296d84; --tile3-stroke: #f0fdfa;
+    --tile1-fill: #e03224; --tile1-stroke: #fff7f2; --tile1-dark: #9c1b10; --tile1-light: #ff7a68;
+    --tile2-fill: #eaa810; --tile2-stroke: #fffaf0; --tile2-dark: #96690a; --tile2-light: #ffd14d;
+    --tile3-fill: #0e9bb5; --tile3-stroke: #f0fdfa; --tile3-dark: #065c6e; --tile3-light: #5fd4e8;
   }
 #board-grid { display: block; max-width: none; max-height: none; aspect-ratio: auto; touch-action: none; }
 /* Honeycomb cells: pointy-top hexagons placed by offset coordinates. */
@@ -25,12 +27,12 @@
 .cell-blocked:active{filter:none}
 .hex-layer{position:absolute;inset:4%;width:92%;height:92%;pointer-events:none;z-index:1}
 .hex-overlay{position:absolute;inset:4%;width:92%;height:92%;pointer-events:none;z-index:8}
-.legal-dot{position:absolute;left:calc(30% - 4px);top:calc(32% - 4px);width:8px;height:8px;border-radius:9999px;background:#316678;opacity:.75;z-index:12;pointer-events:none;box-shadow:inset 0 1px 1px rgba(255,255,255,.6)}
-.corner-badge{position:absolute;top:6%;right:6%;z-index:20;min-width:16px;height:16px;padding:0 3px;border-radius:9999px;font-size:9px;font-weight:800;line-height:16px;text-align:center;pointer-events:none;box-shadow:0 1px 2px rgba(31,36,33,.22)}
-.preview-badge{background:#d57647;color:#fbf9f5;top:6%;right:6%}
+.legal-dot{position:absolute;left:calc(30% - 4px);top:calc(32% - 4px);width:8px;height:8px;border-radius:2px;transform:rotate(45deg);background:#a5d66a;opacity:.85;z-index:12;pointer-events:none;box-shadow:inset 0 1px 1px rgba(255,255,255,.6)}
+.corner-badge{position:absolute;top:6%;right:6%;z-index:20;min-width:16px;height:16px;padding:0 3px;border-radius:5px;font-size:9px;font-weight:800;line-height:16px;text-align:center;pointer-events:none;box-shadow:0 1px 2px rgba(31,36,33,.22)}
+.preview-badge{background:#e03224;color:#fbf9f5;top:6%;right:6%}
 .advance-badge{background:#bca828;color:#fbf9f5;top:auto;bottom:6%;right:6%;left:auto;height:15px;line-height:15px;font-size:8px;padding:0 4px}
 .keystone-badge{background:#1f2421;color:#d9c54a;font-size:11px;line-height:15px}
-.charge-badge{background:#fbf9f5;color:#316678;border:1px solid #d6d0c3;top:auto;bottom:6%;left:6%;right:auto;letter-spacing:1px;font-size:8px}
+.charge-badge{background:#fbf9f5;color:#2e4a22;border:1px solid #d6d0c3;top:auto;bottom:6%;left:6%;right:auto;letter-spacing:1px;font-size:8px}
 .tile-wrap{position:absolute;inset:4%;width:92%;height:92%;z-index:4;pointer-events:none}
 /* The notes-layer selection outline uses the tile footprint, so cancel the
    shared 1.06 selected-tile pop (jph-common.css) that grew tiles out of it,
@@ -47,7 +49,7 @@
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
       </button>
     </div>
-    <span class="jph-game-title-wrap"><button class="jph-game-icon-btn" data-jph-icon-download="hexflower.svg" title="Download Hexflower icon (SVG)" aria-label="Download Hexflower icon as SVG"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>Hexflower — a red ring petal hex slides west into the missing petal of a flower</title><rect x="0" y="0" width="64" height="64" rx="12" fill="#e6e1d6"/><polygon points="40.6,23 48.4,27.5 48.4,36.5 40.6,41 32.8,36.5 32.8,27.5" fill="#ece5d6" stroke="#d3cab8" stroke-width="1.2" stroke-linejoin="round"/><polygon points="40.6,23 48.4,27.5 48.4,36.5 40.6,41 32.8,36.5 32.8,27.5" fill="none" stroke="#316678" stroke-width="1.2" stroke-dasharray="2.4 1.7" stroke-linejoin="round"/><polygon points="9.4,23 17.2,27.5 17.2,36.5 9.4,41 1.6,36.5 1.6,27.5" fill="#d57647" stroke="#ffffff" stroke-opacity="0.65" stroke-width="1.2" stroke-linejoin="round"/><circle cx="9.4" cy="32" r="3.1" fill="none" stroke="#fff7f2" stroke-width="1.7"/><circle cx="9.4" cy="32" r="1.1" fill="#fff7f2"/><polygon points="17.2,9.5 25,14 25,23 17.2,27.5 9.4,23 9.4,14" fill="#d57647" stroke="#ffffff" stroke-opacity="0.65" stroke-width="1.2" stroke-linejoin="round"/><circle cx="17.2" cy="18.5" r="3.1" fill="none" stroke="#fff7f2" stroke-width="1.7"/><circle cx="17.2" cy="18.5" r="1.1" fill="#fff7f2"/><polygon points="32.8,9.5 40.6,14 40.6,23 32.8,27.5 25,23 25,14" fill="#d57647" stroke="#ffffff" stroke-opacity="0.65" stroke-width="1.2" stroke-linejoin="round"/><circle cx="32.8" cy="18.5" r="3.1" fill="none" stroke="#fff7f2" stroke-width="1.7"/><circle cx="32.8" cy="18.5" r="1.1" fill="#fff7f2"/><polygon points="17.2,36.5 25,41 25,50 17.2,54.5 9.4,50 9.4,41" fill="#d57647" stroke="#ffffff" stroke-opacity="0.65" stroke-width="1.2" stroke-linejoin="round"/><circle cx="17.2" cy="45.5" r="3.1" fill="none" stroke="#fff7f2" stroke-width="1.7"/><circle cx="17.2" cy="45.5" r="1.1" fill="#fff7f2"/><polygon points="32.8,36.5 40.6,41 40.6,50 32.8,54.5 25,50 25,41" fill="#d57647" stroke="#ffffff" stroke-opacity="0.65" stroke-width="1.2" stroke-linejoin="round"/><circle cx="32.8" cy="45.5" r="3.1" fill="none" stroke="#fff7f2" stroke-width="1.7"/><circle cx="32.8" cy="45.5" r="1.1" fill="#fff7f2"/><polygon points="25,23 32.8,27.5 32.8,36.5 25,41 17.2,36.5 17.2,27.5" fill="#d57647" stroke="#ffffff" stroke-opacity="0.65" stroke-width="1.2" stroke-linejoin="round"/><circle cx="25" cy="32" r="3.1" fill="none" stroke="#fff7f2" stroke-width="1.7"/><circle cx="25" cy="32" r="1.1" fill="#fff7f2"/><polygon points="49.9,23 57.7,27.5 57.7,36.5 49.9,41 42.1,36.5 42.1,27.5" fill="#d57647" stroke="#ffffff" stroke-opacity="0.65" stroke-width="1.2" stroke-linejoin="round"/><circle cx="49.9" cy="32" r="3.1" fill="none" stroke="#fff7f2" stroke-width="1.7"/><circle cx="49.9" cy="32" r="1.1" fill="#fff7f2"/><path d="M59 28h3.4M58.8 32h3.6M59 36h3.4" fill="none" stroke="#1f2421" stroke-width="2" stroke-linecap="round" opacity="0.55"/></svg></button><h1 class="jph-title">Hexflower</h1></span>
+    <span class="jph-game-title-wrap"><button class="jph-game-icon-btn" data-jph-icon-download="hexflower.svg" title="Download Hexflower icon (SVG)" aria-label="Download Hexflower icon as SVG"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>Hexflower — glossy red ring hex</title><rect x="3" y="3" width="58" height="58" rx="13" fill="#16240f" stroke="#a5d66a" stroke-width="2"/><polygon points="32,4 56.2,17.5 56.2,45 32,58.5 7.8,45 7.8,17.5" fill="#9c1b10" transform="translate(0 2.5)"/><polygon points="32,4 56.2,17.5 56.2,45 32,58.5 7.8,45 7.8,17.5" fill="#e03224" stroke="#ff7a68" stroke-width="2" stroke-linejoin="round"/><ellipse cx="22" cy="20" rx="7" ry="3.2" fill="#ffffff" opacity="0.38" transform="rotate(-24 22 20)"/><circle cx="32" cy="31.5" r="10.5" fill="none" stroke="#fff7f2" stroke-width="4.5"/><circle cx="32" cy="31.5" r="3.4" fill="#fff7f2"/></svg></button><h1 class="jph-title">Hexflower</h1></span>
     <div class="jph-header-side jph-header-side--right">
       <button id="level-pill-btn" type="button" class="level-pill" title="Select Level" aria-label="Select Level" aria-haspopup="dialog">
         <span class="lab">Level</span><span id="hud-level" class="val">1</span>
@@ -120,6 +122,7 @@
   </main>
 </div>
 <script src="jph-shell.js"></script>
+<script src="jph-fx.js"></script>
 <script>
 /* PURE_LOGIC_START */
 /**
@@ -140,9 +143,9 @@ const nextInt = JPH.nextInt;
 const nextIntRange = JPH.nextIntRange;
 
 const COLORS = [
-  { name: 'Red', symbol: 'ring', fill: '#d57647', stroke: '#fff7f2' },
-  { name: 'Amber', symbol: 'diamond', fill: '#d2bc2d', stroke: '#fffaf0' },
-  { name: 'Teal', symbol: 'triangle', fill: '#296d84', stroke: '#f0fdfa' }
+  { name: 'Red', symbol: 'ring', fill: '#e03224', stroke: '#fff7f2', dark: '#9c1b10', light: '#ff7a68' },
+  { name: 'Amber', symbol: 'diamond', fill: '#eaa810', stroke: '#fffaf0', dark: '#96690a', light: '#ffd14d' },
+  { name: 'Teal', symbol: 'triangle', fill: '#0e9bb5', stroke: '#f0fdfa', dark: '#065c6e', light: '#5fd4e8' }
 ];
 // Six axial neighbour steps; opposite pairs (i, i+3) form the three axes.
 const AXIAL_DIRS = [
@@ -1029,25 +1032,37 @@ function svgEl(tag, attrs) {
 }
 function createTileSVG(tileLike, options) {
   const opts = options || {};
+  const ghost = !!opts.ghost;
   const colorIndex = typeof tileLike === 'number' ? tileLike
     : (tileLike && Number.isFinite(tileLike.color) ? tileLike.color : 0);
   const palIdx = Math.max(0, Math.min(2, colorIndex));
   const basePal = COLORS[palIdx];
-  const pal = opts.palette ? { ...basePal, fill: opts.palette['--tile' + (palIdx + 1) + '-fill'] || basePal.fill, stroke: opts.palette['--tile' + (palIdx + 1) + '-stroke'] || basePal.stroke } : basePal;
-  const svg = svgEl('svg', { viewBox: '0 0 64 64', class: 'jph-tilepaint ' + (opts.ghost ? 'is-ghost' : 'tile-solid'), 'aria-hidden': 'true' });
-  const hex = svgEl('polygon', { points: HEX_POINTS, fill: pal.fill });
-  if (opts.ghost) {
+  const pal = { ...basePal };
+  if (opts.palette) {
+    pal.fill = opts.palette['--tile' + (palIdx + 1) + '-fill'] || pal.fill;
+    pal.stroke = opts.palette['--tile' + (palIdx + 1) + '-stroke'] || pal.stroke;
+    pal.dark = opts.palette['--tile' + (palIdx + 1) + '-dark'] || pal.dark;
+    pal.light = opts.palette['--tile' + (palIdx + 1) + '-light'] || pal.light;
+  }
+  const svg = svgEl('svg', { viewBox: '0 0 64 64', class: 'jph-tilepaint ' + (ghost ? 'is-ghost' : 'tile-solid'), 'aria-hidden': 'true' });
+  if (!ghost) {
+    svg.appendChild(svgEl('polygon', { points: HEX_POINTS, fill: pal.dark, transform: 'translate(0 2.5)', 'stroke-linejoin': 'round' }));
+  }
+  const hex = svgEl('polygon', { points: HEX_POINTS, fill: pal.fill, 'stroke-linejoin': 'round' });
+  if (ghost) {
     hex.setAttribute('stroke', pal.stroke);
     hex.setAttribute('stroke-width', '2.5');
     hex.setAttribute('stroke-dasharray', '4 3');
   } else {
-    hex.setAttribute('stroke', 'rgba(255,255,255,0.65)');
-    hex.setAttribute('stroke-width', '1.5');
+    hex.setAttribute('stroke', pal.light);
+    hex.setAttribute('stroke-width', '2');
   }
   svg.appendChild(hex);
-  if (!opts.ghost) {
-    const rim = svgEl('path', { d: 'M13,23 Q32,11 51,23', fill: 'none', stroke: '#ffffff', 'stroke-width': '3', 'stroke-linecap': 'round', opacity: '0.35' });
+  if (!ghost) {
+    svg.appendChild(svgEl('ellipse', { cx: '32', cy: '47', rx: '13', ry: '5', fill: pal.dark, opacity: '0.28' }));
+    const rim = svgEl('path', { d: 'M15,21 Q32,12 49,21', fill: 'none', stroke: '#ffffff', 'stroke-width': '3', 'stroke-linecap': 'round', opacity: '0.35' });
     svg.appendChild(rim);
+    svg.appendChild(svgEl('ellipse', { cx: '24', cy: '20', rx: '6.5', ry: '3', fill: '#ffffff', opacity: '0.38', transform: 'rotate(-24 24 20)' }));
   }
   const framed = !opts.ghost && tileLike && typeof tileLike === 'object';
   if (framed && tileLike.anchored) {
@@ -1066,7 +1081,7 @@ function createTileSVG(tileLike, options) {
 }
 function createEmptyHexSVG() {
   const svg = svgEl('svg', { viewBox: '0 0 64 64', class: 'hex-layer', 'aria-hidden': 'true' });
-  svg.appendChild(svgEl('polygon', { points: HEX_POINTS_FULL, fill: '#ece5d6', stroke: '#d3cab8', 'stroke-width': '2' }));
+  svg.appendChild(svgEl('polygon', { points: HEX_POINTS_FULL, fill: '#243a1c', stroke: '#567a3d', 'stroke-width': '2' }));
   return svg;
 }
 function createBlockerSVG(tc) {
@@ -1075,10 +1090,10 @@ function createBlockerSVG(tc) {
   const shutterClosed = tc && tc.shutter && tc.shutter.closed;
   svg.appendChild(svgEl('polygon', {
     points: HEX_POINTS_FULL,
-    fill: shutterClosed ? '#b9b2a2' : (brittle ? '#c4bba8' : '#b3aa99'),
-    stroke: '#978e7a', 'stroke-width': '2'
+    fill: shutterClosed ? '#5a5142' : (brittle ? '#6b6250' : '#574d3d'),
+    stroke: '#8a7d5f', 'stroke-width': '2'
   }));
-  const bars = svgEl('path', { d: 'M20.3,24.5 L43.7,24.5 M20.3,39.5 L43.7,39.5', stroke: '#978e7a', 'stroke-width': '3', 'stroke-linecap': 'round', fill: 'none' });
+  const bars = svgEl('path', { d: 'M20.3,24.5 L43.7,24.5 M20.3,39.5 L43.7,39.5', stroke: '#8a7d5f', 'stroke-width': '3', 'stroke-linecap': 'round', fill: 'none' });
   svg.appendChild(bars);
   if (brittle) {
     const crack = svgEl('polyline', {
@@ -1088,7 +1103,7 @@ function createBlockerSVG(tc) {
     svg.appendChild(crack);
   }
   if (shutterClosed) {
-    const gate = svgEl('path', { d: 'M23.7,32 L40.3,32 M35.3,26.4 L41.2,32 L35.3,37.6', stroke: '#1f2421', 'stroke-width': '3.5', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', fill: 'none' });
+    const gate = svgEl('path', { d: 'M23.7,32 L40.3,32 M35.3,26.4 L41.2,32 L35.3,37.6', stroke: '#f0e8d2', 'stroke-width': '3.5', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', fill: 'none' });
     svg.appendChild(gate);
   }
   return svg;
@@ -1282,6 +1297,8 @@ async function resolveChainWavesLive(sessionId) {
     renderHUD();
     renderBoard();
     spawnScorePopup(cleared, wavePoints, wave, flowers.length);
+    fxShardWave(cleared.map(([r, c]) => [r, c, state.grid[r][c] ? state.grid[r][c].color : 0]));
+    if (wave > 1) fxRingAtCells(cleared);
     await JPH.sleepFor('clearHold');
     if (sessionId !== state.levelSessionId) return { waves: wave, totalScore: total };
     if (state.keystoneRequired) {
@@ -1303,6 +1320,16 @@ async function resolveChainWavesLive(sessionId) {
     }
     if (anyAdvanced) sound.playAdvance();
     renderBoard();
+    if (anyAdvanced) {
+      let advIdx = 0;
+      for (const adv of touchMap.values()) {
+        if (adv.touches % 3 !== 0) {
+          const advTile = state.grid[adv.r][adv.c];
+          fxSparkleCell(adv.r, adv.c, COLORS[Math.max(0, Math.min(2, advTile ? advTile.color : 0))].light, Math.min(0.15, advIdx * 0.04));
+          advIdx += 1;
+        }
+      }
+    }
     await JPH.sleepFor('upgradeHold');
     if (sessionId !== state.levelSessionId) return { waves: wave, totalScore: total };
     clearTransientAnimations();
@@ -1345,6 +1372,7 @@ function applyChargedAfterMove(affectedKeys) {
         addScore(70);
         sound.playAdvance();
         spawnScorePopup([[r, c]], 70, 0, 0, 'CHARGED');
+        ;
         announce('Charged cell completed for 70 points.');
         renderHUD();
       }
@@ -1396,6 +1424,7 @@ async function commitSlide(from, to) {
   await JPH.sleepFor('slide');
   if (sessionId !== state.levelSessionId) return;
   clearTransientAnimations();
+  fxLandCell(to.r, to.c, tile.color);
   // Phase 1: resolve every flower the slide completes, wave by wave.
   const chain = await resolveChainWavesLive(sessionId);
   if (sessionId !== state.levelSessionId) return;
@@ -1424,6 +1453,7 @@ async function commitSlide(from, to) {
   if (queueFlight) await queueFlight(); else await JPH.sleepFor('place');
   if (sessionId !== state.levelSessionId) return;
   clearTransientAnimations();
+  if (spawnCell) fxLandCell(spawnCell.r, spawnCell.c, nowColor);
   // Phase 2: a flower the spawn itself completes resolves as a fresh chain.
   let spawnChainWaves = 0;
   if (findFlowersOn(state.grid, buildBoardDesc()).length) {
@@ -1850,9 +1880,58 @@ function renderHUD() {
 }
 JPH.registerBoard({ densityClass: 'dense', blockerClass: 'standard' });
   JPH.registerTiles({
-  paletteVars: ['--tile1-fill', '--tile1-stroke', '--tile2-fill', '--tile2-stroke', '--tile3-fill', '--tile3-stroke'],
+  paletteVars: ['--tile1-fill', '--tile1-stroke', '--tile1-dark', '--tile1-light', '--tile2-fill', '--tile2-stroke', '--tile2-dark', '--tile2-light', '--tile3-fill', '--tile3-stroke', '--tile3-dark', '--tile3-light'],
   paint: (color, ctx) => createTileSVG({ color }, { ghost: !!ctx.ghost, palette: ctx.palette })
 });
+function fxPal(idx) { return COLORS[Math.max(0, Math.min(2, idx || 0))]; }
+    // --- Woodland VFX hooks (jph-fx.js; guarded so hexflower alone still runs) ---
+    function fxCellCenter(r, c) {
+      const el = document.querySelector(`.board-cell[data-row="${r}"][data-col="${c}"]`);
+      if (!el) return null;
+      const b = el.getBoundingClientRect();
+      if (!b.width) return null;
+      return { x: b.left + b.width / 2, y: b.top + b.height / 2, rect: { left: b.left, top: b.top, width: b.width, height: b.height } };
+    }
+    function fxShardWave(cellIdx) {
+      if (!window.JPHFX || !cellIdx.length) return;
+      const per = Math.max(4, Math.min(18, Math.round(140 / cellIdx.length)));
+      const [or, oc] = cellIdx[0];
+      for (const [r, c, idx] of cellIdx) {
+        const ctr = fxCellCenter(r, c);
+        if (!ctr) continue;
+        const pal = fxPal(idx);
+        const delay = Math.min(0.16, (Math.abs(r - or) + Math.abs(c - oc)) * 0.035);
+        window.JPHFX.shards(ctr.rect, { colors: [pal.fill, pal.light, pal.dark], count: per, delay });
+      }
+    }
+    function fxSparkleCell(r, c, color, delay) {
+      if (!window.JPHFX) return;
+      const ctr = fxCellCenter(r, c);
+      if (ctr) window.JPHFX.sparkle(ctr.x, ctr.y, { colors: color ? [color, '#fff6d8'] : undefined, count: 6, delay: delay || 0 });
+    }
+    function fxRingAtCells(cells, color) {
+      if (!window.JPHFX || !cells.length) return;
+      let x = 0, y = 0, n = 0;
+      for (const [r, c] of cells) {
+        const ctr = fxCellCenter(r, c);
+        if (ctr) { x += ctr.x; y += ctr.y; n++; }
+      }
+      if (n) window.JPHFX.ring(x / n, y / n, { color: color || '#a5d66a' });
+    }
+    function fxLandCell(r, c, idx) {
+      if (!window.JPHFX) return;
+      const pal = fxPal(idx);
+      fxSparkleCell(r, c, pal.light);
+      const ctr = fxCellCenter(r, c);
+      if (ctr) window.JPHFX.ring(ctr.x, ctr.y, { color: pal.light, r1: 30, width: 3.5 });
+    }
+    
+    function fxWinOverlay(overlay) {
+      if (!window.JPHFX) return;
+      window.JPHFX.confetti({ count: 90 });
+      const card = overlay.querySelector('.overlay-card');
+      if (card) window.JPHFX.celebrate(card, { perPoint: 5 });
+    }
 function renderQueue(animateShift) {
   const container = document.getElementById('queue-container');
   if (!container) return;
@@ -2151,9 +2230,9 @@ function renderBoard() {
 }
 function spawnScorePopup(clearedCells, points, wave, flowerCount, tag) {
   const chips = [];
-  if (tag) chips.push({ text: tag, bg: '#316678' });
-  if (wave > 1) chips.push({ text: JPH.chainMultiplier(wave)+'\u00d7 CHAIN', bg: '#d57647' });
-  if (flowerCount > 1) chips.push({ text: flowerCount + ' FLOWERS', bg: '#316678' });
+  if (tag) chips.push({ text: tag, bg: '#2e4a22' });
+  if (wave > 1) chips.push({ text: JPH.chainMultiplier(wave)+'\u00d7 CHAIN', bg: '#e03224' });
+  if (flowerCount > 1) chips.push({ text: flowerCount + ' FLOWERS', bg: '#2e4a22' });
   JPH.spawnScorePopup({
     cells: clearedCells, points: points, chips: chips,
     rows: state.grid.length, cols: state.grid[0] ? state.grid[0].length : 0
@@ -2176,6 +2255,7 @@ function showLevelCompleteOverlay() {
   overlay.classList.remove('hidden');
   updatePowerupButtons();
   syncOverlayCompact();
+  fxWinOverlay(overlay);
   const nextBtn = document.getElementById('overlay-next-btn');
   if (nextBtn) { try { nextBtn.focus({ preventScroll: true }); } catch {} }
   // Interstitial only AFTER the completion overlay is shown.
@@ -2507,6 +2587,7 @@ window.addEventListener('load', scheduleBoardFit);
 
 // Boot into the highest unlocked level.
 JPH.tutorial.init({ rule: 'Slide a hex so a centre and its six neighbours all share one colour.' });
+if (window.JPHFX) window.JPHFX.init();
 
 startLevel(state.unlockedLevel);
 // Refit once first-frame layout settles (WebView viewport can resize on load).

@@ -6,31 +6,26 @@
 <title>SumTwelve — Sum to Twelve Puzzle</title>
 <link rel="stylesheet" href="jph-common.css" />
   <style>
-  :root {
-    --accent: #317860;
-    --accent-light: #3da582;
-    --power-shuffle: #4f3178;
-    --power-shuffle-hover: #422966;
-    --power-clear: #d58247;
-    --power-clear-hover: #be7540;
-    --gold: #d9b24a;
-    --teal: #317860;
-    --down: #a56435;
-    --coral: #cb783c;
-    --tile1-fill: #fbf9f5;
-    --tile1-stroke: #b9b3a4;
-    --tile2-fill: #9db32d;
-    --tile2-stroke: #a8a08d;
-    --tile3-fill: #d53960;
-    --tile3-stroke: #8f8878;
-    --tile4-fill: #d95b39;
-    --tile4-stroke: #4c524c;
-  }
-  .badge-tilt{bottom:-4px;right:-4px;padding:2px 5px;border-radius:9999px;color:#fff;font-size:8px;letter-spacing:.02em}
+  /* Theme: desert gold — hero: crowned 12 medallion */
+    :root {
+      --stage-glow: #5c4420; --stage-deep: #2b1f0e;
+      --accent: #ffc95e; --accent-light: #ffe29a;
+      --tile1-fill: #f5e3b0; --tile1-stroke: #8a6a2f; --tile1-dark: #c9a86a; --tile1-light: #fff6da;
+      --tile2-fill: #9fc31f; --tile2-stroke: #fdf6d8; --tile2-dark: #66800c; --tile2-light: #d9f27f;
+      --tile3-fill: #ec1f5c; --tile3-stroke: #ffe3ec; --tile3-dark: #a30f3d; --tile3-light: #ff7aa2;
+      --tile4-fill: #f06423; --tile4-stroke: #ffe9d6; --tile4-dark: #a83d0d; --tile4-light: #ff9a5c;
+      --power-shuffle: #4f3178; --power-shuffle-hover: #422966;
+      --power-clear: #d58247; --power-clear-hover: #be7540;
+      --gold: #ffc95e;
+      --teal: #9fc31f;
+      --down: #a56435;
+      --coral: #ff8a5c;
+    }
+  .badge-tilt{bottom:-4px;right:-4px;padding:2px 5px;border-radius:5px;color:#fff;font-size:8px;letter-spacing:.02em}
   .badge-tilt.tilt-up{background:var(--teal)}
   .badge-tilt.tilt-down{background:var(--down)}
   .badge-tilt.tilt-hold{background:var(--surface);color:var(--ink);border:1.5px solid var(--ink)}
-  .seg-tag{position:absolute;z-index:3;font-size:8px;font-weight:700;color:var(--muted);background:rgba(251,249,245,.8);border-radius:9999px;padding:0 3px;line-height:1.4;pointer-events:none;font-variant-numeric:tabular-nums}
+  .seg-tag{position:absolute;z-index:3;font-size:8px;font-weight:700;color:var(--muted);background:rgba(43,31,14,.72);border-radius:9999px;padding:0 3px;line-height:1.4;pointer-events:none;font-variant-numeric:tabular-nums}
   .seg-row{top:1px;left:1px}
   .seg-col{bottom:1px;right:1px}
   </style>
@@ -43,7 +38,7 @@
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
       </button>
     </div>
-    <span class="jph-game-title-wrap"><button type="button" class="jph-game-icon-btn" data-jph-icon-download="sumtwelve.svg" title="Download SumTwelve icon (SVG)" aria-label="Download SumTwelve icon as SVG"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>SumTwelve — entering 4 tile joins row segment to sum to 12</title><rect x="0" y="0" width="64" height="64" rx="12" fill="#e6e1d6"/><rect x="43.5" y="29" width="19" height="30" rx="5" fill="#efeae0" stroke="#317860" stroke-width="1.8" stroke-dasharray="3.5 2.5"/><rect x="1.5" y="29" width="19" height="30" rx="5" fill="#d95b39" stroke="#4c524c" stroke-width="1.5"/><path d="M1.5 35Q1.5 29 7.5 29h7q6 0 6 6l0 4Q11 34 1.5 39Z" fill="#ffffff" opacity="0.14"/><path d="M11.57,49.56L11.57,47.26L6.88,47.26L6.88,45.34L11.85,38.06L13.7,38.06L13.7,45.33L15.12,45.33L15.12,47.26L13.7,47.26L13.7,49.56ZM11.57,45.33L11.57,41.41L8.94,45.33Z" fill="#fbf9f5"/><circle cx="5" cy="55" r="1.3" fill="#fbf9f5" opacity="0.75"/><circle cx="9" cy="55" r="1.3" fill="#fbf9f5" opacity="0.75"/><circle cx="13" cy="55" r="1.3" fill="#fbf9f5" opacity="0.75"/><circle cx="17" cy="55" r="1.3" fill="#fbf9f5" opacity="0.75"/><rect x="22.5" y="29" width="19" height="30" rx="5" fill="#d95b39" stroke="#4c524c" stroke-width="1.5"/><path d="M22.5 35Q22.5 29 28.5 29h7q6 0 6 6l0 4Q32 34 22.5 39Z" fill="#ffffff" opacity="0.14"/><path d="M32.57,49.56L32.57,47.26L27.88,47.26L27.88,45.34L32.85,38.06L34.7,38.06L34.7,45.33L36.12,45.33L36.12,47.26L34.7,47.26L34.7,49.56ZM32.57,45.33L32.57,41.41L29.94,45.33Z" fill="#fbf9f5"/><circle cx="26" cy="55" r="1.3" fill="#fbf9f5" opacity="0.75"/><circle cx="30" cy="55" r="1.3" fill="#fbf9f5" opacity="0.75"/><circle cx="34" cy="55" r="1.3" fill="#fbf9f5" opacity="0.75"/><circle cx="38" cy="55" r="1.3" fill="#fbf9f5" opacity="0.75"/><rect x="43.5" y="19" width="19" height="30" rx="5" fill="#d95b39" stroke="#4c524c" stroke-width="1.5"/><path d="M43.5 25Q43.5 19 49.5 19h7q6 0 6 6l0 4Q53 24 43.5 29Z" fill="#ffffff" opacity="0.14"/><path d="M53.57,39.56L53.57,37.26L48.88,37.26L48.88,35.34L53.85,28.06L55.7,28.06L55.7,35.33L57.12,35.33L57.12,37.26L55.7,37.26L55.7,39.56ZM53.57,35.33L53.57,31.41L50.94,35.33Z" fill="#fbf9f5"/><circle cx="47" cy="45" r="1.3" fill="#fbf9f5" opacity="0.75"/><circle cx="51" cy="45" r="1.3" fill="#fbf9f5" opacity="0.75"/><circle cx="55" cy="45" r="1.3" fill="#fbf9f5" opacity="0.75"/><circle cx="59" cy="45" r="1.3" fill="#fbf9f5" opacity="0.75"/><path d="M19.3 43h4.4M21.5 40.8v4.4" fill="none" stroke="#1f2421" stroke-width="1.7" stroke-linecap="round"/><path d="M40.3 43h4.4M42.5 40.8v4.4" fill="none" stroke="#1f2421" stroke-width="1.7" stroke-linecap="round"/><path d="M53 4v10.5M49.4 10.8L53 15l3.6-4.2" fill="none" stroke="#1f2421" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M53 51v4.2M50.7 53.9L53 56.3l2.3-2.4" fill="none" stroke="#1f2421" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><rect x="3" y="3" width="28" height="14" rx="7" fill="#317860"/><path d="M9.94,9.7L9.94,8.59L14.34,8.59L14.34,9.7ZM9.94,11.61L9.94,10.5L14.34,10.5L14.34,11.61ZM18.18,13.21L16.97,13.21L16.97,8.66Q16.31,9.28 15.41,9.57L15.41,8.48Q15.88,8.32 16.44,7.89Q16.99,7.46 17.2,6.88L18.18,6.88ZM24.06,12.09L24.06,13.21L19.83,13.21Q19.9,12.57 20.24,12Q20.58,11.43 21.6,10.49Q22.41,9.73 22.6,9.46Q22.85,9.09 22.85,8.72Q22.85,8.32 22.63,8.1Q22.41,7.89 22.03,7.89Q21.65,7.89 21.43,8.11Q21.21,8.34 21.17,8.87L19.97,8.75Q20.08,7.75 20.64,7.32Q21.21,6.88 22.06,6.88Q22.99,6.88 23.53,7.39Q24.06,7.89 24.06,8.64Q24.06,9.06 23.91,9.45Q23.75,9.83 23.42,10.25Q23.2,10.53 22.63,11.06Q22.06,11.58 21.91,11.75Q21.76,11.92 21.66,12.09Z" fill="#fbf9f5"/></svg></button><h1 class="jph-title">SumTwelve</h1></span>
+    <span class="jph-game-title-wrap"><button type="button" class="jph-game-icon-btn" data-jph-icon-download="sumtwelve.svg" title="Download SumTwelve icon (SVG)" aria-label="Download SumTwelve icon as SVG"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>SumTwelve — crowned 12 medallion</title><rect x="2" y="2" width="60" height="60" rx="14" fill="#2b1f0e" stroke="#8a6a2f" stroke-width="2"/><circle cx="32" cy="37" r="22" fill="#a83d0d"/><circle cx="32" cy="34.5" r="22" fill="#eda90c" stroke="#ffe29a" stroke-width="2.5"/><path d="M16 22 L16 11 L24 17 L32 7.5 L40 17 L48 11 L48 22 Z" fill="#f06423" stroke="#a83d0d" stroke-width="2" stroke-linejoin="round"/><ellipse cx="23" cy="28" rx="6.5" ry="3" fill="#ffffff" opacity="0.4" transform="rotate(-24 23 28)"/><text x="32" y="43" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Arial,sans-serif" font-size="21" font-weight="800" fill="#fff7e8" stroke="rgba(43,31,14,0.45)" stroke-width="3" paint-order="stroke">12</text></svg></button><h1 class="jph-title">SumTwelve</h1></span>
     <div class="jph-header-side jph-header-side--right">
 
       <button id="level-pill-btn" type="button" class="level-pill" title="Select Level" aria-label="Select Level">
@@ -116,6 +111,7 @@
 </div>
 
 <script src="jph-shell.js"></script>
+<script src="jph-fx.js"></script>
 <script>
 /**
  * SUMTWELVE — Align the front number (1-4) into any empty playable cell.
@@ -712,67 +708,94 @@ function createTutorialHandElement(){
 
 /* ================= SVG tiles (monochrome numerals + value pips) ================= */
 const TILE_PALETTE={
-  1:{bg:'#fbf9f5',fg:'#1f2421',stroke:'#b9b3a4'},
-  2:{bg:'#9db32d',fg:'#1f2421',stroke:'#a8a08d'},
-  3:{bg:'#d53960',fg:'#1f2421',stroke:'#8f8878'},
-  4:{bg:'#d95b39',fg:'#fbf9f5',stroke:'#4c524c'}
+  1:{bg:'#f5e3b0',fg:'#4a3510',stroke:'#8a6a2f',dark:'#c9a86a',light:'#fff6da'},
+  2:{bg:'#9fc31f',fg:'#fff7e8',stroke:'#fdf6d8',dark:'#66800c',light:'#d9f27f'},
+  3:{bg:'#ec1f5c',fg:'#fff7e8',stroke:'#ffe3ec',dark:'#a30f3d',light:'#ff7aa2'},
+  4:{bg:'#f06423',fg:'#fff7e8',stroke:'#ffe9d6',dark:'#a83d0d',light:'#ff9a5c'}
 };
 function createTileSVG(tile,opts){
   const ghost=!!(opts&&opts.ghost);
   const v=Math.max(1,Math.min(4,(tile&&tile.v)||1));
-  const pal=Object.assign({},TILE_PALETTE[v]);if(opts&&opts.palette){const _pf=opts.palette['--tile'+v+'-fill'];if(_pf)pal.bg=_pf;const _ps=opts.palette['--tile'+v+'-stroke'];if(_ps)pal.stroke=_ps;}
+  const pal=Object.assign({},TILE_PALETTE[v]);if(opts&&opts.palette){const _pf=opts.palette['--tile'+v+'-fill'];if(_pf)pal.bg=_pf;const _ps=opts.palette['--tile'+v+'-stroke'];if(_ps)pal.stroke=_ps;const _pd=opts.palette['--tile'+v+'-dark'];if(_pd)pal.dark=_pd;const _pl=opts.palette['--tile'+v+'-light'];if(_pl)pal.light=_pl;}
   const ns='http://www.w3.org/2000/svg';
   const svg=document.createElementNS(ns,'svg');
   svg.setAttribute('viewBox','0 0 64 64');svg.setAttribute('aria-hidden','true');
+  svg.setAttribute('class','jph-tilepaint '+(ghost?'is-ghost':'tile-solid'));
   if(ghost)svg.setAttribute('opacity','0.62');
-  const rect=document.createElementNS(ns,'rect');
-  rect.setAttribute('x','3');rect.setAttribute('y','3');rect.setAttribute('width','58');rect.setAttribute('height','58');rect.setAttribute('rx','14');
-  rect.setAttribute('fill',pal.bg);
+  const mk=(tag,attrs)=>{const n=document.createElementNS(ns,tag);for(const k in attrs)n.setAttribute(k,String(attrs[k]));svg.appendChild(n);return n;};
+  const shade=mk('rect',{x:3,y:5.5,width:58,height:58,rx:14,fill:pal.dark});
+  if(ghost)shade.setAttribute('stroke-dasharray','4 3');
+  const rect=mk('rect',{x:3,y:3,width:58,height:58,rx:14,fill:pal.bg});
   if(ghost){rect.setAttribute('stroke',pal.stroke);rect.setAttribute('stroke-width','2.5');rect.setAttribute('stroke-dasharray','4 3');}
-  else if(tile&&tile.anchored){rect.setAttribute('stroke','#1f2421');rect.setAttribute('stroke-width','3');}
+  else if(tile&&tile.anchored){rect.setAttribute('stroke','#2b1f0e');rect.setAttribute('stroke-width','3');}
   else{rect.setAttribute('stroke',pal.stroke);rect.setAttribute('stroke-width','1.5');}
-  svg.appendChild(rect);
   if(!ghost){
-    const rim=document.createElementNS(ns,'path');
-    rim.setAttribute('d','M3,17 Q3,3 17,3 L47,3 Q61,3 61,17 L61,21 Q32,11 3,21 Z');
-    rim.setAttribute('fill','#ffffff');rim.setAttribute('opacity',v===4?'0.14':'0.22');
-    svg.appendChild(rim);
+    mk('rect',{x:8,y:8,width:48,height:48,rx:10,fill:'none',stroke:pal.light,'stroke-width':2,opacity:0.55});
+    mk('ellipse',{cx:22,cy:14,rx:8,ry:3.4,fill:'#ffffff',opacity:0.35,transform:'rotate(-24 22 14)'});
+    mk('ellipse',{cx:32,cy:52,rx:14,ry:5,fill:pal.dark,opacity:0.18});
   }
-  const txt=document.createElementNS(ns,'text');
-  txt.setAttribute('x','32');txt.setAttribute('y','38');txt.setAttribute('text-anchor','middle');
-  txt.setAttribute('fill',pal.fg);txt.setAttribute('font-size','27');txt.setAttribute('font-weight','800');
-  txt.setAttribute('font-family','-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif');
+  const txt=mk('text',{x:32,y:38,'text-anchor':'middle',fill:pal.fg,'font-size':27,'font-weight':800,'font-family':'-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif',stroke:'rgba(43,31,14,0.35)','stroke-width':1.6,'paint-order':'stroke'});
   txt.textContent=String(v);
-  svg.appendChild(txt);
-  // Per-value pips along the bottom: count == value (identity beyond the numeral).
-  const spacing=9,startX=32-((v-1)*spacing)/2;
-  for(let i=0;i<v;i++){
-    const pip=document.createElementNS(ns,'circle');
-    pip.setAttribute('cx',String(startX+i*spacing));pip.setAttribute('cy','51');pip.setAttribute('r','2.4');
-    pip.setAttribute('fill',pal.fg);pip.setAttribute('opacity','0.75');
-    svg.appendChild(pip);
-  }
-  if(!ghost&&tile&&tile.anchored){
-    [[11,11],[53,11],[11,53],[53,53]].forEach(([cx,cy])=>{
-      const riv=document.createElementNS(ns,'circle');
-      riv.setAttribute('cx',String(cx));riv.setAttribute('cy',String(cy));riv.setAttribute('r','2.6');
-      riv.setAttribute('fill','#fbf9f5');riv.setAttribute('stroke','#1f2421');riv.setAttribute('stroke-width','1.2');
-      svg.appendChild(riv);
-    });
-  }
+  if(!ghost&&tile&&tile.anchored){[[11,11],[53,11],[11,53],[53,53]].forEach(([cx,cy])=>{mk('rect',{x:cx-2.6,y:cy-2.6,width:5.2,height:5.2,rx:1.2,fill:'#fff3d6',stroke:'#2b1f0e','stroke-width':1.2});});}
   return svg;
 }
 JPH.registerBoard({ densityClass: 'standard', blockerClass: 'standard' });
   JPH.registerTiles({
-  paletteVars: ['--tile1-fill', '--tile1-stroke', '--tile2-fill', '--tile2-stroke', '--tile3-fill', '--tile3-stroke', '--tile4-fill', '--tile4-stroke'],
+  paletteVars: ['--tile1-fill', '--tile1-stroke', '--tile1-dark', '--tile1-light', '--tile2-fill', '--tile2-stroke', '--tile2-dark', '--tile2-light', '--tile3-fill', '--tile3-stroke', '--tile3-dark', '--tile3-light', '--tile4-fill', '--tile4-stroke', '--tile4-dark', '--tile4-light'],
   paint: (v, ctx) => createTileSVG({v:v}, ctx)
 });
+// --- Royal VFX hooks (jph-fx.js; guarded so the game alone still runs) ---
+function fxCellCenter(r, c) {
+  const el = document.querySelector(`.board-cell[data-row="${r}"][data-col="${c}"]`);
+  if (!el) return null;
+  const b = el.getBoundingClientRect();
+  if (!b.width) return null;
+  return { x: b.left + b.width / 2, y: b.top + b.height / 2, rect: { left: b.left, top: b.top, width: b.width, height: b.height } };
+}
+// Shard wave recoloured per cleared tile (budget 140), rippled from the
+// first cleared cell (stagger <=160ms). Colours captured pre-removal by
+// the caller; rects read post-render from .board-cell[data-row][data-col].
+function fxShardWave(cellVals) {
+  if (!window.JPHFX || !cellVals.length) return;
+  const per = Math.max(4, Math.min(18, Math.round(140 / cellVals.length)));
+  const [or, oc] = cellVals[0];
+  for (const [r, c, val] of cellVals) {
+    const ctr = fxCellCenter(r, c);
+    if (!ctr) continue;
+    const pal = fxTilePalette(val);
+    const delay = Math.min(0.16, (Math.abs(r - or) + Math.abs(c - oc)) * 0.035);
+    window.JPHFX.shards(ctr.rect, { colors: [pal.fill, pal.light, pal.dark], count: per, delay });
+  }
+}
+function fxSparkleCell(r, c, color, delay) {
+  if (!window.JPHFX) return;
+  const ctr = fxCellCenter(r, c);
+  if (ctr) window.JPHFX.sparkle(ctr.x, ctr.y, { colors: color ? [color, '#fff6d8'] : undefined, count: 6, delay: delay || 0 });
+}
+function fxRingAtCells(cells, color) {
+  if (!window.JPHFX || !cells.length) return;
+  let x = 0, y = 0, n = 0;
+  for (const cell of cells) {
+    const ctr = fxCellCenter(cell.r, cell.c);
+    if (ctr) { x += ctr.x; y += ctr.y; n++; }
+  }
+  if (n) window.JPHFX.ring(x / n, y / n, { color: color || '#ffe29a' });
+}
+// Sparkle + ring where a placed/moved tile lands.
+function fxLandCell(r, c, val) {
+  if (!window.JPHFX) return;
+  const light = fxTilePalette(val).light;
+  fxSparkleCell(r, c, light);
+  const ctr = fxCellCenter(r, c);
+  if (ctr) window.JPHFX.ring(ctr.x, ctr.y, { color: light, r1: 30, width: 3.5 });
+}
+function fxTilePalette(v){const p=TILE_PALETTE[Math.max(1,Math.min(4,Number(v)||1))];return {fill:p.bg,light:p.light,dark:p.dark};}
 function createStoneSVG(hp){
   const ns='http://www.w3.org/2000/svg';const svg=document.createElementNS(ns,'svg');
   svg.setAttribute('viewBox','0 0 64 64');svg.setAttribute('aria-hidden','true');
   svg.setAttribute('style','width:100%;height:100%');
   const poly=document.createElementNS(ns,'polygon');
-  poly.setAttribute('points','16,12 48,14 54,44 38,54 12,48');poly.setAttribute('fill','#d53960');poly.setAttribute('stroke','#9e9585');poly.setAttribute('stroke-width','2');
+  poly.setAttribute('points','16,12 48,14 54,44 38,54 12,48');poly.setAttribute('fill','#8a7a63');poly.setAttribute('stroke','#5c4f3a');poly.setAttribute('stroke-width','2');
   svg.appendChild(poly);
   const facet=document.createElementNS(ns,'path');
   facet.setAttribute('d','M16,12 31,29 54,44 M31,29 12,48');facet.setAttribute('fill','none');
@@ -848,7 +871,7 @@ function describeCell(r,c,cell,segInfo,maps,isHoverEmpty){
     }
     return s;
   }
-  let s=(cell.anchored?'Anchored ':'')+'Number '+cell.v+' tile at '+pos+' ('+cell.v+' pip'+(cell.v===1?'':'s')+'). '+segPhrase(rowSeg)+'. '+segPhrase(colSeg)+'.';
+  let s=(cell.anchored?'Anchored ':'')+'Number '+cell.v+' tile at '+pos+'. '+segPhrase(rowSeg)+'. '+segPhrase(colSeg)+'.';
   if(maps){
     const k=keyOf(r,c);
     if(maps.clear1.has(k)){
@@ -1046,6 +1069,7 @@ async function playWaves(waves,seq){
     }
     renderHUD();renderBoard();
     spawnScorePopup(w.clearedCoords,w.score,w.wave);
+    fxShardWave(w.clearedCoords.map(pt=>{const tt=state.grid[pt.r][pt.c];return [pt.r,pt.c,isTile(tt)?tt.v:1];}));
     await JPH.sleepFor('clearHold');if(seq!==resolveSequence)return false;
     state.grid=cloneGrid(w.gridAfterClear);
     let tilted=0,tiltSoundPlayed=false;
@@ -1057,6 +1081,7 @@ async function playWaves(waves,seq){
       }
     }
     renderBoard();
+    w.tilts.forEach((tt,idx)=>{if(tt.delta!==0){const tc=state.grid[tt.r]&&state.grid[tt.r][tt.c];fxSparkleCell(tt.r,tt.c,fxTilePalette(isTile(tc)?tc.v:1).light,Math.min(0.15,idx*0.04));}});
     await JPH.sleepFor((tilted?'upgradeHold':'noopHold'));if(seq!==resolveSequence)return false;
     state.grid=cloneGrid(w.gridAfter);
     renderBoard();
@@ -1082,6 +1107,7 @@ async function executeAlign(r,c){
     renderHUD();renderBoard();
     await queueFlight();
     await JPH.sleepFor('place');if(seq!==resolveSequence)return;
+    fxLandCell(r,c,front);
     clearTransientAnimations();
     let ok=true;
     if(sim.waves.length)ok=await playWaves(sim.waves,seq);
@@ -1148,6 +1174,7 @@ function completeLevel(){
   overlay.classList.remove('hidden'); // overlay visible FIRST
   syncOverlayCompact();
   sound.playWin();
+  if(window.JPHFX){window.JPHFX.confetti({count:90});const card=overlay.querySelector('.overlay-card');if(card)window.JPHFX.celebrate(card,{perPoint:5});}
   JPH.bridge.interstitial('sumtwelve_level_complete');
   trackEvent('level_complete',{level:state.level,score:state.score});
 }
@@ -1465,6 +1492,7 @@ JPH.input.watchBoardFit(scheduleBoardFit);
 
 JPH.tutorial.init({ rule: "Align tiles so a row or column segment sums to 12" });
 /* Boot into highest unlocked level */
+if(window.JPHFX)window.JPHFX.init();
 startLevel(state.unlockedLevel);
 scheduleBoardFit();
 </script>

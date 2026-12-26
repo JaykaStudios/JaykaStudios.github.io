@@ -6,24 +6,119 @@
   <title>Tilecade — Spatial Ring-Cascade Puzzle</title>
   <link rel="stylesheet" href="jph-common.css" />
   <style>
+    /* Royal theme (design_doc_v2.md): palette vars override the shared
+       tokens; everything else is scoped under .theme-royal so other
+       games sharing jph-common.css are untouched. */
     :root {
-      --tile1-fill: #d53960; --tile1-stroke: #fff7f2;
-      --tile2-fill: #d2a32d; --tile2-stroke: #fffaf0;
-      --tile3-fill: #35478d; --tile3-stroke: #f2f5fc;
-      --tilewild-fill: #6d4fc2; --tilewild-stroke: #f5efff;
+      --bg-canvas: #1c1433; --bg-surface: #31235a; --bg-board: #261a47;
+      --cell-empty: #3d2d6e; --cell-empty-alt: #35265f; --cell-blocked: #6a5f86;
+      --ink: #fff3d6; --muted: #b3a6d9; --line: #4c3a7d; --line2: #5d4a94;
+      --accent: #f2b52e; --accent-light: #ffda6e;
+      --gold: #f2b52e; --gold-hover: #d99a1f; --green: #58c93c; --green-hover: #46ae2f;
+      --power-shuffle: #8e44ad; --power-shuffle-hover: #7c3a96;
+      --power-clear: #e83e6b; --power-clear-hover: #d12f5b;
+      --tile1-fill: #e0324b; --tile1-stroke: #fff1d6; --tile1-dark: #9e1b32; --tile1-light: #ff7a8a;
+      --tile2-fill: #f0a91e; --tile2-stroke: #7a4a00; --tile2-dark: #b96f06; --tile2-light: #ffd76a;
+      --tile3-fill: #3565d8; --tile3-stroke: #eaf2ff; --tile3-dark: #1f3f96; --tile3-light: #7ea2ff;
+      --tilewild-fill: #8b46c7; --tilewild-stroke: #ffd76a; --tilewild-dark: #5b2a86; --tilewild-light: #c39af0;
+    }
+    body {
+      background:
+        repeating-linear-gradient(45deg, rgba(255,215,106,0.035) 0 2px, transparent 2px 20px),
+        repeating-linear-gradient(-45deg, rgba(255,215,106,0.035) 0 2px, transparent 2px 20px),
+        radial-gradient(120% 70% at 50% 0%, #372763 0%, #1c1433 62%),
+        #1c1433;
     }
     .cell-pips { display: flex; gap: 2px; justify-content: center; align-items: center; width: 100%; height: 100%; pointer-events: none; }
-    .cell-pip { width: 22%; aspect-ratio: 1; max-width: 9px; border-radius: 50%; background: rgba(255,255,255,0.28); border: 1px solid rgba(0,0,0,0.35); box-sizing: border-box; }
+    .cell-pip { width: 22%; height: 5px; max-width: 9px; border-radius: 2px; background: rgba(12,8,28,0.35); border: 1px solid rgba(0,0,0,0.45); box-sizing: border-box; }
     .cell-pip.is-on { background: #f2c230; }
-    .cell-pips--closing .cell-pip.is-on { background: #e0483e; }
-    .cell-crack { position: absolute; left: 50%; top: 50%; width: 70%; height: 2px; background: rgba(20,16,12,0.75); border-radius: 2px; pointer-events: none; }
+    .cell-pips--closing .cell-pip.is-on { background: #ff6b5e; }
+    .cell-crack { position: absolute; left: 50%; top: 50%; width: 66%; height: 2.5px; background: rgba(40,28,70,0.55); border-radius: 2px; pointer-events: none; }
     .cell-crack--a { transform: translate(-50%,-50%) rotate(38deg); }
     .cell-crack--b { transform: translate(-50%,-50%) rotate(-58deg); }
     .board-cell.is-brittle { position: relative; }
+
+    /* --- Royal chrome (scoped; common CSS hard-codes a few light values) --- */
+    .theme-royal .card {
+      background: linear-gradient(180deg, #38296a, #2c2055);
+      border-color: #57408c;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.08);
+    }
+    .theme-royal .jph-header { border-color: #57408c; box-shadow: 0 6px 16px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.08); }
+    .theme-royal .jph-title { text-shadow: 0 2px 0 rgba(0,0,0,0.35); }
+    .theme-royal .icon-btn, .theme-royal .level-pill { background: #241842; border-color: #57408c; }
+    @media (hover: hover) {
+      .theme-royal .icon-btn:hover, .theme-royal .level-pill:hover { background: #3a2a6b; }
+    }
+    .theme-royal .progress-track { background: #1d1438; box-shadow: inset 0 1px 3px rgba(0,0,0,0.6); }
+    .theme-royal #hud-progress-bar { background: linear-gradient(90deg, #b96f06, #f2b52e, #ffda6e); }
+    .theme-royal .jph-hud-c .v.hud-actions-low { color: #ff8a9a; }
+    .theme-royal .jph-qtile { background: #241842; border-color: #57408c; }
+    .theme-royal .jph-qslot.is-now .jph-qtile {
+      background: #241842; border-color: #ffda6e;
+      box-shadow: 0 0 0 2px rgba(242,181,46,0.35), 0 4px 10px rgba(0,0,0,0.4);
+    }
+    .theme-royal .jph-qtag.is-now-tag {
+      color: #3a2400; background: linear-gradient(180deg, #ffd76a, #f2b52e);
+      box-shadow: 0 2px 4px rgba(0,0,0,0.4);
+    }
+    .theme-royal .jph-board-frame, .theme-royal #board-frame {
+      border: 2px solid #6e5626;
+      background:
+        radial-gradient(80% 60% at 50% 30%, rgba(255,215,106,0.07), transparent 60%),
+        var(--bg-board);
+    }
+    .theme-royal .board-well {
+      box-shadow: inset 0 5px 16px rgba(0,0,0,0.55), inset 0 0 0 2px rgba(242,181,46,0.14),
+        inset 0 1px 0 rgba(255,255,255,0.06), 0 12px 28px rgba(0,0,0,0.45);
+    }
+    .theme-royal .board-cell {
+      background: var(--cell-empty); border-color: rgba(14,8,30,0.6);
+      box-shadow: inset 0 3px 6px rgba(0,0,0,0.35), inset 0 -1px 0 rgba(255,255,255,0.06);
+    }
+    .theme-royal .board-cell.cell-alt { background: var(--cell-empty-alt); }
+    @media (hover: hover) {
+      .theme-royal .board-cell.is-legal:hover { background: #4a3690; border-color: #f2b52e; }
+    }
+    .theme-royal .board-cell.is-blocked {
+      background: linear-gradient(180deg, #796d99, #5d5278); border-color: #3e3558;
+    }
+    .theme-royal .cell-blocked-dot { background: #3a3157; box-shadow: inset 0 1px 2px rgba(0,0,0,0.5); }
+    .theme-royal .cell-pips { align-items: flex-end; padding-bottom: 3px; }
+    .theme-royal .tile-solid { filter: drop-shadow(0 3px 3px rgba(0,0,0,0.45)); }
+    .theme-royal .score-popup {
+      background: linear-gradient(180deg, #ffd76a, #f2a81e); color: #6b3a00;
+      border: 2px solid #fff0b3; font-weight: 900;
+      box-shadow: 0 4px 0 #9a6508, 0 8px 16px rgba(0,0,0,0.4);
+    }
+    .theme-royal .score-popup__chip { background: #7b2d8e; color: #fff; }
+    .theme-royal #end-overlay { background: rgba(18,11,38,0.84); }
+    .theme-royal .overlay-card {
+      background: linear-gradient(180deg, #3a2a6e, #2c1f57);
+      border: 2px solid #c9972f;
+      box-shadow: 0 18px 40px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.12);
+    }
+    .theme-royal .overlay-eyebrow { color: #ffda6e; }
+    .theme-royal .overlay-eyebrow--bad { color: #ff8a9a; }
+    .theme-royal .end-overlay h2 { color: #fff6dd; text-shadow: 0 2px 0 rgba(0,0,0,0.35); }
+    .theme-royal .overlay-desc { color: #cfc4ee; }
+    .theme-royal .obtn { box-shadow: inset 0 2px 0 rgba(255,255,255,0.35), 0 4px 0 rgba(0,0,0,0.35), 0 8px 14px rgba(0,0,0,0.3); }
+    .theme-royal .obtn:active { transform: translateY(2px) scale(0.98); }
+    .theme-royal .obtn--next { background: linear-gradient(180deg, #7ee05a, #3da324); box-shadow: inset 0 2px 0 rgba(255,255,255,0.4), 0 4px 0 #247016, 0 8px 14px rgba(0,0,0,0.35); }
+    .theme-royal .obtn--revive { background: linear-gradient(180deg, #ffd76a, #f0a91e); color: #5f3800; box-shadow: inset 0 2px 0 rgba(255,255,255,0.45), 0 4px 0 #9a6508, 0 8px 14px rgba(0,0,0,0.35); }
+    .theme-royal .obtn--main { background: linear-gradient(180deg, #4a3690, #31235a); border: 1px solid #c9972f; box-shadow: inset 0 2px 0 rgba(255,255,255,0.18), 0 4px 0 #1c1433, 0 8px 14px rgba(0,0,0,0.35); }
+    .theme-royal .queue-powerup-button { box-shadow: inset 0 2px 0 rgba(255,255,255,0.3), 0 4px 0 rgba(0,0,0,0.35); }
+    .theme-royal .queue-powerup-button:active { transform: translateY(2px) scale(0.98); }
+    .theme-royal .queue-powerup-video-badge { background: #ffd76a; border-color: #9a6508; color: #5f3800; }
+    .theme-royal .powerup-feedback {
+      background: linear-gradient(180deg, #ffd76a, #f2a81e); color: #4a2c00;
+      border: 2px solid #fff0b3; font-weight: 800;
+      box-shadow: 0 4px 0 #9a6508, 0 8px 16px rgba(0,0,0,0.4);
+    }
   </style>
 </head>
 <body>
-  <div id="app" class="jph-app">
+  <div id="app" class="jph-app theme-royal">
     <!-- Top Header Bar: Back (left), Title (centered bold), Level (right) -->
     <header class="jph-header">
       <div class="jph-header-side">
@@ -40,7 +135,7 @@
         </button>
       </div>
 
-      <span class="jph-game-title-wrap"><span class="jph-game-icon-btn" aria-hidden="true"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>Tilecade — third 1-ring tile dropping into place</title><rect x="2" y="2" width="60" height="60" rx="10" fill="#e6e1d6"/><rect x="2.5" y="36" width="59" height="23" rx="6" fill="#efeae0"/><rect x="43.6" y="39.1" width="16.8" height="16.8" rx="3.9" fill="#efeae0" stroke="#316378" stroke-width="2.2" stroke-dasharray="3.4 2.6"/><path d="M46.2 31.2v3M57.8 31.2v3" fill="none" stroke="#316378" stroke-width="2.2" stroke-linecap="round" opacity="0.55"/><path d="M52 32v2.8M49.2 33.6L52 36l2.8-2.4" fill="none" stroke="#316378" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><rect x="2.5" y="38" width="19" height="19" rx="5" fill="#d53960"/><circle cx="12" cy="47.5" r="5.4" fill="none" stroke="#fff7f2" stroke-width="2.6"/><circle cx="12" cy="47.5" r="1.6" fill="#fff7f2"/><rect x="22.5" y="38" width="19" height="19" rx="5" fill="#d53960"/><circle cx="32" cy="47.5" r="5.4" fill="none" stroke="#fff7f2" stroke-width="2.6"/><circle cx="32" cy="47.5" r="1.6" fill="#fff7f2"/><rect x="42.5" y="10" width="19" height="19" rx="5" fill="#d53960"/><circle cx="52" cy="19.5" r="5.4" fill="none" stroke="#fff7f2" stroke-width="2.6"/><circle cx="52" cy="19.5" r="1.6" fill="#fff7f2"/></svg></span><h1 class="jph-title">Tilecade</h1></span>
+      <span class="jph-game-title-wrap"><span class="jph-game-icon-btn" aria-hidden="true"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>Tilecade — crowned royal medallion</title><rect x="3" y="3" width="58" height="58" rx="13" fill="#31235a" stroke="#c9972f" stroke-width="2"/><path d="M32 59 C20.5 51.5 14.5 44 14.5 33.5 L14.5 25 L49.5 25 L49.5 33.5 C49.5 44 43.5 51.5 32 59 Z" fill="#1f3f96"/><path d="M32 56.5 C22 49.8 17 43 17 34 L17 27.5 L47 27.5 L47 34 C47 43 42 49.8 32 56.5 Z" fill="#3565d8" stroke="#7ea2ff" stroke-width="1.6"/><path d="M15 26 L15 13.5 L23.5 20 L32 8.5 L40.5 20 L49 13.5 L49 26 Z" fill="#f2b52e" stroke="#b96f06" stroke-width="2" stroke-linejoin="round"/><rect x="15" y="23.5" width="34" height="4.5" rx="2.2" fill="#b96f06"/><circle cx="15" cy="13.5" r="2.6" fill="#ffda6e"/><circle cx="32" cy="8.5" r="2.9" fill="#ffda6e"/><circle cx="49" cy="13.5" r="2.6" fill="#ffda6e"/><circle cx="23.5" cy="25.8" r="1.5" fill="#e0324b"/><circle cx="32" cy="25.8" r="1.5" fill="#ffffff"/><circle cx="40.5" cy="25.8" r="1.5" fill="#e0324b"/><ellipse cx="23" cy="34" rx="4.4" ry="2.2" fill="#ffffff" opacity="0.38" transform="rotate(-24 23 34)"/><circle cx="32" cy="41" r="8.2" fill="none" stroke="#eaf2ff" stroke-width="2.7"/><circle cx="32" cy="41" r="4.2" fill="none" stroke="#eaf2ff" stroke-width="2.7"/><circle cx="32" cy="41" r="2.1" fill="#ffd76a"/></svg></span><h1 class="jph-title">Tilecade</h1></span>
 
       <div class="jph-header-side jph-header-side--right">
         <div class="level-pill">
@@ -168,6 +263,7 @@
   </div>
 
   <script src="jph-shell.js"></script>
+  <script src="jph-fx.js"></script>
   <script>
     /**
      * STRATA — Spatial Puzzle Prototype
@@ -964,6 +1060,13 @@
         drawNext: () => rollQueueTile()
       });
       renderQueue(true);
+      if (window.JPHFX) {
+        const front = JPH.queueFrontEl(document.getElementById('queue-container'));
+        if (front) {
+          const b = front.getBoundingClientRect();
+          if (b.width) window.JPHFX.sparkle(b.left + b.width / 2, b.top + b.height / 2, { count: 10 });
+        }
+      }
       updatePowerupButtons();
     }
 
@@ -1029,153 +1132,138 @@
     }
 
     // =========================================================================
-    // 4. TILE SVG RENDERING (Crisp 1, 2, or 3 concentric rings)
+    // 4. TILE SVG RENDERING — Royal "Crowned Medallions" (design_doc_v2.md §4)
     // =========================================================================
-    // Strictly map ring count (1, 2, 3) -> visual tier so color and ring count
-    // always stay coupled when a tile upgrades (1 -> 2 -> 3).
+    // Ring count (1, 2, 3) -> evolving royal medallion tier. Colour, shape,
+    // and engraved ring count always stay coupled across the upgrade 1->2->3.
+    // Solid layered shapes only (no <defs> gradients: flight clones would
+    // duplicate IDs). One highlight + one shade + .tile-solid drop shadow.
+    const TIER_PALETTE_DEFAULTS = {
+      1: { fill: '#e0324b', stroke: '#fff1d6', dark: '#9e1b32', light: '#ff7a8a' }, // ruby cabochon
+      2: { fill: '#f0a91e', stroke: '#7a4a00', dark: '#b96f06', light: '#ffd76a' }, // gold laurel medallion
+      3: { fill: '#3565d8', stroke: '#eaf2ff', dark: '#1f3f96', light: '#7ea2ff' }  // crowned sapphire crest
+    };
+    const WILD_PALETTE_DEFAULT = { fill: '#8b46c7', stroke: '#ffd76a', dark: '#5b2a86', light: '#c39af0' };
     function getRingTierPalette(rings, palette) {
       const normalizedRings = Math.max(1, Math.min(3, Number(rings) || 1));
+      const base = { ...TIER_PALETTE_DEFAULTS[normalizedRings] };
       if (palette) {
-        return {
-          fill: palette['--tile' + normalizedRings + '-fill'] || '',
-          stroke: palette['--tile' + normalizedRings + '-stroke'] || ''
-        };
+        base.fill = palette['--tile' + normalizedRings + '-fill'] || base.fill;
+        base.stroke = palette['--tile' + normalizedRings + '-stroke'] || base.stroke;
+        base.dark = palette['--tile' + normalizedRings + '-dark'] || base.dark;
+        base.light = palette['--tile' + normalizedRings + '-light'] || base.light;
       }
-      const palettes = {
-        1: { fill: '#d53960', stroke: '#fff7f2' }, // 1 ring: warm terracotta/coral
-        2: { fill: '#d2a32d', stroke: '#fffaf0' }, // 2 rings: warm amber/gold
-        3: { fill: '#35478d', stroke: '#f2f5fc' }  // 3 rings: deep slate/indigo
-      };
-      return palettes[normalizedRings];
+      return base;
+    }
+    function getTierColors(rings) {
+      if (rings === 'wild') return { ...WILD_PALETTE_DEFAULT };
+      return getRingTierPalette(rings, null);
     }
 
     function createTileSVG(rings, options = {}) {
       const { ghost = false, sizeClass = 'jph-tilepaint' } = options;
-      if (rings === 'wild') {
-        const pal = {
-          fill: (options.palette && options.palette['--tilewild-fill']) || '#6d4fc2',
-          stroke: (options.palette && options.palette['--tilewild-stroke']) || '#f5efff'
-        };
-        const ns = 'http://www.w3.org/2000/svg';
-        const svg = document.createElementNS(ns, 'svg');
-        svg.setAttribute('viewBox', '0 0 64 64');
-        svg.setAttribute('class', `${sizeClass} ${ghost ? 'is-ghost' : 'tile-solid'}`);
-        svg.setAttribute('aria-hidden', 'true');
-        const rect = document.createElementNS(ns, 'rect');
-        rect.setAttribute('x', '3'); rect.setAttribute('y', '3');
-        rect.setAttribute('width', '58'); rect.setAttribute('height', '58');
-        rect.setAttribute('rx', '14'); rect.setAttribute('fill', pal.fill);
-        if (ghost) { rect.setAttribute('stroke', pal.stroke); rect.setAttribute('stroke-width', '2.5'); rect.setAttribute('stroke-dasharray', '4 3'); }
-        svg.appendChild(rect);
-        const star = document.createElementNS(ns, 'polygon');
-        star.setAttribute('points', '32,14 37.5,26.5 51,28 41,37.5 43.5,51 32,44 20.5,51 23,37.5 13,28 26.5,26.5');
-        star.setAttribute('fill', pal.stroke);
-        svg.appendChild(star);
-        return svg;
-      }
-      const tier = Math.max(1, Math.min(3, Number(rings) || 1));
-      const pal = getRingTierPalette(tier, options.palette);
-
       const ns = 'http://www.w3.org/2000/svg';
       const svg = document.createElementNS(ns, 'svg');
       svg.setAttribute('viewBox', '0 0 64 64');
       svg.setAttribute('class', `${sizeClass} ${ghost ? 'is-ghost' : 'tile-solid'}`);
       svg.setAttribute('aria-hidden', 'true');
+      const el = (tag, attrs) => {
+        const n = document.createElementNS(ns, tag);
+        for (const k in attrs) n.setAttribute(k, String(attrs[k]));
+        svg.appendChild(n);
+        return n;
+      };
+      const ellipse = (cx, cy, rx, ry, fill, extra) =>
+        el('ellipse', { cx, cy, rx, ry, fill, ...(extra || {}) });
+      const ring = (cx, cy, r, stroke, w) =>
+        el('circle', { cx, cy, r, fill: 'none', stroke, 'stroke-width': w });
+      const dot = (cx, cy, r, fill) => el('circle', { cx, cy, r, fill });
+      const specular = (cx, cy, rx, ry, opacity) =>
+        !ghost && ellipse(cx, cy, rx, ry, '#ffffff', { opacity, transform: `rotate(-24 ${cx} ${cy})` });
+      const dashed = ghost ? { stroke: '#fff3d6', 'stroke-width': 2.2, 'stroke-dasharray': '4 3' } : {};
 
-      // Rounded tile base colored strictly by ring tier
-      const rect = document.createElementNS(ns, 'rect');
-      rect.setAttribute('x', '3');
-      rect.setAttribute('y', '3');
-      rect.setAttribute('width', '58');
-      rect.setAttribute('height', '58');
-      rect.setAttribute('rx', '14');
-      rect.setAttribute('fill', pal.fill);
-      if (ghost) {
-        rect.setAttribute('stroke', pal.stroke);
-        rect.setAttribute('stroke-width', '2.5');
-        rect.setAttribute('stroke-dasharray', '4 3');
+      if (rings === 'wild') {
+        // Prism star orb: purple dome, gold star, twin sparkles.
+        const pal = { ...WILD_PALETTE_DEFAULT };
+        if (options.palette) {
+          pal.fill = options.palette['--tilewild-fill'] || pal.fill;
+          pal.stroke = options.palette['--tilewild-stroke'] || pal.stroke;
+          pal.dark = options.palette['--tilewild-dark'] || pal.dark;
+          pal.light = options.palette['--tilewild-light'] || pal.light;
+        }
+        ellipse(32, 35, 24, 22, pal.dark, dashed);
+        ellipse(32, 32, 24, 22, pal.fill);
+        specular(24, 21, 7, 3.6, 0.42);
+        el('polygon', {
+          points: '32,15 37.2,26.8 49.5,28.4 40.2,37.2 42.8,49.5 32,42.6 21.2,49.5 23.8,37.2 14.5,28.4 26.8,26.8',
+          fill: ghost ? pal.light : pal.stroke
+        });
+        if (!ghost) {
+          el('path', { d: 'M48 10 L49.6 16.4 L56 18 L49.6 19.6 L48 26 L46.4 19.6 L40 18 L46.4 16.4 Z', fill: '#fff6d8' });
+          el('path', { d: 'M15 38 L16.2 42.8 L21 44 L16.2 45.2 L15 50 L13.8 45.2 L9 44 L13.8 42.8 Z', fill: '#fff6d8', opacity: 0.85 });
+        }
+        return svg;
       }
-      svg.appendChild(rect);
 
-      if (!ghost) {
-        const rim = document.createElementNS(ns, 'path');
-        rim.setAttribute('d', 'M3,17 Q3,3 17,3 L47,3 Q61,3 61,17 L61,21 Q32,11 3,21 Z');
-        rim.setAttribute('fill', '#ffffff');
-        rim.setAttribute('opacity', '0.22');
-        svg.appendChild(rim);
-      }
+      const tier = Math.max(1, Math.min(3, Number(rings) || 1));
+      const pal = getRingTierPalette(tier, options.palette);
 
-      // Draw concentric rings based on ring count (1, 2, or 3)
       if (tier === 1) {
-        // Single ring + center dot
-        const c1 = document.createElementNS(ns, 'circle');
-        c1.setAttribute('cx', '32');
-        c1.setAttribute('cy', '32');
-        c1.setAttribute('r', '11');
-        c1.setAttribute('fill', 'none');
-        c1.setAttribute('stroke', pal.stroke);
-        c1.setAttribute('stroke-width', '4.2');
-        svg.appendChild(c1);
-
-        const dot = document.createElementNS(ns, 'circle');
-        dot.setAttribute('cx', '32');
-        dot.setAttribute('cy', '32');
-        dot.setAttribute('r', '3.2');
-        dot.setAttribute('fill', pal.stroke);
-        svg.appendChild(dot);
+        // Ruby cabochon with a rose-gold inner rim; one engraved ring.
+        ellipse(32, 36, 25, 23, pal.dark, dashed);
+        ellipse(32, 33, 25, 23, pal.fill);
+        if (!ghost) {
+          ellipse(32, 46, 15, 6.5, pal.dark, { opacity: 0.35 });
+          ellipse(32, 33, 20, 18, 'none', { stroke: pal.light, 'stroke-width': 2.4, opacity: 0.85 });
+        }
+        specular(24, 22, 7, 3.6, 0.42);
+        ring(32, 33, 11, pal.stroke, 4.2);
+        dot(32, 33, 3.2, pal.stroke);
       } else if (tier === 2) {
-        // Two concentric rings
-        const outer = document.createElementNS(ns, 'circle');
-        outer.setAttribute('cx', '32');
-        outer.setAttribute('cy', '32');
-        outer.setAttribute('r', '17');
-        outer.setAttribute('fill', 'none');
-        outer.setAttribute('stroke', pal.stroke);
-        outer.setAttribute('stroke-width', '3.4');
-        svg.appendChild(outer);
-
-        const inner = document.createElementNS(ns, 'circle');
-        inner.setAttribute('cx', '32');
-        inner.setAttribute('cy', '32');
-        inner.setAttribute('r', '8.5');
-        inner.setAttribute('fill', 'none');
-        inner.setAttribute('stroke', pal.stroke);
-        inner.setAttribute('stroke-width', '3.4');
-        svg.appendChild(inner);
+        // Gold laurel medallion: reeded coin edge + laurel arcs; two rings.
+        ellipse(32, 35, 26, 24, pal.dark, dashed);
+        ellipse(32, 32, 26, 24, pal.fill);
+        if (!ghost) {
+          for (let i = 0; i < 16; i++) {
+            const a = (i / 16) * Math.PI * 2;
+            el('line', {
+              x1: (32 + Math.cos(a) * 22.4).toFixed(1), y1: (32 + Math.sin(a) * 20.4).toFixed(1),
+              x2: (32 + Math.cos(a) * 25).toFixed(1), y2: (32 + Math.sin(a) * 23).toFixed(1),
+              stroke: pal.dark, 'stroke-width': 1.8, opacity: 0.55, 'stroke-linecap': 'round'
+            });
+          }
+          el('path', { d: 'M13.5 43 Q8 32 13.5 21', fill: 'none', stroke: pal.dark, 'stroke-width': 2.6, 'stroke-linecap': 'round', opacity: 0.75 });
+          el('path', { d: 'M50.5 43 Q56 32 50.5 21', fill: 'none', stroke: pal.dark, 'stroke-width': 2.6, 'stroke-linecap': 'round', opacity: 0.75 });
+          ellipse(32, 47, 14, 5.5, pal.dark, { opacity: 0.22 });
+        }
+        specular(24, 20, 7, 3.6, 0.38);
+        ring(32, 32, 15.5, pal.stroke, 3.4);
+        ring(32, 32, 8.5, pal.stroke, 3.4);
+        dot(32, 32, 3, '#c22036');
       } else {
-        // Three concentric rings
-        const r1 = document.createElementNS(ns, 'circle');
-        r1.setAttribute('cx', '32');
-        r1.setAttribute('cy', '32');
-        r1.setAttribute('r', '20');
-        r1.setAttribute('fill', 'none');
-        r1.setAttribute('stroke', pal.stroke);
-        r1.setAttribute('stroke-width', '2.8');
-        svg.appendChild(r1);
-
-        const r2 = document.createElementNS(ns, 'circle');
-        r2.setAttribute('cx', '32');
-        r2.setAttribute('cy', '32');
-        r2.setAttribute('r', '12.5');
-        r2.setAttribute('fill', 'none');
-        r2.setAttribute('stroke', pal.stroke);
-        r2.setAttribute('stroke-width', '2.8');
-        svg.appendChild(r2);
-
-        const r3 = document.createElementNS(ns, 'circle');
-        r3.setAttribute('cx', '32');
-        r3.setAttribute('cy', '32');
-        r3.setAttribute('r', '5');
-        r3.setAttribute('fill', pal.stroke);
-        svg.appendChild(r3);
+        // Crowned sapphire crest: crown spikes merge into the shield rim
+        // (one silhouette, band = rim, gems set into the band); three rings.
+        const shieldD = 'M32 60 C20 53 12.5 45 12.5 35 L12.5 25 L51.5 25 L51.5 35 C51.5 45 44 53 32 60 Z';
+        el('path', { d: shieldD, fill: pal.dark, transform: 'translate(0 2.5)', ...(ghost ? dashed : {}) });
+        el('path', { d: shieldD, fill: pal.fill });
+        const crownD = 'M14.5 29 L14.5 14 L22.5 21 L32 8.5 L41.5 21 L49.5 14 L49.5 29 Z';
+        el('path', { d: crownD, fill: ghost ? 'none' : '#f2b52e', stroke: ghost ? '#fff3d6' : '#b96f06', 'stroke-width': 2, 'stroke-linejoin': 'round', ...(ghost ? { 'stroke-dasharray': '4 3' } : {}) });
+        if (!ghost) {
+          // Rim band across the shield top; gems embedded in it.
+          el('rect', { x: 13.5, y: 24.5, width: 37, height: 4.6, rx: 2.3, fill: '#b96f06' });
+          dot(23, 26.8, 1.7, '#3565d8'); dot(32, 26.8, 1.9, '#e0324b'); dot(41, 26.8, 1.7, '#3565d8');
+          ellipse(24, 36, 6, 3.2, '#ffffff', { opacity: 0.35, transform: 'rotate(-24 24 36)' });
+        }
+        ring(32, 42.5, 10.2, pal.stroke, 2.9);
+        ring(32, 42.5, 5.8, pal.stroke, 2.9);
+        dot(32, 42.5, 2.5, '#ffd76a');
       }
-
       return svg;
     }
 
     JPH.registerBoard({ densityClass: 'dense', blockerClass: 'standard' });
   JPH.registerTiles({
-      paletteVars: ['--tile1-fill', '--tile1-stroke', '--tile2-fill', '--tile2-stroke', '--tile3-fill', '--tile3-stroke', '--tilewild-fill', '--tilewild-stroke'],
+      paletteVars: ['--tile1-fill', '--tile1-stroke', '--tile1-dark', '--tile1-light', '--tile2-fill', '--tile2-stroke', '--tile2-dark', '--tile2-light', '--tile3-fill', '--tile3-stroke', '--tile3-dark', '--tile3-light', '--tilewild-fill', '--tilewild-stroke', '--tilewild-dark', '--tilewild-light'],
       paint: (rings, ctx) => createTileSVG(rings, ctx)
     });
 
@@ -1209,6 +1297,43 @@
 
     function fxAt(r, c) {
       return state.cellFx && state.cellFx[r] ? state.cellFx[r][c] : null;
+    }
+
+    // --- Royal VFX hooks (jph-fx.js; guarded so tilecade alone still runs) ---
+    function fxCellCenter(r, c) {
+      const el = document.querySelector(`.board-cell[data-row="${r}"][data-col="${c}"]`);
+      if (!el) return null;
+      const b = el.getBoundingClientRect();
+      if (!b.width) return null;
+      return { x: b.left + b.width / 2, y: b.top + b.height / 2, rect: { left: b.left, top: b.top, width: b.width, height: b.height } };
+    }
+    // One universal shard recipe recoloured per tier (wave budget 140),
+    // rippled outward from the first cleared cell (stagger <=160ms).
+    function fxShardWave(cellRings) {
+      if (!window.JPHFX || !cellRings.length) return;
+      const per = Math.max(4, Math.min(18, Math.round(140 / cellRings.length)));
+      const [or, oc] = cellRings[0];
+      for (const [r, c, rings] of cellRings) {
+        const ctr = fxCellCenter(r, c);
+        if (!ctr) continue;
+        const pal = getTierColors(rings);
+        const delay = Math.min(0.16, (Math.abs(r - or) + Math.abs(c - oc)) * 0.035);
+        window.JPHFX.shards(ctr.rect, { colors: [pal.fill, pal.light, pal.dark], count: per, delay });
+      }
+    }
+    function fxSparkleCell(r, c, color, delay) {
+      if (!window.JPHFX) return;
+      const ctr = fxCellCenter(r, c);
+      if (ctr) window.JPHFX.sparkle(ctr.x, ctr.y, { colors: color ? [color, '#fff6d8'] : undefined, count: 6, delay: delay || 0 });
+    }
+    function fxRingAtCells(cells, color) {
+      if (!window.JPHFX || !cells.length) return;
+      let x = 0, y = 0, n = 0;
+      for (const [r, c] of cells) {
+        const ctr = fxCellCenter(r, c);
+        if (ctr) { x += ctr.x; y += ctr.y; n++; }
+      }
+      if (n) window.JPHFX.ring(x / n, y / n, { color: color || '#ffd76a' });
     }
 
     // Finds all orthogonally connected groups of identical-ring tiles with size >= 3.
@@ -1468,6 +1593,7 @@
       }
 
       const clearCells = pickSpreadClearCells(5, protectedSet);
+      const clearRings = clearCells.map(([r, c]) => [r, c, state.grid[r][c] && state.grid[r][c].rings]);
       for (const [r, c] of clearCells) {
         state.grid[r][c] = null;
       }
@@ -1477,6 +1603,7 @@
       state.hoverCell = null;
       hideEndOverlay();
       renderAll();
+      fxShardWave(clearRings.filter(([, , rings]) => rings !== undefined && rings !== null));
       updatePowerupButtons();
     }
 
@@ -1497,7 +1624,7 @@
     // Closing cells tick once per placement, but only while empty; at zero an empty
     // closing cell turns to permanent stone. Evaluated on the end-of-turn board, so
     // a cell holding a tile never ticks and a just-vacated cell ticks that same turn.
-    function tickClosingCells() {
+    function tickClosingCells(stonedCells) {
       let changed = false;
       for (let r = 0; r < state.grid.length; r++) {
         for (let c = 0; c < state.grid[0].length; c++) {
@@ -1508,11 +1635,19 @@
               delete fx.closing;
               state.grid[r][c] = 'block';
               changed = true;
+              if (stonedCells) stonedCells.push([r, c]);
             }
           }
         }
       }
       return changed;
+    }
+    function fxDustCells(cells) {
+      if (!window.JPHFX || !cells.length) return;
+      for (const [r, c] of cells) {
+        const ctr = fxCellCenter(r, c);
+        if (ctr) window.JPHFX.puff(ctr.x, ctr.y, { color: '#9a8fc0', count: 7 });
+      }
     }
 
     async function resolveCascades() {
@@ -1562,6 +1697,9 @@
 
         addScore(pointsEarned + chargedPayoutCells.length * 100);
 
+        const clearedRings = allClearedCells.map(([cr, cc]) =>
+          [cr, cc, state.grid[cr][cc] && state.grid[cr][cc].rings]);
+
         sound.playChainStep(step - 1);
 
         // Mark cleared cells for pop animation
@@ -1580,6 +1718,24 @@
         if (chargedPayoutCells.length > 0) {
           spawnScorePopup(chargedPayoutCells, chargedPayoutCells.length * 100, 1, 1);
         }
+        fxShardWave(clearedRings.filter(([, , rings]) => rings !== undefined && rings !== null));
+        if (step > 1) {
+          fxRingAtCells(allClearedCells);
+          if (window.JPHFX) {
+            let fx0 = 0, fy0 = 0, fn = 0;
+            for (const [cr, cc] of allClearedCells) {
+              const ctr = fxCellCenter(cr, cc);
+              if (ctr) { fx0 += ctr.x; fy0 += ctr.y; fn++; }
+            }
+            if (fn) window.JPHFX.flashStar(fx0 / fn, fy0 / fn, { size: 34 + step * 10, color: '#fff3c4' });
+          }
+        }
+        if (window.JPHFX && chargedPayoutCells.length > 0) {
+          const scoreEl = document.getElementById('hud-score');
+          for (const [cr, cc] of chargedPayoutCells) {
+            const ctr = fxCellCenter(cr, cc);
+            if (ctr);}
+        }
 
         await JPH.sleepFor('clearHold');
         if (token !== cascadeToken) return;
@@ -1592,12 +1748,14 @@
         // Upgrade adjacent tiles by 1 ring (capped at 3); ring count drives color.
         // Wild tiles never gain a ring.
         let anyUpgraded = false;
+        const upgradedCells = [];
         for (const [nr, nc] of neighborsToUpgrade) {
           const tile = state.grid[nr][nc];
           if (tile && tile !== 'block' && tile.rings !== 'wild') {
             if (tile.rings < 3) {
               tile.rings += 1;
               anyUpgraded = true;
+              upgradedCells.push([nr, nc]);
             }
             tile.anim = 'upgrade';
           }
@@ -1612,26 +1770,48 @@
             if (fx && fx.brittle > 0) brittleTouched.add(`${nr},${nc}`);
           }
         }
+        const brittleBroke = [];
         for (const key of brittleTouched) {
           const [br, bc] = key.split(',').map(Number);
           const fx = fxAt(br, bc);
           fx.brittle -= 1;
           if (fx.brittle <= 0) {
             delete fx.brittle;
+            brittleBroke.push([br, bc]);
             if (state.grid[br][bc] === 'block') state.grid[br][bc] = null;
           }
         }
 
         renderBoard();
+        upgradedCells.forEach(([nr, nc], idx) => {
+          const pal = getTierColors(state.grid[nr] && state.grid[nr][nc] ? state.grid[nr][nc].rings : 1);
+          fxSparkleCell(nr, nc, pal.light, Math.min(0.15, idx * 0.04));
+        });
+        if (window.JPHFX) {
+          const brokeKeys = new Set(brittleBroke.map(([r, c]) => `${r},${c}`));
+          for (const key of brittleTouched) {
+            const [br, bc] = key.split(',').map(Number);
+            const ctr = fxCellCenter(br, bc);
+            if (!ctr) continue;
+            if (brokeKeys.has(key)) {
+              window.JPHFX.shards(ctr.rect, { colors: ['#9a8fc0', '#6a5f86', '#cfc4ee'], count: 12 });
+              window.JPHFX.ring(ctr.x, ctr.y, { color: '#cfc4ee', r1: 36 });
+            } else {
+              window.JPHFX.puff(ctr.x, ctr.y, { color: '#8d81b3', count: 4 });
+            }
+          }
+        }
         await JPH.sleepFor(anyUpgraded ? 'upgradeHold' : 'noopHold');
         if (token !== cascadeToken) return;
         clearTransientAnimations();
       }
 
       if (token === cascadeToken) {
-        tickClosingCells();
+        const stoned = [];
+        tickClosingCells(stoned);
         renderHUD();
         renderBoard();
+        fxDustCells(stoned);
         checkWinCondition();
 
         if (document.getElementById('end-overlay').classList.contains('hidden')) {
@@ -1677,6 +1857,11 @@
           placedTile.anim = 'place';
           sound.playPlace(placedRings);
           renderBoard();
+          fxSparkleCell(r, c, getTierColors(placedRings).light);
+          if (window.JPHFX) {
+            const ctr = fxCellCenter(r, c);
+            if (ctr) window.JPHFX.ring(ctr.x, ctr.y, { color: getTierColors(placedRings).light, r1: 30, width: 3.5 });
+          }
           await JPH.sleepFor('place');
           clearTransientAnimations();
           renderBoard();
@@ -1684,8 +1869,10 @@
 
         // Check only after the queue-to-cell flight and landing settle complete.
         if (findMatchingGroups().length === 0) {
-          tickClosingCells();
+          const stoned = [];
+          tickClosingCells(stoned);
           renderBoard();
+          fxDustCells(stoned);
           checkWinCondition();
           if (document.getElementById('end-overlay').classList.contains('hidden')) {
             checkLossCondition();
@@ -1814,7 +2001,8 @@
           const cellFx = fxAt(r, c);
           if (isBlocked) {
             const brittle = cellFx && cellFx.brittle > 0 ? cellFx.brittle : 0;
-            cellEl.className = 'board-cell is-blocked' + (brittle ? ' is-brittle' : '');
+            cellEl.className = 'board-cell is-blocked' +
+              ((r + c) % 2 ? ' cell-alt' : '') + (brittle ? ' is-brittle' : '');
             cellEl.dataset.row = String(r); cellEl.dataset.col = String(c);
             cellEl.disabled = true;cellEl.setAttribute('aria-disabled','true');
             cellEl.setAttribute('aria-label', brittle
@@ -1834,6 +2022,7 @@
             }
           } else {
             cellEl.className = 'board-cell' +
+              ((r + c) % 2 ? ' cell-alt' : '') +
               (!isOccupied && !state.isGameOver ? ' is-legal' : '');
 
             const isTutorialTarget =
@@ -1860,7 +2049,7 @@
             const fxLabel = cellFx && cellFx.closing != null
               ? `closing cell, ${cellFx.closing} placement${cellFx.closing === 1 ? '' : 's'} left`
               : cellFx && cellFx.charged != null
-                ? `charged cell, ${cellFx.charged} of 3 pips`
+                ? `charged cell, ${cellFx.charged} of 3 segments`
                 : null;
             cellEl.setAttribute(
               'aria-label',
@@ -1951,6 +2140,12 @@
       overlay.classList.remove('hidden');
       updatePowerupButtons();
       syncOverlayCompact();
+
+      if (window.JPHFX) {
+        window.JPHFX.confetti({ count: 90 });
+        const card = overlay.querySelector('.overlay-card');
+        if (card) window.JPHFX.celebrate(card, { perPoint: 5 });
+      }
 
       JPH.bridge.interstitial('tilecade_level_complete');
 
@@ -2168,7 +2363,7 @@
       if (cell === null && fx && fx.closing != null) {
         return `Closing cell — place on it within ${fx.closing} placement${fx.closing === 1 ? '' : 's'} or it turns to stone`;
       }
-      if (fx && fx.charged != null) return `Charged cell — clears on it build charge; 3 pips pays +100 pts`;
+      if (fx && fx.charged != null) return `Charged cell — clears on it build charge; full charge pays +100 pts`;
       return null;
     });
 
@@ -2257,6 +2452,7 @@
     JPH.input.watchBoardFit(scheduleBoardFit);
 
     // Boot into the highest unlocked level (progress persists across reloads).
+    if (window.JPHFX) window.JPHFX.init();
     JPH.tutorial.init({ rule: 'Match 3+ same rings to clear — neighbours upgrade.' });
     startLevel(state.unlockedLevel);
     scheduleBoardFit();

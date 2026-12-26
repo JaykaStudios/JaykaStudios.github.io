@@ -7,25 +7,21 @@
   <link rel="stylesheet" href="jph-common.css" />
   <style>
   :root {
-    --accent: #316378;
+    /* Theme: frost crystal — hero: summit 6 tile */
+    --stage-glow: #1d3a5c; --stage-deep: #0e1e33;
+    --accent: #7cc4ff; --accent-light: #b9e2ff;
     --power-shuffle: #5e3178;
     --power-shuffle-hover: #502966;
     --power-clear: #d5476a;
     --power-clear-hover: #be4060;
-    --tile1-fill: #9db32d;
-    --tile1-ink: #33412e;
-    --tile2-fill: #f1e2bb;
-    --tile2-ink: #695217;
-    --tile3-fill: #eeadbd;
-    --tile3-ink: #691a2e;
-    --tile4-fill: #c9d6ea;
-    --tile4-ink: #25305d;
-    --tile5-fill: #b84fa0;
-    --tile5-ink: #492b5a;
-    --tile6-fill: #316378;
-    --tile6-ink: #ffffff;
+    --tile1-fill: #8fc31c; --tile1-ink: #2c3a12; --tile1-dark: #5f8410; --tile1-light: #c4e86a;
+    --tile2-fill: #f0d078; --tile2-ink: #5a4308; --tile2-dark: #b08d2e; --tile2-light: #ffe9a8;
+    --tile3-fill: #f483a7; --tile3-ink: #5e1226; --tile3-dark: #b84a6e; --tile3-light: #ffb3c9;
+    --tile4-fill: #6f9bf0; --tile4-ink: #16294e; --tile4-dark: #3a5ea8; --tile4-light: #a9c6ff;
+    --tile5-fill: #d633b4; --tile5-ink: #fff0fa; --tile5-dark: #8f1c72; --tile5-light: #f07ad8;
+    --tile6-fill: #1493c9; --tile6-ink: #ffffff; --tile6-dark: #0a5c84; --tile6-light: #6fd3ff;
     --accent-teal: var(--accent);
-    --border-soft: #e2dcd0;
+    --border-soft: #33506e;
   }
 #hud-keystone-badge{color: #af8825;}
 #hud-keystone-badge.done{color: var(--accent-teal);}
@@ -40,20 +36,20 @@
 .v6.stranded{background-image: repeating-linear-gradient(45deg, rgba(184,74,84,0.28) 0 6px, transparent 6px 12px);}
 .tile-face.frosted::after{content: ""; position: absolute; inset: 0; border-radius: inherit; background: rgba(175,215,235,0.45);}
 .tile-face.locked{border: 2px dashed rgba(31,36,33,0.55);}
-.cell-badge{position: absolute; z-index: 8; min-width: 16px; height: 16px; padding: 0 3px; border-radius: 9999px;
+.cell-badge{position: absolute; z-index: 8; min-width: 16px; height: 16px; padding: 0 3px; border-radius:5px;
       display: flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 800; line-height: 1;
       box-shadow: 0 1px 2px rgba(31,36,33,0.25);}
 .badge-six{top: 3px; right: 3px; background: #fbf9f5; border: 1px solid #316378; color: #21566d;}
 .badge-six.stranded{background: #fbf9f5; border: 1px solid #b54d67; color: #b54d67;}
 .badge-flag{top: 3px; left: 3px; background: rgba(31,36,33,0.82); color: #fbf9f5; border: 1px solid rgba(251,249,245,0.6); font-size: 8px;}
 .badge-keystone{bottom: 3px; left: 3px; background: #d9b04a; color: #4a3505; border: 1px solid #be9328;}
-.dest-sum-badge{position: absolute; top: -2px; left: 50%; transform: translateX(-50%); z-index: 10; padding: 1px 6px; border-radius: 9999px;
+.dest-sum-badge{position: absolute; top: -2px; left: 50%; transform: translateX(-50%); z-index: 10; padding: 1px 6px; border-radius:5px;
       background: #316378; color: #fbf9f5; font-size: 10px; font-weight: 800; box-shadow: 0 1px 3px rgba(31,36,33,0.3); white-space: nowrap;}
 .dest-sum-badge.bad{background: #b54d67;}
 .freed-chip{position: absolute; bottom: 3px; right: 3px; z-index: 9; padding: 1px 4px; border-radius: 9999px;
       background: #1f2421; color: #fbf9f5; font-size: 8px; font-weight: 800;}
 .random-dot{position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); z-index: 5; width: 11px; height: 11px;
-      border-radius: 9999px; border: 2px solid rgba(47,122,120,0.65); background: rgba(47,122,120,0.12);}
+      border-radius:2px;transform:rotate(45deg); border: 2px solid rgba(47,122,120,0.65); background: rgba(47,122,120,0.12);}
 .board-cell.selected{box-shadow: inset 0 0 0 3px #316378, 0 2px 6px rgba(31,36,33,0.25) !important; border-color: #316378 !important; z-index: 4;}
 .board-cell.dest-candidate{border-color: #316378 !important; border-width: 2px !important; animation: destPulse 1.1s ease-in-out infinite; z-index: 3;}
 .board-cell.hover-dest{box-shadow: inset 0 0 0 3px #316378, 0 0 0 2px rgba(47,122,120,0.30) !important;}
@@ -66,6 +62,20 @@
   .cycle-hint-arrow { display: none; }
   .cycle-hint .cycle-hint-loop { display: block; font-size: 8px; }
 }
+  /* Theme (frost crystal): dark badges + material tile faces (common gloss + vars) */
+  .badge-six{background:#12283f;border-color:#7cc4ff;color:#b9e2ff;}
+  .badge-six.stranded{background:#12283f;border-color:#ff8ab0;color:#ff8ab0;}
+  .dest-sum-badge{background:#0f4a66;}
+  .dest-sum-badge.bad{background:#b03053;}
+  .board-cell.selected{box-shadow:inset 0 0 0 3px var(--accent),0 2px 6px rgba(0,0,0,0.4) !important;border-color:var(--accent) !important;}
+  .board-cell.dest-candidate{border-color:var(--accent) !important;}
+  .board-cell.hover-dest{box-shadow:inset 0 0 0 3px var(--accent),0 0 0 2px rgba(124,196,255,0.30) !important;}
+  .v1{box-shadow:inset 0 -4px 0 var(--tile1-dark),inset 0 2px 0 rgba(255,255,255,0.38),0 3px 4px rgba(0,0,0,0.35);border-color:var(--tile1-dark);}
+  .v2{box-shadow:inset 0 -4px 0 var(--tile2-dark),inset 0 2px 0 rgba(255,255,255,0.38),0 3px 4px rgba(0,0,0,0.35);border-color:var(--tile2-dark);}
+  .v3{box-shadow:inset 0 -4px 0 var(--tile3-dark),inset 0 2px 0 rgba(255,255,255,0.38),0 3px 4px rgba(0,0,0,0.35);border-color:var(--tile3-dark);}
+  .v4{box-shadow:inset 0 -4px 0 var(--tile4-dark),inset 0 2px 0 rgba(255,255,255,0.38),0 3px 4px rgba(0,0,0,0.35);border-color:var(--tile4-dark);}
+  .v5{box-shadow:inset 0 -4px 0 var(--tile5-dark),inset 0 2px 0 rgba(255,255,255,0.38),0 3px 4px rgba(0,0,0,0.35);border-color:var(--tile5-dark);}
+  .v6{box-shadow:inset 0 -4px 0 var(--tile6-dark),inset 0 2px 0 rgba(255,255,255,0.38),inset 0 0 0 2px rgba(255,215,106,0.55),0 3px 4px rgba(0,0,0,0.35);border-color:var(--tile6-dark);}
 </style>
 </head>
 <body>
@@ -76,7 +86,7 @@
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"></path></svg>
         </button>
       </div>
-      <span class="jph-game-title-wrap"><button class="jph-game-icon-btn" data-jph-icon-download="summit.svg" title="Download Summit icon (SVG)" aria-label="Download Summit icon as SVG"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>Summit — 2 and 4 merging upward into the summit 6 tile</title><rect x="0" y="0" width="64" height="64" rx="12" fill="#e6e1d6"/><path d="M14 39L23.5 26.5" fill="none" stroke="#316378" stroke-width="2.6" stroke-linecap="round"/><polygon points="24,25 18.2,26.2 23,31" fill="#316378"/><path d="M50 39L40.5 26.5" fill="none" stroke="#316378" stroke-width="2.6" stroke-linecap="round"/><polygon points="40,25 45.8,26.2 41,31" fill="#316378"/><rect x="21" y="2" width="22" height="22" rx="5" fill="#316378" stroke="#e8b23a" stroke-width="2"/><path d="M35.79,10.35L33.56,10.6Q33.48,9.91 33.14,9.58Q32.79,9.25 32.24,9.25Q31.51,9.25 31.01,9.91Q30.5,10.57 30.37,12.64Q31.23,11.63 32.51,11.63Q33.96,11.63 34.99,12.72Q36.02,13.82 36.02,15.56Q36.02,17.41 34.93,18.52Q33.85,19.64 32.15,19.64Q30.33,19.64 29.16,18.23Q27.98,16.81 27.98,13.59Q27.98,10.28 29.21,8.82Q30.43,7.36 32.38,7.36Q33.75,7.36 34.65,8.13Q35.55,8.89 35.79,10.35ZM30.57,15.38Q30.57,16.51 31.09,17.12Q31.6,17.73 32.27,17.73Q32.91,17.73 33.33,17.23Q33.76,16.73 33.76,15.59Q33.76,14.41 33.3,13.87Q32.84,13.32 32.15,13.32Q31.49,13.32 31.03,13.84Q30.57,14.37 30.57,15.38Z" fill="#ffffff"/><rect x="3" y="42" width="19" height="19" rx="5" fill="#f1e2bb"/><path d="M16.16,55.03L16.16,56.96L8.84,56.96Q8.96,55.86 9.56,54.88Q10.15,53.9 11.9,52.27Q13.31,50.96 13.63,50.49Q14.06,49.84 14.06,49.21Q14.06,48.52 13.69,48.14Q13.31,47.77 12.65,47.77Q12,47.77 11.61,48.16Q11.23,48.55 11.17,49.47L9.09,49.26Q9.28,47.54 10.25,46.79Q11.23,46.04 12.7,46.04Q14.31,46.04 15.23,46.91Q16.16,47.77 16.16,49.07Q16.16,49.8 15.89,50.46Q15.63,51.13 15.06,51.86Q14.68,52.34 13.69,53.24Q12.7,54.15 12.44,54.45Q12.18,54.74 12.01,55.03Z" fill="#695217"/><path d="M31.05,55.8L31.05,52.98L28.2,52.98L28.2,51.02L31.05,51.02L31.05,48.2L32.95,48.2L32.95,51.02L35.8,51.02L35.8,52.98L32.95,52.98L32.95,55.8Z" fill="#1f2421"/><rect x="42" y="42" width="19" height="19" rx="5" fill="#c9d6ea"/><path d="M52.04,56.96L52.04,54.77L47.59,54.77L47.59,52.95L52.31,46.04L54.06,46.04L54.06,52.94L55.41,52.94L55.41,54.77L54.06,54.77L54.06,56.96ZM52.04,52.94L52.04,49.22L49.54,52.94Z" fill="#25305d"/></svg></button><h1 class="jph-title">Summit</h1></span>
+      <span class="jph-game-title-wrap"><button class="jph-game-icon-btn" data-jph-icon-download="summit.svg" title="Download Summit icon (SVG)" aria-label="Download Summit icon as SVG"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>Summit — summit 6 tile on the frost peak</title><rect x="3" y="3" width="58" height="58" rx="13" fill="#0e2138" stroke="#7cc4ff" stroke-width="2"/><path d="M10 57 L26 27 L32 17 L38 27 L54 57 Z" fill="#0a3a5c"/><path d="M10 54 L26 24 L32 14 L38 24 L54 54 Z" fill="#2b84c4" stroke="#7cc4ff" stroke-width="1.8" stroke-linejoin="round"/><polygon points="26.5,25 32,14 37.5,25 34,22.5 32,25 29.5,22.5" fill="#eaf6ff"/><rect x="24" y="5" width="16" height="16" rx="4" fill="#1493c9" stroke="#ffd76a" stroke-width="1.8"/><text x="32" y="17.5" text-anchor="middle" font-size="13" font-weight="800" fill="#ffffff" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif">6</text></svg></button><h1 class="jph-title">Summit</h1></span>
       <div class="jph-header-side jph-header-side--right">
 
         <button id="level-pill-btn" type="button" class="level-pill" title="Select Level" aria-label="Select Level">
@@ -152,6 +162,7 @@
   </div>
 
   <script src="jph-shell.js"></script>
+  <script src="jph-fx.js"></script>
 <script>
     /**
      * SUMMIT — merge adjacent numbers (sum <= 6) into a chosen destination cell.
@@ -1039,18 +1050,62 @@
     }
     JPH.registerBoard({ densityClass: 'standard', blockerClass: 'standard' });
   JPH.registerTiles({
-      paletteVars: ['--tile1-fill', '--tile2-fill', '--tile3-fill', '--tile4-fill', '--tile5-fill', '--tile6-fill'],
+      paletteVars: ['--tile1-fill', '--tile1-dark', '--tile1-light', '--tile2-fill', '--tile2-dark', '--tile2-light', '--tile3-fill', '--tile3-dark', '--tile3-light', '--tile4-fill', '--tile4-dark', '--tile4-light', '--tile5-fill', '--tile5-dark', '--tile5-light', '--tile6-fill', '--tile6-dark', '--tile6-light'],
       paint: (tile, ctx) => createTileFace(typeof tile === 'number' ? { val: tile } : tile, ctx && ctx.ghost ? { ghost: true } : {})
     });
+
+    // --- Royal VFX hooks (jph-fx.js; guarded fire-and-forget) ---
+    const FX_TILE_COLORS = {
+      1: { fill: '#8fc31c', dark: '#5f8410', light: '#c4e86a' },
+      2: { fill: '#f0d078', dark: '#b08d2e', light: '#ffe9a8' },
+      3: { fill: '#f483a7', dark: '#b84a6e', light: '#ffb3c9' },
+      4: { fill: '#6f9bf0', dark: '#3a5ea8', light: '#a9c6ff' },
+      5: { fill: '#d633b4', dark: '#8f1c72', light: '#f07ad8' },
+      6: { fill: '#1493c9', dark: '#0a5c84', light: '#6fd3ff' }
+    };
+    function fxTileColors(val) { return FX_TILE_COLORS[Math.max(1, Math.min(6, Number(val) || 1))]; }
+    function fxCellCenter(r, c) {
+      const el = document.querySelector(`.board-cell[data-row="${r}"][data-col="${c}"]`);
+      if (!el) return null;
+      const b = el.getBoundingClientRect();
+      if (!b.width) return null;
+      return { x: b.left + b.width / 2, y: b.top + b.height / 2, rect: { left: b.left, top: b.top, width: b.width, height: b.height } };
+    }
+    function fxShardWave(cellVals) {
+      if (!window.JPHFX || !cellVals.length) return;
+      const per = Math.max(4, Math.min(18, Math.round(140 / cellVals.length)));
+      const [or, oc] = cellVals[0];
+      for (const [r, c, val] of cellVals) {
+        const ctr = fxCellCenter(r, c);
+        if (!ctr) continue;
+        const pal = fxTileColors(val);
+        const delay = Math.min(0.16, (Math.abs(r - or) + Math.abs(c - oc)) * 0.035);
+        window.JPHFX.shards(ctr.rect, { colors: [pal.fill, pal.light, pal.dark], count: per, delay });
+      }
+    }
+    function fxSparkleCell(r, c, color, delay) {
+      if (!window.JPHFX) return;
+      const ctr = fxCellCenter(r, c);
+      if (ctr) window.JPHFX.sparkle(ctr.x, ctr.y, { colors: color ? [color, '#fff6d8'] : undefined, count: 6, delay: delay || 0 });
+    }
+    function fxRingAtCells(cells, color) {
+      if (!window.JPHFX || !cells.length) return;
+      let x = 0, y = 0, n = 0;
+      for (const [r, c] of cells) {
+        const ctr = fxCellCenter(r, c);
+        if (ctr) { x += ctr.x; y += ctr.y; n++; }
+      }
+      if (n) window.JPHFX.ring(x / n, y / n, { color: color || '#b9e2ff' });
+    }
     function createStoneFace(terrainCell) {
       const wrap = document.createElement('div');
       wrap.style.cssText = 'position:absolute;inset:2px;display:flex;align-items:center;justify-content:center;';
       const cracked = terrainCell.type === 'cracked';
       wrap.innerHTML =
         '<svg class="stone-svg" viewBox="0 0 64 64" aria-hidden="true">' +
-        '<polygon points="32,7 55,19 55,45 32,57 9,45 9,19" fill="#b9b09e" stroke="#8f8672" stroke-width="3" stroke-linejoin="round"/>' +
-        '<path d="M20 42 L31 29 L39 37 L47 24" fill="none" stroke="#6f6650" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>' +
-        (cracked ? '<path d="M32 12 L29 24 L36 31 L31 44" fill="none" stroke="#57503f" stroke-width="2.5" stroke-linecap="round"/><path d="M36 31 L45 35" fill="none" stroke="#57503f" stroke-width="2" stroke-linecap="round"/>' : '') +
+        '<polygon points="32,7 55,19 55,45 32,57 9,45 9,19" fill="#546a84" stroke="#33465e" stroke-width="3" stroke-linejoin="round"/>' +
+        '<path d="M20 42 L31 29 L39 37 L47 24" fill="none" stroke="#1d2c3f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>' +
+        (cracked ? '<path d="M32 12 L29 24 L36 31 L31 44" fill="none" stroke="#131f2e" stroke-width="2.5" stroke-linecap="round"/><path d="M36 31 L45 35" fill="none" stroke="#131f2e" stroke-width="2" stroke-linecap="round"/>' : '') +
         '</svg>';
       return wrap;
     }
@@ -1374,6 +1429,11 @@
       updatePowerupButtons();
       syncOverlayCompact();
       renderLevelTabs();
+      if (window.JPHFX) {
+        window.JPHFX.confetti({ count: 90 });
+        const card = overlay.querySelector('.overlay-card');
+        if (card) window.JPHFX.celebrate(card, { perPoint: 5 });
+      }
       JPH.bridge.interstitial('summit_level_complete');
       trackEventSafe('level_complete', { level: state.level, score: state.score });
     }
@@ -1430,6 +1490,8 @@
       state.grid[vacated.r][vacated.c] = null;
       sound.playPlace(sum);
       renderBoard();
+      fxSparkleCell(dest.r, dest.c, fxTileColors(sum).light);
+      fxRingAtCells([[dest.r, dest.c]], fxTileColors(sum).light);
       await JPH.sleepFor('place');
       if (token !== state.resolveToken) return;
 
@@ -1440,6 +1502,7 @@
       state.grid[vacated.r][vacated.c] = { val: freedVal, anim: 'place' };
       sound.playPlace(freedVal);
       renderBoard();
+      fxSparkleCell(vacated.r, vacated.c, fxTileColors(freedVal).light);
       await JPH.sleepFor('place');
       if (token !== state.resolveToken) return;
 
@@ -1453,6 +1516,7 @@
         state.grid[randCell.r][randCell.c] = { val: randomVal, anim: 'place' };
         sound.playPlace(randomVal);
         renderBoard();
+        fxSparkleCell(randCell.r, randCell.c, fxTileColors(randomVal).light);
         await JPH.sleepFor('place');
         if (token !== state.resolveToken) return;
       }
@@ -1484,6 +1548,8 @@
         renderHUD();
         renderBoard();
         spawnScorePopup(clearedCells, points, wave);
+        fxShardWave(clearedCells.map((cell) => { const t = state.grid[cell.r][cell.c]; return [cell.r, cell.c, t ? t.val : 6]; }));
+        if (wave > 1) fxRingAtCells(clearedCells.map((cell) => [cell.r, cell.c]));
         await JPH.sleepFor('clearHold');
         if (token !== state.resolveToken) return;
 
@@ -1526,6 +1592,7 @@
         }
         renderHUD();
         renderBoard();
+        rises.forEach((cell, idx) => { const t = state.grid[cell.r] && state.grid[cell.r][cell.c]; fxSparkleCell(cell.r, cell.c, t ? fxTileColors(t.val).light : undefined, Math.min(0.15, idx * 0.04)); });
         await JPH.sleepFor(rises.length ? 'upgradeHold' : 'noopHold');
         if (token !== state.resolveToken) return;
         clearTransientAnimations();
@@ -2140,6 +2207,7 @@ JPH.bindHintTaps(boardGridEl, cellHintAt);
     }
     JPH.input.watchBoardFit(scheduleBoardFit);
 
+    if (window.JPHFX) window.JPHFX.init();
     JPH.tutorial.init({ rule: 'Merge two tiles summing to six or less. Three sixes clear.' });
 // Boot into highest unlocked level.
     startLevel(state.unlockedLevel);

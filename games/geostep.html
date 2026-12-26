@@ -6,30 +6,34 @@
 <title>Geostep — Wakefill Triple Puzzle</title>
 <link rel="stylesheet" href="jph-common.css" />
 <style>
-  :root {
-    --tile1-fill: #cb3c60;
-    --tile2-fill: #bc9228;
-    --tile4-fill: #4049b8;
-    --amber: #bc9228;
-    --coral: #cb3c60;
-    --slate: #4049b8;
-    --teal: #316378;
+    :root {
+    /* Theme: violet neon — hero: stepping numeral tile */
+    --stage-glow: #34245c; --stage-deep: #191034;
+    --accent: #b78cff; --accent-light: #d3b8ff;
+    --gold: #f2b52e; --gold-hover: #d99a1f;
+    --tile1-fill: #e8325c; --tile1-stroke: #fff0f5; --tile1-dark: #9e1b3d; --tile1-light: #ff7a9e;
+    --tile2-fill: #e0a81c; --tile2-stroke: #fffaf0; --tile2-dark: #9a6a06; --tile2-light: #ffd76a;
+    --tile4-fill: #3d4fe0; --tile4-stroke: #eef1ff; --tile4-dark: #26309f; --tile4-light: #8a9cff;
+    --amber: #e0a81c;
+    --coral: #e8325c;
+    --slate: #3d4fe0;
+    --teal: #b78cff;
   }
   .board-cell.pulse-lane { background:#e9e1cf }
   .board-cell.preview-wake { border-color:var(--ink) !important;box-shadow:inset 0 0 0 2px var(--ink),inset 0 0 0 4px rgba(251,249,245,.9),inset 0 0 0 6px var(--teal) !important }
   .board-cell.preview-slide { box-shadow:inset 0 0 0 3px var(--coral),inset 0 1px 3px rgba(31,36,33,.12) !important;border-color:var(--coral) !important }
   .board-cell.preview-held { opacity:.75 }
-  .badge-wave { top:-5px;left:50%;transform:translateX(-50%);padding:1px 5px;border-radius:9999px;background:var(--amber);color:#fff;font-size:9px }
-  .badge-wake { top:-6px;left:-6px;padding:2px 6px;border-radius:9999px;background:var(--ink);color:#fbf9f5;font-size:11px;border:2px solid var(--surface) }
-  .badge-slide { top:-6px;right:-6px;padding:2px 6px;border-radius:9999px;background:var(--coral);color:#fff;font-size:11px;border:2px solid var(--surface) }
-  .badge-held { bottom:-4px;left:-4px;padding:1px 5px;border-radius:9999px;background:var(--surface);border:2px solid var(--muted);color:var(--muted);font-size:9px }
-  .badge-charge { bottom:-5px;left:-5px;padding:1px 5px;border-radius:9999px;background:var(--teal);color:#fff;font-size:9px;border:1px solid var(--surface) }
-  .badge-bonus { top:-5px;left:-5px;width:18px;height:18px;border-radius:50%;background:var(--amber);color:#fff;font-size:11px;border:1px solid var(--surface) }
-  .badge-relay { bottom:-5px;right:-5px;width:18px;height:18px;border-radius:50%;background:var(--slate);color:#fff;font-size:10px;border:1px solid var(--surface) }
-  .badge-echo { top:-5px;right:-5px;width:18px;height:18px;border-radius:50%;background:var(--coral);color:#fff;font-size:11px;border:1px solid var(--surface) }
-  .badge-keystone { top:-6px;right:-6px;padding:2px 6px;border-radius:9999px;background:var(--ink);color:#fbf9f5;font-size:11px;border:2px solid var(--surface) }
+  .badge-wave { top:-5px;left:50%;transform:translateX(-50%);padding:1px 5px;border-radius:5px;background:var(--amber);color:#fff;font-size:9px }
+  .badge-wake { top:-6px;left:-6px;padding:2px 6px;border-radius:5px;background:var(--ink);color:#fbf9f5;font-size:11px;border:2px solid var(--surface) }
+  .badge-slide { top:-6px;right:-6px;padding:2px 6px;border-radius:5px;background:var(--coral);color:#fff;font-size:11px;border:2px solid var(--surface) }
+  .badge-held { bottom:-4px;left:-4px;padding:1px 5px;border-radius:5px;background:var(--surface);border:2px solid var(--muted);color:var(--muted);font-size:9px }
+  .badge-charge { bottom:-5px;left:-5px;padding:1px 5px;border-radius:5px;background:var(--teal);color:#fff;font-size:9px;border:1px solid var(--surface) }
+  .badge-bonus { top:-5px;left:-5px;width:18px;height:18px;border-radius:5px;background:var(--amber);color:#fff;font-size:11px;border:1px solid var(--surface) }
+  .badge-relay { bottom:-5px;right:-5px;width:18px;height:18px;border-radius:5px;background:var(--slate);color:#fff;font-size:10px;border:1px solid var(--surface) }
+  .badge-echo { top:-5px;right:-5px;width:18px;height:18px;border-radius:5px;background:var(--coral);color:#fff;font-size:11px;border:1px solid var(--surface) }
+  .badge-keystone { top:-6px;right:-6px;padding:2px 6px;border-radius:5px;background:var(--ink);color:#fbf9f5;font-size:11px;border:2px solid var(--surface) }
   .badge-keystone.met { background:var(--teal) }
-  .badge-shutter { bottom:-5px;right:-5px;padding:1px 5px;border-radius:9999px;background:var(--ink);color:#fbf9f5;font-size:9px;border:1px solid var(--surface) }
+  .badge-shutter { bottom:-5px;right:-5px;padding:1px 5px;border-radius:5px;background:var(--ink);color:#fbf9f5;font-size:9px;border:1px solid var(--surface) }
 </style>
 </head>
 <body>
@@ -40,7 +44,7 @@
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
       </button>
     </div>
-    <span class="jph-game-title-wrap"><button type="button" class="jph-game-icon-btn" data-jph-icon-download="geostep.svg" title="Download Geostep icon (SVG)" aria-label="Download Geostep icon as SVG"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>Geostep — 1 stepping up, 2 wakefills behind to complete 1-2-4</title><rect x="0" y="0" width="64" height="64" rx="12" fill="#e6e1d6"/><rect x="1.5" y="2" width="19" height="19" rx="5" fill="#efeae0" stroke="#ddd6c8"/><rect x="22.5" y="2" width="19" height="19" rx="5" fill="#316378" fill-opacity="0.12" stroke="#316378" stroke-width="1.8" stroke-dasharray="3.5 2.5"/><rect x="43.5" y="2" width="19" height="19" rx="5" fill="#efeae0" stroke="#ddd6c8"/><path d="M28.5 19 L32 15.5 L35.5 19" fill="none" stroke="#316378" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><g transform="translate(1.5 43) scale(0.296875)"><rect x="3" y="3" width="58" height="58" rx="14" fill="#cb3c60"/><path d="M3,17 Q3,3 17,3 L47,3 Q61,3 61,17 L61,21 Q32,11 3,21 Z" fill="#ffffff" opacity="0.2"/><g fill="rgba(251,249,245,0.24)"><circle cx="32" cy="32" r="19"/></g><g fill="#fbf9f5" opacity="0.9"><circle cx="32" cy="50" r="2.6"/></g><path d="M35.77,39.63L32.48,39.63L32.48,27.21Q30.68,28.9 28.23,29.71L28.23,26.72Q29.52,26.3 31.03,25.12Q32.54,23.95 33.1,22.38L35.77,22.38Z" fill="#fbf9f5"/></g><g transform="translate(22.5 43) scale(0.296875)"><rect x="3" y="3" width="58" height="58" rx="14" fill="#bc9228" stroke="#316378" stroke-width="5"/><path d="M3,17 Q3,3 17,3 L47,3 Q61,3 61,17 L61,21 Q32,11 3,21 Z" fill="#ffffff" opacity="0.2"/><g fill="rgba(251,249,245,0.24)"><rect x="15" y="15" width="34" height="34" rx="6"/></g><g fill="#fbf9f5" opacity="0.9"><circle cx="20" cy="50" r="2.6"/><circle cx="44" cy="50" r="2.6"/></g><path d="M37.77,36.57L37.77,39.63L26.23,39.63Q26.42,37.89 27.35,36.34Q28.29,34.79 31.06,32.22Q33.28,30.14 33.79,29.41Q34.47,28.39 34.47,27.39Q34.47,26.29 33.88,25.7Q33.28,25.11 32.24,25.11Q31.21,25.11 30.6,25.73Q29.99,26.35 29.9,27.79L26.62,27.46Q26.91,24.74 28.46,23.56Q30,22.38 32.32,22.38Q34.87,22.38 36.32,23.75Q37.77,25.12 37.77,27.16Q37.77,28.32 37.36,29.37Q36.94,30.41 36.04,31.56Q35.44,32.32 33.88,33.75Q32.32,35.18 31.91,35.65Q31.49,36.12 31.23,36.57Z" fill="#fbf9f5"/></g><g transform="translate(43.5 43) scale(0.296875)"><rect x="3" y="3" width="58" height="58" rx="14" fill="#4049b8"/><path d="M3,17 Q3,3 17,3 L47,3 Q61,3 61,17 L61,21 Q32,11 3,21 Z" fill="#ffffff" opacity="0.2"/><g fill="rgba(251,249,245,0.24)"><polygon points="32,10 54,32 32,54 10,32" stroke-linejoin="round"/></g><g fill="#fbf9f5" opacity="0.9"><circle cx="18" cy="16" r="2.6"/><circle cx="46" cy="16" r="2.6"/><circle cx="18" cy="48" r="2.6"/><circle cx="46" cy="48" r="2.6"/></g><path d="M32.86,39.63L32.86,36.17L25.82,36.17L25.82,33.29L33.28,22.38L36.04,22.38L36.04,33.27L38.18,33.27L38.18,36.17L36.04,36.17L36.04,39.63ZM32.86,33.27L32.86,27.4L28.91,33.27Z" fill="#fbf9f5"/></g><path d="M19 26v4M19 33v4M45 26v4M45 33v4M28 42.5v2.5M36 42.5v2.5" fill="none" stroke="#316378" stroke-width="1.7" stroke-linecap="round"/><g transform="translate(22.5 23) scale(0.296875)"><rect x="3" y="3" width="58" height="58" rx="14" fill="#cb3c60" stroke="#fbf9f5" stroke-width="4"/><path d="M3,17 Q3,3 17,3 L47,3 Q61,3 61,17 L61,21 Q32,11 3,21 Z" fill="#ffffff" opacity="0.2"/><g fill="rgba(251,249,245,0.24)"><circle cx="32" cy="32" r="19"/></g><g fill="#fbf9f5" opacity="0.9"><circle cx="32" cy="50" r="2.6"/></g><path d="M35.77,39.63L32.48,39.63L32.48,27.21Q30.68,28.9 28.23,29.71L28.23,26.72Q29.52,26.3 31.03,25.12Q32.54,23.95 33.1,22.38L35.77,22.38Z" fill="#fbf9f5"/></g></svg></button><h1 class="jph-title">Geostep</h1></span>
+    <span class="jph-game-title-wrap"><button type="button" class="jph-game-icon-btn" data-jph-icon-download="geostep.svg" title="Download Geostep icon (SVG)" aria-label="Download Geostep icon as SVG"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>Geostep — violet neon stepping numeral tile</title><rect x="3" y="3" width="58" height="58" rx="13" fill="#191034" stroke="#b78cff" stroke-width="2"/><rect x="9" y="12" width="46" height="46" rx="11" fill="#9a6a06"/><rect x="9" y="9" width="46" height="46" rx="11" fill="#e0a81c" stroke="#fffaf0" stroke-width="2.5"/><rect x="17" y="17" width="30" height="30" rx="7" fill="none" stroke="#ffd76a" stroke-width="2.5"/><ellipse cx="21" cy="19" rx="7" ry="3" fill="#ffffff" opacity="0.45" transform="rotate(-24 21 19)"/><text x="32" y="33" text-anchor="middle" dominant-baseline="central" font-size="30" font-weight="800" fill="#fffaf0" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif">2</text></svg></button><h1 class="jph-title">Geostep</h1></span>
     <div class="jph-header-side jph-header-side--right">
 
       <button id="level-pill-btn" type="button" class="level-pill" title="Select Level" aria-label="Select Level">
@@ -113,6 +117,7 @@
 </div>
 
 <script src="jph-shell.js"></script>
+<script src="jph-fx.js"></script>
 <script>
 /**
  * GEOSTEP — move one 1/2/4 tile exactly one cell into an empty cell.
@@ -774,25 +779,32 @@ function createTutorialHandElement(){
   return wrap;
 }
 /* ================= SVG tiles ================= */
-const NUM_FILL={1:'#cb3c60',2:'#bc9228',4:'#4049b8'};
+const NUM_META={1:{fill:'#e8325c',stroke:'#fff0f5',dark:'#9e1b3d',light:'#ff7a9e'},2:{fill:'#e0a81c',stroke:'#fffaf0',dark:'#9a6a06',light:'#ffd76a'},4:{fill:'#3d4fe0',stroke:'#eef1ff',dark:'#26309f',light:'#8a9cff'}};
+function getNumberPalette(n){const b=NUM_META[n]||NUM_META[1];return{fill:b.fill,stroke:b.stroke,dark:b.dark,light:b.light};}
 function createNumberTileSVG(n,options){
   const opts=options||{};const ghost=!!opts.ghost,anchored=!!opts.anchored;
+  const pal0=NUM_META[n]||NUM_META[1];
+  const pal={fill:pal0.fill,stroke:pal0.stroke,dark:pal0.dark,light:pal0.light};
+  if(opts.palette){pal.fill=opts.palette['--tile'+n+'-fill']||pal.fill;pal.stroke=opts.palette['--tile'+n+'-stroke']||pal.stroke;pal.dark=opts.palette['--tile'+n+'-dark']||pal.dark;pal.light=opts.palette['--tile'+n+'-light']||pal.light;}
   const ns='http://www.w3.org/2000/svg';const svg=document.createElementNS(ns,'svg');
-  svg.setAttribute('viewBox','0 0 64 64');svg.setAttribute('class','tile-solid');svg.setAttribute('aria-hidden','true');
-  const fill=((opts.palette&&opts.palette['--tile'+n+'-fill'])||NUM_FILL[n]||'#888');
-  const rect=document.createElementNS(ns,'rect');
-  rect.setAttribute('x','3');rect.setAttribute('y','3');rect.setAttribute('width','58');rect.setAttribute('height','58');rect.setAttribute('rx','14');
-  rect.setAttribute('fill',ghost?'rgba(47,122,120,0.12)':fill);
-  if(ghost){rect.setAttribute('stroke','#316378');rect.setAttribute('stroke-width','2.5');rect.setAttribute('stroke-dasharray','5 3');}
-  else if(anchored){rect.setAttribute('stroke','#1f2421');rect.setAttribute('stroke-width','3');}
+  svg.setAttribute('viewBox','0 0 64 64');svg.setAttribute('class',ghost?'is-ghost tile-solid':'tile-solid');svg.setAttribute('aria-hidden','true');
+  const mkRect=(y,fill)=>{const r=document.createElementNS(ns,'rect');r.setAttribute('x','3');r.setAttribute('y',String(y));r.setAttribute('width','58');r.setAttribute('height','58');r.setAttribute('rx','14');r.setAttribute('fill',fill);return r;};
+  if(!ghost)svg.appendChild(mkRect(6,pal.dark));
+  const rect=mkRect(3,pal.fill);
+  if(ghost){rect.setAttribute('fill-opacity','0.18');rect.setAttribute('stroke',pal.light);rect.setAttribute('stroke-width','2.5');rect.setAttribute('stroke-dasharray','5 3');}
+  else if(anchored){rect.setAttribute('stroke','#241a33');rect.setAttribute('stroke-width','3');}
+  else{rect.setAttribute('stroke',pal.stroke);rect.setAttribute('stroke-width','2');}
   svg.appendChild(rect);
   if(!ghost){
     const rim=document.createElementNS(ns,'path');
     rim.setAttribute('d','M3,17 Q3,3 17,3 L47,3 Q61,3 61,17 L61,21 Q32,11 3,21 Z');
-    rim.setAttribute('fill','#ffffff');rim.setAttribute('opacity','0.2');svg.appendChild(rim);
+    rim.setAttribute('fill',pal.light);rim.setAttribute('opacity','0.32');svg.appendChild(rim);
+    const spec=document.createElementNS(ns,'ellipse');
+    spec.setAttribute('cx','20');spec.setAttribute('cy','16');spec.setAttribute('rx','9');spec.setAttribute('ry','3.5');
+    spec.setAttribute('fill','#ffffff');spec.setAttribute('opacity','0.38');spec.setAttribute('transform','rotate(-24 20 16)');svg.appendChild(spec);
   }
   // Distinct glyph + value pips behind/below the numeral (not colour-only).
-  const glyph=document.createElementNS(ns,'g');glyph.setAttribute('fill',ghost?'rgba(47,122,120,0.18)':'rgba(251,249,245,0.24)');
+  const glyph=document.createElementNS(ns,'g');glyph.setAttribute('fill',ghost?pal.light:'rgba(251,249,245,0.24)');if(ghost)glyph.setAttribute('opacity','0.45');
   if(n===1){
     const cc=document.createElementNS(ns,'circle');cc.setAttribute('cx','32');cc.setAttribute('cy','32');cc.setAttribute('r','19');glyph.appendChild(cc);
   }else if(n===2){
@@ -801,23 +813,16 @@ function createNumberTileSVG(n,options){
     const pp=document.createElementNS(ns,'polygon');pp.setAttribute('points','32,10 54,32 32,54 10,32');pp.setAttribute('stroke-linejoin','round');glyph.appendChild(pp);
   }
   svg.appendChild(glyph);
-  const pipGroup=document.createElementNS(ns,'g');pipGroup.setAttribute('fill',ghost?'#21566d':'#fbf9f5');pipGroup.setAttribute('opacity','0.9');
-  const pipPos=n===1?[[32,50]]:n===2?[[20,50],[44,50]]:[[18,16],[46,16],[18,48],[46,48]];
-  for(const [cx,cy] of pipPos){
-    const pip=document.createElementNS(ns,'circle');
-    pip.setAttribute('cx',String(cx));pip.setAttribute('cy',String(cy));pip.setAttribute('r','2.6');
-    pipGroup.appendChild(pip);
-  }
-  svg.appendChild(pipGroup);
   const txt=document.createElementNS(ns,'text');
   txt.setAttribute('x','32');txt.setAttribute('y','31');txt.setAttribute('text-anchor','middle');txt.setAttribute('dominant-baseline','central');
-  txt.setAttribute('fill',ghost?'#21566d':'#fbf9f5');txt.setAttribute('font-size','30');txt.setAttribute('font-weight','800');
+  txt.setAttribute('fill',ghost?pal.light:pal.stroke);txt.setAttribute('stroke','rgba(36,26,51,0.34)');txt.setAttribute('stroke-width','2');txt.setAttribute('paint-order','stroke');
+  txt.setAttribute('font-size','30');txt.setAttribute('font-weight','800');
+  txt.setAttribute('font-family','-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif');
   txt.textContent=String(n);svg.appendChild(txt);
   if(anchored&&!ghost){
     [[11,11],[53,11],[11,53],[53,53]].forEach(([cx,cy])=>{
-      const riv=document.createElementNS(ns,'circle');
-      riv.setAttribute('cx',String(cx));riv.setAttribute('cy',String(cy));riv.setAttribute('r','2.6');
-      riv.setAttribute('fill','#fbf9f5');riv.setAttribute('stroke','#1f2421');riv.setAttribute('stroke-width','1.2');
+      const riv = document.createElementNS(ns, 'rect'); riv.setAttribute('x', String(cx - 2.6)); riv.setAttribute('y', String(cy - 2.6)); riv.setAttribute('width', '5.2'); riv.setAttribute('height', '5.2'); riv.setAttribute('rx', '1.2');
+      riv.setAttribute('fill',pal.stroke);riv.setAttribute('stroke','#241a33');riv.setAttribute('stroke-width','1.2');
       svg.appendChild(riv);
     });
   }
@@ -825,7 +830,7 @@ function createNumberTileSVG(n,options){
 }
 JPH.registerBoard({ densityClass: 'dense', blockerClass: 'slide' });
   JPH.registerTiles({
-  paletteVars: ['--tile1-fill', '--tile2-fill', '--tile4-fill'],
+  paletteVars: ['--tile1-fill', '--tile1-stroke', '--tile1-dark', '--tile1-light', '--tile2-fill', '--tile2-stroke', '--tile2-dark', '--tile2-light', '--tile4-fill', '--tile4-stroke', '--tile4-dark', '--tile4-light'],
   paint: (v, ctx) => createNumberTileSVG(v, { ghost: !!ctx.ghost, anchored: !!ctx.anchored, palette: ctx.palette })
 });
 function createStoneSVG(cracked){
@@ -1193,6 +1198,47 @@ function cancelSelection(){
   state.selected=null;state.selectedMoves=[];state.previewMove=null;state.previewSim=null;clearPreviewLayer();
   renderBoard();renderQueue(false);
 }
+// --- Royal VFX hooks (jph-fx.js; guarded so this game alone still runs) ---
+function fxCellCenter(r, c) {
+  const el = document.querySelector(`.board-cell[data-row="${r}"][data-col="${c}"]`);
+  if (!el) return null;
+  const b = el.getBoundingClientRect();
+  if (!b.width) return null;
+  return { x: b.left + b.width / 2, y: b.top + b.height / 2, rect: { left: b.left, top: b.top, width: b.width, height: b.height } };
+}
+// One universal shard recipe recoloured per tile (wave budget 140),
+// rippled outward from the first cleared cell (stagger <=160ms).
+function fxShardWave(cellVals) {
+  if (!window.JPHFX || !cellVals.length) return;
+  const per = Math.max(4, Math.min(18, Math.round(140 / cellVals.length)));
+  const or = cellVals[0][0], oc = cellVals[0][1];
+  for (const entry of cellVals) {
+    const r = entry[0], c = entry[1], v = entry[2];
+    const ctr = fxCellCenter(r, c);
+    if (!ctr) continue;
+    const pal = getNumberPalette(v);
+    const delay = Math.min(0.16, (Math.abs(r - or) + Math.abs(c - oc)) * 0.035);
+    window.JPHFX.shards(ctr.rect, { colors: [pal.fill, pal.light, pal.dark], count: per, delay });
+  }
+}
+function fxSparkleCell(r, c, color, delay) {
+  if (!window.JPHFX) return;
+  const ctr = fxCellCenter(r, c);
+  if (ctr) window.JPHFX.sparkle(ctr.x, ctr.y, { colors: color ? [color, '#fff6d8'] : undefined, count: 6, delay: delay || 0 });
+}
+function fxRingAtCells(cells, color) {
+  if (!window.JPHFX || !cells.length) return;
+  let x = 0, y = 0, n = 0;
+  for (const cell of cells) {
+    const r = Array.isArray(cell) ? cell[0] : cell.r;
+    const c = Array.isArray(cell) ? cell[1] : cell.c;
+    const ctr = fxCellCenter(r, c);
+    if (ctr) { x += ctr.x; y += ctr.y; n++; }
+  }
+  if (n) window.JPHFX.ring(x / n, y / n, { color: color || '#ffd76a' });
+}
+
+
 function handleCellTap(r,c){
   if(state.isResolving||state.isGameOver||state.levelCompletedBannerShown)return;
   const cell=state.grid[r]&&state.grid[r][c];
@@ -1278,6 +1324,8 @@ async function playWaveList(waves,seq){
     for(const pt of w.clearedCoords){const t=state.grid[pt.r]&&state.grid[pt.r][pt.c];if(isTile(t))t.anim='clear';}
     renderHUD();renderBoard();
     spawnScorePopup(w.clearedCoords,w.score,w.wave);
+    fxShardWave(w.clearedCoords.map(pt=>{const tt=state.grid[pt.r]&&state.grid[pt.r][pt.c];return[pt.r,pt.c,isTile(tt)?tt.n:1];}));
+    if(w.wave>1)fxRingAtCells(w.clearedCoords);
     await JPH.sleepFor('clearHold');if(seq!==resolveSequence)return false;
     state.grid=cloneGrid(w.gridAfter);
     state.meta=cloneMeta(w.metaAfter);
@@ -1288,6 +1336,7 @@ async function playWaveList(waves,seq){
     const wallChanged=w.wallsCracked.length||w.wallsRemoved.length;
     if(w.slides.length)sound.playSlideEnd();
     renderHUD();renderBoard();
+    w.slides.forEach((s,idx)=>fxSparkleCell(s.to.r,s.to.c,getNumberPalette(s.value).light,Math.min(0.15,idx*0.04)));
     await JPH.sleepFor(((w.slides.length||wallChanged))?'upgradeHold':'noopHold');
     if(seq!==resolveSequence)return false;
     clearTransientAnimations();
@@ -1314,6 +1363,7 @@ async function executeStep(){
     renderHUD();renderBoard();
     await JPH.sleepFor('slide');if(seq!==resolveSequence)return;
     clearTransientAnimations();
+    fxSparkleCell(move.to.r, move.to.c, getNumberPalette(tile.n).light);
     // Wakefill NOW into the vacated origin, then shift the queue.
     const wakeVal=state.queue[0];
     const queueFlight=JPH.prepareFlight(JPH.queueFrontEl(document.getElementById('queue-container')),JPH.cellEl(move.from.r,move.from.c));
@@ -1325,9 +1375,11 @@ async function executeStep(){
       addScore(sim.preBonus);
       spawnScorePopup([{r:move.to.r,c:move.to.c},{r:move.from.r,c:move.from.c}],sim.preBonus,0,'CHARGED');
       renderHUD();
+      
     }
     await queueFlight();if(seq!==resolveSequence)return;
     clearTransientAnimations();
+    fxSparkleCell(move.from.r, move.from.c, getNumberPalette(wakeVal).light);
     if(sim.waves.length){
       const ok=await playWaveList(sim.waves,seq);
       if(!ok||seq!==resolveSequence)return;
@@ -1387,6 +1439,11 @@ function completeLevel(){
   document.getElementById('overlay-revive-btn').classList.add('hidden');
   overlay.classList.remove('hidden');
   syncOverlayCompact();
+  if (window.JPHFX) {
+    window.JPHFX.confetti({ count: 90 });
+    const card = overlay.querySelector('.overlay-card');
+    if (card) window.JPHFX.celebrate(card, { perPoint: 5 });
+  }
   sound.playWin();
   JPH.bridge.interstitial('geostep_level_complete');
   trackEvent('level_complete',{level:state.level,score:state.score});
@@ -1704,6 +1761,7 @@ document.getElementById('game-back-btn').addEventListener('click',()=>{
 });
 JPH.input.watchBoardFit(scheduleBoardFit);
 
+if (window.JPHFX) window.JPHFX.init();
 JPH.tutorial.init({ rule: "Step a number so 1, 2 and 4 line up in order along a row or column." });
 /* Boot into highest unlocked level */
 startLevel(state.unlockedLevel);

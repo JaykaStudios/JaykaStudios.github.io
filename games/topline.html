@@ -6,19 +6,25 @@
 <title>Topline — Double-Layer Cover Puzzle</title>
 <link rel="stylesheet" href="jph-common.css" />
   <style>
+/* Theme: candy royal — hero: stacked cover tile */
 :root {
-  --accent: #317872;
-  --tile1-fill: #c55b41; --tile1-stroke: #fff7f2;
-  --tile2-fill: #ca952b; --tile2-stroke: #fff7f2;
-  --tile3-fill: #297e77; --tile3-stroke: #fff7f2;
-  --tile4-fill: #8a4fc0; --tile4-stroke: #fff7f2;
+  --stage-glow: #5c1d4e; --stage-deep: #2b0f26;
+  --accent: #ff7ac8; --accent-light: #ffa8dd;
+  --tile1-fill: #ef3e56; --tile1-stroke: #fff0f3; --tile1-dark: #a61c30; --tile1-light: #ff8a9a;
+  --tile2-fill: #f5a609; --tile2-stroke: #fff6e0; --tile2-dark: #9c6a06; --tile2-light: #ffd76a;
+  --tile3-fill: #0bb39a; --tile3-stroke: #e6fff9; --tile3-dark: #066655; --tile3-light: #5fe8cf;
+  --tile4-fill: #9d3ae0; --tile4-stroke: #f7eaff; --tile4-dark: #671f9e; --tile4-light: #cf8aff;
   --c0: var(--tile1-fill);
   --c1: var(--tile2-fill);
   --c2: var(--tile3-fill);
   --c3: var(--tile4-fill);
-  --coral: #cb583c;
-  --amber: #bc8b28;
+  --coral: #ff6b81;
+  --amber: #d98a06;
 }
+.tile-layer.c0,.q-tile.c0{box-shadow:inset 0 3px 0 var(--tile1-light),inset 0 -4px 0 var(--tile1-dark),0 3px 4px rgba(0,0,0,.35)}
+.tile-layer.c1,.q-tile.c1{box-shadow:inset 0 3px 0 var(--tile2-light),inset 0 -4px 0 var(--tile2-dark),0 3px 4px rgba(0,0,0,.35)}
+.tile-layer.c2,.q-tile.c2{box-shadow:inset 0 3px 0 var(--tile3-light),inset 0 -4px 0 var(--tile3-dark),0 3px 4px rgba(0,0,0,.35)}
+.tile-layer.c3,.q-tile.c3{box-shadow:inset 0 3px 0 var(--tile4-light),inset 0 -4px 0 var(--tile4-dark),0 3px 4px rgba(0,0,0,.35)}
 .q-sym{font-weight:800;line-height:1}
 #board-section{position:relative;width:100%;display:flex;flex-direction:column;align-items:center;gap:10px}
 .board-cell.preview-chain{box-shadow:inset 0 0 0 3px var(--amber),inset 0 0 0 5px rgba(194,125,34,.22) !important;border-color:var(--amber) !important;border-style:dashed !important}
@@ -27,13 +33,13 @@
 .under-sym{position:absolute;right:5%;bottom:4%;font-size:clamp(8px,2.4vw,12px);font-weight:800;line-height:1}
 .top-sym{font-size:clamp(15px,4.8vw,24px);font-weight:800;line-height:1}
 .c3{background:var(--c3)}
-.badge-wave{top:-5px;right:-5px;padding:1px 5px;border-radius:9999px;background:var(--amber);color:#fff;font-size:9px}
-.badge-reveal{bottom:-5px;left:-5px;padding:1px 6px;border-radius:9999px;background:var(--surface);border:1.5px solid var(--amber);color:var(--ink);font-size:10px}
-.badge-step{bottom:-5px;right:-5px;padding:1px 6px;border-radius:9999px;color:#fff;font-size:10px}
+.badge-wave{top:-5px;right:-5px;padding:1px 5px;border-radius:5px;background:var(--amber);color:#fff;font-size:9px}
+.badge-reveal{bottom:-5px;left:-5px;padding:1px 6px;border-radius:5px;background:var(--surface);border:1.5px solid var(--amber);color:var(--ink);font-size:10px}
+.badge-step{bottom:-5px;right:-5px;padding:1px 6px;border-radius:5px;color:#fff;font-size:10px}
 .badge-step-plus{background:var(--teal)}
 .badge-step-minus{background:var(--c3)}
 .badge-step-zero{background:var(--ink)}
-.badge-charge{top:-6px;left:-6px;padding:1px 5px;border-radius:9999px;background:var(--amber);color:#fff;font-size:9px;z-index:15}
+.badge-charge{top:-6px;left:-6px;padding:1px 5px;border-radius:5px;background:var(--amber);color:#fff;font-size:9px;z-index:15}
 @media (max-height:700px){#board-section{gap:6px}}
 @media (max-height:600px){#board-section{gap:5px}}
   </style>
@@ -46,7 +52,7 @@
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
       </button>
     </div>
-    <span class="jph-game-title-wrap"><button type="button" class="jph-game-icon-btn" data-jph-icon-download="topline.svg" title="Download Topline icon (SVG)" aria-label="Download Topline icon as SVG"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>Topline — top tile dropping onto the line, undertile peeking beneath</title><rect x="0" y="0" width="64" height="64" rx="12" fill="#e6e1d6"/><rect x="3" y="40" width="18" height="18" rx="4" fill="#c55b41"/><circle cx="12" cy="49" r="3.4" fill="#fff7f2"/><rect x="23" y="40" width="18" height="18" rx="4" fill="#c55b41"/><circle cx="32" cy="49" r="3.4" fill="#fff7f2"/><rect x="43" y="40" width="18" height="18" rx="4" fill="#c55b41"/><circle cx="52" cy="49" r="3.4" fill="#fff7f2"/><rect x="27" y="10" width="24" height="24" rx="5" fill="#297e77" stroke="#1f2421" stroke-opacity="0.25"/><polygon points="47.5,27.5 50.5,32.5 44.5,32.5" fill="#fff7f2"/><rect x="19" y="3" width="24" height="24" rx="5" fill="#c55b41" stroke="#1f2421" stroke-opacity="0.2"/><circle cx="31" cy="15" r="4.6" fill="#fff7f2"/><path d="M32 35v3.2M28.8 37.2L32 39.8l3.2-2.6" fill="none" stroke="#1f2421" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h1 class="jph-title">Topline</h1></span>
+    <span class="jph-game-title-wrap"><button type="button" class="jph-game-icon-btn" data-jph-icon-download="topline.svg" title="Download Topline icon (SVG)" aria-label="Download Topline icon as SVG"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>Topline — candy top tile covering the undertile peeking beneath</title><rect x="2" y="2" width="60" height="60" rx="14" fill="#2b0f26" stroke="#8a2a72" stroke-width="2"/><g transform="translate(32 32) scale(0.86) translate(-32 -32)"><rect x="30" y="29" width="26" height="26" rx="7" fill="#9d3ae0" stroke="#cf8aff" stroke-width="2"/><rect x="8" y="12" width="36" height="36" rx="8" fill="#a61c30"/><rect x="8" y="9" width="36" height="36" rx="8" fill="#ef3e56" stroke="#ff8a9a" stroke-width="2.5"/><ellipse cx="18" cy="17" rx="6" ry="2.8" fill="#ffffff" opacity="0.38" transform="rotate(-24 18 17)"/><circle cx="26" cy="27" r="6" fill="#fff0f3"/></g></svg></button><h1 class="jph-title">Topline</h1></span>
     <div class="jph-header-side jph-header-side--right">
 
       <button id="level-pill-btn" type="button" class="level-pill" title="Select Level" aria-label="Select Level" aria-haspopup="dialog">
@@ -120,6 +126,7 @@
 </div>
 
 <script src="jph-shell.js"></script>
+<script src="jph-fx.js"></script>
 <script>
 /*PURE-LOGIC-START*/
 /**
@@ -676,13 +683,60 @@ function createStackElement(pile,anim,isGhostTop){
 const LAYER_ANIM={place:'animate-layer-place',clear:'animate-layer-clear',clearAll:'animate-layer-clear',clearTop:'animate-layer-clear',reveal:'animate-layer-reveal',step:'animate-layer-advance',shed:'animate-layer-shed',advance:'animate-layer-advance'};
 JPH.registerBoard({ densityClass: 'dense', blockerClass: 'standard' });
   JPH.registerTiles({
-  paletteVars: ['--tile1-fill', '--tile1-stroke', '--tile2-fill', '--tile2-stroke', '--tile3-fill', '--tile3-stroke', '--tile4-fill', '--tile4-stroke'],
+  paletteVars: ['--tile1-fill', '--tile1-stroke', '--tile1-dark', '--tile1-light', '--tile2-fill', '--tile2-stroke', '--tile2-dark', '--tile2-light', '--tile3-fill', '--tile3-stroke', '--tile3-dark', '--tile3-light', '--tile4-fill', '--tile4-stroke', '--tile4-dark', '--tile4-light'],
   paint: (v, ctx) => {
     const tile=document.createElement('div');tile.className='q-tile c'+v;
     const sym=document.createElement('span');sym.className='q-sym';sym.textContent=COLOUR_GLYPHS[v];
     tile.appendChild(sym);return tile;
   }
 });
+// --- Royal VFX hooks (jph-fx.js; guarded so the game alone still runs) ---
+function fxCellCenter(r, c) {
+  const el = document.querySelector(`.board-cell[data-row="${r}"][data-col="${c}"]`);
+  if (!el) return null;
+  const b = el.getBoundingClientRect();
+  if (!b.width) return null;
+  return { x: b.left + b.width / 2, y: b.top + b.height / 2, rect: { left: b.left, top: b.top, width: b.width, height: b.height } };
+}
+// Shard wave recoloured per cleared tile (budget 140), rippled from the
+// first cleared cell (stagger <=160ms). Colours captured pre-removal by
+// the caller; rects read post-render from .board-cell[data-row][data-col].
+function fxShardWave(cellVals) {
+  if (!window.JPHFX || !cellVals.length) return;
+  const per = Math.max(4, Math.min(18, Math.round(140 / cellVals.length)));
+  const [or, oc] = cellVals[0];
+  for (const [r, c, val] of cellVals) {
+    const ctr = fxCellCenter(r, c);
+    if (!ctr) continue;
+    const pal = fxTilePalette(val);
+    const delay = Math.min(0.16, (Math.abs(r - or) + Math.abs(c - oc)) * 0.035);
+    window.JPHFX.shards(ctr.rect, { colors: [pal.fill, pal.light, pal.dark], count: per, delay });
+  }
+}
+function fxSparkleCell(r, c, color, delay) {
+  if (!window.JPHFX) return;
+  const ctr = fxCellCenter(r, c);
+  if (ctr) window.JPHFX.sparkle(ctr.x, ctr.y, { colors: color ? [color, '#fff6d8'] : undefined, count: 6, delay: delay || 0 });
+}
+function fxRingAtCells(cells, color) {
+  if (!window.JPHFX || !cells.length) return;
+  let x = 0, y = 0, n = 0;
+  for (const cell of cells) {
+    const ctr = fxCellCenter(cell.r, cell.c);
+    if (ctr) { x += ctr.x; y += ctr.y; n++; }
+  }
+  if (n) window.JPHFX.ring(x / n, y / n, { color: color || '#ffa8dd' });
+}
+// Sparkle + ring where a placed/moved tile lands.
+function fxLandCell(r, c, val) {
+  if (!window.JPHFX) return;
+  const light = fxTilePalette(val).light;
+  fxSparkleCell(r, c, light);
+  const ctr = fxCellCenter(r, c);
+  if (ctr) window.JPHFX.ring(ctr.x, ctr.y, { color: light, r1: 30, width: 3.5 });
+}
+const FX_TILE_PALETTE=[{fill:'#ef3e56',dark:'#a61c30',light:'#ff8a9a'},{fill:'#f5a609',dark:'#9c6a06',light:'#ffd76a'},{fill:'#0bb39a',dark:'#066655',light:'#5fe8cf'},{fill:'#9d3ae0',dark:'#671f9e',light:'#cf8aff'}];
+function fxTilePalette(v){return FX_TILE_PALETTE[Math.max(0,Math.min(3,Number(v)||0))];}
 function createLayerPips(cell){
   const span=document.createElement('span');span.className='layer-pips';span.setAttribute('aria-hidden','true');
   for(let i=0;i<2;i++){
@@ -1022,6 +1076,8 @@ async function executeCover(r,c){
       if(liveCell.charges>=3){chargeBonus=100;liveCell.discharged=true;liveCell.charges=0;addScore(100);}
     }
     renderHUD();renderBoard();await runFlight();if(seq!==resolveSequence)return;
+    fxLandCell(r,c,value);
+    if(chargeBonus&&window.JPHFX){const ctr=fxCellCenter(r,c);if(ctr);}
     if(chargeBonus){spawnScorePopup([{r:r,c:c}],100,1);}
     await JPH.sleepFor('place');if(seq!==resolveSequence)return;
     clearTransientAnimations();
@@ -1034,6 +1090,8 @@ async function executeCover(r,c){
       for(const p of w.clearedCoords)state.animMap[keyOf(p.r,p.c)]='clear';
       renderHUD();renderBoard();
       spawnScorePopup(w.clearedCoords,w.score,w.wave);
+      fxShardWave(w.clearedCoords.map(p=>{const cc=state.grid[p.r][p.c];return [p.r,p.c,cc&&cc.pile.length?cc.pile[cc.pile.length-1]:0];}));
+      if(w.wave>1)fxRingAtCells(w.clearedCoords);
       await JPH.sleepFor('clearHold');if(seq!==resolveSequence)return;
       // Pop shared tops once, then expose unchanged undertiles and apply
       // side steps to surviving tops only (undertiles never step).
@@ -1055,6 +1113,8 @@ async function executeCover(r,c){
       const hasReveal=w.reveals.some(x=>x.value!==null);
       if(!stepSoundPlayed&&hasReveal)sound.playReveal();
       renderBoard();
+      w.steps.forEach((st,idx)=>{if(st.delta!==0)fxSparkleCell(st.r,st.c,fxTilePalette(st.to).light,Math.min(0.15,idx*0.04));});
+      w.reveals.forEach((rv,idx)=>{if(rv.value!==null)fxSparkleCell(rv.r,rv.c,fxTilePalette(rv.value).light,Math.min(0.15,idx*0.03));});
       await JPH.sleepFor('upgradeHold');if(seq!==resolveSequence)return;
       clearTransientAnimations();
     }
@@ -1127,6 +1187,7 @@ function completeLevel(){
   overlay.classList.remove('hidden'); // overlay visible FIRST
   syncOverlayCompact();
   sound.playWin();
+  if(window.JPHFX){window.JPHFX.confetti({count:90});const card=overlay.querySelector('.overlay-card');if(card)window.JPHFX.celebrate(card,{perPoint:5});}
   JPH.bridge.interstitial('topline_level_complete');
   trackEvent('level_complete',{level:state.level,score:state.score});
 }
@@ -1453,6 +1514,7 @@ JPH.input.watchBoardFit(scheduleBoardFit);
 
 JPH.tutorial.init({ rule: 'Cover squares to complete a run of five matching tops' });
 /* Boot into highest unlocked level */
+if(window.JPHFX)window.JPHFX.init();
 startLevel(state.unlockedLevel);
 scheduleBoardFit();
 </script>

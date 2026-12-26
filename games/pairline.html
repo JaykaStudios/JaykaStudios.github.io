@@ -7,35 +7,37 @@
 <link rel="stylesheet" href="jph-common.css" />
 <style>
   :root {
-    --accent: #317865; --accent-light: #3da589;
+    /* Theme: crimson court — hero: AABB pair bar (two circles, two diamonds) */
+    --stage-glow: #5c1d24; --stage-deep: #2b0e13;
+    --accent: #ff6b6b; --accent-light: #ffa08a;
     --power-shuffle: #683178; --power-shuffle-hover: #582966;
-    --power-clear: #d5474c; --power-clear-hover: #be4044;
-    --gold: #d99b4a; --gold-hover: #c6822a;
-    --tile1-fill: #c23c40; --tile1-stroke: #fff6f0;
-    --tile2-fill: #d28b2d; --tile2-stroke: #fffaf0;
-    --tile3-fill: #317865; --tile3-stroke: #f0fdfa;
+    --power-clear: #e83e6b; --power-clear-hover: #d12f5b;
+    --gold: #f2b52e; --gold-hover: #c6822a;
+    --tile1-fill: #d92b3a; --tile1-stroke: #fff1d6; --tile1-dark: #8f1626; --tile1-light: #ff7a8a;
+    --tile2-fill: #e89a1d; --tile2-stroke: #fffaf0; --tile2-dark: #9a6a06; --tile2-light: #ffd76a;
+    --tile3-fill: #159a7a; --tile3-stroke: #eafff8; --tile3-dark: #0a5c48; --tile3-light: #4fe0bd;
   }
-.cell-illegal { box-shadow: inset 0 0 0 2.5px #b54d50, 0 0 0 2px rgba(184,74,84,0.25) !important; }
-.preview-hot { box-shadow: inset 0 0 0 3px #317865, 0 0 0 2px rgba(47,122,120,0.35) !important; }
-.preview-cycle { box-shadow: inset 0 0 0 2.5px #c23c40, 0 0 0 2px rgba(198,80,56,0.30) !important; }
-.preview-shield { box-shadow: inset 0 0 0 2.5px #1f2421, 0 0 0 2px rgba(31,36,33,0.22) !important; }
-.preview-anchored { box-shadow: inset 0 0 0 3px #d08a2e, 0 0 0 3px rgba(212,148,42,0.45), 0 0 10px rgba(212,148,42,0.55) !important; }
-.near-pair { box-shadow: inset 0 0 0 2px rgba(47,122,120,0.30); }
+.cell-illegal { box-shadow: inset 0 0 0 2.5px #ff6b6b, 0 0 0 2px rgba(255,107,107,0.3) !important; }
+.preview-hot { box-shadow: inset 0 0 0 3px #2fe0b0, 0 0 0 2px rgba(47,224,176,0.35) !important; }
+.preview-cycle { box-shadow: inset 0 0 0 2.5px #ff8a5e, 0 0 0 2px rgba(255,138,94,0.32) !important; }
+.preview-shield { box-shadow: inset 0 0 0 2.5px #fff3d6, 0 0 0 2px rgba(255,243,214,0.3) !important; }
+.preview-anchored { box-shadow: inset 0 0 0 3px #e8a81c, 0 0 0 3px rgba(232,168,28,0.45), 0 0 10px rgba(232,168,28,0.55) !important; }
+.near-pair { box-shadow: inset 0 0 0 2px rgba(47,224,176,0.35); }
 .cycle-badge { position: absolute; top: -5px; right: -5px; z-index: 12; height: 18px; padding: 0 3px;
-    display: inline-flex; align-items: center; gap: 0px; border-radius: 9999px; font-size: 11px; font-weight: 800; line-height: 1;
-    pointer-events: none; background: #fbf9f5; color: #c23c40; border: 1.5px solid #c23c40; box-shadow: 0 1px 2px rgba(31,36,33,0.22); }
+    display: inline-flex; align-items: center; gap: 0px; border-radius:5px; font-size: 11px; font-weight: 800; line-height: 1;
+    pointer-events: none; background: #fff3d6; color: #d92b3a; border: 1.5px solid #d92b3a; box-shadow: 0 1px 2px rgba(0,0,0,0.35); }
 .shield-badge { position: absolute; top: -5px; right: -5px; z-index: 12; height: 18px; padding: 0 3px;
-    display: inline-flex; align-items: center; gap: 0px; border-radius: 9999px; font-size: 10px; font-weight: 800; line-height: 1;
-    pointer-events: none; background: #fbf9f5; color: #1f2421; border: 1.5px solid #1f2421; box-shadow: 0 1px 2px rgba(31,36,33,0.18); }
+    display: inline-flex; align-items: center; gap: 0px; border-radius:5px; font-size: 10px; font-weight: 800; line-height: 1;
+    pointer-events: none; background: #fff3d6; color: #2b0e13; border: 1.5px solid #fff3d6; box-shadow: 0 1px 2px rgba(0,0,0,0.35); }
 .anchor-badge { position: absolute; top: -6px; left: -5px; z-index: 12; width: 18px; height: 18px;
-    display: grid; place-items: center; border-radius: 9999px; font-size: 11px; font-weight: 800; line-height: 1;
-    pointer-events: none; background: #d08a2e; color: #1f2421; border: 1px solid rgba(31,36,33,0.35); box-shadow: 0 1px 3px rgba(31,36,33,0.28); }
+    display: grid; place-items: center; border-radius:5px; font-size: 11px; font-weight: 800; line-height: 1;
+    pointer-events: none; background: #e8a81c; color: #2b0e13; border: 1px solid rgba(0,0,0,0.35); box-shadow: 0 1px 3px rgba(0,0,0,0.35); }
 .hot-badge { position: absolute; bottom: -5px; left: -5px; z-index: 12; width: 18px; height: 18px;
-    display: grid; place-items: center; border-radius: 9999px; font-size: 11px; font-weight: 800; line-height: 1;
-    pointer-events: none; background: #317865; color: #fbf9f5; box-shadow: 0 1px 2px rgba(31,36,33,0.22); }
+    display: grid; place-items: center; border-radius:5px; font-size: 11px; font-weight: 800; line-height: 1;
+    pointer-events: none; background: #159a7a; color: #eafff8; box-shadow: 0 1px 2px rgba(0,0,0,0.35); }
 .half-badge { position: absolute; bottom: -5px; left: -5px; z-index: 12; width: 18px; height: 18px;
-    display: grid; place-items: center; border-radius: 9999px; font-size: 10px; font-weight: 800; line-height: 1;
-    pointer-events: none; background: #686d67; color: #fbf9f5; box-shadow: 0 1px 2px rgba(31,36,33,0.22); }
+    display: grid; place-items: center; border-radius:5px; font-size: 10px; font-weight: 800; line-height: 1;
+    pointer-events: none; background: #8a7380; color: #fff7e8; box-shadow: 0 1px 2px rgba(0,0,0,0.35); }
 #end-overlay > div { margin: auto 0; }
 @media (max-height: 700px) {
   #end-overlay > div { padding: 0.5rem; margin: auto 0; }
@@ -56,7 +58,7 @@
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
       </button>
     </div>
-    <span class="jph-game-title-wrap"><button type="button" class="jph-game-icon-btn" data-jph-icon-download="pairline.svg" title="Download Pairline icon (SVG)" aria-label="Download Pairline icon as SVG"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>Pairline — anchored AABB pair line, an entering teal diamond tile completing it</title><rect x="0" y="0" width="64" height="64" rx="12" fill="#e6e1d6"/><rect x="2" y="6" width="60" height="52" rx="9" fill="#efeae0" stroke="#ddd6c8"/><rect x="4" y="34" width="18" height="18" rx="4.5" fill="#c23c40" stroke="#fff6f0" stroke-width="1.4"/><rect x="17" y="34" width="18" height="18" rx="4.5" fill="#c23c40" stroke="#fff6f0" stroke-width="1.4"/><rect x="43" y="34" width="18" height="18" rx="4.5" fill="#317865" stroke="#f0fdfa" stroke-width="1.4"/><rect x="30" y="34" width="18" height="18" rx="4.5" fill="#efeae0" stroke="#317865" stroke-width="2" stroke-dasharray="3.5 2.5"/><rect x="30" y="8" width="18" height="18" rx="4.5" fill="#317865" stroke="#f0fdfa" stroke-width="1.4"/><circle cx="13" cy="43" r="3.3" fill="#fff6f0"/><circle cx="26" cy="43" r="3.3" fill="#fff6f0"/><polygon points="52,37.2 56,43 52,48.8 48,43" fill="#f0fdfa"/><polygon points="39,11.2 43,17 39,22.8 35,17" fill="#f0fdfa"/><path d="M39 27.5v4M36 29.8l3 3.4 3-3.4" fill="none" stroke="#1f2421" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="8" cy="30" r="6.5" fill="#d08a2e" stroke="#1f2421" stroke-opacity="0.35"/><circle cx="56" cy="30" r="6.5" fill="#d08a2e" stroke="#1f2421" stroke-opacity="0.35"/><circle cx="8" cy="26.9" r="1.5" fill="none" stroke="#1f2421" stroke-width="1.2"/><path d="M8 28.4v5.6M5.5 29.5h5M4.7 32.5Q8 35.3 11.3 32.5M4.7 32.5l1.6.4M11.3 32.5l-1.6.4" fill="none" stroke="#1f2421" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="56" cy="26.9" r="1.5" fill="none" stroke="#1f2421" stroke-width="1.2"/><path d="M56 28.4v5.6M53.5 29.5h5M52.7 32.5Q56 35.3 59.3 32.5M52.7 32.5l1.6.4M59.3 32.5l-1.6.4" fill="none" stroke="#1f2421" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h1 class="jph-title">Pairline</h1></span>
+    <span class="jph-game-title-wrap"><button type="button" class="jph-game-icon-btn" data-jph-icon-download="pairline.svg" title="Download Pairline icon (SVG)" aria-label="Download Pairline icon as SVG"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>Pairline — crimson AABB pair bar</title><rect x="3" y="3" width="58" height="58" rx="13" fill="#2b0e13" stroke="#ff6b6b" stroke-width="2"/><rect x="7" y="20" width="25" height="24" rx="7" fill="#d92b3a" stroke="#ff7a8a" stroke-width="2"/><rect x="32" y="20" width="25" height="24" rx="7" fill="#159a7a" stroke="#4fe0bd" stroke-width="2"/><circle cx="14.5" cy="32" r="5" fill="#fff1d6"/><circle cx="25.5" cy="32" r="5" fill="#fff1d6"/><polygon points="38.5,26 44,32 38.5,38 33,32" fill="#eafff8"/><polygon points="50.5,26 56,32 50.5,38 45,32" fill="#eafff8"/></svg></button><h1 class="jph-title">Pairline</h1></span>
     <div class="jph-header-side jph-header-side--right">
       <button id="level-pill-btn" type="button" class="level-pill" title="Select Level" aria-label="Select Level" aria-haspopup="dialog">
         <span class="lab">Level</span><span id="hud-level" class="val">1</span>
@@ -137,6 +139,7 @@
 </div>
 
 <script src="jph-shell.js"></script>
+<script src="jph-fx.js"></script>
 <script>
 /**
  * PAIRLINE — swap any two orthogonally touching colour tiles, then the front
@@ -1037,13 +1040,15 @@ function startLevel(requestedLevel) {
 // keystone = gold star on a gold-rimmed tile. Never colour-only.
 // =========================================================================
 const FACE_META = [
-  { name: 'red circle', fill: '#c23c40', stroke: '#fff6f0', symbolChar: '●', textHex: '#c23c40' },
-  { name: 'amber triangle', fill: '#d28b2d', stroke: '#fffaf0', symbolChar: '▲', textHex: '#a96f24' },
-  { name: 'teal diamond', fill: '#317865', stroke: '#f0fdfa', symbolChar: '◆', textHex: '#317865' }
+  { name: 'red circle', fill: '#d92b3a', stroke: '#fff1d6', symbolChar: '●', textHex: '#d92b3a' },
+  { name: 'amber triangle', fill: '#e89a1d', stroke: '#fffaf0', symbolChar: '▲', textHex: '#9a6a06' },
+  { name: 'teal diamond', fill: '#159a7a', stroke: '#eafff8', symbolChar: '◆', textHex: '#0a7a5e' }
 ];
+const FACE_DARK = ['#8f1626', '#9a6a06', '#0a5c48'];
+const FACE_LIGHT = ['#ff7a8a', '#ffd76a', '#4fe0bd'];
 JPH.registerBoard({ densityClass: 'veryDense', blockerClass: 'standard' });
   JPH.registerTiles({
-  paletteVars: ['--tile1-fill', '--tile1-stroke', '--tile2-fill', '--tile2-stroke', '--tile3-fill', '--tile3-stroke'],
+  paletteVars: ['--tile1-fill', '--tile1-stroke', '--tile1-dark', '--tile1-light', '--tile2-fill', '--tile2-stroke', '--tile2-dark', '--tile2-light', '--tile3-fill', '--tile3-stroke', '--tile3-dark', '--tile3-light'],
   paint: (tile, ctx) => createTileSVG(tile, { ghost: ctx.ghost, palette: ctx.palette })
 });
 function createTileSVG(colorVal, options) {
@@ -1053,56 +1058,42 @@ function createTileSVG(colorVal, options) {
   const keystone = !!opts.keystone;
   const idx = Math.max(0, Math.min(2, Number(colorVal) || 0));
   const metaBase = FACE_META[idx];
-  const meta = opts.palette ? Object.assign({}, metaBase, { fill: opts.palette['--tile' + (idx + 1) + '-fill'] || metaBase.fill, stroke: opts.palette['--tile' + (idx + 1) + '-stroke'] || metaBase.stroke }) : metaBase;
+  const pal = opts.palette || {};
+  const meta = {
+    fill: pal['--tile' + (idx + 1) + '-fill'] || metaBase.fill,
+    stroke: pal['--tile' + (idx + 1) + '-stroke'] || metaBase.stroke,
+    dark: pal['--tile' + (idx + 1) + '-dark'] || FACE_DARK[idx],
+    light: pal['--tile' + (idx + 1) + '-light'] || FACE_LIGHT[idx]
+  };
   const ns = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(ns, 'svg');
   svg.setAttribute('viewBox', '0 0 64 64');
   svg.setAttribute('class', ghost ? 'is-ghost tile-solid' : 'tile-solid');
   svg.setAttribute('aria-hidden', 'true');
   if (ghost) svg.style.opacity = '0.62';
-  const rect = document.createElementNS(ns, 'rect');
-  rect.setAttribute('x', '3'); rect.setAttribute('y', '3');
-  rect.setAttribute('width', '58'); rect.setAttribute('height', '58'); rect.setAttribute('rx', '14');
-  rect.setAttribute('fill', meta.fill);
-  if (ghost) {
-    rect.setAttribute('stroke', meta.stroke); rect.setAttribute('stroke-width', '2.5');
-    rect.setAttribute('stroke-dasharray', '4 3');
-  } else if (keystone) {
-    rect.setAttribute('stroke', '#d99b4a'); rect.setAttribute('stroke-width', '3.5');
-  } else {
-    rect.setAttribute('stroke', meta.stroke); rect.setAttribute('stroke-width', '1.5');
-  }
-  svg.appendChild(rect);
+  const el = (tag, attrs) => { const n = document.createElementNS(ns, tag); for (const k in attrs) n.setAttribute(k, String(attrs[k])); svg.appendChild(n); return n; };
+  const dashed = ghost ? { stroke: '#fff3d6', 'stroke-width': 2.2, 'stroke-dasharray': '4 3' } : {};
+  el('rect', { x: 3, y: 5, width: 58, height: 58, rx: 14, fill: meta.dark, ...dashed });
+  el('rect', {
+    x: 3, y: 3, width: 58, height: 58, rx: 14, fill: meta.fill,
+    ...(ghost ? { 'fill-opacity': 0.45, ...dashed }
+      : keystone ? { stroke: '#f2b52e', 'stroke-width': 3.5 }
+      : { stroke: meta.light, 'stroke-width': 1.8 })
+  });
   if (!ghost) {
-    const rim = document.createElementNS(ns, 'path');
-    rim.setAttribute('d', 'M3,17 Q3,3 17,3 L47,3 Q61,3 61,17 L61,21 Q32,11 3,21 Z');
-    rim.setAttribute('fill', '#ffffff'); rim.setAttribute('opacity', '0.22');
-    svg.appendChild(rim);
+    el('path', { d: 'M3,45 Q32,54 61,45 L61,47 Q61,61 47,61 L17,61 Q3,61 3,47 Z', fill: meta.dark, opacity: 0.32 });
+    el('rect', { x: 7.5, y: 7.5, width: 49, height: 49, rx: 11, fill: 'none', stroke: meta.light, 'stroke-width': 1.8, opacity: 0.45 });
+    el('ellipse', { cx: 19, cy: 15, rx: 8, ry: 3.4, fill: '#ffffff', opacity: 0.36, transform: 'rotate(-24 19 15)' });
   }
-  const g = document.createElementNS(ns, 'g');
-  g.setAttribute('aria-hidden', 'true');
-  if (idx === 0) {
-    const disc = document.createElementNS(ns, 'circle');
-    disc.setAttribute('cx', '32'); disc.setAttribute('cy', '32'); disc.setAttribute('r', '10');
-    disc.setAttribute('fill', meta.stroke);
-    g.appendChild(disc);
-  } else if (idx === 1) {
-    const tri = document.createElementNS(ns, 'polygon');
-    tri.setAttribute('points', '32,17 48,46 16,46');
-    tri.setAttribute('fill', meta.stroke); tri.setAttribute('stroke-linejoin', 'round');
-    g.appendChild(tri);
-  } else {
-    const dia = document.createElementNS(ns, 'polygon');
-    dia.setAttribute('points', '32,13 49,32 32,51 15,32');
-    dia.setAttribute('fill', meta.stroke); dia.setAttribute('stroke-linejoin', 'round');
-    g.appendChild(dia);
-  }
-  svg.appendChild(g);
+  const makeGlyph = (fillColor, extra) => {
+    if (idx === 0) return el('circle', { cx: 32, cy: 32, r: 10, fill: fillColor, ...(extra || {}) });
+    if (idx === 1) return el('polygon', { points: '32,17 48,46 16,46', fill: fillColor, 'stroke-linejoin': 'round', ...(extra || {}) });
+    return el('polygon', { points: '32,13 49,32 32,51 15,32', fill: fillColor, 'stroke-linejoin': 'round', ...(extra || {}) });
+  };
+  if (!ghost) makeGlyph(meta.dark, { opacity: 0.55, transform: 'translate(0 2.5)' });
+  makeGlyph(meta.stroke, ghost ? { 'fill-opacity': 0.65 } : {});
   if ((bonus || keystone) && !ghost) {
-    const star = document.createElementNS(ns, 'polygon');
-    star.setAttribute('points', '52,6 54,11 59,13 54,15 52,20 50,15 45,13 50,11');
-    star.setAttribute('fill', '#d99b4a'); star.setAttribute('stroke', '#1f2421'); star.setAttribute('stroke-width', '1');
-    svg.appendChild(star);
+    el('polygon', { points: '52,6 54,11 59,13 54,15 52,20 50,15 45,13 50,11', fill: '#f2b52e', stroke: '#2b0e13', 'stroke-width': 1 });
   }
   return svg;
 }
@@ -1114,15 +1105,50 @@ function createStoneSVG() {
   svg.setAttribute('aria-hidden', 'true');
   const rock = document.createElementNS(ns, 'polygon');
   rock.setAttribute('points', '14,48 10,28 22,14 42,10 54,24 52,46 38,54 20,54');
-  rock.setAttribute('fill', '#b7ae9e'); rock.setAttribute('stroke', '#8f8778'); rock.setAttribute('stroke-width', '2.5');
+  rock.setAttribute('fill', '#6f648c'); rock.setAttribute('stroke', '#3a3157'); rock.setAttribute('stroke-width', '2.5');
   rock.setAttribute('stroke-linejoin', 'round');
   svg.appendChild(rock);
   const crack = document.createElementNS(ns, 'path');
   crack.setAttribute('d', 'M24 20 L32 32 L27 44 M32 32 L43 28');
-  crack.setAttribute('fill', 'none'); crack.setAttribute('stroke', '#6f695c');
+  crack.setAttribute('fill', 'none'); crack.setAttribute('stroke', '#241a33');
   crack.setAttribute('stroke-width', '1.8'); crack.setAttribute('stroke-linecap', 'round');
   svg.appendChild(crack);
   return svg;
+}
+/* ================= Royal VFX hooks (jph-fx.js; guarded, fire-and-forget) ================= */
+function fxCellCenter(r, c) {
+  const el = document.querySelector('.board-cell[data-row="' + r + '"][data-col="' + c + '"]');
+  if (!el) return null;
+  const b = el.getBoundingClientRect();
+  if (!b.width) return null;
+  return { x: b.left + b.width / 2, y: b.top + b.height / 2, rect: { left: b.left, top: b.top, width: b.width, height: b.height } };
+}
+function fxShardWave(cells) {
+  if (!window.JPHFX || !cells.length) return;
+  const per = Math.max(4, Math.min(18, Math.round(140 / cells.length)));
+  const or = cells[0][0], oc = cells[0][1];
+  for (const [r, c, colorIdx] of cells) {
+    const ctr = fxCellCenter(r, c);
+    if (!ctr) continue;
+    const delay = Math.min(0.16, (Math.abs(r - or) + Math.abs(c - oc)) * 0.035);
+    window.JPHFX.shards(ctr.rect, { colors: [FACE_META[colorIdx].fill, FACE_LIGHT[colorIdx], FACE_DARK[colorIdx]], count: per, delay: delay });
+  }
+}
+function fxSparkleCell(r, c, color, delay) {
+  if (!window.JPHFX) return;
+  const ctr = fxCellCenter(r, c);
+  if (ctr) window.JPHFX.sparkle(ctr.x, ctr.y, { colors: color ? [color, '#fff6d8'] : undefined, count: 6, delay: delay || 0 });
+}
+function fxRingCell(r, c, color) {
+  if (!window.JPHFX) return;
+  const ctr = fxCellCenter(r, c);
+  if (ctr) window.JPHFX.ring(ctr.x, ctr.y, { color: color || '#ffa08a', r1: 30, width: 3.5 });
+}
+
+function fxSparkleQueueFront() {
+  if (!window.JPHFX) return;
+  const front = JPH.queueFrontEl(document.getElementById('queue-container'));
+  if (front) { const b = front.getBoundingClientRect(); if (b.width) window.JPHFX.sparkle(b.left + b.width / 2, b.top + b.height / 2, { count: 10 }); }
 }
 function makeTutorialHandCue() {
   const wrap = document.createElement('span');
@@ -1532,6 +1558,8 @@ async function runWaves(sessionId) {
     const lines = findPairLines(state.grid, state.terrain);
     if (lines.length === 0) break;
     const step = computeWaveStep(state.grid, state.terrain, lines);
+    const fxCleared = step.clearedCells.map((p) => { const t = state.grid[p.r][p.c]; return [p.r, p.c, t ? t.color : 0]; });
+    const fxBonusCells = step.clearedCells.filter((p) => { const t = state.grid[p.r][p.c]; return t && (t.bonus || t.keystone); });
     wave += 1;
     const points = step.scoreBase * JPH.chainMultiplier(wave) + step.bonusScore;
     state.score += points;
@@ -1541,6 +1569,8 @@ async function runWaves(sessionId) {
     sound.playClear(wave);
     if (step.cycles.length > 0) sound.playCycle();
     renderBoard(); renderHUD();
+    fxShardWave(fxCleared);
+    for (const p of fxBonusCells) ;
     await JPH.sleepFor('clear');
     if (sessionId !== state.levelSessionId) return -1;
     applyWaveToGrid(state.grid, step);
@@ -1548,6 +1578,7 @@ async function runWaves(sessionId) {
     for (const t of step.cycles) state.cellAnims[cellKey(t.r, t.c)] = 'animate-cycle';
     for (const t of step.shields) state.cellAnims[cellKey(t.r, t.c)] = 'animate-glow';
     renderBoard();
+    step.cycles.forEach((t, fxIdx) => fxSparkleCell(t.r, t.c, FACE_LIGHT[t.to] || '#ffd76a', Math.min(0.15, fxIdx * 0.04)));
     await JPH.sleepFor('upgrade');
     if (sessionId !== state.levelSessionId) return -1;
     state.cellAnims = {};
@@ -1591,6 +1622,10 @@ async function commitSwap(a, b) {
     sx: ((a.c - b.c) * 100) + '%', sy: ((a.r - b.r) * 100) + '%'
   };
   renderBoard(); renderHUD();
+  { const ta = state.grid[a.r][a.c], tb = state.grid[b.r][b.c];
+    fxSparkleCell(a.r, a.c, ta ? FACE_LIGHT[ta.color] : '#ffa08a');
+    fxRingCell(a.r, a.c, ta ? FACE_LIGHT[ta.color] : '#ffa08a');
+    fxSparkleCell(b.r, b.c, tb ? FACE_LIGHT[tb.color] : '#ffa08a', 0.05); }
   sound.playSwap();
   await JPH.sleepFor('place');
   if (sessionId !== state.levelSessionId) return;
@@ -1633,6 +1668,8 @@ async function commitSwap(a, b) {
     sound.playPlace();
     renderBoard();
     await queueFlight();
+    fxSparkleCell(spawnCell.r, spawnCell.c, FACE_LIGHT[spawnColor] || '#ffa08a');
+    fxRingCell(spawnCell.r, spawnCell.c, FACE_LIGHT[spawnColor] || '#ffa08a');
     if (sessionId !== state.levelSessionId) return;
     state.cellAnims = {};
   }
@@ -1730,6 +1767,7 @@ function doShuffleQueue() {
   state.hoverCell = null;
   renderQueue();
   renderBoard();
+  fxSparkleQueueFront();
   updatePowerupButtons();
   sound.playSelect();
   return helpful;
@@ -1979,6 +2017,7 @@ function showLevelCompleteOverlay() {
   overlay.classList.remove('hidden');
   updatePowerupButtons();
   syncOverlayCompact();
+  if (window.JPHFX) { window.JPHFX.confetti({ count: 90 }); const card = overlay.querySelector('.overlay-card'); if (card) window.JPHFX.celebrate(card, { perPoint: 5 }); }
   renderLevelTabs();
   try {
     JPH.bridge.interstitial('pairline_level_complete');
@@ -2131,6 +2170,7 @@ function scheduleBoardFit() {
 JPH.input.watchBoardFit(scheduleBoardFit);
 
 // Boot into the highest unlocked level (Level 1 shows the soft tutorial cue).
+if (window.JPHFX) window.JPHFX.init();
 JPH.tutorial.init({ rule: 'Swap touching tiles to make an AABB pair line of four.' });
 startLevel(state.unlockedLevel);
 scheduleBoardFit();

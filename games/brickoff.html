@@ -6,20 +6,22 @@
 <title>Brickoff — Offset Brick Puzzle</title>
 <link rel="stylesheet" href="jph-common.css" />
   <style>
+  /* Theme: ember forge — hero: offset brick pair */
   :root {
-    --accent: #317865;
-    --accent-light: #3da589;
+    --stage-glow: #5c2a16; --stage-deep: #2b1408;
+    --accent: #ff9a3c;
+    --accent-light: #ffbe78;
     --power-shuffle: #683178;
     --power-shuffle-hover: #582966;
     --power-clear: #d5474c;
     --power-clear-hover: #be4044;
     --gold: #d99b4a;
-    --teal: #317865;
-    --amber: #c07f29;
-    --coral: #cb3c41;
-    --tile1-fill: #cb3c41;
-    --tile2-fill: #c07f29;
-    --tile3-fill: #317865;
+    --teal: #1d8f71;
+    --amber: #d98a1f;
+    --coral: #e0333a;
+    --tile1-fill: #e0333a; --tile1-dark: #9e1f26; --tile1-light: #ff7a7e;
+    --tile2-fill: #d98a1f; --tile2-dark: #8f5a10; --tile2-light: #ffc95e;
+    --tile3-fill: #1d8f71; --tile3-dark: #0f5c48; --tile3-light: #4fe0b0;
   }
   /* Pair footprint ghost (drag/hover only; no outcome forecast). */
   .board-cell.pair-ghost-valid{background:#d3e6df;border:2px dashed var(--teal);box-shadow:inset 0 0 0 2px rgba(47,122,120,.4)}
@@ -40,7 +42,7 @@
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
       </button>
     </div>
-    <span class="jph-game-title-wrap"><button type="button" class="jph-game-icon-btn" data-jph-icon-download="brickoff.svg" title="Download Brickoff icon (SVG)" aria-label="Download Brickoff icon as SVG"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>Brickoff — two coral pairs offset by one column; gravity pulls tiles down</title><rect x="0" y="0" width="64" height="64" rx="12" fill="#e6e1d6"/><rect x="2" y="16" width="60" height="47" rx="6" fill="#efeae0"/><rect x="3" y="41" width="19" height="19" rx="4.5" fill="#cb3c41"/><polygon points="12.5,44 19.5,56.5 5.5,56.5" fill="#fbf9f5" stroke="#1f2421" stroke-opacity="0.35" stroke-width="3.5" stroke-linejoin="round"/><rect x="24" y="41" width="19" height="19" rx="4.5" fill="#cb3c41"/><polygon points="33,44 40,56.5 26,56.5" fill="#fbf9f5" stroke="#1f2421" stroke-opacity="0.35" stroke-width="3.5" stroke-linejoin="round"/><rect x="24" y="19" width="19" height="19" rx="4.5" fill="#cb3c41"/><polygon points="33,22 40,34.5 26,34.5" fill="#fbf9f5" stroke="#1f2421" stroke-opacity="0.35" stroke-width="3.5" stroke-linejoin="round"/><rect x="45" y="19" width="19" height="19" rx="4.5" fill="#cb3c41"/><polygon points="54.5,22 61.5,34.5 47.5,34.5" fill="#fbf9f5" stroke="#1f2421" stroke-opacity="0.35" stroke-width="3.5" stroke-linejoin="round"/><path d="M50 11h11M55 6.5L61 11l-6 4.5" fill="none" stroke="#1f2421" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h1 class="jph-title">Brickoff</h1></span>
+    <span class="jph-game-title-wrap"><button type="button" class="jph-game-icon-btn" data-jph-icon-download="brickoff.svg" title="Download Brickoff icon (SVG)" aria-label="Download Brickoff icon as SVG"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>Brickoff — offset brick pairs</title><rect x="3" y="3" width="58" height="58" rx="13" fill="#3d1d0c" stroke="#ff9a3c" stroke-width="2"/><rect x="17" y="15" width="20" height="17" rx="4" fill="#e0333a" stroke="#ff7a7e" stroke-width="2"/><rect x="38" y="15" width="20" height="17" rx="4" fill="#e0333a" stroke="#ff7a7e" stroke-width="2"/><rect x="7" y="34" width="20" height="17" rx="4" fill="#e0333a" stroke="#ff7a7e" stroke-width="2"/><rect x="28" y="34" width="20" height="17" rx="4" fill="#e0333a" stroke="#ff7a7e" stroke-width="2"/></svg></button><h1 class="jph-title">Brickoff</h1></span>
     <div class="jph-header-side jph-header-side--right">
       <button id="level-pill-btn" type="button" class="level-pill" title="Select Level" aria-label="Select Level">
         <span class="lab">Level</span><span id="hud-level" class="val">1</span>
@@ -112,6 +114,7 @@
 </div>
 
 <script src="jph-shell.js"></script>
+<script src="jph-fx.js"></script>
 <script>
 /**
  * BRICKOFF — place the front (NOW) PAIR as one game object.
@@ -961,7 +964,9 @@ function createTutorialHandElement(){
 }
 
 /* ================= SVG tiles (distinct symbol per colour) ================= */
-const TILE_FILL=['#cb3c41','#c07f29','#317865'];
+const TILE_FILL=['#e0333a','#d98a1f','#1d8f71'];
+const TILE_DARK=['#9e1f26','#8f5a10','#0f5c48'];
+const TILE_LIGHT=['#ff7a7e','#ffc95e','#4fe0b0'];
 function glyphSVG(color){
   const ns='http://www.w3.org/2000/svg';const svg=document.createElementNS(ns,'svg');
   svg.setAttribute('viewBox','0 0 64 64');svg.setAttribute('aria-hidden','true');
@@ -995,17 +1000,33 @@ function createTileSVG(tile,opts){
   svg.setAttribute('viewBox','0 0 64 64');svg.setAttribute('class','tile-solid');svg.setAttribute('aria-hidden','true');
   svg.setAttribute('style','width:100%;height:100%;display:block');
   const kind=tile.kind||'normal';
+  const isGhost=!!(opts&&opts.ghost);
+  const addSpecular=(cx,cy,rx,ry)=>{
+    if(isGhost)return;
+    const sp=document.createElementNS(ns,'ellipse');
+    sp.setAttribute('cx',String(cx));sp.setAttribute('cy',String(cy));sp.setAttribute('rx',String(rx));sp.setAttribute('ry',String(ry));
+    sp.setAttribute('fill','#ffffff');sp.setAttribute('opacity','0.35');sp.setAttribute('transform','rotate(-24 '+cx+' '+cy+')');
+    svg.appendChild(sp);
+  };
   if(kind==='rubble'){
+    if(!isGhost){
+      const shadePoly=document.createElementNS(ns,'polygon');
+      shadePoly.setAttribute('points','16,14 48,16 54,46 38,56 12,50');shadePoly.setAttribute('fill','#8f8674');
+      svg.appendChild(shadePoly);
+    }
     const poly=document.createElementNS(ns,'polygon');
     poly.setAttribute('points','16,12 48,14 54,44 38,54 12,48');poly.setAttribute('fill','#b7afa0');poly.setAttribute('stroke','#9e9585');poly.setAttribute('stroke-width','2');
     svg.appendChild(poly);
     const facet=document.createElementNS(ns,'path');
     facet.setAttribute('d','M16,12 31,29 54,44 M31,29 12,48');facet.setAttribute('fill','none');
     facet.setAttribute('stroke','rgba(251,249,245,0.4)');facet.setAttribute('stroke-width','2');svg.appendChild(facet);
+    addSpecular(24,20,7,3);
     return svg;
   }
   if(kind==='rust'){
+    if(!isGhost)svg.appendChild(roundedRectSVG(3,5,58,58,14,'#544032'));
     svg.appendChild(roundedRectSVG(3,3,58,58,14,'#8a6f5c','#5f4a3a',2));
+    addSpecular(20,14,7,3);
     [[20,22],[38,18],[30,36],[44,42],[18,46]].forEach(([cx,cy])=>{
       const dot=document.createElementNS(ns,'circle');
       dot.setAttribute('cx',String(cx));dot.setAttribute('cy',String(cy));dot.setAttribute('r','4.5');
@@ -1014,15 +1035,20 @@ function createTileSVG(tile,opts){
     return svg;
   }
   if(kind==='wild'){
-    svg.appendChild(roundedRectSVG(3,3,58,58,14,'#eef3ec','#317865',3));
-    svg.firstChild.setAttribute('stroke-dasharray','6 4');
+    if(!isGhost)svg.appendChild(roundedRectSVG(3,5,58,58,14,'#7d9b8a'));
+    const wildBody=roundedRectSVG(3,3,58,58,14,'#eef3ec','#317865',3);
+    wildBody.setAttribute('stroke-dasharray','6 4');
+    svg.appendChild(wildBody);
+    addSpecular(19,13,6,3);
     const star=document.createElementNS(ns,'polygon');
     star.setAttribute('points','32,14 37,27 51,27 40,36 44,50 32,42 20,50 24,36 13,27 27,27');
     star.setAttribute('fill','#317865');svg.appendChild(star);
     return svg;
   }
   if(kind==='blast'){
+    if(!isGhost)svg.appendChild(roundedRectSVG(3,5,58,58,14,'#17141c'));
     svg.appendChild(roundedRectSVG(3,3,58,58,14,'#2e2a33','#d99b4a',3));
+    addSpecular(19,13,6,3);
     const burst=document.createElementNS(ns,'polygon');
     burst.setAttribute('points','32,10 38,24 52,20 42,31 54,38 39,40 42,54 32,44 22,54 25,40 10,38 22,31 12,20 26,24');
     burst.setAttribute('fill','#f2c14e');svg.appendChild(burst);
@@ -1031,16 +1057,17 @@ function createTileSVG(tile,opts){
     return svg;
   }
   const fill=((opts&&opts.palette&&opts.palette['--tile'+(tile.color+1)+'-fill'])||TILE_FILL[tile.color]||'#888888');
-  svg.appendChild(roundedRectSVG(3,3,58,58,14,fill));
-  const rim=document.createElementNS(ns,'path');
-  rim.setAttribute('d','M3,17 Q3,3 17,3 L47,3 Q61,3 61,17 L61,21 Q32,11 3,21 Z');
-  rim.setAttribute('fill','#ffffff');rim.setAttribute('opacity','0.2');svg.appendChild(rim);
+  const dark=((opts&&opts.palette&&opts.palette['--tile'+(tile.color+1)+'-dark'])||TILE_DARK[tile.color]||'#555555');
+  const light=((opts&&opts.palette&&opts.palette['--tile'+(tile.color+1)+'-light'])||TILE_LIGHT[tile.color]||'#ffffff');
+  if(!isGhost)svg.appendChild(roundedRectSVG(3,5,58,58,14,dark));
+  svg.appendChild(roundedRectSVG(3,3,58,58,14,fill,isGhost?null:light,isGhost?0:2));
+  addSpecular(20,15,9,4);
   svg.appendChild(glyphSVG(tile.color));
   return svg;
 }
 JPH.registerBoard({ densityClass: 'standard', blockerClass: 'standard' });
 JPH.registerTiles({
-  paletteVars: ['--tile1-fill', '--tile2-fill', '--tile3-fill'],
+  paletteVars: ['--tile1-fill', '--tile1-dark', '--tile1-light', '--tile2-fill', '--tile2-dark', '--tile2-light', '--tile3-fill', '--tile3-dark', '--tile3-light'],
   /* Single-tile painter: the shell's pairOf queue support calls this
      once per pair subtile ({kind,color} from queueItemTile) and wraps
      the two paints in .jph-qpair at the original slot size. */
@@ -1098,6 +1125,41 @@ function describeCell(r,c,cell){
   return col.name+' '+col.symbol+' tile at '+pos+'. Occupied cells cannot receive a pair.';
 }
 
+/* ================= Ember-forge VFX hooks (jph-fx.js; guarded) ================= */
+function fxCellCenter(r,c){
+  const el=document.querySelector('.board-cell[data-row="'+r+'"][data-col="'+c+'"]');
+  if(!el)return null;
+  const b=el.getBoundingClientRect();
+  if(!b.width)return null;
+  return{x:b.left+b.width/2,y:b.top+b.height/2,rect:{left:b.left,top:b.top,width:b.width,height:b.height}};
+}
+function fxTileColors(tile){
+  if(!tile)return['#d98a1f','#ffc95e','#8f5a10'];
+  if(tile.kind==='wild')return['#eef3ec','#ffffff','#7d9b8a'];
+  if(tile.kind==='blast')return['#f2c14e','#ffd76a','#2e2a33'];
+  if(tile.kind==='rubble')return['#b7afa0','#e8e2d4','#8f8674'];
+  if(tile.kind==='rust')return['#8a6f5c','#c9a582','#544032'];
+  const i=Math.max(0,Math.min(2,Number(tile.color)||0));
+  return[TILE_FILL[i],TILE_LIGHT[i],TILE_DARK[i]];
+}
+/* One shard recipe recoloured per tile; rippled out from the first cleared
+   cell (stagger <=160ms by Manhattan distance from that cell). */
+function fxShardWave(cellTiles){
+  if(!window.JPHFX||!cellTiles.length)return;
+  const per=Math.max(4,Math.min(18,Math.round(140/cellTiles.length)));
+  const or=cellTiles[0][0],oc=cellTiles[0][1];
+  for(const entry of cellTiles){
+    const ctr=fxCellCenter(entry[0],entry[1]);
+    if(!ctr)continue;
+    const delay=Math.min(0.16,(Math.abs(entry[0]-or)+Math.abs(entry[1]-oc))*0.035);
+    window.JPHFX.shards(ctr.rect,{colors:entry[2],count:per,delay:delay});
+  }
+}
+function fxSparkleCell(r,c,color,delay){
+  if(!window.JPHFX)return;
+  const ctr=fxCellCenter(r,c);
+  if(ctr)window.JPHFX.sparkle(ctr.x,ctr.y,{colors:color?[color,'#fff6d8']:undefined,count:6,delay:delay||0});
+}
 /* ================= Rendering ================= */
 function renderBoard(){
   const gridEl=document.getElementById('board-grid');
@@ -1334,6 +1396,7 @@ async function playResolvedSteps(steps,seq){
       sound.playClearWave(0);
       const staggerMs=animateStepTiles(step.removedCoords);
       renderBoard();
+      fxShardWave(step.removedCoords.map(pt=>{const t=state.grid[pt.r]&&state.grid[pt.r][pt.c];return t?[pt.r,pt.c,fxTileColors(t)]:null;}).filter(Boolean));
       shakeBoard();
       await JPH.sleepFor('clearHold');if(seq!==resolveSequence)return false;
       if(staggerMs&&!(reducedMotion&&reducedMotion.matches))await sleep(staggerMs);
@@ -1352,6 +1415,9 @@ async function playResolvedSteps(steps,seq){
       renderHUD();renderBoard();
       if(step.wave>1)shakeBoard();
       spawnScorePopup(step.clearedCoords,step.score,step.wave);
+      fxShardWave(step.clearedCoords.concat(step.removedCoords).map(pt=>{const t=state.grid[pt.r]&&state.grid[pt.r][pt.c];return t?[pt.r,pt.c,fxTileColors(t)]:null;}).filter(Boolean));
+      if(window.JPHFX&&step.score>0&&step.clearedCoords.length){const ctr=fxCellCenter(step.clearedCoords[0].r,step.clearedCoords[0].c);if(ctr);}
+      if(window.JPHFX&&step.wave>1&&step.clearedCoords.length){let fx0=0,fy0=0,fn=0;for(const pt of step.clearedCoords){const ctr=fxCellCenter(pt.r,pt.c);if(ctr){fx0+=ctr.x;fy0+=ctr.y;fn++;}}if(fn)window.JPHFX.flashStar(fx0/fn,fy0/fn,{size:34+step.wave*10,color:'#ffe9c4'});}
       await JPH.sleepFor('clearHold');if(seq!==resolveSequence)return false;
       if(staggerMs&&!(reducedMotion&&reducedMotion.matches))await sleep(staggerMs);
       if(seq!==resolveSequence)return false;
@@ -1407,6 +1473,8 @@ async function executePlacement(r,c){
     sound.playPlace();
     renderHUD();renderBoard();
     for(const cell of cells)spawnPlacementRipple(cell.r,cell.c);
+    for(const cell of cells)fxSparkleCell(cell.r,cell.c,fxTileColors(tile)[1]);
+    if(window.JPHFX){const ctr=fxCellCenter(r,c);if(ctr)window.JPHFX.ring(ctr.x,ctr.y,{color:fxTileColors(tile)[1],r1:30,width:3.5});}
     await JPH.sleepFor('place');if(seq!==resolveSequence)return;
     clearTransientAnimations();
     /* 2. resolve blast / bricks / gravity wave by wave; nothing spawns
@@ -1494,6 +1562,7 @@ function completeLevel(){
   document.getElementById('overlay-revive-btn').classList.add('hidden');
   overlay.classList.remove('hidden'); /* overlay visible FIRST */
   syncOverlayCompact();
+  if(window.JPHFX){window.JPHFX.confetti({count:90});const card=overlay.querySelector('.overlay-card');if(card)window.JPHFX.celebrate(card,{perPoint:5});}
   sound.playWin();
   announce('Level complete. Score '+state.score+'.');
   JPH.bridge.interstitial('brickoff_level_complete');
@@ -1808,6 +1877,7 @@ document.getElementById('game-back-btn').addEventListener('click',()=>{
 });
 JPH.input.watchBoardFit(scheduleBoardFit);
 
+if(window.JPHFX)window.JPHFX.init();
 JPH.tutorial.init({ rule: "Place pairs offset by one to form bricks. Gravity pulls tiles down." });
 /* Boot into highest unlocked level */
 startLevel(state.unlockedLevel);

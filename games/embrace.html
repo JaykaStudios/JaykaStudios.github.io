@@ -6,15 +6,17 @@
 <title>Embrace — U Pentomino Shape Puzzle</title>
 <link rel="stylesheet" href="jph-common.css" />
 <style>
+  /* Theme: candy royal — hero: U embrace locket */
   :root {
-    --accent: #316c78; --accent-light: #3d94a5;
+    --stage-glow: #5c1d4e; --stage-deep: #2b0f26;
+    --accent: #ff7ac8; --accent-light: #ffa8dd;
     --power-shuffle: #653178; --power-shuffle-hover: #562966;
     --power-clear: #d5479a; --power-clear-hover: #be4089;
     --gold: #d9a64a; --gold-hover: #c68f2a;
-    --tile1-fill: #cb3c8f; --tile1-stroke: #fbf9f5;
-    --tile2-fill: #4049b8; --tile2-stroke: #fbf9f5;
-    --tile3-fill: #2f9e44; --tile3-stroke: #fbf9f5;
-    --coral: #cb3c8f; --amber: #bc8828; --slate: #4049b8; --sage: #2f9e44;
+    --tile1-fill: #e03a9e; --tile1-stroke: #fbf9f5; --tile1-dark: #9c1f68; --tile1-light: #ff7ac8;
+    --tile2-fill: #3a4fd8; --tile2-stroke: #fbf9f5; --tile2-dark: #232f7a; --tile2-light: #8296ff;
+    --tile3-fill: #22a347; --tile3-stroke: #fbf9f5; --tile3-dark: #14662c; --tile3-light: #6fe08f;
+    --coral: #e03a9e; --amber: #d99a1f; --slate: #3a4fd8; --sage: #22a347;
   }
   header h1{font-size:18px;font-weight:800;letter-spacing:.02em;white-space:nowrap}
   .icon-btn-small{min-width:36px;min-height:36px;padding:6px}
@@ -32,13 +34,13 @@
   .board-cell.preview-advance{box-shadow:inset 0 0 0 3px var(--amber) !important;border-color:var(--amber) !important}
   .board-cell.preview-triple{box-shadow:inset 0 0 0 3px var(--ink),inset 0 0 0 5px rgba(31,36,33,.25) !important;border-color:var(--ink) !important;border-style:double !important}
   .ghost-wrap{position:absolute;inset:0;z-index:5;width:100%;height:100%;display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:.55}
-  .badge-pocket{top:-4px;left:-4px;width:18px;height:18px;border-radius:50%;background:var(--ink);color:var(--surface);display:flex;align-items:center;justify-content:center;font-size:10px}
-  .badge-needed{bottom:-4px;right:-4px;width:18px;height:18px;border-radius:50%;background:var(--surface);border:2px dotted var(--teal);color:var(--teal);display:flex;align-items:center;justify-content:center;font-size:11px}
-  .badge-score{top:-5px;right:-5px;padding:1px 5px;border-radius:9999px;background:var(--teal);color:var(--surface)}
-  .badge-chain{top:-5px;right:-5px;padding:1px 5px;border-radius:9999px;background:var(--amber);color:#fff}
-  .badge-advance{bottom:-4px;left:-4px;padding:1px 4px;border-radius:9999px;background:var(--amber);color:#fff;font-size:9px}
-  .badge-triple{bottom:-4px;left:-4px;padding:1px 4px;border-radius:9999px;background:var(--ink);color:var(--surface);font-size:9px}
-  .badge-anchored{bottom:-4px;left:-4px;padding:1px 4px;border-radius:9999px;background:var(--surface);border:1.5px solid var(--ink);color:var(--ink);font-size:8px}
+  .badge-pocket{top:-4px;left:-4px;width:18px;height:18px;border-radius:5px;background:var(--ink);color:var(--surface);display:flex;align-items:center;justify-content:center;font-size:10px}
+  .badge-needed{bottom:-4px;right:-4px;width:18px;height:18px;border-radius:5px;background:var(--surface);border:2px dotted var(--teal);color:var(--teal);display:flex;align-items:center;justify-content:center;font-size:11px}
+  .badge-score{top:-5px;right:-5px;padding:1px 5px;border-radius:5px;background:var(--teal);color:var(--surface)}
+  .badge-chain{top:-5px;right:-5px;padding:1px 5px;border-radius:5px;background:var(--amber);color:#fff}
+  .badge-advance{bottom:-4px;left:-4px;padding:1px 4px;border-radius:5px;background:var(--amber);color:#fff;font-size:9px}
+  .badge-triple{bottom:-4px;left:-4px;padding:1px 4px;border-radius:5px;background:var(--ink);color:var(--surface);font-size:9px}
+  .badge-anchored{bottom:-4px;left:-4px;padding:1px 4px;border-radius:5px;background:var(--surface);border:1.5px solid var(--ink);color:var(--ink);font-size:8px}
   @media (prefers-reduced-motion:reduce){
   }
 </style>
@@ -51,7 +53,7 @@
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
       </button>
     </div>
-    <span class="jph-game-title-wrap"><button class="jph-game-icon-btn" data-jph-icon-download="embrace.svg" title="Download Embrace icon (SVG)" aria-label="Download Embrace icon as SVG"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>Embrace — circle U embracing an entering square centre tile</title><rect x="0" y="0" width="64" height="64" rx="12" fill="#e6e1d6"/><rect x="24" y="27" width="16" height="16" rx="4" fill="#efeae0" stroke="#316c78" stroke-width="1.6" stroke-dasharray="3 2"/><rect x="6" y="27" width="16" height="16" rx="4" fill="#cb3c8f"/><rect x="42" y="27" width="16" height="16" rx="4" fill="#cb3c8f"/><rect x="6" y="45" width="16" height="16" rx="4" fill="#cb3c8f"/><rect x="24" y="45" width="16" height="16" rx="4" fill="#cb3c8f"/><rect x="42" y="45" width="16" height="16" rx="4" fill="#cb3c8f"/><circle cx="14" cy="35" r="5.3" fill="#fbf9f5"/><circle cx="14" cy="35" r="2.2" fill="#cb3c8f"/><circle cx="50" cy="35" r="5.3" fill="#fbf9f5"/><circle cx="50" cy="35" r="2.2" fill="#cb3c8f"/><circle cx="14" cy="53" r="5.3" fill="#fbf9f5"/><circle cx="14" cy="53" r="2.2" fill="#cb3c8f"/><circle cx="32" cy="53" r="5.3" fill="#fbf9f5"/><circle cx="32" cy="53" r="2.2" fill="#cb3c8f"/><circle cx="50" cy="53" r="5.3" fill="#fbf9f5"/><circle cx="50" cy="53" r="2.2" fill="#cb3c8f"/><rect x="24" y="4" width="16" height="16" rx="4" fill="#4049b8"/><rect x="27" y="7" width="10" height="10" rx="2.5" fill="#fbf9f5"/><rect x="29.5" y="9.5" width="5" height="5" rx="1.2" fill="#4049b8"/><path d="M32 21.5v4M28.8 23.2l3.2 3.2 3.2-3.2" fill="none" stroke="#1f2421" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h1 class="jph-title">Embrace</h1></span>
+    <span class="jph-game-title-wrap"><button class="jph-game-icon-btn" data-jph-icon-download="embrace.svg" title="Download Embrace icon (SVG)" aria-label="Download Embrace icon as SVG"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>Embrace — candy U embrace locket</title><rect x="7" y="9.5" width="50" height="50" rx="12" fill="#9c1f68"/><rect x="7" y="7" width="50" height="50" rx="12" fill="#e03a9e" stroke="#ff7ac8" stroke-width="2"/><ellipse cx="22" cy="19" rx="8" ry="3.4" fill="#ffffff" opacity="0.35" transform="rotate(-24 22 19)"/><path d="M21 18 V42 Q21 47 26 47 H38 Q43 47 43 42 V18" fill="none" stroke="#fbf9f5" stroke-width="7" stroke-linecap="round"/><circle cx="32" cy="27" r="4.5" fill="#ffd76a"/></svg></button><h1 class="jph-title">Embrace</h1></span>
     <div class="jph-header-side jph-header-side--right">
 
       <button id="level-pill-btn" type="button" class="level-pill" title="Select Level" aria-label="Select Level">
@@ -124,6 +126,7 @@
 </div>
 
 <script src="jph-shell.js"></script>
+<script src="jph-fx.js"></script>
 <script>
 /**
  * EMBRACE — U-pentomino shape puzzle.
@@ -894,6 +897,8 @@ async function executePlacement(r, c) {
     placedTile.anim = 'place';
     sound.playPlace();
     renderBoard();
+    fxSparkleCell(r, c, fxPaletteForShape(shape).light);
+    if (window.JPHFX) { const ctr0 = fxCellCenter(r, c); if (ctr0) window.JPHFX.ring(ctr0.x, ctr0.y, { color: fxPaletteForShape(shape).light, r1: 30, width: 3.5 }); }
     await JPH.sleepFor('place');
     if (seq !== resolveSequence) return;
 
@@ -909,6 +914,8 @@ async function executePlacement(r, c) {
       renderHUD();
       renderBoard();
       spawnScorePopup(w.clearedCoords, w.waveScore, w.wave, w.us.length);
+      fxShardWave(w.clearedCoords.map((cell) => { const t = state.grid[cell.r][cell.c]; return isTileCell(t) ? [cell.r, cell.c, t.shape] : null; }).filter(Boolean));
+      if (w.wave > 1) fxRingAtCells(w.clearedCoords, '#ffa8dd');
       await JPH.sleepFor('clearHold');
       if (seq !== resolveSequence) return;
       state.grid = cloneGrid(w.snapshotAfter);
@@ -922,6 +929,7 @@ async function executePlacement(r, c) {
       }
       if (anyAdvance) sound.playAdvance();
       renderBoard();
+      w.advances.forEach((adv, idx) => { if (!adv.anchored && adv.to !== adv.from) fxSparkleCell(adv.r, adv.c, fxPaletteForShape(adv.to).light, Math.min(0.15, idx * 0.04)); });
       await JPH.sleepFor('upgradeHold');
       if (seq !== resolveSequence) return;
       clearTransientAnimations();
@@ -1136,7 +1144,24 @@ function reviveBoard() {
 // =========================================================================
 // RENDERING: TILES, BOARD, QUEUE, PREVIEW
 // =========================================================================
-const SHAPE_FILL = ['#cb3c8f', '#4049b8', '#2f9e44'];
+const SHAPE_FILL = ['#e03a9e', '#3a4fd8', '#22a347'];
+const SHAPE_PALETTE_DEFAULTS = [
+  { fill: '#e03a9e', stroke: '#fbf9f5', dark: '#9c1f68', light: '#ff7ac8' },
+  { fill: '#3a4fd8', stroke: '#fbf9f5', dark: '#232f7a', light: '#8296ff' },
+  { fill: '#22a347', stroke: '#fbf9f5', dark: '#14662c', light: '#6fe08f' }
+];
+function getShapePalette(shape, palette) {
+  const i = Math.max(0, Math.min(2, Number(shape) || 0));
+  const base = Object.assign({}, SHAPE_PALETTE_DEFAULTS[i]);
+  if (palette) {
+    base.fill = palette['--tile' + (i + 1) + '-fill'] || base.fill;
+    base.stroke = palette['--tile' + (i + 1) + '-stroke'] || base.stroke;
+    base.dark = palette['--tile' + (i + 1) + '-dark'] || base.dark;
+    base.light = palette['--tile' + (i + 1) + '-light'] || base.light;
+  }
+  return base;
+}
+function fxPaletteForShape(shape) { return SHAPE_PALETTE_DEFAULTS[Math.max(0, Math.min(2, Number(shape) || 0))]; }
 function createShapeGlyph(shape, cream, fill) {
   const ns = 'http://www.w3.org/2000/svg';
   const g = document.createElementNS(ns, 'g');
@@ -1161,48 +1186,88 @@ function createShapeGlyph(shape, cream, fill) {
 function createTileSVG(shape, options = {}) {
   const ghost = !!options.ghost;
   const anchored = !!options.anchored;
-  const palIdx = Math.max(0, Math.min(2, Number(shape) || 0)) + 1;
-  const fill = (options.palette && options.palette['--tile' + palIdx + '-fill']) || SHAPE_FILL[shape] || '#888888';
-  const cream = (options.palette && options.palette['--tile' + palIdx + '-stroke']) || '#fbf9f5';
+  const pal = getShapePalette(shape, options.palette);
+  const fill = pal.fill;
+  const cream = pal.stroke;
   const ns = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(ns, 'svg');
   svg.setAttribute('viewBox', '0 0 64 64');
   svg.setAttribute('class', 'w-full h-full' + (ghost ? '' : ' tile-solid'));
   svg.setAttribute('aria-hidden', 'true');
-  const rect = document.createElementNS(ns, 'rect');
-  rect.setAttribute('x', '3'); rect.setAttribute('y', '3');
-  rect.setAttribute('width', '58'); rect.setAttribute('height', '58'); rect.setAttribute('rx', '14');
-  rect.setAttribute('fill', fill);
+  function el(tag, attrs) {
+    const e = document.createElementNS(ns, tag);
+    for (const k in attrs) e.setAttribute(k, String(attrs[k]));
+    svg.appendChild(e);
+    return e;
+  }
+  if (ghost) {
+    el('rect', { x: '3', y: '5.5', width: '58', height: '58', rx: '14', fill: pal.dark, stroke: '#fbf9f5', 'stroke-width': '2.5', 'stroke-dasharray': '5 3', 'fill-opacity': '0.45' });
+  } else {
+    el('rect', { x: '3', y: '5.5', width: '58', height: '58', rx: '14', fill: pal.dark });
+  }
+  const rect = el('rect', { x: '3', y: '3', width: '58', height: '58', rx: '14', fill: fill });
   if (ghost) {
     rect.setAttribute('fill-opacity', '0.45');
     rect.setAttribute('stroke', '#fbf9f5'); rect.setAttribute('stroke-width', '2.5');
     rect.setAttribute('stroke-dasharray', '5 3');
   } else if (anchored) {
     rect.setAttribute('stroke', '#1f2421'); rect.setAttribute('stroke-width', '3');
+  } else {
+    rect.setAttribute('stroke', pal.dark); rect.setAttribute('stroke-width', '1.5');
   }
-  svg.appendChild(rect);
   if (!ghost) {
-    const rim = document.createElementNS(ns, 'path');
-    rim.setAttribute('d', 'M3,17 Q3,3 17,3 L47,3 Q61,3 61,17 L61,21 Q32,11 3,21 Z');
-    rim.setAttribute('fill', '#ffffff'); rim.setAttribute('opacity', '0.2');
-    svg.appendChild(rim);
+    el('path', { d: 'M3,17 Q3,3 17,3 L47,3 Q61,3 61,17 L61,21 Q32,11 3,21 Z', fill: pal.light, opacity: '0.3' });
+    el('ellipse', { cx: '20', cy: '14', rx: '7', ry: '3', fill: '#ffffff', opacity: '0.35', transform: 'rotate(-24 20 14)' });
   }
   svg.appendChild(createShapeGlyph(shape, cream, fill));
   if (anchored && !ghost) {
     for (const [cx, cy] of [[11, 11], [53, 11], [11, 53], [53, 53]]) {
-      const rivet = document.createElementNS(ns, 'circle');
-      rivet.setAttribute('cx', String(cx)); rivet.setAttribute('cy', String(cy)); rivet.setAttribute('r', '2.6');
+      const rivet = document.createElementNS(ns, 'rect'); rivet.setAttribute('x', String(cx - 2.6)); rivet.setAttribute('y', String(cy - 2.6)); rivet.setAttribute('width', '5.2'); rivet.setAttribute('height', '5.2'); rivet.setAttribute('rx', '1.2');
       rivet.setAttribute('fill', '#fbf9f5'); rivet.setAttribute('stroke', '#1f2421'); rivet.setAttribute('stroke-width', '1.2');
       svg.appendChild(rivet);
     }
   }
   return svg;
 }
+
 JPH.registerBoard({ densityClass: 'standard', blockerClass: 'standard' });
   JPH.registerTiles({
-  paletteVars: ['--tile1-fill', '--tile1-stroke', '--tile2-fill', '--tile2-stroke', '--tile3-fill', '--tile3-stroke'],
+  paletteVars: ['--tile1-fill', '--tile1-stroke', '--tile1-dark', '--tile1-light', '--tile2-fill', '--tile2-stroke', '--tile2-dark', '--tile2-light', '--tile3-fill', '--tile3-stroke', '--tile3-dark', '--tile3-light'],
   paint: (shape, ctx) => createTileSVG(shape, ctx)
 });
+/* Royal VFX hooks (jph-fx.js; guarded so the game still runs alone) */
+function fxCellCenter(r, c) {
+  const el = document.querySelector('.board-cell[data-row="' + r + '"][data-col="' + c + '"]');
+  if (!el) return null;
+  const b = el.getBoundingClientRect();
+  if (!b.width) return null;
+  return { x: b.left + b.width / 2, y: b.top + b.height / 2, rect: { left: b.left, top: b.top, width: b.width, height: b.height } };
+}
+function fxShardWave(cells) {
+  if (!window.JPHFX || !cells.length) return;
+  const per = Math.max(4, Math.min(18, Math.round(140 / cells.length)));
+  const orr = cells[0][0]; const occ = cells[0][1];
+  for (const [r, c, v] of cells) {
+    const ctr = fxCellCenter(r, c);
+    if (!ctr) continue;
+    const pal = fxPaletteForShape(v);
+    const delay = Math.min(0.16, (Math.abs(r - orr) + Math.abs(c - occ)) * 0.035);
+    window.JPHFX.shards(ctr.rect, { colors: [pal.fill, pal.light, pal.dark], count: per, delay });
+  }
+}
+function fxSparkleCell(r, c, color, delay) {
+  if (!window.JPHFX) return;
+  const ctr = fxCellCenter(r, c);
+  if (ctr) window.JPHFX.sparkle(ctr.x, ctr.y, { colors: color ? [color, '#fff6d8'] : undefined, count: 6, delay: delay || 0 });
+}
+function fxRingAtCells(cells, color) {
+  if (!window.JPHFX || !cells.length) return;
+  let x = 0; let y = 0; let n = 0;
+  for (const [r, c] of cells) { const ctr = fxCellCenter(r, c); if (ctr) { x += ctr.x; y += ctr.y; n++; } }
+  if (n) window.JPHFX.ring(x / n, y / n, { color: color || '#ffd76a' });
+}
+
+
 function createStoneSVG() {
   const ns = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(ns, 'svg');
@@ -1593,6 +1658,11 @@ function showLevelCompleteOverlay() {
   updatePowerupButtons();
   syncOverlayCompact();
   renderLevelTabs();
+  if (window.JPHFX) {
+    window.JPHFX.confetti({ count: 90 });
+    const card = overlay.querySelector('.overlay-card');
+    if (card) window.JPHFX.celebrate(card, { perPoint: 5 });
+  }
   JPH.bridge.interstitial('embrace_level_complete');
   trackEvent('level_complete', { level: state.level, score: state.score });
 }
@@ -1942,6 +2012,7 @@ window.EmbraceCore = {
 
 // Boot into the highest unlocked level.
 JPH.tutorial.init({ rule: 'Complete a U of five matching shapes with the front shape to clear it.' });
+if (window.JPHFX) window.JPHFX.init();
 startLevel(state.unlockedLevel);
 scheduleBoardFit();
 </script>

@@ -7,28 +7,30 @@
 <link rel="stylesheet" href="jph-common.css" />
 <style>
   :root {
-    --accent: #316f78; --accent-light: #469eab;
-    --teal: #316f78;
+    /* Theme: ember forge — hero: sliding segment bar with ember triangle */
+    --stage-glow: #5c2a16; --stage-deep: #2b1408;
+    --accent: #ff9a3c; --accent-light: #ffb877;
+    --teal: #ff9a3c;
     --power-shuffle: #603178;
     --power-shuffle-hover: #522966;
     --power-clear: #d54763;
     --power-clear-hover: #be4059;
-    --coral: #cb3c58;
-    --slate: #4049b8;
-    --amber: #bc9028;
-    --tile1-fill: #cb3c58; --tile1-stroke: #fbf9f5;
-    --tile2-fill: #4049b8; --tile2-stroke: #fbf9f5;
-    --tile3-fill: #c09329; --tile3-stroke: #fbf9f5;
+    --coral: #e23a3a;
+    --slate: #3158e0;
+    --amber: #e8a51c;
+    --tile1-fill: #e23a3a; --tile1-stroke: #fff3e6; --tile1-dark: #9c1f1f; --tile1-light: #ff8a7a;
+    --tile2-fill: #3158e0; --tile2-stroke: #eaf2ff; --tile2-dark: #1d2a7a; --tile2-light: #7ea2ff;
+    --tile3-fill: #e8a51c; --tile3-stroke: #fff6dd; --tile3-dark: #9a6508; --tile3-light: #ffd76a;
   }
 .shift-actions {display:flex;gap:6px;align-items:center;flex-shrink:0}
 #btn-cancel {min-width:44px;min-height:44px;padding:8px 10px;border-radius:12px;background:var(--canvas);border:1px solid var(--line);font-weight:700;font-size:18px;cursor:pointer}
-.board-cell.preview-spawn::before {content:"";position:absolute;inset:20%;border:1.5px dashed rgba(47,122,120,.55);border-radius:8px;pointer-events:none;z-index:1}
-.board-cell.preview-segment {border-color:var(--teal);box-shadow:0 0 0 3px rgba(47,122,120,.45),0 2px 6px rgba(31,36,33,.2);z-index:5}
-.board-cell.preview-dest {background:#d3e6df;border-color:var(--teal);border-style:dashed;box-shadow:inset 0 0 0 2px rgba(47,122,120,.5)}
+.board-cell.preview-spawn::before {content:"";position:absolute;inset:20%;border:1.5px dashed rgba(255,154,60,.6);border-radius:8px;pointer-events:none;z-index:1}
+.board-cell.preview-segment {border-color:var(--teal);box-shadow:0 0 0 3px rgba(255,154,60,.45),0 2px 6px rgba(0,0,0,.4);z-index:5}
+.board-cell.preview-dest {background:rgba(255,154,60,0.30);border-color:var(--teal);border-style:dashed;box-shadow:inset 0 0 0 2px rgba(255,154,60,.55)}
 .board-cell.preview-gap {border-color:var(--ink);border-style:dotted;box-shadow:inset 0 0 0 3px rgba(31,36,33,.28)}
 .board-cell.preview-triple {box-shadow:inset 0 0 0 3px var(--coral),inset 0 1px 3px rgba(31,36,33,.12);border-color:var(--coral)}
-.badge-dir {top:-4px;right:-4px;width:20px;height:20px;border-radius:50%;background:var(--teal);color:#fbf9f5;font-size:11px}
-.badge-gap {bottom:-4px;left:-4px;width:18px;height:18px;border-radius:50%;background:var(--surface);border:2px dotted var(--ink);color:var(--ink);font-size:11px;box-shadow:none}
+.badge-dir {top:-4px;right:-4px;width:20px;height:20px;border-radius:5px;background:var(--teal);color:#fbf9f5;font-size:11px}
+.badge-gap {bottom:-4px;left:-4px;width:18px;height:18px;border-radius:5px;background:var(--surface);border:2px dotted var(--ink);color:var(--ink);font-size:11px;box-shadow:none}
 </style>
 
 
@@ -41,7 +43,7 @@
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
       </button>
     </div>
-    <span class="jph-game-title-wrap"><button class="jph-game-icon-btn" data-jph-icon-download="rowshift.svg" title="Download Rowshift icon (SVG)" aria-label="Download Rowshift icon as SVG"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>Rowshift — row segment sliding right into the gap to line up ember triangles</title><rect x="0" y="0" width="64" height="64" rx="12" fill="#e6e1d6"/><rect x="2" y="2" width="60" height="60" rx="10" fill="#efeae0"/><rect x="42.5" y="22.5" width="19" height="19" rx="5" fill="#d3e6df" stroke="#316f78" stroke-width="2" stroke-dasharray="3.5 2.5"/><rect x="2.5" y="22.5" width="19" height="19" rx="5" fill="#f4f1ea" fill-opacity="0.6" stroke="#1f2421" stroke-opacity="0.35" stroke-width="1.5" stroke-dasharray="3 2.5"/><rect x="22.5" y="22.5" width="19" height="19" rx="5" fill="#f4f1ea" fill-opacity="0.6" stroke="#1f2421" stroke-opacity="0.35" stroke-width="1.5" stroke-dasharray="3 2.5"/><path d="M3.2,27.2h4.2M2.8,32h5M3.2,36.8h4.2" fill="none" stroke="#316f78" stroke-width="2" stroke-linecap="round" opacity="0.55"/><path d="M54.5,28.3 L58.2,32 L54.5,35.7" fill="none" stroke="#316f78" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><rect x="2.5" y="2.5" width="19" height="19" rx="5" fill="#c09329"/><path d="M2.5,6.5 Q2.5,3.3 5.7,3.3 L18.3,3.3 Q21.5,3.3 21.5,6.5 L21.5,7.7 Q12,5.1 2.5,7.7 Z" fill="#ffffff" opacity="0.2"/><polygon points="12,5.5 17.7,12 12,18.5 6.3,12" fill="#fbf9f5" stroke="#fbf9f5" stroke-width="2" stroke-linejoin="round"/><rect x="22.5" y="2.5" width="19" height="19" rx="5" fill="#4049b8"/><path d="M22.5,6.5 Q22.5,3.3 25.7,3.3 L38.3,3.3 Q41.5,3.3 41.5,6.5 L41.5,7.7 Q32,5.1 22.5,7.7 Z" fill="#ffffff" opacity="0.2"/><circle cx="32" cy="12" r="5.4" fill="#fbf9f5" stroke="#fbf9f5" stroke-width="2"/><circle cx="32" cy="12" r="1.8" fill="#4049b8"/><rect x="42.5" y="2.5" width="19" height="19" rx="5" fill="#cb3c58"/><path d="M42.5,6.5 Q42.5,3.3 45.7,3.3 L58.3,3.3 Q61.5,3.3 61.5,6.5 L61.5,7.7 Q52,5.1 42.5,7.7 Z" fill="#ffffff" opacity="0.2"/><polygon points="52,5.5 58.3,17.3 45.7,17.3" fill="#fbf9f5" stroke="#fbf9f5" stroke-width="2" stroke-linejoin="round"/><rect x="2.5" y="42.5" width="19" height="19" rx="5" fill="#4049b8"/><path d="M2.5,46.5 Q2.5,43.3 5.7,43.3 L18.3,43.3 Q21.5,43.3 21.5,46.5 L21.5,47.7 Q12,45.1 2.5,47.7 Z" fill="#ffffff" opacity="0.2"/><circle cx="12" cy="52" r="5.4" fill="#fbf9f5" stroke="#fbf9f5" stroke-width="2"/><circle cx="12" cy="52" r="1.8" fill="#4049b8"/><rect x="22.5" y="42.5" width="19" height="19" rx="5" fill="#c09329"/><path d="M22.5,46.5 Q22.5,43.3 25.7,43.3 L38.3,43.3 Q41.5,43.3 41.5,46.5 L41.5,47.7 Q32,45.1 22.5,47.7 Z" fill="#ffffff" opacity="0.2"/><polygon points="32,45.5 37.7,52 32,58.5 26.3,52" fill="#fbf9f5" stroke="#fbf9f5" stroke-width="2" stroke-linejoin="round"/><rect x="42.5" y="42.5" width="19" height="19" rx="5" fill="#cb3c58"/><path d="M42.5,46.5 Q42.5,43.3 45.7,43.3 L58.3,43.3 Q61.5,43.3 61.5,46.5 L61.5,47.7 Q52,45.1 42.5,47.7 Z" fill="#ffffff" opacity="0.2"/><polygon points="52,45.5 58.3,57.3 45.7,57.3" fill="#fbf9f5" stroke="#fbf9f5" stroke-width="2" stroke-linejoin="round"/><rect x="10.5" y="22.5" width="19" height="19" rx="5" fill="#4049b8"/><path d="M10.5,26.5 Q10.5,23.3 13.7,23.3 L26.3,23.3 Q29.5,23.3 29.5,26.5 L29.5,27.7 Q20,25.1 10.5,27.7 Z" fill="#ffffff" opacity="0.2"/><circle cx="20" cy="32" r="5.4" fill="#fbf9f5" stroke="#fbf9f5" stroke-width="2"/><circle cx="20" cy="32" r="1.8" fill="#4049b8"/><rect x="30.5" y="22.5" width="19" height="19" rx="5" fill="#cb3c58"/><path d="M30.5,26.5 Q30.5,23.3 33.7,23.3 L46.3,23.3 Q49.5,23.3 49.5,26.5 L49.5,27.7 Q40,25.1 30.5,27.7 Z" fill="#ffffff" opacity="0.2"/><polygon points="40,25.5 46.3,37.3 33.7,37.3" fill="#fbf9f5" stroke="#fbf9f5" stroke-width="2" stroke-linejoin="round"/></svg></button><h1 class="jph-title">Rowshift</h1></span>
+    <span class="jph-game-title-wrap"><button class="jph-game-icon-btn" data-jph-icon-download="rowshift.svg" title="Download Rowshift icon (SVG)" aria-label="Download Rowshift icon as SVG"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>Rowshift — ember segment bar sliding right, triangle tile</title><rect x="3" y="3" width="58" height="58" rx="13" fill="#2b1408" stroke="#9a6508" stroke-width="2"/><rect x="8" y="26" width="48" height="20" rx="7" fill="#9c1f1f"/><rect x="8" y="23" width="48" height="20" rx="7" fill="#e23a3a" stroke="#ff8a7a" stroke-width="2"/><ellipse cx="22" cy="29" rx="9" ry="3" fill="#ffffff" opacity="0.35" transform="rotate(-18 22 29)"/><polygon points="32,26.5 40,39.5 24,39.5" fill="#fff3e6" stroke="#9c1f1f" stroke-width="1.6" stroke-linejoin="round"/><path d="M47 29 L52 33 L47 37" fill="none" stroke="#fff3e6" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h1 class="jph-title">Rowshift</h1></span>
     <div class="jph-header-side jph-header-side--right">
       <button id="level-pill-btn" type="button" class="level-pill" title="Select Level" aria-label="Select Level">
         <span class="lab">Level</span><span id="hud-level" class="val">1</span>
@@ -116,6 +118,7 @@
 </div>
 
 <script src="jph-shell.js"></script>
+<script src="jph-fx.js"></script>
 <script>
 /**
  * ROWSHIFT — slide a whole row segment one cell into an end gap, then let the
@@ -620,41 +623,87 @@ function createTutorialHandElement(){
 }
 
 /* ================= SVG tiles (distinct symbol per colour) ================= */
-const TILE_FILL=['#cb3c58','#4049b8','#c09329'];
-function glyphSVG(color){
+const TILE_PALETTES=[
+  {fill:'#e23a3a',stroke:'#fff3e6',dark:'#9c1f1f',light:'#ff8a7a'},
+  {fill:'#3158e0',stroke:'#eaf2ff',dark:'#1d2a7a',light:'#7ea2ff'},
+  {fill:'#e8a51c',stroke:'#fff6dd',dark:'#9a6508',light:'#ffd76a'}
+];
+const TILE_FILL=TILE_PALETTES.map(p=>p.fill);
+function tilePalette(color,options){
+  const idx=Math.max(0,Math.min(2,Number(color)||0));
+  const pal={...TILE_PALETTES[idx]};
+  const src=options&&options.palette;
+  if(src){
+    pal.fill=src['--tile'+(idx+1)+'-fill']||pal.fill;
+    pal.stroke=src['--tile'+(idx+1)+'-stroke']||pal.stroke;
+    pal.dark=src['--tile'+(idx+1)+'-dark']||pal.dark;
+    pal.light=src['--tile'+(idx+1)+'-light']||pal.light;
+  }
+  return pal;
+}
+function glyphSVG(color,pal){
   const ns='http://www.w3.org/2000/svg';const svg=document.createElementNS(ns,'svg');
   svg.setAttribute('viewBox','0 0 64 64');svg.setAttribute('aria-hidden','true');
-  let shape=null;
-  if(color===0){shape=document.createElementNS(ns,'polygon');shape.setAttribute('points','32,12 53,50 11,50');}
-  else if(color===1){shape=document.createElementNS(ns,'circle');shape.setAttribute('cx','32');shape.setAttribute('cy','32');shape.setAttribute('r','18');}
-  else{shape=document.createElementNS(ns,'polygon');shape.setAttribute('points','32,10 51,32 32,54 13,32');}
-  shape.setAttribute('fill','#fbf9f5');shape.setAttribute('stroke','rgba(31,36,33,0.35)');shape.setAttribute('stroke-width','2');shape.setAttribute('stroke-linejoin','round');
+  const p=pal||tilePalette(color,null);
+  function shapeEl(){
+    let shape=null;
+    if(color===0){shape=document.createElementNS(ns,'polygon');shape.setAttribute('points','32,12 53,50 11,50');}
+    else if(color===1){shape=document.createElementNS(ns,'circle');shape.setAttribute('cx','32');shape.setAttribute('cy','32');shape.setAttribute('r','18');}
+    else{shape=document.createElementNS(ns,'polygon');shape.setAttribute('points','32,10 51,32 32,54 13,32');}
+    shape.setAttribute('stroke-linejoin','round');shape.setAttribute('stroke-width','2');
+    return shape;
+  }
+  const shadow=shapeEl();
+  shadow.setAttribute('fill',p.dark);shadow.setAttribute('stroke',p.dark);
+  shadow.setAttribute('transform','translate(0 2.5)');
+  svg.appendChild(shadow);
+  const shape=shapeEl();
+  shape.setAttribute('fill',p.stroke);shape.setAttribute('stroke',p.dark);
   svg.appendChild(shape);
   if(color===1){
     const dot=document.createElementNS(ns,'circle');
-    dot.setAttribute('cx','32');dot.setAttribute('cy','32');dot.setAttribute('r','6');dot.setAttribute('fill',TILE_FILL[1]);
+    dot.setAttribute('cx','32');dot.setAttribute('cy','32');dot.setAttribute('r','6');dot.setAttribute('fill',p.fill);
     svg.appendChild(dot);
   }
   return svg;
 }
 function createTileSVG(tile,options){
   const ns='http://www.w3.org/2000/svg';const svg=document.createElementNS(ns,'svg');
-  svg.setAttribute('viewBox','0 0 64 64');svg.setAttribute('class','tile-solid');svg.setAttribute('aria-hidden','true');
-  const fill=(options&&options.palette&&options.palette['--tile'+(Math.max(0,Math.min(2,tile.color||0))+1)+'-fill'])||TILE_FILL[tile.color]||'#888888';
-  const rect=document.createElementNS(ns,'rect');
-  rect.setAttribute('x','3');rect.setAttribute('y','3');rect.setAttribute('width','58');rect.setAttribute('height','58');rect.setAttribute('rx','14');
-  rect.setAttribute('fill',fill);
-  if(tile.anchored){rect.setAttribute('stroke','#1f2421');rect.setAttribute('stroke-width','3');}
+  const ghost=!!(options&&options.ghost);
+  svg.setAttribute('viewBox','0 0 64 64');svg.setAttribute('class','tile-solid'+(ghost?' is-ghost':''));svg.setAttribute('aria-hidden','true');
+  const pal=tilePalette(tile.color||0,options);
+  function tileRect(y,fill){
+    const rect=document.createElementNS(ns,'rect');
+    rect.setAttribute('x','3');rect.setAttribute('y',String(y));rect.setAttribute('width','58');rect.setAttribute('height','58');rect.setAttribute('rx','14');
+    rect.setAttribute('fill',fill);
+    return rect;
+  }
+  const darkRect=tileRect(5.5,pal.dark);
+  if(ghost){darkRect.setAttribute('stroke','#fff3d6');darkRect.setAttribute('stroke-width','2.2');darkRect.setAttribute('stroke-dasharray','4 3');}
+  svg.appendChild(darkRect);
+  const rect=tileRect(3,pal.fill);
+  if(tile.anchored&&!ghost){rect.setAttribute('stroke',pal.dark);rect.setAttribute('stroke-width','3');}
+  if(ghost){rect.setAttribute('stroke','#fff3d6');rect.setAttribute('stroke-width','2.2');rect.setAttribute('stroke-dasharray','4 3');}
   svg.appendChild(rect);
-  const rim=document.createElementNS(ns,'path');
-  rim.setAttribute('d','M3,17 Q3,3 17,3 L47,3 Q61,3 61,17 L61,21 Q32,11 3,21 Z');
-  rim.setAttribute('fill','#ffffff');rim.setAttribute('opacity','0.2');svg.appendChild(rim);
-  svg.appendChild(glyphSVG(tile.color));
-  if(tile.anchored){
+  if(!ghost){
+    const rim=document.createElementNS(ns,'rect');
+    rim.setAttribute('x','8');rim.setAttribute('y','8');rim.setAttribute('width','48');rim.setAttribute('height','48');rim.setAttribute('rx','10');
+    rim.setAttribute('fill','none');rim.setAttribute('stroke',pal.light);rim.setAttribute('stroke-width','2');rim.setAttribute('opacity','0.75');
+    svg.appendChild(rim);
+    const shade=document.createElementNS(ns,'ellipse');
+    shade.setAttribute('cx','32');shade.setAttribute('cy','51');shade.setAttribute('rx','14');shade.setAttribute('ry','4.5');
+    shade.setAttribute('fill',pal.dark);shade.setAttribute('opacity','0.25');
+    svg.appendChild(shade);
+    const spec=document.createElementNS(ns,'ellipse');
+    spec.setAttribute('cx','20');spec.setAttribute('cy','14');spec.setAttribute('rx','7');spec.setAttribute('ry','3');
+    spec.setAttribute('fill','#ffffff');spec.setAttribute('opacity','0.4');spec.setAttribute('transform','rotate(-24 20 14)');
+    svg.appendChild(spec);
+  }
+  svg.appendChild(glyphSVG(tile.color||0,pal));
+  if(tile.anchored&&!ghost){
     [[11,11],[53,11],[11,53],[53,53]].forEach(([cx,cy])=>{
-      const riv=document.createElementNS(ns,'circle');
-      riv.setAttribute('cx',String(cx));riv.setAttribute('cy',String(cy));riv.setAttribute('r','2.6');
-      riv.setAttribute('fill','#fbf9f5');riv.setAttribute('stroke','#1f2421');riv.setAttribute('stroke-width','1.2');
+      const riv = document.createElementNS(ns, 'rect'); riv.setAttribute('x', String(cx - 2.6)); riv.setAttribute('y', String(cy - 2.6)); riv.setAttribute('width', '5.2'); riv.setAttribute('height', '5.2'); riv.setAttribute('rx', '1.2');
+      riv.setAttribute('fill',pal.stroke);riv.setAttribute('stroke',pal.dark);riv.setAttribute('stroke-width','1.2');
       svg.appendChild(riv);
     });
   }
@@ -662,14 +711,55 @@ function createTileSVG(tile,options){
 }
 JPH.registerBoard({ densityClass: 'veryDense', blockerClass: 'slide', tileCapHigh: 68 });
   JPH.registerTiles({
-  paletteVars: ['--tile1-fill','--tile1-stroke','--tile2-fill','--tile2-stroke','--tile3-fill','--tile3-stroke'],
+  paletteVars: ['--tile1-fill','--tile1-stroke','--tile1-dark','--tile1-light','--tile2-fill','--tile2-stroke','--tile2-dark','--tile2-light','--tile3-fill','--tile3-stroke','--tile3-dark','--tile3-light'],
   paint: (tile, ctx) => createTileSVG(typeof tile === 'object' ? tile : { color: tile }, ctx)
 });
+/* --- Royal VFX hooks (jph-fx.js; guarded, fire-and-forget) --- */
+function fxCellCenter(r,c){
+  const el=document.querySelector('.board-cell[data-row="'+r+'"][data-col="'+c+'"]');
+  if(!el)return null;
+  const b=el.getBoundingClientRect();if(!b.width)return null;
+  return {x:b.left+b.width/2,y:b.top+b.height/2,rect:{left:b.left,top:b.top,width:b.width,height:b.height}};
+}
+function fxTilePalette(color){return TILE_PALETTES[Math.max(0,Math.min(2,Number(color)||0))];}
+function fxShardWave(cells){
+  if(!window.JPHFX||!cells.length)return;
+  const per=Math.max(4,Math.min(18,Math.round(140/cells.length)));
+  const or=cells[0].r,oc=cells[0].c;
+  for(const cell of cells){
+    const ctr=fxCellCenter(cell.r,cell.c);if(!ctr)continue;
+    const pal=fxTilePalette(cell.color);
+    const delay=Math.min(0.16,(Math.abs(cell.r-or)+Math.abs(cell.c-oc))*0.035);
+    window.JPHFX.shards(ctr.rect,{colors:[pal.fill,pal.light,pal.dark],count:per,delay});
+  }
+}
+function fxSparkleCell(r,c,color,delay){
+  if(!window.JPHFX)return;
+  const ctr=fxCellCenter(r,c);
+  if(ctr)window.JPHFX.sparkle(ctr.x,ctr.y,{colors:color?[color,'#fff6d8']:undefined,count:6,delay:delay||0});
+}
+function fxRingAtCells(cells,color){
+  if(!window.JPHFX||!cells.length)return;
+  let x=0,y=0,n=0;
+  for(const cell of cells){const ctr=fxCellCenter(cell.r,cell.c);if(ctr){x+=ctr.x;y+=ctr.y;n++;}}
+  if(n)window.JPHFX.ring(x/n,y/n,{color:color||'#ffb877'});
+}
+function fxChainCoins(cells){
+  if(!window.JPHFX||!cells.length)return;
+  const ctr=fxCellCenter(cells[0].r,cells[0].c);
+  if(ctr);}
+function fxWinCelebrate(){
+  if(!window.JPHFX)return;
+  window.JPHFX.confetti({count:90});
+  const card=document.querySelector('#end-overlay .overlay-card');
+  if(card)window.JPHFX.celebrate(card,{perPoint:5});
+}
+
 function createStoneSVG(){
   const ns='http://www.w3.org/2000/svg';const svg=document.createElementNS(ns,'svg');
   svg.setAttribute('viewBox','0 0 64 64');svg.setAttribute('style','width:100%;height:100%');svg.setAttribute('aria-hidden','true');
   const poly=document.createElementNS(ns,'polygon');
-  poly.setAttribute('points','16,12 48,14 54,44 38,54 12,48');poly.setAttribute('fill','#b7afa0');poly.setAttribute('stroke','#9e9585');poly.setAttribute('stroke-width','2');
+  poly.setAttribute('points','16,12 48,14 54,44 38,54 12,48');poly.setAttribute('fill','#7d7666');poly.setAttribute('stroke','#57503f');poly.setAttribute('stroke-width','2');
   svg.appendChild(poly);
   const facet=document.createElementNS(ns,'path');
   facet.setAttribute('d','M16,12 31,29 54,44 M31,29 12,48');facet.setAttribute('fill','none');
@@ -1000,9 +1090,12 @@ async function playResolvedWaves(waves,seq){
     state.currentChain=w.wave;
     addScore(w.score);
     sound.playClearWave(w.wave-1);
+    const fxCells=w.clearedCoords.map(pt=>{const t=state.grid[pt.r]&&state.grid[pt.r][pt.c];return {r:pt.r,c:pt.c,color:isTile(t)?t.color:0};});
     for(const pt of w.clearedCoords){const t=state.grid[pt.r]&&state.grid[pt.r][pt.c];if(isTile(t))t.anim='clear';}
     renderHUD();renderBoard();
     spawnScorePopup(w.clearedCoords,w.score,w.wave);
+    fxShardWave(fxCells);
+    if(w.wave>1){fxRingAtCells(fxCells);fxChainCoins(fxCells);}
     await JPH.sleepFor('clearHold');if(seq!==resolveSequence)return false;
     /* falls */
     state.grid=cloneGrid(w.gridAfterClear);
@@ -1015,6 +1108,7 @@ async function playResolvedWaves(waves,seq){
     }
     if(w.falls.length)sound.playFall();
     renderBoard();
+    for(const f of w.falls)fxSparkleCell(f.to.r,f.to.c,fxTilePalette(f.color).light);
     await JPH.sleepFor((w.falls.length)?'slideHold':'noopHold');if(seq!==resolveSequence)return false;
     clearTransientAnimations();
     /* feeders */
@@ -1053,6 +1147,7 @@ async function executeShift(dir){
     }
     sound.playShift();
     renderHUD();renderBoard();
+    fxRingAtCells(seg.cells.map(cell=>({r:cell.r,c:cell.c+dir})),'#ffb877');
     await JPH.sleepFor('slide');if(seq!==resolveSequence)return;
     clearTransientAnimations();
     /* 2. spawn NOW on a uniformly random empty cell */
@@ -1066,6 +1161,8 @@ async function executeShift(dir){
       renderBoard();
       await queueFlight();if(seq!==resolveSequence)return;
       clearTransientAnimations();
+      fxSparkleCell(pick.r,pick.c,fxTilePalette(spawnColor).light);
+      fxRingAtCells([{r:pick.r,c:pick.c}],'#ffb877');
     }
     /* 3. resolve simultaneous triples / falls / feeders until stable.
           The queue has NOT advanced yet — it still shows the spawned NOW. */
@@ -1127,6 +1224,7 @@ function completeLevel(){
   document.getElementById('overlay-revive-btn').classList.add('hidden');
   overlay.classList.remove('hidden'); /* overlay visible FIRST */
   syncOverlayCompact();
+  fxWinCelebrate();
   sound.playWin();
   announce('Level complete. Score '+state.score+'.');
   JPH.bridge.interstitial('rowshift_level_complete');
@@ -1456,6 +1554,7 @@ JPH.input.watchBoardFit(scheduleBoardFit);
 
 JPH.tutorial.init({ rule: 'Slide a row segment to line up a vertical triple' });
 /* Boot into highest unlocked level */
+if (window.JPHFX) window.JPHFX.init();
 startLevel(state.unlockedLevel);
 scheduleBoardFit();
 </script>

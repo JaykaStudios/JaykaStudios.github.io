@@ -6,27 +6,29 @@
   <title>Cutout — Push-the-Run Puzzle</title>
   <link rel="stylesheet" href="jph-common.css" />
 <style>
+  /* Theme: woodland — hero: pushed-out tile */
   :root {
-    --accent: #31786f; --accent-light: #3da597;
+    --stage-glow: #2e4a22; --stage-deep: #16240f;
+    --accent: #a5d66a; --accent-light: #d2f0a0;
     --power-shuffle: #4d3178; --power-shuffle-hover: #412966;
     --power-clear: #d56a47; --power-clear-hover: #be6040;
-    --gold: #d9cd4a; --gold-hover: #c6b92a;
-    --tile1-fill: #d56a47; --tile1-stroke: #fff3ee;
-    --tile2-fill: #d0c22e; --tile2-stroke: #fff8e6;
-    --tile3-fill: #31786f; --tile3-stroke: #eefaf8;
+    --gold: #d9b62a; --gold-hover: #c29e1c;
+    --tile1-fill: #e0532f; --tile1-stroke: #fff3ee; --tile1-dark: #8f2c14; --tile1-light: #ff9a75;
+    --tile2-fill: #dcba1a; --tile2-stroke: #fffbe6; --tile2-dark: #8a7310; --tile2-light: #ffe95e;
+    --tile3-fill: #178a70; --tile3-stroke: #eefaf8; --tile3-dark: #0d5a49; --tile3-light: #55d8b8;
   }
 .charged-dots {
       position: absolute; left: 50%; bottom: 2px; transform: translateX(-50%); z-index: 7; pointer-events: none;
       display: flex; gap: 3px;
     }
 .charged-dots i {
-      width: 6px; height: 6px; border-radius: 9999px; background: #fbf9f5;
-      box-shadow: inset 0 0 0 1px rgba(47,122,120,0.7);
+      width: 6px; height: 6px; border-radius:2px;transform:rotate(45deg); background: #fbf9f5;
+      box-shadow: inset 0 0 0 1px rgba(165,214,106,0.7);
     }
-.charged-dots i.on { background: #31786f; }
+.charged-dots i.on { background: #a5d66a; }
 .bonus-mark {
       position: absolute; right: 3px; top: 1px; z-index: 7; pointer-events: none;
-      font-size: 11px; font-weight: 800; color: #216d63; line-height: 1;
+      font-size: 11px; font-weight: 800; color: #d2f0a0; line-height: 1;
     }
 .shutter-mark {
       position: absolute; right: 3px; top: 1px; z-index: 7; pointer-events: none;
@@ -44,7 +46,7 @@
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
       </button>
     </div>
-    <span class="jph-game-title-wrap"><button type="button" class="jph-game-icon-btn" data-jph-icon-download="cutout.svg" title="Download Cutout icon (SVG)" aria-label="Download Cutout icon as SVG"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>Cutout — tile cut out, neighbours pushed outward</title><rect x="0" y="0" width="64" height="64" rx="12" fill="#e6e1d6"/><rect x="22.5" y="22.5" width="19" height="19" rx="4.5" fill="#efeae0" stroke="#1f2421" stroke-width="1.4" stroke-dasharray="3.2 2.4"/><rect x="1.5" y="22.5" width="19" height="19" rx="4.5" fill="#d0c22e"/><path d="M1.5 27.5Q1.5 22.5 6.5 22.5L16.5 22.5Q20.5 22.5 20.5 27.5L20.5 29.5Q11 25.5 1.5 29.5Z" fill="#ffffff" opacity="0.22"/><polygon points="11,25.8 17.2,32 11,38.2 4.8,32" fill="#fff8e6" stroke="rgba(31,36,33,0.35)" stroke-width="0.7"/><rect x="43.5" y="22.5" width="19" height="19" rx="4.5" fill="#31786f"/><path d="M43.5 27.5Q43.5 22.5 48.5 22.5L58.5 22.5Q62.5 22.5 62.5 27.5L62.5 29.5Q53 25.5 43.5 29.5Z" fill="#ffffff" opacity="0.22"/><polygon points="53,26.4 58.6,36.9 47.4,36.9" fill="#eefaf8" stroke="rgba(31,36,33,0.3)" stroke-width="0.7" stroke-linejoin="round"/><rect x="22.5" y="43.5" width="19" height="19" rx="4.5" fill="#d56a47"/><path d="M22.5 48.5Q22.5 43.5 27.5 43.5L37.5 43.5Q41.5 43.5 41.5 48.5L41.5 50.5Q32 46.5 22.5 50.5Z" fill="#ffffff" opacity="0.22"/><circle cx="32" cy="53" r="4.6" fill="none" stroke="#fff3ee" stroke-width="1.5"/><circle cx="32" cy="53" r="1.6" fill="#fff3ee"/><g opacity="0.55" transform="rotate(6 35 11)"><rect x="25.5" y="1.5" width="19" height="19" rx="4.5" fill="#d56a47" stroke="#fff3ee" stroke-width="1" stroke-dasharray="2.5 1.8"/><path d="M25.5 6.5Q25.5 1.5 30.5 1.5L40.5 1.5Q44.5 1.5 44.5 6.5L44.5 8.5Q35 4.5 25.5 8.5Z" fill="#ffffff" opacity="0.22"/><circle cx="35" cy="11" r="4.6" fill="none" stroke="#fff3ee" stroke-width="1.5"/><circle cx="35" cy="11" r="1.6" fill="#fff3ee"/><path d="M28.5 17.5L41.5 4.5" fill="none" stroke="#1f2421" stroke-width="1.6" stroke-dasharray="3 2" stroke-linecap="round" opacity="0.8"/></g><polygon points="20.5,32 16.3,28.6 16.3,35.4" fill="#1f2421"/><polygon points="43.5,32 47.7,28.6 47.7,35.4" fill="#fbf9f5"/><polygon points="32,43.5 28.6,47.7 35.4,47.7" fill="#fbf9f5"/></svg></button><h1 class="jph-title">Cutout</h1></span>
+    <span class="jph-game-title-wrap"><button type="button" class="jph-game-icon-btn" data-jph-icon-download="cutout.svg" title="Download Cutout icon (SVG)" aria-label="Download Cutout icon as SVG"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>Cutout — woodland pushed-out tile</title><rect x="6" y="6" width="52" height="52" rx="12" fill="#16240f"/><rect x="10" y="14" width="38" height="38" rx="10" fill="none" stroke="#a5d66a" stroke-width="2.5" stroke-dasharray="5 4"/><rect x="19" y="20" width="38" height="38" rx="10" fill="#0d5a49"/><rect x="16" y="17" width="38" height="38" rx="10" fill="#178a70" stroke="#55d8b8" stroke-width="2.5"/><ellipse cx="27" cy="26" rx="7" ry="3.2" fill="#ffffff" opacity="0.35" transform="rotate(-24 27 26)"/><polygon points="35,25 47,45 23,45" fill="#eefaf8"/></svg></button><h1 class="jph-title">Cutout</h1></span>
     <div class="jph-header-side jph-header-side--right">
       <button id="level-pill-btn" type="button" class="level-pill" title="Select Level" aria-label="Select Level" aria-haspopup="dialog">
         <span class="lab">Level</span><span id="hud-level" class="val">1</span>
@@ -116,6 +118,7 @@
   </main>
 </div>
 <script src="jph-shell.js"></script>
+<script src="jph-fx.js"></script>
 <script>
     /**
      * CUTOUT — remove the slot-1 colour; its orthogonal neighbours are pushed
@@ -1066,36 +1069,61 @@
     // TILE ART: colour + distinct symbol per colour (not colour-only)
     // =========================================================================
     const TILE_PALETTES = [
-      { fill: '#d56a47', stroke: '#fff3ee' }, // coral — circle ring + dot
-      { fill: '#d0c22e', stroke: '#fff8e6' }, // amber — diamond
-      { fill: '#31786f', stroke: '#eefaf8' }  // teal — triangle
+      { fill: '#e0532f', stroke: '#fff3ee', dark: '#8f2c14', light: '#ff9a75' }, // coral — circle ring + dot
+      { fill: '#dcba1a', stroke: '#fffbe6', dark: '#8a7310', light: '#ffe95e' }, // amber — diamond
+      { fill: '#178a70', stroke: '#eefaf8', dark: '#0d5a49', light: '#55d8b8' }  // teal — triangle
     ];
+    function getColourPalette(color, palette) {
+      const idx = Math.max(0, Math.min(2, color || 0));
+      const pal = { ...TILE_PALETTES[idx] };
+      if (palette) {
+        pal.fill = palette['--tile' + (idx + 1) + '-fill'] || pal.fill;
+        pal.stroke = palette['--tile' + (idx + 1) + '-stroke'] || pal.stroke;
+        pal.dark = palette['--tile' + (idx + 1) + '-dark'] || pal.dark;
+        pal.light = palette['--tile' + (idx + 1) + '-light'] || pal.light;
+      }
+      return pal;
+    }
     function createTileSVG(color, options) {
       const opts = options || {};
       const palIdx = Math.max(0, Math.min(2, color || 0));
-      const pal = opts.palette ? { fill: opts.palette['--tile' + (palIdx + 1) + '-fill'] || '', stroke: opts.palette['--tile' + (palIdx + 1) + '-stroke'] || '' } : TILE_PALETTES[palIdx];
+      const pal = getColourPalette(palIdx, opts.palette);
       const ns = 'http://www.w3.org/2000/svg';
       const svg = document.createElementNS(ns, 'svg');
       svg.setAttribute('viewBox', '0 0 64 64');
       svg.setAttribute('class', 'jph-tilepaint ' + (opts.ghost ? 'is-ghost' : 'tile-solid'));
       svg.setAttribute('aria-hidden', 'true');
+      if (!opts.ghost) {
+        const shade = document.createElementNS(ns, 'rect');
+        shade.setAttribute('x', '3'); shade.setAttribute('y', '5.5');
+        shade.setAttribute('width', '58'); shade.setAttribute('height', '58');
+        shade.setAttribute('rx', '14');
+        shade.setAttribute('fill', pal.dark);
+        svg.appendChild(shade);
+      }
       const rect = document.createElementNS(ns, 'rect');
       rect.setAttribute('x', '3'); rect.setAttribute('y', '3');
       rect.setAttribute('width', '58'); rect.setAttribute('height', '58');
       rect.setAttribute('rx', '14');
       rect.setAttribute('fill', pal.fill);
       if (opts.ghost) {
+        rect.setAttribute('opacity', '0.4');
         rect.setAttribute('stroke', pal.stroke);
         rect.setAttribute('stroke-width', '2.5');
         rect.setAttribute('stroke-dasharray', '4 3');
+      } else {
+        rect.setAttribute('stroke', pal.light);
+        rect.setAttribute('stroke-width', '2');
       }
       svg.appendChild(rect);
       if (!opts.ghost) {
-        const rim = document.createElementNS(ns, 'path');
-        rim.setAttribute('d', 'M3,17 Q3,3 17,3 L47,3 Q61,3 61,17 L61,21 Q32,11 3,21 Z');
-        rim.setAttribute('fill', '#ffffff');
-        rim.setAttribute('opacity', '0.22');
-        svg.appendChild(rim);
+        const specular = document.createElementNS(ns, 'ellipse');
+        specular.setAttribute('cx', '21'); specular.setAttribute('cy', '16');
+        specular.setAttribute('rx', '9'); specular.setAttribute('ry', '4');
+        specular.setAttribute('fill', '#ffffff');
+        specular.setAttribute('opacity', '0.35');
+        specular.setAttribute('transform', 'rotate(-24 21 16)');
+        svg.appendChild(specular);
       }
       const g = document.createElementNS(ns, 'g');
       if (color === 0) {
@@ -1193,9 +1221,49 @@
     }
     JPH.registerBoard({ densityClass: 'standard', blockerClass: 'standard' });
   JPH.registerTiles({
-      paletteVars: ['--tile1-fill', '--tile1-stroke', '--tile2-fill', '--tile2-stroke', '--tile3-fill', '--tile3-stroke'],
+      paletteVars: ['--tile1-fill', '--tile1-stroke', '--tile1-dark', '--tile1-light', '--tile2-fill', '--tile2-stroke', '--tile2-dark', '--tile2-light', '--tile3-fill', '--tile3-stroke', '--tile3-dark', '--tile3-light'],
       paint: (color, ctx) => createTileSVG(color, { ghost: !!ctx.ghost, palette: ctx.palette })
     });
+    // --- Woodland VFX hooks (jph-fx.js; guarded so cutout alone still runs) ---
+    function fxCellCenter(r, c) {
+      const el = document.querySelector('.board-cell[data-row="' + r + '"][data-col="' + c + '"]');
+      if (!el) return null;
+      const b = el.getBoundingClientRect();
+      if (!b.width) return null;
+      return { x: b.left + b.width / 2, y: b.top + b.height / 2, rect: { left: b.left, top: b.top, width: b.width, height: b.height } };
+    }
+    function fxShardWave(cellColors) {
+      if (!window.JPHFX || !cellColors.length) return;
+      const per = Math.max(4, Math.min(18, Math.round(140 / cellColors.length)));
+      const or = cellColors[0][0], oc = cellColors[0][1];
+      for (const entry of cellColors) {
+        const r = entry[0], c = entry[1], color = entry[2];
+        const ctr = fxCellCenter(r, c);
+        if (!ctr) continue;
+        const pal = getColourPalette(color, null);
+        const delay = Math.min(0.16, (Math.abs(r - or) + Math.abs(c - oc)) * 0.035);
+        window.JPHFX.shards(ctr.rect, { colors: [pal.fill, pal.light, pal.dark], count: per, delay });
+      }
+    }
+    function fxSparkleCell(r, c, color, delay) {
+      if (!window.JPHFX) return;
+      const ctr = fxCellCenter(r, c);
+      if (ctr) window.JPHFX.sparkle(ctr.x, ctr.y, { colors: color ? [color, '#fff6d8'] : undefined, count: 6, delay: delay || 0 });
+    }
+    function fxRingAtCells(cells, color) {
+      if (!window.JPHFX || !cells.length) return;
+      let x = 0, y = 0, n = 0;
+      for (const p of cells) { const ctr = fxCellCenter(p.r, p.c); if (ctr) { x += ctr.x; y += ctr.y; n++; } }
+      if (n) window.JPHFX.ring(x / n, y / n, { color: color || '#d2f0a0' });
+    }
+    function fxLandCell(r, c, color) {
+      if (!window.JPHFX) return;
+      const pal = getColourPalette(color, null);
+      fxSparkleCell(r, c, pal.light);
+      const ctr = fxCellCenter(r, c);
+      if (ctr) window.JPHFX.ring(ctr.x, ctr.y, { color: pal.light, r1: 30, width: 3.5 });
+    }
+    
     function renderQueue(animateShift) {
       const container = $('queue-container');
       if (!container) return;
@@ -1352,6 +1420,7 @@
         addScore(90);
         sound.playCycle();
         spawnScorePopup([{ r, c }], 90, 1);
+        ;
         showPowerupFeedback('Charged cell burst: +90.');
       }
     }
@@ -1373,6 +1442,8 @@
       }
       const bonusPts = bonusPointsForCells(waveSim.cleared);
       const wavePoints = waveSim.score + bonusPts;
+      const clearedColors = waveSim.cleared.map((cell) => { const t = tileAt(cell.r, cell.c); return [cell.r, cell.c, t ? t.color : 0]; });
+      const bonusCells = waveSim.cleared.filter((cell) => { const t = terrainAt(cell.r, cell.c); return t && t.type === 'bonus'; });
       sound.playClear(waveSim.wave - 1);
       addScore(wavePoints);
       saveChainRecord(waveSim.wave);
@@ -1380,6 +1451,9 @@
       spawnScorePopup(waveSim.cleared, wavePoints, waveSim.wave);
       renderHUD();
       renderBoard();
+      fxShardWave(clearedColors);
+      if (waveSim.wave > 1) fxRingAtCells(waveSim.cleared);
+      for (const bc of bonusCells) ;
       await JPH.sleepFor('clearHold');
       if (token !== state.turnToken) return false;
       for (const cell of waveSim.cleared) state.grid[cell.r][cell.c] = null;
@@ -1396,6 +1470,7 @@
       }
       if (anyPush) sound.playPlace();
       renderBoard();
+      waveSim.pushMoves.forEach((move, idx) => fxSparkleCell(move.to.r, move.to.c, getColourPalette(move.color, null).light, Math.min(0.15, idx * 0.04)));
       await JPH.sleepFor(anyPush ? 'slide' : 'noopHold');
       if (token !== state.turnToken) return false;
       clearTransientAnimations();
@@ -1447,6 +1522,7 @@
       tile.anim = 'clear';
       sound.playPluck();
       renderBoard();
+      fxSparkleCell(r, c, getColourPalette(tile.color, null).light);
       await JPH.sleepFor('clearHold');
       if (token !== state.turnToken) return;
       state.grid[r][c] = null;
@@ -1502,6 +1578,7 @@
           await queueFlight();
           if (token !== state.turnToken) return;
           clearTransientAnimations();
+          fxLandCell(picks[0].r, picks[0].c, spawnColors[0]);
           if (empties.length >= 2) {
             const queueFlight2 = JPH.prepareFlight(JPH.queueSlotEl(document.getElementById('queue-container'), 2), JPH.cellEl(picks[1].r, picks[1].c));
             state.grid[picks[1].r][picks[1].c] = { color: spawnColors[1], anchored: false, anim: 'place' };
@@ -1510,6 +1587,7 @@
             await queueFlight2();
             if (token !== state.turnToken) return;
             clearTransientAnimations();
+            fxLandCell(picks[1].r, picks[1].c, spawnColors[1]);
           } else {
             spawnFailed = true; // slot 3 has no empty cell
           }
@@ -1846,6 +1924,11 @@
       overlay.classList.remove('hidden');
       updatePowerupButtons();
       syncOverlayCompact();
+      if (window.JPHFX) {
+        window.JPHFX.confetti({ count: 90 });
+        const card = overlay.querySelector('.overlay-card');
+        if (card) window.JPHFX.celebrate(card, { perPoint: 5 });
+      }
       // Interstitial only AFTER the complete overlay is shown.
       JPH.bridge.interstitial('cutout_level_complete');
       trackEvent('level_complete', { level: state.level, score: state.score });
@@ -2022,6 +2105,7 @@ JPH.bindHintTaps(boardGridEl, cellHintAt);
 
     JPH.tutorial.init({ rule: 'Remove a tile to push its neighbours outward and clear groups of 3+ connected tiles.' });
 
+    if (window.JPHFX) window.JPHFX.init();
     // Boot into the highest unlocked level.
     startLevel(state.unlockedLevel);
     scheduleBoardFit();

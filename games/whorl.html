@@ -7,22 +7,23 @@
 <link rel="stylesheet" href="jph-common.css" />
   <style>
   :root {
-    --accent: #316f78;
-    --accent-light: #3d97a5;
+    /* Theme: violet neon — hero: spiral number tile */
+    --stage-glow: #34245c; --stage-deep: #191034;
+    --accent: #b78cff; --accent-light: #d3b8ff;
     --power-shuffle: #603178;
     --power-shuffle-hover: #522966;
     --power-clear: #d54763;
     --power-clear-hover: #be4059;
     --gold: #d9ae4a;
-    --teal: #316f78;
-    --coral: #cb3c58;
-    --tile1-fill: #b53952;
+    --teal: #7a4fd0;
+    --coral: #ff6b9a;
+    --tile1-fill: #d81b74; --tile1-stroke: #ffe3f0; --tile1-dark: #8f0f4a; --tile1-light: #ff6fa5;
   }
   .board-cell.preview-dest{animation:destPulse 1.1s ease-in-out infinite;border-color:var(--teal)}
   .board-cell.preview-spiral1{box-shadow:inset 0 0 0 3px var(--teal),inset 0 1px 3px rgba(31,36,33,.12) !important;border-color:var(--teal) !important}
   .board-cell.preview-chainwave{box-shadow:inset 0 0 0 3px var(--gold),inset 0 0 0 5px rgba(194,125,34,.22) !important;border-color:var(--gold) !important;border-style:dashed !important}
-  .badge-start{top:-5px;left:-5px;padding:2px 5px;border-radius:9999px;background:var(--ink);color:#fbf9f5;font-size:9px;letter-spacing:.02em}
-  .badge-rise{bottom:-4px;right:-4px;padding:2px 6px;border-radius:9999px;background:var(--teal);color:#fbf9f5;font-size:10px}
+  .badge-start{top:-5px;left:-5px;padding:2px 5px;border-radius:5px;background:var(--ink);color:#241233;font-size:9px;letter-spacing:.02em}
+  .badge-rise{bottom:-4px;right:-4px;padding:2px 6px;border-radius:5px;background:var(--teal);color:#fbf9f5;font-size:10px}
   .board-cell.edge-top::after,.board-cell.edge-bottom::after,.board-cell.edge-left::after,.board-cell.edge-right::after{
     content:"";position:absolute;z-index:13;pointer-events:none;background:var(--teal);border-radius:9999px}
   .board-cell.edge-top::after{top:1px;left:10%;right:10%;height:4px}
@@ -39,7 +40,7 @@
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
       </button>
     </div>
-    <span class="jph-game-title-wrap"><button class="jph-game-icon-btn" data-jph-icon-download="whorl.svg" title="Download Whorl icon (SVG)" aria-label="Download Whorl icon as SVG"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>Whorl — spiral 1 to 8 around the perimeter, 9 spiralling into the centre</title><rect x="0" y="0" width="64" height="64" rx="12" fill="#e6e1d6"/><rect x="2" y="2" width="18" height="18" rx="4.5" fill="#b53952"/><path d="M2 7 Q2 2 7 2 L15 2 Q20 2 20 7 L20 9 Q11 5.5 2 9 Z" fill="#ffffff" opacity="0.2"/><path d="M13.26,16.18L11.29,16.18L11.29,8.73Q10.21,9.74 8.74,10.23L8.74,8.43Q9.51,8.18 10.42,7.47Q11.32,6.77 11.66,5.83L13.26,5.83Z" fill="#fbf9f5"/><rect x="23" y="2" width="18" height="18" rx="4.5" fill="#b53952"/><path d="M23 7 Q23 2 28 2 L36 2 Q41 2 41 7 L41 9 Q32 5.5 23 9 Z" fill="#ffffff" opacity="0.2"/><path d="M35.46,14.34L35.46,16.18L28.54,16.18Q28.65,15.13 29.21,14.2Q29.77,13.27 31.43,11.73Q32.77,10.49 33.07,10.04Q33.48,9.43 33.48,8.83Q33.48,8.17 33.13,7.82Q32.77,7.46 32.14,7.46Q31.53,7.46 31.16,7.84Q30.79,8.21 30.74,9.07L28.77,8.88Q28.94,7.25 29.87,6.54Q30.8,5.83 32.19,5.83Q33.72,5.83 34.59,6.65Q35.46,7.47 35.46,8.69Q35.46,9.39 35.21,10.02Q34.96,10.65 34.42,11.34Q34.06,11.79 33.13,12.65Q32.19,13.51 31.94,13.79Q31.69,14.07 31.54,14.34Z" fill="#fbf9f5"/><rect x="44" y="2" width="18" height="18" rx="4.5" fill="#b53952"/><path d="M44 7 Q44 2 49 2 L57 2 Q62 2 62 7 L62 9 Q53 5.5 44 9 Z" fill="#ffffff" opacity="0.2"/><path d="M49.58,13.35L51.49,13.12Q51.58,13.85 51.98,14.24Q52.38,14.62 52.95,14.62Q53.56,14.62 53.98,14.16Q54.4,13.7 54.4,12.91Q54.4,12.16 54,11.73Q53.6,11.29 53.02,11.29Q52.64,11.29 52.11,11.44L52.33,9.83Q53.13,9.85 53.56,9.48Q53.98,9.11 53.98,8.5Q53.98,7.98 53.67,7.67Q53.36,7.36 52.85,7.36Q52.34,7.36 51.98,7.71Q51.62,8.06 51.54,8.74L49.72,8.43Q49.91,7.49 50.3,6.94Q50.68,6.38 51.37,6.06Q52.05,5.74 52.9,5.74Q54.36,5.74 55.24,6.67Q55.96,7.42 55.96,8.38Q55.96,9.74 54.48,10.55Q55.36,10.74 55.89,11.4Q56.42,12.06 56.42,12.99Q56.42,14.35 55.43,15.31Q54.44,16.26 52.96,16.26Q51.57,16.26 50.64,15.46Q49.72,14.65 49.58,13.35Z" fill="#fbf9f5"/><rect x="44" y="23" width="18" height="18" rx="4.5" fill="#b53952"/><path d="M44 28 Q44 23 49 23 L57 23 Q62 23 62 28 L62 30 Q53 26.5 44 30 Z" fill="#ffffff" opacity="0.2"/><path d="M53.51,37.17L53.51,35.1L49.29,35.1L49.29,33.37L53.77,26.83L55.43,26.83L55.43,33.36L56.71,33.36L56.71,35.1L55.43,35.1L55.43,37.17ZM53.51,33.36L53.51,29.84L51.14,33.36Z" fill="#fbf9f5"/><rect x="44" y="44" width="18" height="18" rx="4.5" fill="#b53952"/><path d="M44 49 Q44 44 49 44 L57 44 Q62 44 62 49 L62 51 Q53 47.5 44 51 Z" fill="#ffffff" opacity="0.2"/><path d="M49.53,55.34L51.5,55.14Q51.59,55.81 52,56.2Q52.42,56.59 52.96,56.59Q53.58,56.59 54.01,56.09Q54.43,55.58 54.43,54.57Q54.43,53.62 54.01,53.15Q53.58,52.67 52.9,52.67Q52.05,52.67 51.38,53.43L49.77,53.19L50.79,47.83L56.01,47.83L56.01,49.68L52.28,49.68L51.97,51.43Q52.63,51.1 53.32,51.1Q54.64,51.1 55.55,52.05Q56.47,53.01 56.47,54.54Q56.47,55.81 55.73,56.81Q54.72,58.17 52.94,58.17Q51.51,58.17 50.61,57.41Q49.71,56.64 49.53,55.34Z" fill="#fbf9f5"/><rect x="23" y="44" width="18" height="18" rx="4.5" fill="#b53952"/><path d="M23 49 Q23 44 28 44 L36 44 Q41 44 41 49 L41 51 Q32 47.5 23 51 Z" fill="#ffffff" opacity="0.2"/><path d="M35.25,50.3L33.34,50.51Q33.27,49.92 32.97,49.64Q32.68,49.36 32.21,49.36Q31.58,49.36 31.15,49.92Q30.72,50.49 30.6,52.27Q31.34,51.39 32.44,51.39Q33.68,51.39 34.56,52.34Q35.44,53.28 35.44,54.77Q35.44,56.35 34.51,57.31Q33.59,58.26 32.13,58.26Q30.57,58.26 29.56,57.05Q28.56,55.84 28.56,53.07Q28.56,50.24 29.61,48.99Q30.65,47.74 32.33,47.74Q33.5,47.74 34.27,48.39Q35.04,49.05 35.25,50.3ZM30.77,54.61Q30.77,55.58 31.22,56.1Q31.66,56.62 32.23,56.62Q32.78,56.62 33.14,56.2Q33.51,55.77 33.51,54.79Q33.51,53.78 33.11,53.32Q32.72,52.85 32.13,52.85Q31.56,52.85 31.17,53.3Q30.77,53.74 30.77,54.61Z" fill="#fbf9f5"/><rect x="2" y="44" width="18" height="18" rx="4.5" fill="#b53952"/><path d="M2 49 Q2 44 7 44 L15 44 Q20 44 20 49 L20 51 Q11 47.5 2 51 Z" fill="#ffffff" opacity="0.2"/><path d="M7.62,49.75L7.62,47.92L14.38,47.92L14.38,49.35Q13.54,50.17 12.68,51.71Q11.81,53.25 11.36,54.99Q10.91,56.72 10.91,58.08L9.01,58.08Q9.06,55.95 9.89,53.72Q10.72,51.5 12.11,49.75Z" fill="#fbf9f5"/><rect x="2" y="23" width="18" height="18" rx="4.5" fill="#b53952"/><path d="M2 28 Q2 23 7 23 L15 23 Q20 23 20 28 L20 30 Q11 26.5 2 30 Z" fill="#ffffff" opacity="0.2"/><path d="M9.33,31.52Q8.57,31.2 8.22,30.63Q7.87,30.07 7.87,29.39Q7.87,28.24 8.68,27.49Q9.48,26.73 10.96,26.73Q12.43,26.73 13.25,27.49Q14.06,28.24 14.06,29.39Q14.06,30.11 13.69,30.67Q13.31,31.23 12.64,31.52Q13.5,31.87 13.94,32.53Q14.39,33.19 14.39,34.05Q14.39,35.48 13.48,36.37Q12.57,37.27 11.06,37.27Q9.65,37.27 8.71,36.53Q7.61,35.66 7.61,34.14Q7.61,33.3 8.03,32.6Q8.44,31.9 9.33,31.52ZM9.74,29.53Q9.74,30.12 10.08,30.45Q10.41,30.78 10.96,30.78Q11.53,30.78 11.86,30.45Q12.2,30.12 12.2,29.53Q12.2,28.97 11.87,28.64Q11.53,28.3 10.99,28.3Q10.42,28.3 10.08,28.64Q9.74,28.98 9.74,29.53ZM9.56,33.95Q9.56,34.76 9.98,35.22Q10.4,35.68 11.02,35.68Q11.63,35.68 12.03,35.24Q12.43,34.8 12.43,33.97Q12.43,33.24 12.03,32.81Q11.62,32.37 10.99,32.37Q10.27,32.37 9.91,32.86Q9.56,33.36 9.56,33.95Z" fill="#fbf9f5"/><rect x="23" y="23" width="18" height="18" rx="4.5" fill="#efeae0" stroke="#316f78" stroke-width="1.6" stroke-dasharray="3 2"/><path d="M20.5 30.5 Q24.2 31 27.2 34.4" fill="none" stroke="#316f78" stroke-width="2.2" stroke-linecap="round"/><path d="M24.4 31.6 L27.6 34.6 L24.6 35.6" fill="none" stroke="#316f78" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><g transform="rotate(8 36 36)"><rect x="27" y="27" width="18" height="18" rx="4.5" fill="#b53952" stroke="#316f78" stroke-width="1.6"/><path d="M27 32 Q27 27 32 27 L40 27 Q45 27 45 32 L45 34 Q36 30.5 27 34 Z" fill="#ffffff" opacity="0.2"/><path d="M32.76,38.7L34.67,38.49Q34.74,39.07 35.03,39.35Q35.33,39.64 35.81,39.64Q36.43,39.64 36.85,39.07Q37.28,38.51 37.4,36.74Q36.66,37.6 35.54,37.6Q34.32,37.6 33.44,36.66Q32.56,35.73 32.56,34.22Q32.56,32.65 33.49,31.69Q34.42,30.73 35.86,30.73Q37.43,30.73 38.44,31.95Q39.44,33.16 39.44,35.94Q39.44,38.76 38.39,40.01Q37.35,41.27 35.67,41.27Q34.46,41.27 33.71,40.62Q32.97,39.98 32.76,38.7ZM37.23,34.38Q37.23,33.43 36.79,32.9Q36.35,32.37 35.77,32.37Q35.22,32.37 34.86,32.8Q34.5,33.24 34.5,34.22Q34.5,35.22 34.89,35.69Q35.29,36.15 35.88,36.15Q36.45,36.15 36.84,35.7Q37.23,35.25 37.23,34.38Z" fill="#fbf9f5"/></g></svg></button><h1 class="jph-title">Whorl</h1></span>
+    <span class="jph-game-title-wrap"><button class="jph-game-icon-btn" data-jph-icon-download="whorl.svg" title="Download Whorl icon (SVG)" aria-label="Download Whorl icon as SVG"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>Whorl — spiral number tile</title><rect x="4" y="6" width="56" height="56" rx="13" fill="#191034" stroke="#b78cff" stroke-width="1.5"/><rect x="9" y="12" width="46" height="46" rx="12" fill="#8f0f4a"/><rect x="9" y="9.5" width="46" height="46" rx="12" fill="#d81b74" stroke="#ff6fa5" stroke-width="2"/><ellipse cx="21" cy="18" rx="7.5" ry="3.4" fill="#ffffff" opacity="0.4" transform="rotate(-24 21 18)"/><path d="M17 45 V19 H47 V45 H27 V29 H39" fill="none" stroke="#fff3f8" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="39" cy="29" r="2.6" fill="#fff3f8"/></svg></button><h1 class="jph-title">Whorl</h1></span>
     <div class="jph-header-side jph-header-side--right">
 
       <button id="level-pill-btn" type="button" class="level-pill" title="Select Level" aria-label="Select Level">
@@ -112,6 +113,7 @@
 </div>
 
 <script src="jph-shell.js"></script>
+<script src="jph-fx.js"></script>
 <script>
 /**
  * WHORL — Align the front number (NOW) into any empty cell. A fully occupied
@@ -575,31 +577,30 @@ function createTutorialHandElement(){
   return wrap;
 }
 /* ================= SVG tiles (numeral only + value pips) ================= */
+const WHORL_TILE_PALETTE={fill:'#d81b74',stroke:'#ffe3f0',dark:'#8f0f4a',light:'#ff6fa5'};
 function createNumberTileSVG(n,options){
   const opts=options||{};const ghost=!!opts.ghost,anchored=!!opts.anchored,bonus=!!opts.bonus;
+  const pal=Object.assign({},WHORL_TILE_PALETTE);
+  if(opts.palette){if(opts.palette['--tile1-fill'])pal.fill=opts.palette['--tile1-fill'];if(opts.palette['--tile1-stroke'])pal.stroke=opts.palette['--tile1-stroke'];if(opts.palette['--tile1-dark'])pal.dark=opts.palette['--tile1-dark'];if(opts.palette['--tile1-light'])pal.light=opts.palette['--tile1-light'];}
   const ns='http://www.w3.org/2000/svg';const svg=document.createElementNS(ns,'svg');
-  svg.setAttribute('viewBox','0 0 64 64');svg.setAttribute('class','tile-solid');svg.setAttribute('aria-hidden','true');
+  svg.setAttribute('viewBox','0 0 64 64');svg.setAttribute('class',ghost?'jph-tilepaint is-ghost':'jph-tilepaint tile-solid');svg.setAttribute('aria-hidden','true');
+  if(!ghost){const shade=document.createElementNS(ns,'rect');shade.setAttribute('x','3');shade.setAttribute('y','5');shade.setAttribute('width','58');shade.setAttribute('height','58');shade.setAttribute('rx','14');shade.setAttribute('fill',pal.dark);svg.appendChild(shade);}
   const rect=document.createElementNS(ns,'rect');
   rect.setAttribute('x','3');rect.setAttribute('y','3');rect.setAttribute('width','58');rect.setAttribute('height','58');rect.setAttribute('rx','14');
-  rect.setAttribute('fill',ghost?'rgba(47,122,120,0.12)':((opts.palette&&opts.palette['--tile1-fill'])||'#b53952'));
-  if(ghost){rect.setAttribute('stroke','#316f78');rect.setAttribute('stroke-width','2.5');rect.setAttribute('stroke-dasharray','5 3');}
+  rect.setAttribute('fill',ghost?'rgba(123,79,208,0.14)':pal.fill);
+  if(ghost){rect.setAttribute('stroke',pal.stroke);rect.setAttribute('stroke-width','2.5');rect.setAttribute('stroke-dasharray','5 3');}
   else if(anchored){rect.setAttribute('stroke','#1f2421');rect.setAttribute('stroke-width','3');}
+  else{rect.setAttribute('stroke',pal.light);rect.setAttribute('stroke-width','2');}
   svg.appendChild(rect);
   if(!ghost){
-    const rim=document.createElementNS(ns,'path');
-    rim.setAttribute('d','M3,17 Q3,3 17,3 L47,3 Q61,3 61,17 L61,21 Q32,11 3,21 Z');
-    rim.setAttribute('fill','#ffffff');rim.setAttribute('opacity','0.2');svg.appendChild(rim);
+    const spec=document.createElementNS(ns,'ellipse');
+    spec.setAttribute('cx','20');spec.setAttribute('cy','15');spec.setAttribute('rx','9');spec.setAttribute('ry','4');
+    spec.setAttribute('fill','#ffffff');spec.setAttribute('opacity','0.35');spec.setAttribute('transform','rotate(-24 20 15)');
+    svg.appendChild(spec);
   }
-  /* Value pips: redundant count marks under the numeral (identity stays the numeral). */
-  const pips=document.createElementNS(ns,'g');
-  pips.setAttribute('fill',ghost?'rgba(47,122,120,0.75)':'rgba(251,249,245,0.85)');
-  const pip=(cx,cy)=>{const c=document.createElementNS(ns,'circle');c.setAttribute('cx',String(cx));c.setAttribute('cy',String(cy));c.setAttribute('r','1.7');pips.appendChild(c);};
-  if(n<=5){for(let i=0;i<n;i++)pip(32+(i-(n-1)/2)*6,52);}
-  else{const cols=3;for(let i=0;i<n;i++){const rr=Math.floor(i/cols),cc=i%cols;pip(32+(cc-1)*6,48+rr*6);}}
-  svg.appendChild(pips);
   const txt=document.createElementNS(ns,'text');
-  txt.setAttribute('x','32');txt.setAttribute('y',n<=5?'30':'28');txt.setAttribute('text-anchor','middle');txt.setAttribute('dominant-baseline','central');
-  txt.setAttribute('fill',ghost?'#21636d':'#fbf9f5');txt.setAttribute('font-size','30');txt.setAttribute('font-weight','800');
+  txt.setAttribute('x','32');txt.setAttribute('y','32');txt.setAttribute('text-anchor','middle');txt.setAttribute('dominant-baseline','central');
+  txt.setAttribute('fill',ghost?'#5b3a99':'#fbf9f5');txt.setAttribute('font-size','30');txt.setAttribute('font-weight','800');
   txt.textContent=String(n);svg.appendChild(txt);
   if(bonus&&!ghost){
     const st=document.createElementNS(ns,'text');
@@ -609,9 +610,8 @@ function createNumberTileSVG(n,options){
   }
   if(anchored&&!ghost){
     [[11,11],[53,11],[11,53],[53,53]].forEach(([cx,cy])=>{
-      const riv=document.createElementNS(ns,'circle');
-      riv.setAttribute('cx',String(cx));riv.setAttribute('cy',String(cy));riv.setAttribute('r','2.6');
-      riv.setAttribute('fill','#fbf9f5');riv.setAttribute('stroke','#1f2421');riv.setAttribute('stroke-width','1.2');
+      const riv = document.createElementNS(ns, 'rect'); riv.setAttribute('x', String(cx - 2.6)); riv.setAttribute('y', String(cy - 2.6)); riv.setAttribute('width', '5.2'); riv.setAttribute('height', '5.2'); riv.setAttribute('rx', '1.2');
+      riv.setAttribute('fill',pal.light);riv.setAttribute('stroke','#1f2421');riv.setAttribute('stroke-width','1.2');
       svg.appendChild(riv);
     });
   }
@@ -619,9 +619,51 @@ function createNumberTileSVG(n,options){
 }
 JPH.registerBoard({ densityClass: 'dense', blockerClass: 'standard' });
   JPH.registerTiles({
-  paletteVars: ['--tile1-fill'],
+  paletteVars: ['--tile1-fill', '--tile1-stroke', '--tile1-dark', '--tile1-light'],
   paint: (n, ctx) => createNumberTileSVG(n, ctx)
 });
+// --- Violet neon VFX hooks (jph-fx.js; guarded so whorl alone still runs) ---
+function fxCellCenter(r, c) {
+  const el = document.querySelector(`.board-cell[data-row="${r}"][data-col="${c}"]`);
+  if (!el) return null;
+  const b = el.getBoundingClientRect();
+  if (!b.width) return null;
+  return { x: b.left + b.width / 2, y: b.top + b.height / 2, rect: { left: b.left, top: b.top, width: b.width, height: b.height } };
+}
+function fxShardWave(cellVals) {
+  if (!window.JPHFX || !cellVals.length) return;
+  const per = Math.max(4, Math.min(18, Math.round(140 / cellVals.length)));
+  const [or, oc] = cellVals[0];
+  for (const [r, c, v] of cellVals) {
+    const ctr = fxCellCenter(r, c);
+    if (!ctr) continue;
+    const pal = WHORL_TILE_PALETTE;
+    const delay = Math.min(0.16, (Math.abs(r - or) + Math.abs(c - oc)) * 0.035);
+    window.JPHFX.shards(ctr.rect, { colors: [pal.fill, pal.light, pal.dark], count: per, delay });
+  }
+}
+function fxSparkleCell(r, c, color, delay) {
+  if (!window.JPHFX) return;
+  const ctr = fxCellCenter(r, c);
+  if (ctr) window.JPHFX.sparkle(ctr.x, ctr.y, { colors: color ? [color, '#fff6d8'] : undefined, count: 6, delay: delay || 0 });
+}
+function fxRingAtCells(cells, color) {
+  if (!window.JPHFX || !cells.length) return;
+  let x = 0, y = 0, n = 0;
+  for (const cell of cells) {
+    const r = Array.isArray(cell) ? cell[0] : cell.r, c = Array.isArray(cell) ? cell[1] : cell.c;
+    const ctr = fxCellCenter(r, c);
+    if (ctr) { x += ctr.x; y += ctr.y; n++; }
+  }
+  if (n) window.JPHFX.ring(x / n, y / n, { color: color || '#d3b8ff' });
+}
+function fxLandCell(r, c, v) {
+  if (!window.JPHFX) return;
+  const pal = WHORL_TILE_PALETTE;
+  fxSparkleCell(r, c, pal.light);
+  const ctr = fxCellCenter(r, c);
+  if (ctr) window.JPHFX.ring(ctr.x, ctr.y, { color: pal.light, r1: 30, width: 3.5 });
+}
 function createStoneSVG(){
   const ns='http://www.w3.org/2000/svg';const svg=document.createElementNS(ns,'svg');
   svg.setAttribute('viewBox','0 0 64 64');svg.setAttribute('class','w-full h-full');svg.setAttribute('style','width:100%;height:100%');svg.setAttribute('aria-hidden','true');
@@ -896,6 +938,7 @@ async function executeAlign(){
     await queueFlight();
     await JPH.sleepFor('place');if(seq!==resolveSequence)return;
     clearTransientAnimations();renderBoard();
+    fxLandCell(move.r,move.c,1);
     for(const w of sim.waves){
       if(seq!==resolveSequence)return;
       recordChainBest(w.wave);
@@ -906,12 +949,15 @@ async function executeAlign(){
       for(const pt of w.clearedCoords){const t=state.grid[pt.r]&&state.grid[pt.r][pt.c];if(isTile(t))t.anim='clear';}
       renderHUD();renderBoard();
       spawnScorePopup(w.clearedCoords,w.score,w.wave);
+      fxShardWave(w.clearedCoords.map(pt=>[pt.r,pt.c,1]));if(w.wave>1)fxRingAtCells(w.clearedCoords,'#d3b8ff');
+      if(window.JPHFX&&w.bonusCount>0){const scoreEl=document.getElementById('hud-score');for(const pt of w.clearedCoords){const t=state.grid[pt.r]&&state.grid[pt.r][pt.c];if(isTile(t)&&t.bonus){const ctr=fxCellCenter(pt.r,pt.c);if(ctr&&scoreEl);}}}
       await JPH.sleepFor('clearHold');if(seq!==resolveSequence)return;
       state.grid=cloneGrid(w.gridAfter);
       const risen=[];
       for(const rs of w.rises){const t=state.grid[rs.r]&&state.grid[rs.r][rs.c];if(isTile(t)&&rs.to>rs.from){t.anim='rise';risen.push(rs);}}
       if(risen.length)sound.playRise(w.wave-1);
       renderBoard();
+      risen.forEach((rs,idx)=>fxSparkleCell(rs.r,rs.c,WHORL_TILE_PALETTE.light,Math.min(0.15,idx*0.04)));
       await JPH.sleepFor((risen.length?'upgradeHold':'noopHold'));
       if(seq!==resolveSequence)return;
       clearTransientAnimations();
@@ -965,6 +1011,7 @@ function completeLevel(){
   document.getElementById('overlay-revive-btn').classList.add('hidden');
   overlay.classList.remove('hidden');
   syncOverlayCompact();
+  if (window.JPHFX) { window.JPHFX.confetti({ count: 90 }); const card = overlay.querySelector('.overlay-card'); if (card) window.JPHFX.celebrate(card, { perPoint: 5 }); }
   sound.playWin();
   JPH.bridge.interstitial('whorl_level_complete');
   trackEvent('level_complete',{level:state.level,score:state.score});
@@ -1261,6 +1308,7 @@ JPH.input.watchBoardFit(scheduleBoardFit);
 
 JPH.tutorial.init({ rule: "Fill a 3x3 ring with numbers spiralling 1 to 8 and 9 in the centre" });
 /* Boot into highest unlocked level */
+if(window.JPHFX)window.JPHFX.init();
 startLevel(state.unlockedLevel);
 scheduleBoardFit();
 </script>

@@ -7,54 +7,56 @@
 <link rel="stylesheet" href="jph-common.css" />
 <style>
   :root {
-    --accent: #317178; --accent-light: #3d9ba5;
+    /* Theme: frost crystal — hero: clockwise arrow */
+    --stage-glow: #1d3a5c; --stage-deep: #0e1e33;
+    --accent: #7cc4ff; --accent-light: #bfe3ff;
     --power-shuffle: #4b3178; --power-shuffle-hover: #3f2966;
     --power-clear: #d57247; --power-clear-hover: #be6640;
     --gold: #d9c14a; --gold-hover: #c6ac2a;
-    --tile1-fill: #c36942; --tile1-stroke: #fff6f0;
-    --tile2-fill: #c5ac2f; --tile2-stroke: #fffaf0;
-    --tile3-fill: #2d7fb8; --tile3-stroke: #eef4ff;
-    --tile4-fill: #228776; --tile4-stroke: #f0fdfa;
+    --tile1-fill: #e8723c; --tile1-stroke: #fff6f0; --tile1-dark: #9e4a1c; --tile1-light: #ffa87a;
+    --tile2-fill: #e0b81c; --tile2-stroke: #fffaf0; --tile2-dark: #9a7a06; --tile2-light: #ffe14d;
+    --tile3-fill: #2f8fe8; --tile3-stroke: #eef4ff; --tile3-dark: #1c5ca3; --tile3-light: #7ab8ff;
+    --tile4-fill: #14a68a; --tile4-stroke: #f0fdfa; --tile4-dark: #0a6352; --tile4-light: #55dcc0;
   }
 .board-cell:disabled { cursor: not-allowed; }
-.cell-wall { background: #cfc8ba; cursor: not-allowed; }
+.cell-wall { background: var(--cell-blocked); cursor: not-allowed; }
 .cell-illegal { box-shadow: inset 0 0 0 2.5px #b56c4d, 0 0 0 2px rgba(184,74,84,0.25) !important; }
-.preview-hot { box-shadow: inset 0 0 0 3px #317178, 0 0 0 2px rgba(47,122,120,0.35) !important; }
+.preview-hot { box-shadow: inset 0 0 0 3px #7cc4ff, 0 0 0 2px rgba(124,196,255,0.35) !important; }
 .preview-arrivalwave { box-shadow: inset 0 0 0 3px #1f2421, 0 0 0 2px rgba(31,36,33,0.25) !important; }
-.preview-rise { box-shadow: inset 0 0 0 2.5px #c5ac2f, 0 0 0 2px rgba(201,147,43,0.35) !important; }
-.preview-slide { box-shadow: inset 0 0 0 2.5px #2d7fb8, 0 0 0 2px rgba(70,100,143,0.35) !important; }
-.preview-arrival { background: #dcebe6 !important; box-shadow: inset 0 0 0 3px #317178, 0 0 0 2px rgba(47,122,120,0.35) !important; }
-.preview-arrival-candidate { box-shadow: inset 0 0 0 2px rgba(47,122,120,0.45) !important; background: #e3ece4 !important; }
-.preview-chip { box-shadow: inset 0 0 0 3px #c5ac2f !important; }
-.near-cw { box-shadow: inset 0 0 0 2px rgba(47,122,120,0.30); }
+.preview-rise { box-shadow: inset 0 0 0 2.5px #e0b81c, 0 0 0 2px rgba(201,147,43,0.35) !important; }
+.preview-slide { box-shadow: inset 0 0 0 2.5px #2f8fe8, 0 0 0 2px rgba(70,100,143,0.35) !important; }
+.preview-arrival { background: rgba(124,196,255,0.18) !important; box-shadow: inset 0 0 0 3px #7cc4ff, 0 0 0 2px rgba(124,196,255,0.35) !important; }
+.preview-arrival-candidate { box-shadow: inset 0 0 0 2px rgba(124,196,255,0.45) !important; background: rgba(124,196,255,0.12) !important; }
+.preview-chip { box-shadow: inset 0 0 0 3px #e0b81c !important; }
+.near-cw { box-shadow: inset 0 0 0 2px rgba(124,196,255,0.30); }
 .rise-badge { position: absolute; top: -5px; right: -5px; z-index: 12; min-width: 18px; height: 18px; padding: 0 3px;
-    display: grid; place-items: center; border-radius: 9999px; font-size: 9px; font-weight: 800; line-height: 1;
-    pointer-events: none; background: #c5ac2f; color: #fbf9f5; box-shadow: 0 1px 2px rgba(31,36,33,0.22); }
+    display: grid; place-items: center; border-radius:5px; font-size: 9px; font-weight: 800; line-height: 1;
+    pointer-events: none; background: #e0b81c; color: #fbf9f5; box-shadow: 0 1px 2px rgba(31,36,33,0.22); }
 .slide-badge { position: absolute; top: -5px; left: -5px; z-index: 12; width: 18px; height: 18px;
-    display: grid; place-items: center; border-radius: 9999px; font-size: 11px; font-weight: 800; line-height: 1;
-    pointer-events: none; background: #2d7fb8; color: #fbf9f5; box-shadow: 0 1px 2px rgba(31,36,33,0.18); }
-.arrival-badge { position: absolute; top: -6px; right: -6px; z-index: 13; padding: 1px 5px; border-radius: 9999px;
+    display: grid; place-items: center; border-radius:5px; font-size: 11px; font-weight: 800; line-height: 1;
+    pointer-events: none; background: #2f8fe8; color: #fbf9f5; box-shadow: 0 1px 2px rgba(31,36,33,0.18); }
+.arrival-badge { position: absolute; top: -6px; right: -6px; z-index: 13; padding: 1px 5px; border-radius:5px;
     font-size: 10px; font-weight: 800; line-height: 1.35; pointer-events: none;
-    background: #317178; color: #fbf9f5; box-shadow: 0 1px 3px rgba(31,36,33,0.30); white-space: nowrap; }
+    background: #7cc4ff; color: #fbf9f5; box-shadow: 0 1px 3px rgba(31,36,33,0.30); white-space: nowrap; }
 .arrival-badge-win { background: #1f2421; }
 .hot-badge { position: absolute; bottom: -5px; left: -5px; z-index: 12; width: 18px; height: 18px;
-    display: grid; place-items: center; border-radius: 9999px; font-size: 11px; font-weight: 800; line-height: 1;
-    pointer-events: none; background: #317178; color: #fbf9f5; box-shadow: 0 1px 2px rgba(31,36,33,0.22); }
-.chip-badge { position: absolute; top: -5px; right: -5px; z-index: 12; padding: 0 4px; border-radius: 9999px;
+    display: grid; place-items: center; border-radius:5px; font-size: 11px; font-weight: 800; line-height: 1;
+    pointer-events: none; background: #7cc4ff; color: #fbf9f5; box-shadow: 0 1px 2px rgba(31,36,33,0.22); }
+.chip-badge { position: absolute; top: -5px; right: -5px; z-index: 12; padding: 0 4px; border-radius:5px;
     font-size: 9px; font-weight: 800; line-height: 1.5; pointer-events: none;
-    background: #c5ac2f; color: #1f2421; box-shadow: 0 1px 2px rgba(31,36,33,0.22); white-space: nowrap; }
-.glyph-badge { position: absolute; bottom: 2px; left: 3px; z-index: 11; padding: 0 4px; border-radius: 9999px;
+    background: #e0b81c; color: #1f2421; box-shadow: 0 1px 2px rgba(31,36,33,0.22); white-space: nowrap; }
+.glyph-badge { position: absolute; bottom: 2px; left: 3px; z-index: 11; padding: 0 4px; border-radius:5px;
     font-size: 9px; font-weight: 800; line-height: 1.45; pointer-events: none;
     background: #1f2421; color: #d9c14a; }
-.shutter-marker { position: absolute; top: 1px; left: 3px; z-index: 11; font-size: 10px; font-weight: 800; color: #317178;
+.shutter-marker { position: absolute; top: 1px; left: 3px; z-index: 11; font-size: 10px; font-weight: 800; color: #7cc4ff;
     pointer-events: none; line-height: 1; }
 .hp-badge { position: absolute; top: 2px; right: 4px; z-index: 11; font-size: 9px; font-weight: 800; color: #55503f;
     letter-spacing: 1px; pointer-events: none; line-height: 1; }
 .charge-dots { position: absolute; bottom: 4px; left: 50%; transform: translateX(-50%); z-index: 11;
     display: flex; gap: 3px; pointer-events: none; }
-.charge-dots i { width: 7px; height: 7px; border-radius: 9999px; display: block;
-    background: rgba(251,249,245,0.85); border: 1.5px solid #317178; }
-.charge-dots i.on { background: #317178; }
+.charge-dots i { width: 7px; height: 7px; border-radius:2px;transform:rotate(45deg); display: block;
+    background: rgba(251,249,245,0.85); border: 1.5px solid #7cc4ff; }
+.charge-dots i.on { background: #7cc4ff; }
 #end-overlay > div { margin: auto 0; }
 @media (max-height: 700px) {
   #end-overlay > div { padding: 0.5rem; margin: auto 0; }
@@ -75,7 +77,7 @@
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
       </button>
     </div>
-    <span class="jph-game-title-wrap"><button class="jph-game-icon-btn" data-jph-icon-download="roundabout.svg" title="Download Roundabout icon (SVG)" aria-label="Download Roundabout icon as SVG"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>Roundabout — clockwise 2×2, one tile mid-turn</title><rect x="0" y="0" width="64" height="64" rx="12" fill="#e6e1d6"/><rect x="11" y="11" width="20" height="20" rx="5" fill="#c36942"/><circle cx="21" cy="21" r="6" fill="none" stroke="#fff6f0" stroke-width="1.7" opacity="0.9"/><path d="M22.38,24.21L21.18,24.21L21.18,19.66Q20.51,20.28 19.62,20.57L19.62,19.48Q20.09,19.32 20.64,18.89Q21.2,18.46 21.4,17.88L22.38,17.88Z" fill="#fff6f0"/><rect x="36" y="13" width="20" height="20" rx="5" fill="#c5ac2f"/><polygon points="46,17 52,23 46,29 40,23" fill="none" stroke="#fffaf0" stroke-width="1.7" stroke-linejoin="round" opacity="0.9"/><path d="M48.12,25.09L48.12,26.21L43.88,26.21Q43.95,25.57 44.3,25Q44.64,24.43 45.65,23.49Q46.47,22.73 46.66,22.46Q46.9,22.09 46.9,21.72Q46.9,21.32 46.69,21.1Q46.47,20.89 46.09,20.89Q45.71,20.89 45.49,21.11Q45.26,21.34 45.23,21.87L44.03,21.75Q44.13,20.75 44.7,20.32Q45.27,19.88 46.12,19.88Q47.05,19.88 47.58,20.39Q48.12,20.89 48.12,21.64Q48.12,22.06 47.96,22.45Q47.81,22.83 47.48,23.25Q47.26,23.53 46.69,24.06Q46.12,24.58 45.97,24.75Q45.81,24.92 45.72,25.09Z" fill="#fffaf0"/><rect x="33" y="33" width="20" height="20" rx="5" fill="#2d7fb8"/><polygon points="43,37 49,48.5 37,48.5" fill="none" stroke="#eef4ff" stroke-width="1.7" stroke-linejoin="round" opacity="0.9"/><path d="M40.91,44.48L42.08,44.34Q42.13,44.79 42.38,45.03Q42.62,45.26 42.97,45.26Q43.34,45.26 43.6,44.98Q43.86,44.69 43.86,44.21Q43.86,43.76 43.61,43.49Q43.37,43.23 43.01,43.23Q42.78,43.23 42.46,43.32L42.59,42.33Q43.08,42.34 43.34,42.12Q43.6,41.89 43.6,41.52Q43.6,41.2 43.41,41.01Q43.22,40.82 42.91,40.82Q42.6,40.82 42.38,41.04Q42.16,41.25 42.11,41.67L41,41.48Q41.11,40.9 41.35,40.56Q41.58,40.22 42,40.03Q42.42,39.83 42.94,39.83Q43.83,39.83 44.37,40.4Q44.81,40.86 44.81,41.45Q44.81,42.28 43.9,42.77Q44.44,42.89 44.77,43.29Q45.09,43.69 45.09,44.27Q45.09,45.09 44.49,45.68Q43.88,46.26 42.98,46.26Q42.12,46.26 41.56,45.77Q41,45.28 40.91,44.48Z" fill="#eef4ff"/><rect x="11" y="33" width="20" height="20" rx="5" fill="#228776"/><rect x="15.5" y="37.5" width="11" height="11" rx="1.5" fill="none" stroke="#f0fdfa" stroke-width="1.7" opacity="0.9"/><path d="M21.31,46.21L21.31,44.94L18.74,44.94L18.74,43.88L21.47,39.88L22.48,39.88L22.48,43.88L23.26,43.88L23.26,44.94L22.48,44.94L22.48,46.21ZM21.31,43.88L21.31,41.73L19.87,43.88Z" fill="#f0fdfa"/><g fill="none" stroke="#1f2421" stroke-width="2.3" stroke-linecap="round"><path d="M18.2 6A29.5 29.5 0 0 1 45.8 6"/><path d="M58.1 18.2A29.5 29.5 0 0 1 58.1 45.8"/><path d="M45.8 58A29.5 29.5 0 0 1 18.2 58"/><path d="M6 45.8A29.5 29.5 0 0 1 6 18.2"/></g><polygon points="49.1,7.8 43.4,8.3 46.4,2.7" fill="#1f2421"/><polygon points="56.3,49.2 55.7,43.5 61.3,46.5" fill="#1f2421"/><polygon points="14.8,56.2 20.6,55.7 17.6,61.3" fill="#1f2421"/><polygon points="7.8,14.8 8.3,20.6 2.7,17.6" fill="#1f2421"/></svg></button><h1 class="jph-title">Roundabout</h1></span>
+    <span class="jph-game-title-wrap"><button class="jph-game-icon-btn" data-jph-icon-download="roundabout.svg" title="Download Roundabout icon (SVG)" aria-label="Download Roundabout icon as SVG"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>Roundabout — frost crystal clockwise arrow</title><rect x="9" y="11" width="46" height="46" rx="12" fill="#1c5ca3"/><rect x="9" y="9" width="46" height="46" rx="12" fill="#2f8fe8" stroke="#7ab8ff" stroke-width="2"/><ellipse cx="22" cy="19" rx="8" ry="3.2" fill="#ffffff" opacity="0.35" transform="rotate(-24 22 19)"/><path d="M32 17 A15 15 0 1 1 17 32" fill="none" stroke="#fff7f2" stroke-width="5" stroke-linecap="round"/><polygon points="17,22 10,34 24,34" fill="#fff7f2"/><circle cx="32" cy="32" r="3.5" fill="#bfe3ff"/></svg></button><h1 class="jph-title">Roundabout</h1></span>
     <div class="jph-header-side jph-header-side--right">
       <button id="level-pill-btn" type="button" class="level-pill" title="Select Level" aria-label="Select Level" aria-haspopup="dialog">
         <span class="lab">Level</span><span id="hud-level" class="val">1</span>
@@ -156,6 +158,7 @@
 </div>
 
 <script src="jph-shell.js"></script>
+<script src="jph-fx.js"></script>
 <script>
 /**
  * ROUNDABOUT — swap touching number tiles (1-4) to complete fully occupied
@@ -1213,36 +1216,83 @@ function startLevel(requestedLevel) {
 // =========================================================================
 const FACE_META = [
   null,
-  { name: '1 with circle', fill: '#c36942', stroke: '#fff6f0' },
-  { name: '2 with diamond', fill: '#c5ac2f', stroke: '#fffaf0' },
-  { name: '3 with triangle', fill: '#2d7fb8', stroke: '#eef4ff' },
-  { name: '4 with square', fill: '#228776', stroke: '#f0fdfa' }
+  { name: '1 with circle', fill: '#e8723c', stroke: '#fff6f0', dark: '#9e4a1c', light: '#ffa87a' },
+  { name: '2 with diamond', fill: '#e0b81c', stroke: '#fffaf0', dark: '#9a7a06', light: '#ffe14d' },
+  { name: '3 with triangle', fill: '#2f8fe8', stroke: '#eef4ff', dark: '#1c5ca3', light: '#7ab8ff' },
+  { name: '4 with square', fill: '#14a68a', stroke: '#f0fdfa', dark: '#0a6352', light: '#55dcc0' }
 ];
 JPH.registerBoard({ densityClass: 'dense', blockerClass: 'standard' });
   JPH.registerTiles({
-  paletteVars: ['--tile1-fill', '--tile1-stroke', '--tile2-fill', '--tile2-stroke', '--tile3-fill', '--tile3-stroke', '--tile4-fill', '--tile4-stroke'],
+  paletteVars: ['--tile1-fill', '--tile1-stroke', '--tile1-dark', '--tile1-light', '--tile2-fill', '--tile2-stroke', '--tile2-dark', '--tile2-light', '--tile3-fill', '--tile3-stroke', '--tile3-dark', '--tile3-light', '--tile4-fill', '--tile4-stroke', '--tile4-dark', '--tile4-light'],
   paint: (tile, ctx) => createTileSVG(tile, { ghost: ctx.ghost, palette: ctx.palette })
 });
+// --- Royal VFX hooks (jph-fx.js; guarded so the game alone still runs) ---
+function fxCellCenter(r, c) {
+  const el = document.querySelector('.board-cell[data-row="' + r + '"][data-col="' + c + '"]');
+  if (!el) return null;
+  const b = el.getBoundingClientRect();
+  if (!b.width) return null;
+  return { x: b.left + b.width / 2, y: b.top + b.height / 2, rect: { left: b.left, top: b.top, width: b.width, height: b.height } };
+}
+// One shard recipe recoloured per cleared tile (wave budget 140),
+// rippled outward from the first cleared cell (stagger <=160ms).
+function fxShardWave(cellTiles) {
+  if (!window.JPHFX || !cellTiles.length) return;
+  const per = Math.max(4, Math.min(18, Math.round(140 / cellTiles.length)));
+  const orr = cellTiles[0][0], occ = cellTiles[0][1];
+  for (const [r, c, v] of cellTiles) {
+    const ctr = fxCellCenter(r, c);
+    if (!ctr) continue;
+    const pal = FACE_META[Math.max(1, Math.min(4, Number(v) || 1))];
+    const delay = Math.min(0.16, (Math.abs(r - orr) + Math.abs(c - occ)) * 0.035);
+    window.JPHFX.shards(ctr.rect, { colors: [pal.fill, pal.light, pal.dark], count: per, delay });
+  }
+}
+function fxSparkleCell(r, c, color, delay) {
+  if (!window.JPHFX) return;
+  const ctr = fxCellCenter(r, c);
+  if (ctr) window.JPHFX.sparkle(ctr.x, ctr.y, { colors: color ? [color, '#fff6d8'] : undefined, count: 6, delay: delay || 0 });
+}
+function fxRingAtCells(cells, color) {
+  if (!window.JPHFX || !cells.length) return;
+  let x = 0, y = 0, n = 0;
+  for (const cell of cells) {
+    const r = Array.isArray(cell) ? cell[0] : cell.r, c = Array.isArray(cell) ? cell[1] : cell.c;
+    const ctr = fxCellCenter(r, c);
+    if (ctr) { x += ctr.x; y += ctr.y; n++; }
+  }
+  if (n) window.JPHFX.ring(x / n, y / n, { color: color || '#bfe3ff' });
+}
+function fxFaceLight(v) { return FACE_META[Math.max(1, Math.min(4, Number(v) || 1))].light; }
 function createTileSVG(value, options) {
   const opts = options || {};
   const ghost = !!opts.ghost;
   const anchored = !!opts.anchored;
   const idx = Math.max(1, Math.min(4, Number(value) || 1));
   const metaBase = FACE_META[idx];
-  const meta = opts.palette ? Object.assign({}, metaBase, { fill: opts.palette['--tile' + idx + '-fill'] || metaBase.fill, stroke: opts.palette['--tile' + idx + '-stroke'] || metaBase.stroke }) : metaBase;
+  const meta = opts.palette ? Object.assign({}, metaBase, { fill: opts.palette['--tile' + idx + '-fill'] || metaBase.fill, stroke: opts.palette['--tile' + idx + '-stroke'] || metaBase.stroke, dark: opts.palette['--tile' + idx + '-dark'] || metaBase.dark, light: opts.palette['--tile' + idx + '-light'] || metaBase.light }) : metaBase;
   const ns = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(ns, 'svg');
   svg.setAttribute('viewBox', '0 0 64 64');
   svg.setAttribute('class', ghost ? 'is-ghost tile-solid' : 'tile-solid');
   svg.setAttribute('aria-hidden', 'true');
   if (ghost) svg.style.opacity = '0.62';
-  const rect = document.createElementNS(ns, 'rect');
-  rect.setAttribute('x', '3'); rect.setAttribute('y', '3');
-  rect.setAttribute('width', '58'); rect.setAttribute('height', '58'); rect.setAttribute('rx', '14');
-  rect.setAttribute('fill', meta.fill);
+  function baseRect(y, fill) {
+    const r = document.createElementNS(ns, 'rect');
+    r.setAttribute('x', '3'); r.setAttribute('y', String(y)); r.setAttribute('width', '58'); r.setAttribute('height', '58'); r.setAttribute('rx', '14');
+    r.setAttribute('fill', fill);
+    return r;
+  }
+  // Dark shade offset 2px down behind the main fill, specular and a bottom
+  // shade inside the silhouette; shape outline + numeral stay exact.
+  // Ghosts keep the dashed provisional outline, with no specular/wash.
+  svg.appendChild(baseRect(5, meta.dark));
+  const rect = baseRect(3, meta.fill);
   if (ghost) {
     rect.setAttribute('stroke', meta.stroke); rect.setAttribute('stroke-width', '2.5');
     rect.setAttribute('stroke-dasharray', '4 3');
+  } else {
+    rect.setAttribute('stroke', meta.light); rect.setAttribute('stroke-width', '2');
   }
   svg.appendChild(rect);
   if (!ghost) {
@@ -1250,6 +1300,13 @@ function createTileSVG(value, options) {
     rim.setAttribute('d', 'M3,17 Q3,3 17,3 L47,3 Q61,3 61,17 L61,21 Q32,11 3,21 Z');
     rim.setAttribute('fill', '#ffffff'); rim.setAttribute('opacity', '0.22');
     svg.appendChild(rim);
+    const shade = document.createElementNS(ns, 'ellipse');
+    shade.setAttribute('cx', '32'); shade.setAttribute('cy', '53'); shade.setAttribute('rx', '16'); shade.setAttribute('ry', '4.5');
+    shade.setAttribute('fill', meta.dark); shade.setAttribute('fill-opacity', '0.22'); svg.appendChild(shade);
+    const spec = document.createElementNS(ns, 'ellipse');
+    spec.setAttribute('cx', '19'); spec.setAttribute('cy', '14'); spec.setAttribute('rx', '8'); spec.setAttribute('ry', '3.4');
+    spec.setAttribute('fill', '#ffffff'); spec.setAttribute('fill-opacity', '0.32');
+    spec.setAttribute('transform', 'rotate(-24 19 14)'); svg.appendChild(spec);
   }
   const shape = document.createElementNS(ns, 'g');
   shape.setAttribute('stroke', meta.stroke); shape.setAttribute('fill', 'none');
@@ -1788,6 +1845,9 @@ async function replayWaves(steps, sessionId) {
     gained += step.score;
     renderHUD();
     renderBoard();
+    const clearedTiles = step.clearedCells.map((p) => { const t = state.grid[p.r] && state.grid[p.r][p.c]; return [p.r, p.c, t ? t.v : 1]; });
+    fxShardWave(clearedTiles);
+    if (step.wave > 1) fxRingAtCells(step.clearedCells);
     await JPH.sleepFor('clear');
     if (sessionId !== state.levelSessionId) return -1;
     applyWaveStep(state.grid, state.terrain, step);
@@ -1797,6 +1857,7 @@ async function replayWaves(steps, sessionId) {
       state.cellAnims[cellKey(s.to.r, s.to.c)] = { cls: 'animate-swap', sx: '0%', sy: '-100%' };
     }
     renderBoard();
+    step.rises.forEach((t, idx) => fxSparkleCell(t.r, t.c, fxFaceLight(t.to), Math.min(0.15, idx * 0.04)));
     await JPH.sleepFor('slide');
     if (sessionId !== state.levelSessionId) return -1;
     state.cellAnims = {};
@@ -1831,6 +1892,7 @@ async function commitSwap(a, b) {
   if (sessionId !== state.levelSessionId) return;
   state.cellAnims = {};
 
+  [a, b].forEach((cell) => { const t = state.grid[cell.r] && state.grid[cell.r][cell.c]; fxSparkleCell(cell.r, cell.c, t ? fxFaceLight(t.v) : null); });
   const res1 = await replayWaves(sim.phases.swap.waves, sessionId);
   if (res1 === -1) return;
   gainedThisTurn += res1;
@@ -1848,6 +1910,8 @@ async function commitSwap(a, b) {
     state.cellAnims[cellKey(arrivalCell.r, arrivalCell.c)] = 'animate-place';
     sound.playPlace();
     renderBoard();
+    fxSparkleCell(arrivalCell.r, arrivalCell.c, fxFaceLight(arrivalValue));
+    if (window.JPHFX) { const ctr = fxCellCenter(arrivalCell.r, arrivalCell.c); if (ctr) window.JPHFX.ring(ctr.x, ctr.y, { color: '#bfe3ff', r1: 30, width: 3.5 }); }
     await JPH.sleepFor('place');
     if (sessionId !== state.levelSessionId) return;
     state.cellAnims = {};
@@ -1863,6 +1927,10 @@ async function commitSwap(a, b) {
     addScore(sim.chargeBonus);
     gainedThisTurn += sim.chargeBonus;
     spawnScorePopup(sim.chargeHits, sim.chargeBonus, 1, 'CHARGED');
+    if (window.JPHFX) {
+      const scoreEl = document.getElementById('hud-score');
+      for (const cell of sim.chargeHits || []) { const ctr = fxCellCenter(cell.r, cell.c); if (ctr && scoreEl);}
+    }
     // Copy final charge counts (replay only changed tiles / brittle walls).
     for (let r = 0; r < state.terrain.length; r++) {
       for (let c = 0; c < state.terrain[r].length; c++) {
@@ -2070,6 +2138,7 @@ function ensurePlayableAfterClear() {
 function reviveBoard() {
   const sessionId = state.levelSessionId;
   const toRemove = Math.min(6, Math.max(0, tileCountNow() - 2));
+  const reviveTiles = toRemove > 0 ? pickSpreadClearCells(toRemove).map(([r, c]) => { const t = state.grid[r] && state.grid[r][c]; return t ? [r, c, t.v] : null; }).filter(Boolean) : [];
   if (toRemove > 0) removeSpreadTiles(toRemove);
   state.cellAnims = {};
   ensurePlayableAfterClear();
@@ -2080,6 +2149,7 @@ function reviveBoard() {
   state.hoverCell = null;
   hideEndOverlay();
   renderAll();
+  fxShardWave(reviveTiles);
   window.setTimeout(() => {
     if (sessionId !== state.levelSessionId) return;
     state.cellAnims = {};
@@ -2268,6 +2338,11 @@ function showLevelCompleteOverlay() {
   updatePowerupButtons();
   syncOverlayCompact();
   renderLevelTabs();
+  if (window.JPHFX) {
+    window.JPHFX.confetti({ count: 90 });
+    const card = overlay.querySelector('.overlay-card');
+    if (card) window.JPHFX.celebrate(card, { perPoint: 5 });
+  }
   try {
     JPH.bridge.interstitial('roundabout_level_complete');
   } catch (e) {}
@@ -2428,6 +2503,7 @@ function scheduleBoardFit() {
 JPH.input.watchBoardFit(scheduleBoardFit);
 
 // Boot into the highest unlocked level (Level 1 shows the soft tutorial cue).
+if (window.JPHFX) window.JPHFX.init();
 JPH.tutorial.init({ rule: 'Swap touching tiles to make a clockwise rising block' });
 startLevel(state.unlockedLevel);
 scheduleBoardFit();

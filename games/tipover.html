@@ -6,24 +6,26 @@
 <title>Tipover — Flip a Tile, Tip a Flank</title>
 <link rel="stylesheet" href="jph-common.css" />
 <style>
+  /* Theme: frost crystal — hero: tipping square tile */
   :root {
-    --accent: #317178; --accent-light: #3d9ba5;
+    --stage-glow: #1d3a5c; --stage-deep: #0e1e33;
+    --accent: #7cc4ff; --accent-light: #b3dcff;
+    --tile1-fill: #f05a28; --tile1-stroke: #fff3e6; --tile1-dark: #a83a12; --tile1-light: #ff8a5c;
+    --tile2-fill: #1e93e6; --tile2-stroke: #eaf6ff; --tile2-dark: #125f99; --tile2-light: #7cc4ff;
     --power-shuffle: #4b3178; --power-shuffle-hover: #3f2966;
     --power-clear: #d57247; --power-clear-hover: #be6640;
-    --tile1-fill: #c9653a; --tile1-stroke: #fff3e6;
-    --tile2-fill: #2d7fb8; --tile2-stroke: #eef3fa;
   }
   .preview-src-ring { box-shadow: inset 0 0 0 2px rgba(31,36,33,0.45) !important; }
   .preview-flank-ring { box-shadow: inset 0 0 0 2.5px #b19925 !important; border-style: dashed !important; border-color: #b19925 !important; }
-  .gate-cell { border-style: dashed !important; border-color: #317178 !important; }
-  .portal-cell { border-style: dashed !important; border-color: #317178 !important; background: #e9e4d5 !important; }
+  .gate-cell { border-style: dashed !important; border-color: #7cc4ff !important; }
+  .portal-cell { border-style: dashed !important; border-color: #7cc4ff !important; background: #274a73 !important; }
   .spawn-outline {
-    position: absolute; inset: 3px; border: 1.5px dashed rgba(47,122,120,0.5); border-radius: 10px;
+    position: absolute; inset: 3px; border: 1.5px dashed rgba(124,196,255,0.55); border-radius: 10px;
     z-index: 5; pointer-events: none;
   }
   .preview-badge-flip { background: #b19925; color: #ffffff; font-size: 11px; padding: 0 4px; }
   .anchor-dot {
-    position: absolute; width: 7px; height: 7px; border-radius: 9999px; background: #1f2421;
+    position: absolute; width: 7px; height: 7px; border-radius:2px;transform:rotate(45deg); background: #1f2421;
     border: 1.5px solid #fbf9f5; z-index: 8; pointer-events: none; box-shadow: 0 1px 1px rgba(31,36,33,0.35);
   }
   .anchor-dot:nth-child(1) { left: 2px; top: 2px; }
@@ -32,12 +34,12 @@
   .anchor-dot:nth-child(4) { right: 2px; bottom: 2px; }
   .gate-badge {
     position: absolute; top: 1px; right: 1px; width: 16px; height: 16px; z-index: 9; pointer-events: none;
-    color: #317178; filter: drop-shadow(0 1px 1px rgba(31,36,33,0.25));
+    color: #7cc4ff; filter: drop-shadow(0 1px 1px rgba(31,36,33,0.25));
   }
   .portal-badge {
     position: absolute; top: 1px; left: 1px; min-width: 15px; height: 15px; padding: 0 2px; z-index: 9;
-    display: grid; place-items: center; border-radius: 9999px; background: #fbf9f5; border: 1px solid #317178;
-    color: #317178; font-size: 9px; font-weight: 800; pointer-events: none;
+    display: grid; place-items: center; border-radius:5px; background: #0e1e33; border: 1px solid #7cc4ff;
+    color: #7cc4ff; font-size: 9px; font-weight: 800; pointer-events: none;
   }
 </style>
 </head>
@@ -51,7 +53,7 @@
           </svg>
         </button>
       </div>
-      <span class="jph-game-title-wrap"><button type="button" class="jph-game-icon-btn" data-jph-icon-download="tipover.svg" title="Download Tipover icon (SVG)" aria-label="Download Tipover icon as SVG"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>Tipover — square tile tipping over into flank circle tiles</title><rect x="0" y="0" width="64" height="64" rx="12" fill="#e6e1d6"/><rect x="2" y="37" width="60" height="20" rx="6" fill="#efeae0"/><ellipse cx="36" cy="55.5" rx="11" ry="1.6" fill="#1f2421" opacity="0.1"/><circle cx="13.5" cy="47" r="9.5" fill="#c9653a" stroke="#fff3e6" stroke-width="1.4"/><ellipse cx="10.2" cy="41.9" rx="3.3" ry="1.8" fill="#ffffff" opacity="0.28" transform="rotate(-25 10.2 41.9)"/><circle cx="13.5" cy="47" r="5.5" fill="none" stroke="#fff3e6" stroke-width="1.6"/><circle cx="13.5" cy="47" r="1.5" fill="#fff3e6"/><g transform="rotate(30 42.5 55)"><rect x="20.5" y="33" width="22" height="22" rx="4.8" fill="#2d7fb8" stroke="#eef3fa" stroke-width="1.4"/><path d="M20.5 38.3Q20.5 33 25.8 33h11.4q5.3 0 5.3 5.3v1.7Q31.5 35.6 20.5 40Z" fill="#ffffff" opacity="0.22"/><rect x="25.8" y="38.3" width="11.4" height="11.4" fill="none" stroke="#eef3fa" stroke-width="2"/><rect x="29.3" y="41.8" width="4.4" height="4.4" fill="#eef3fa"/></g><circle cx="52.5" cy="47" r="9.5" fill="#c9653a" stroke="#fff3e6" stroke-width="1.4"/><ellipse cx="49.2" cy="41.9" rx="3.3" ry="1.8" fill="#ffffff" opacity="0.28" transform="rotate(-25 49.2 41.9)"/><circle cx="52.5" cy="47" r="5.5" fill="none" stroke="#fff3e6" stroke-width="1.6"/><circle cx="52.5" cy="47" r="1.5" fill="#fff3e6"/><path d="M22 28Q32 12 47 18" fill="none" stroke="#1f2421" stroke-width="2.4" stroke-linecap="round"/><path d="M41.5 13.5L47.5 18l-5.5 4.5" fill="none" stroke="#1f2421" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h1 class="jph-title">Tipover</h1></span>
+      <span class="jph-game-title-wrap"><button type="button" class="jph-game-icon-btn" data-jph-icon-download="tipover.svg" title="Download Tipover icon (SVG)" aria-label="Download Tipover icon as SVG"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>Tipover — frost square tile tipping on its corner</title><rect x="2" y="2" width="60" height="60" rx="14" fill="#0e1e33" stroke="#2b5a8a" stroke-width="2"/><ellipse cx="32" cy="53" rx="16" ry="3" fill="#000000" opacity="0.45"/><g transform="rotate(28 32 32)"><rect x="14" y="13.5" width="36" height="36" rx="8" fill="#125f99"/><rect x="14" y="11" width="36" height="36" rx="8" fill="#1e93e6" stroke="#b3dcff" stroke-width="2.5"/><ellipse cx="23" cy="19" rx="7" ry="3" fill="#ffffff" opacity="0.35" transform="rotate(-24 23 19)"/><rect x="23" y="20" width="18" height="18" fill="none" stroke="#eaf6ff" stroke-width="4"/></g></svg></button><h1 class="jph-title">Tipover</h1></span>
       <div class="jph-header-side jph-header-side--right">
         <button id="level-pill-btn" type="button" class="level-pill" title="Select Level" aria-label="Select Level">
           <span class="lab">Level</span><span id="hud-level" class="val">1</span>
@@ -128,6 +130,7 @@
   </div>
 
 <script src="jph-shell.js"></script>
+  <script src="jph-fx.js"></script>
   <script>
     /**
      * TIPOVER — two-faced flip-and-tip diagonal puzzle.
@@ -1113,6 +1116,8 @@
           renderHUD();
           renderBoard();
           spawnScorePopup(w.clearedCoords, w.waveScore, w.wave, w.lines.length);
+          fxShardWave(w.clearedCoords.map((cell) => { const tt = state.grid[cell.r] && state.grid[cell.r][cell.c]; return [cell.r, cell.c, tt ? tt.face : FACE_CIRCLE]; }));
+          if (w.wave > 1) fxRingAtCells(w.clearedCoords);
           await JPH.sleepFor('clearHold');
           if (token !== resolveSequence) return false;
           state.grid = cloneGrid(w.snapshotAfter);
@@ -1126,6 +1131,7 @@
             if (t && !t.anim) t.anim = 'unlock';
           }
           renderBoard();
+          w.flipCells.forEach((fc, idx) => fxSparkleCell(fc.r, fc.c, fxTilePalette(fc.to).light, Math.min(0.15, idx * 0.04)));
           await JPH.sleepFor('flip');
           if (token !== resolveSequence) return false;
           clearTransientAnimations();
@@ -1152,6 +1158,7 @@
         await JPH.sleepFor('slide');
         if (token !== resolveSequence) return;
         clearTransientAnimations();
+        fxLandCell(sim.landing.r, sim.landing.c, sim.movedFace);
 
         if (sim.waves.length > 0) {
           const ok = await animateWaves(sim.waves);
@@ -1180,6 +1187,7 @@
           await JPH.sleepFor('place');
           if (token !== resolveSequence) return;
           clearTransientAnimations();
+          fxLandCell(plan.landing.r, plan.landing.c, plan.face);
 
           // A spawn-formed alternating diagonal resolves now (wave count
           // restarts); no second spawn occurs this turn.
@@ -1423,15 +1431,23 @@
     // =========================================================================
     // RENDERING: FACE TILES, TERRAIN, BOARD, QUEUE, PREVIEW
     // =========================================================================
+    const FACE_PALETTE_DEFAULTS = {
+      circle: { fill: '#f05a28', stroke: '#fff3e6', dark: '#a83a12', light: '#ff8a5c' },
+      square: { fill: '#1e93e6', stroke: '#eaf6ff', dark: '#125f99', light: '#7cc4ff' }
+    };
     function createFaceSVG(faceArg, options = {}) {
       const ghost = !!options.ghost;
       const face = (faceArg && typeof faceArg === 'object') ? (faceArg.face != null ? faceArg.face : faceArg.val) : faceArg;
       const isSquare = face === FACE_SQUARE;
-      const basePal = isSquare ? { fill: '#2d7fb8', stroke: '#eef3fa' } : { fill: '#c9653a', stroke: '#fff3e6' };
+      const basePal = isSquare ? FACE_PALETTE_DEFAULTS.square : FACE_PALETTE_DEFAULTS.circle;
       const palKey = isSquare ? '--tile2' : '--tile1';
-      const pal = (options.palette && options.palette[palKey + '-fill'])
-        ? { fill: options.palette[palKey + '-fill'], stroke: options.palette[palKey + '-stroke'] || basePal.stroke }
-        : basePal;
+      const pal = { ...basePal };
+      if (options.palette) {
+        if (options.palette[palKey + '-fill']) pal.fill = options.palette[palKey + '-fill'];
+        if (options.palette[palKey + '-stroke']) pal.stroke = options.palette[palKey + '-stroke'];
+        if (options.palette[palKey + '-dark']) pal.dark = options.palette[palKey + '-dark'];
+        if (options.palette[palKey + '-light']) pal.light = options.palette[palKey + '-light'];
+      }
       const ns = 'http://www.w3.org/2000/svg';
       const svg = document.createElementNS(ns, 'svg');
       svg.setAttribute('viewBox', '0 0 64 64');
@@ -1440,20 +1456,31 @@
       function el(name, attrs) {
         const node = document.createElementNS(ns, name);
         for (const k in attrs) node.setAttribute(k, String(attrs[k]));
+        svg.appendChild(node);
         return node;
       }
       if (face === FACE_SQUARE) {
+        const shade = el('rect', { x: 7, y: 9.5, width: 50, height: 50, rx: 11, fill: pal.dark });
+        if (ghost) shade.setAttribute('stroke-dasharray', '5 3');
         const main = el('rect', { x: 7, y: 7, width: 50, height: 50, rx: 11, fill: pal.fill, stroke: pal.stroke, 'stroke-width': 3 });
         if (ghost) { main.setAttribute('fill-opacity', '0.4'); main.setAttribute('stroke-dasharray', '5 3'); }
-        svg.appendChild(main);
-        if (!ghost) svg.appendChild(el('path', { d: 'M7,19 Q7,7 19,7 L45,7 Q57,7 57,19 L57,23 Q32,13 7,23 Z', fill: '#ffffff', opacity: 0.22 }));
+        if (!ghost) {
+          el('rect', { x: 13.5, y: 13.5, width: 37, height: 37, fill: 'none', stroke: pal.light, 'stroke-width': 2, opacity: 0.55 });
+          el('ellipse', { cx: 24, cy: 19, rx: 9, ry: 3.8, fill: '#ffffff', opacity: 0.32, transform: 'rotate(-24 24 19)' });
+          el('ellipse', { cx: 32, cy: 50, rx: 15, ry: 4.5, fill: pal.dark, opacity: 0.18 });
+        }
         svg.appendChild(el('rect', { x: 19, y: 19, width: 26, height: 26, fill: 'none', stroke: pal.stroke, 'stroke-width': 4.5 }));
         svg.appendChild(el('rect', { x: 27, y: 27, width: 10, height: 10, fill: pal.stroke }));
       } else {
+        const shade = el('circle', { cx: 32, cy: 34.5, r: 26, fill: pal.dark });
+        if (ghost) shade.setAttribute('stroke-dasharray', '5 3');
         const main = el('circle', { cx: 32, cy: 32, r: 26, fill: pal.fill, stroke: pal.stroke, 'stroke-width': 3 });
         if (ghost) { main.setAttribute('fill-opacity', '0.4'); main.setAttribute('stroke-dasharray', '5 3'); }
-        svg.appendChild(main);
-        if (!ghost) svg.appendChild(el('ellipse', { cx: 23, cy: 18, rx: 9, ry: 5, fill: '#ffffff', opacity: 0.28, transform: 'rotate(-25 23 18)' }));
+        if (!ghost) {
+          el('circle', { cx: 32, cy: 32, r: 20.5, fill: 'none', stroke: pal.light, 'stroke-width': 2, opacity: 0.5 });
+          el('ellipse', { cx: 23, cy: 18, rx: 9, ry: 5, fill: '#ffffff', opacity: 0.28, transform: 'rotate(-25 23 18)' });
+          el('ellipse', { cx: 32, cy: 49, rx: 13, ry: 4.5, fill: pal.dark, opacity: 0.18 });
+        }
         svg.appendChild(el('circle', { cx: 32, cy: 32, r: 15, fill: 'none', stroke: pal.stroke, 'stroke-width': 4.5 }));
         svg.appendChild(el('circle', { cx: 32, cy: 32, r: 4, fill: pal.stroke }));
       }
@@ -1461,9 +1488,55 @@
     }
     JPH.registerBoard({ densityClass: 'dense', blockerClass: 'standard' });
   JPH.registerTiles({
-      paletteVars: ['--tile1-fill', '--tile1-stroke', '--tile2-fill', '--tile2-stroke'],
+      paletteVars: ['--tile1-fill', '--tile1-stroke', '--tile1-dark', '--tile1-light', '--tile2-fill', '--tile2-stroke', '--tile2-dark', '--tile2-light'],
       paint: (tile, ctx) => createFaceSVG(tile, ctx)
     });
+    // --- Royal VFX hooks (jph-fx.js; guarded so the game alone still runs) ---
+    function fxCellCenter(r, c) {
+      const el = document.querySelector(`.board-cell[data-row="${r}"][data-col="${c}"]`);
+      if (!el) return null;
+      const b = el.getBoundingClientRect();
+      if (!b.width) return null;
+      return { x: b.left + b.width / 2, y: b.top + b.height / 2, rect: { left: b.left, top: b.top, width: b.width, height: b.height } };
+    }
+    // Shard wave recoloured per cleared tile (budget 140), rippled from the
+    // first cleared cell (stagger <=160ms). Colours captured pre-removal by
+    // the caller; rects read post-render from .board-cell[data-row][data-col].
+    function fxShardWave(cellVals) {
+      if (!window.JPHFX || !cellVals.length) return;
+      const per = Math.max(4, Math.min(18, Math.round(140 / cellVals.length)));
+      const [or, oc] = cellVals[0];
+      for (const [r, c, val] of cellVals) {
+        const ctr = fxCellCenter(r, c);
+        if (!ctr) continue;
+        const pal = fxTilePalette(val);
+        const delay = Math.min(0.16, (Math.abs(r - or) + Math.abs(c - oc)) * 0.035);
+        window.JPHFX.shards(ctr.rect, { colors: [pal.fill, pal.light, pal.dark], count: per, delay });
+      }
+    }
+    function fxSparkleCell(r, c, color, delay) {
+      if (!window.JPHFX) return;
+      const ctr = fxCellCenter(r, c);
+      if (ctr) window.JPHFX.sparkle(ctr.x, ctr.y, { colors: color ? [color, '#fff6d8'] : undefined, count: 6, delay: delay || 0 });
+    }
+    function fxRingAtCells(cells, color) {
+      if (!window.JPHFX || !cells.length) return;
+      let x = 0, y = 0, n = 0;
+      for (const cell of cells) {
+        const ctr = fxCellCenter(cell.r, cell.c);
+        if (ctr) { x += ctr.x; y += ctr.y; n++; }
+      }
+      if (n) window.JPHFX.ring(x / n, y / n, { color: color || '#b3dcff' });
+    }
+    // Sparkle + ring where a placed/moved tile lands.
+    function fxLandCell(r, c, val) {
+      if (!window.JPHFX) return;
+      const light = fxTilePalette(val).light;
+      fxSparkleCell(r, c, light);
+      const ctr = fxCellCenter(r, c);
+      if (ctr) window.JPHFX.ring(ctr.x, ctr.y, { color: light, r1: 30, width: 3.5 });
+    }
+    function fxTilePalette(face){const p=face===FACE_SQUARE?FACE_PALETTE_DEFAULTS.square:FACE_PALETTE_DEFAULTS.circle;return {fill:p.fill,light:p.light,dark:p.dark};}
 
     function createTerrainOverlaySVG(cellTerrain) {
       if (!cellTerrain || cellTerrain.type === 'floor') return null;
@@ -1486,18 +1559,18 @@
           svg.appendChild(el('polyline', { points: '32,14 28,28 36,38 30,52', fill: 'none', stroke: '#1f2421', 'stroke-width': 2.5, 'stroke-linecap': 'round' }));
           const hp = Math.max(0, Math.min(2, Number(cellTerrain.hp) || 2));
           for (let i = 0; i < 2; i++) {
-            svg.appendChild(el('circle', { cx: String(26 + i * 12), cy: '58', r: '3', fill: i < hp ? '#1f2421' : 'none', stroke: '#1f2421', 'stroke-width': 1.5 }));
+            svg.appendChild(el('rect', { x: String(21 + i * 12), y: '56', width: '9', height: '3.4', rx: '1.7', fill: i < hp ? '#1f2421' : 'none', stroke: '#1f2421', 'stroke-width': 1.5 }));
           }
         }
       } else if (cellTerrain.type === 'gate') {
         const deg = { N: -90, E: 0, S: 90, W: 180 }[cellTerrain.dir] || 0;
         const g = el('g', { transform: `rotate(${deg} 32 32)`, opacity: 0.55 });
-        g.appendChild(el('polyline', { points: '22,20 36,32 22,44', fill: 'none', stroke: '#317178', 'stroke-width': 4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
-        g.appendChild(el('polyline', { points: '34,20 48,32 34,44', fill: 'none', stroke: '#317178', 'stroke-width': 4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
+        g.appendChild(el('polyline', { points: '22,20 36,32 22,44', fill: 'none', stroke: '#7cc4ff', 'stroke-width': 4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
+        g.appendChild(el('polyline', { points: '34,20 48,32 34,44', fill: 'none', stroke: '#7cc4ff', 'stroke-width': 4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
         svg.appendChild(g);
       } else if (cellTerrain.type === 'portal') {
-        svg.appendChild(el('circle', { cx: 32, cy: 32, r: 20, fill: 'rgba(47,122,120,0.10)', stroke: '#317178', 'stroke-width': 2.5, 'stroke-dasharray': '5 4' }));
-        svg.appendChild(el('circle', { cx: 32, cy: 32, r: 11, fill: 'none', stroke: '#317178', 'stroke-width': 2, opacity: 0.7 }));
+        svg.appendChild(el('circle', { cx: 32, cy: 32, r: 20, fill: 'rgba(47,122,120,0.10)', stroke: '#7cc4ff', 'stroke-width': 2.5, 'stroke-dasharray': '5 4' }));
+        svg.appendChild(el('circle', { cx: 32, cy: 32, r: 11, fill: 'none', stroke: '#7cc4ff', 'stroke-width': 2, opacity: 0.7 }));
       }
       return svg;
     }
@@ -1892,7 +1965,7 @@
       JPH.spawnScorePopup({
         cells: clearedCells, points,
         chips: [
-          lineCount > 1 ? { text: lineCount + ' diagonals', bg: '#317178' } : null,
+          lineCount > 1 ? { text: lineCount + ' diagonals', bg: '#7cc4ff' } : null,
           wave > 1 ? { text: JPH.chainMultiplier(wave)+'× CHAIN', bg: '#d57247' } : null
         ],
         rows: state.grid.length, cols: state.grid[0] ? state.grid[0].length : 0
@@ -1918,6 +1991,7 @@
       document.getElementById('overlay-restart-btn').textContent = 'Replay';
       document.getElementById('overlay-revive-btn').classList.add('hidden');
       overlay.classList.remove('hidden');
+      if(window.JPHFX){window.JPHFX.confetti({count:90});const card=overlay.querySelector('.overlay-card');if(card)window.JPHFX.celebrate(card,{perPoint:5});}
       updatePowerupButtons();
       syncOverlayCompact();
       renderLevelTabs();
@@ -2309,6 +2383,7 @@ JPH.bindHintTaps(boardGridEl, cellHintAt);
 
     JPH.tutorial.init({ rule: 'Flip a tile into an empty cell to build alternating diagonals of four' });
     // Boot into highest unlocked level
+    if (window.JPHFX) window.JPHFX.init();
     startLevel(state.unlockedLevel);
     scheduleBoardFit();
   </script>

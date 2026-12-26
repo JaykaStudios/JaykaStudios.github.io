@@ -7,13 +7,15 @@
 <link rel="stylesheet" href="jph-common.css" />
 <style>
   :root {
-    --accent: #317678; --accent-light: #3da2a5;
+    /* Theme: ember forge — hero: forged Heart tile */
+    --stage-glow: #5c2a16; --stage-deep: #2b1408;
+    --accent: #ff9a3c; --accent-light: #ffc27a;
     --power-shuffle: #5e3178; --power-shuffle-hover: #4c2563;
     --power-clear: #d5476a; --power-clear-hover: #bd3b5b;
     --gold: #d9b04a; --gold-hover: #c29a35;
-    --tile1-fill: #d5475f; --tile1-stroke: #fff6f0;
-    --tile2-fill: #d09a2e; --tile2-stroke: #fffaf0;
-    --tile3-fill: #317678; --tile3-stroke: #eef7f6;
+    --tile1-fill: #e2324b; --tile1-stroke: #fff6f0; --tile1-dark: #9e1b32; --tile1-light: #ff7a8a;
+    --tile2-fill: #f0a91e; --tile2-stroke: #fffaf0; --tile2-dark: #b96f06; --tile2-light: #ffd76a;
+    --tile3-fill: #0f766e; --tile3-stroke: #eef7f6; --tile3-dark: #084f4a; --tile3-light: #34c9bb;
   }
 .cell-brittle { background: #d9d0bc; cursor: default; }
 .cell-shutter { background: #dfe8e2; cursor: not-allowed; }
@@ -25,7 +27,7 @@
     display: grid; place-items: center; border-radius: 9999px; font-size: 10px; font-weight: 800; line-height: 1;
     pointer-events: none; background: #5e3178; color: #fbf9f5; box-shadow: 0 1px 2px rgba(31,36,33,0.22); }
 .terrain-pips-badge { position: absolute; bottom: -6px; right: -6px; z-index: 12; min-width: 18px; height: 18px; padding: 0 4px;
-    display: grid; place-items: center; border-radius: 9999px; font-size: 10px; font-weight: 800; line-height: 1;
+    display: grid; place-items: center; border-radius:5px; font-size: 10px; font-weight: 800; line-height: 1;
     pointer-events: none; background: #317678; color: #fbf9f5; box-shadow: 0 1px 2px rgba(31,36,33,0.22); }
 .dormant-bracket { position: absolute; inset: 2px; z-index: 10; border: 2px dashed var(--accent); border-radius: 12px;
     pointer-events: none; animation: dormantBracketPulse 1.4s ease-in-out infinite; }
@@ -42,7 +44,7 @@
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
       </button>
     </div>
-    <span class="jph-game-title-wrap"><button class="jph-game-icon-btn" data-jph-icon-download="bullseye.svg" title="Download Bullseye icon (SVG)" aria-label="Download Bullseye icon as SVG"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>Bullseye — coral arms around an amber Heart centre on a plus cross</title><rect x="0" y="0" width="64" height="64" rx="12" fill="#e6e1d6"/><circle cx="32" cy="10" r="7" fill="#d5475f"/><circle cx="32" cy="54" r="7" fill="#d5475f"/><circle cx="10" cy="32" r="7" fill="#d5475f"/><circle cx="54" cy="32" r="7" fill="#d5475f"/><rect x="21" y="21" width="22" height="22" rx="7" fill="#d09a2e"/><path d="M32 39 C24 32 24 26 28 26 C30 26 32 28 32 30 C32 28 34 26 36 26 C40 26 40 32 32 39 Z" fill="none" stroke="#fffaf0" stroke-width="3" stroke-linejoin="round"/><polygon points="32,27.5 35.5,34 28.5,34" fill="#fffaf0"/></svg></button><h1 class="jph-title">Bullseye</h1></span>
+    <span class="jph-game-title-wrap"><button class="jph-game-icon-btn" data-jph-icon-download="bullseye.svg" title="Download Bullseye icon (SVG)" aria-label="Download Bullseye icon as SVG"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>Bullseye — forged Heart tile</title><rect x="8" y="12" width="48" height="48" rx="12" fill="#d9c2b8"/><rect x="8" y="9" width="48" height="48" rx="12" fill="#fbf3ee" stroke="#e2324b" stroke-width="3"/><ellipse cx="22" cy="21" rx="8" ry="3.5" fill="#ffffff" opacity="0.35" transform="rotate(-24 22 21)"/><path d="M32 47 C17 35 18.5 23 26 23 C29.5 23 32 26.5 32 29.5 C32 26.5 34.5 23 38 23 C45.5 23 47 35 32 47 Z" fill="#e2324b"/></svg></button><h1 class="jph-title">Bullseye</h1></span>
     <div class="jph-header-side jph-header-side--right">
       <button id="level-pill-btn" type="button" class="level-pill" title="Select Level" aria-label="Select Level" aria-haspopup="dialog">
         <span class="lab">Level</span><span id="hud-level" class="val">1</span>
@@ -117,6 +119,7 @@
 </div>
 
 <script src="jph-shell.js"></script>
+<script src="jph-fx.js"></script>
 <script>
 /**
  * BULLSEYE — Forge & Fall.
@@ -146,11 +149,11 @@ const ORTHO = [[-1, 0], [1, 0], [0, -1], [0, 1]];
 const DIAG = [[-1, -1], [-1, 1], [1, -1], [1, 1]];
 const ALL8 = ORTHO.concat(DIAG);
 const COLOUR_META = [
-  { name: 'coral', symbol: '●', symbolName: 'disc', fill: '#d5475f', stroke: '#fff6f0' },
-  { name: 'amber', symbol: '▲', symbolName: 'triangle', fill: '#d09a2e', stroke: '#fffaf0' },
-  { name: 'teal', symbol: '■', symbolName: 'square', fill: '#317678', stroke: '#eef7f6' }
+  { name: 'coral', symbol: '●', symbolName: 'disc', fill: '#e2324b', stroke: '#fff6f0', dark: '#9e1b32', light: '#ff7a8a' },
+  { name: 'amber', symbol: '▲', symbolName: 'triangle', fill: '#f0a91e', stroke: '#fffaf0', dark: '#b96f06', light: '#ffd76a' },
+  { name: 'teal', symbol: '■', symbolName: 'square', fill: '#0f766e', stroke: '#eef7f6', dark: '#084f4a', light: '#34c9bb' }
 ];
-const HEART_META = { name: 'Heart', symbol: '♥', symbolName: 'heart', fill: '#fbf3ee', stroke: '#d5475f' };
+const HEART_META = { name: 'Heart', symbol: '♥', symbolName: 'heart', fill: '#fbf3ee', stroke: '#e2324b', dark: '#d9c2b8', light: '#ffffff' };
 const SPECIAL_META = {
   bomb: { name: 'Bomb', symbol: 'bomb' },
   rocket: { name: 'Rocket', symbol: 'rocket' },
@@ -1202,9 +1205,69 @@ function startLevel(requestedLevel) {
 // =========================================================================
 JPH.registerBoard({ densityClass: 'sparse', blockerClass: 'standard' });
   JPH.registerTiles({
-  paletteVars: ['--tile1-fill', '--tile1-stroke', '--tile2-fill', '--tile2-stroke', '--tile3-fill', '--tile3-stroke'],
+  paletteVars: ['--tile1-fill', '--tile1-stroke', '--tile1-dark', '--tile1-light', '--tile2-fill', '--tile2-stroke', '--tile2-dark', '--tile2-light', '--tile3-fill', '--tile3-stroke', '--tile3-dark', '--tile3-light'],
   paint: (tile, ctx) => createTileSVG(tile, { ghost: ctx.ghost, palette: ctx.palette })
 });
+
+// --- Ember forge VFX hooks (jph-fx.js; guarded fire-and-forget) ---
+function fxCellCenter(r, c) {
+  const el = document.querySelector(`.board-cell[data-row="${r}"][data-col="${c}"]`);
+  if (!el) return null;
+  const b = el.getBoundingClientRect();
+  if (!b.width) return null;
+  return { x: b.left + b.width / 2, y: b.top + b.height / 2, rect: { left: b.left, top: b.top, width: b.width, height: b.height } };
+}
+function fxPalForTile(tile) {
+  if (!tile || typeof tile !== 'object') return COLOUR_META[tileColourOf(tile)];
+  if (tile.heart) return { fill: HEART_META.stroke, light: '#ff7a8a', dark: '#9e1b32' };
+  if (tile.special === 'bomb' || tile.special === 'fuse') return { fill: '#3a3f4a', light: '#8a93a5', dark: '#22252d' };
+  if (tile.special === 'rocket') return { fill: '#5e3178', light: '#a06ac8', dark: '#3d1f52' };
+  if (tile.special === 'blight') return { fill: '#75813d', light: '#b5c46a', dark: '#4c5a24' };
+  return COLOUR_META[tileColourOf(tile)];
+}
+// Colours are captured BEFORE removal; rects are measured AFTER render.
+function fxCaptureCells(cells) {
+  return (cells || []).map((p) => {
+    const t = state.grid[p.r] && state.grid[p.r][p.c];
+    return [p.r, p.c, fxPalForTile(t)];
+  });
+}
+function fxShardWave(cellPals) {
+  if (!window.JPHFX || !cellPals || !cellPals.length) return;
+  const per = Math.max(4, Math.min(18, Math.round(140 / cellPals.length)));
+  const [or, oc] = cellPals[0];
+  for (const [r, c, pal] of cellPals) {
+    const ctr = fxCellCenter(r, c);
+    if (!ctr || !pal) continue;
+    const delay = Math.min(0.16, (Math.abs(r - or) + Math.abs(c - oc)) * 0.035);
+    window.JPHFX.shards(ctr.rect, { colors: [pal.fill, pal.light, pal.dark].filter(Boolean), count: per, delay });
+  }
+}
+function fxSparkleCell(r, c, color, delay) {
+  if (!window.JPHFX) return;
+  const ctr = fxCellCenter(r, c);
+  if (ctr) window.JPHFX.sparkle(ctr.x, ctr.y, { colors: color ? [color, '#fff6d8'] : undefined, count: 6, delay: delay || 0 });
+}
+function fxRingAtCells(cells, color) {
+  if (!window.JPHFX || !cells || !cells.length) return;
+  let x = 0, y = 0, n = 0;
+  for (const cell of cells) {
+    const r = Array.isArray(cell) ? cell[0] : cell.r;
+    const c = Array.isArray(cell) ? cell[1] : cell.c;
+    const ctr = fxCellCenter(r, c);
+    if (ctr) { x += ctr.x; y += ctr.y; n++; }
+  }
+  if (n) window.JPHFX.ring(x / n, y / n, { color: color || '#ff9a3c' });
+}
+
+function fxLandCell(r, c, tile) {
+  if (!window.JPHFX) return;
+  const pal = fxPalForTile(tile);
+  fxSparkleCell(r, c, pal && pal.light);
+  const ctr = fxCellCenter(r, c);
+  if (ctr) window.JPHFX.ring(ctr.x, ctr.y, { color: (pal && pal.light) || '#ff9a3c', r1: 30, width: 3.5 });
+}
+
 function tileColourOf(tile) {
   if (tile == null) return 0;
   if (typeof tile === 'object') return normColour(tile.color);
@@ -1226,7 +1289,7 @@ function createTileSVG(tile, options) {
   const dir = isTileObj ? (tile.dir || null) : null;
   const idx = tileColourOf(tile);
   const metaBase = COLOUR_META[idx];
-  const meta = opts.palette ? Object.assign({}, metaBase, { fill: opts.palette['--tile' + (idx + 1) + '-fill'] || metaBase.fill, stroke: opts.palette['--tile' + (idx + 1) + '-stroke'] || metaBase.stroke }) : metaBase;
+  const meta = opts.palette ? Object.assign({}, metaBase, { fill: opts.palette['--tile' + (idx + 1) + '-fill'] || metaBase.fill, stroke: opts.palette['--tile' + (idx + 1) + '-stroke'] || metaBase.stroke, dark: opts.palette['--tile' + (idx + 1) + '-dark'] || metaBase.dark || metaBase.fill, light: opts.palette['--tile' + (idx + 1) + '-light'] || metaBase.light || metaBase.fill }) : metaBase;
   const ns = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(ns, 'svg');
   svg.setAttribute('viewBox', '0 0 64 64');
@@ -1247,6 +1310,14 @@ function createTileSVG(tile, options) {
       el('rect', { x: '22', y: '22', width: '20', height: '20', rx: '3', fill });
     }
   };
+  // Materialised body: dark shade offset 2px down, main fill with a light
+  // rim, and a white specular ellipse inside the silhouette. Ghosts skip
+  // all of this and keep the dashed provisional outline below.
+  const addBody = (fill, rim, sw, dark) => {
+    el('rect', { x: '3', y: '5', width: '58', height: '58', rx: '14', fill: dark });
+    el('rect', { x: '3', y: '3', width: '58', height: '58', rx: '14', fill, stroke: rim, 'stroke-width': sw });
+    el('ellipse', { cx: '20', cy: '15', rx: '9', ry: '4', fill: '#ffffff', opacity: '0.35', transform: 'rotate(-24 20 15)' });
+  };
   if (opts.ghost) {
     el('rect', { x: '4', y: '4', width: '56', height: '56', rx: '14', fill: meta.fill, 'fill-opacity': '0.18', stroke: meta.fill, 'stroke-width': '3', 'stroke-dasharray': '6 4' });
     svg.style.opacity = '0.8';
@@ -1254,15 +1325,14 @@ function createTileSVG(tile, options) {
     return svg;
   }
   if (special === 'bomb' || special === 'fuse') {
-    const body = special === 'bomb' ? '#3a3f4a' : '#b3541e';
-    el('rect', { x: '3', y: '3', width: '58', height: '58', rx: '14', fill: body, stroke: '#fbf9f5', 'stroke-width': '2' });
+    addBody(special === 'bomb' ? '#3a3f4a' : '#b3541e', '#fbf9f5', '2', special === 'bomb' ? '#22252d' : '#7a3410');
     el('circle', { cx: '31', cy: '38', r: '12', fill: '#22252d', stroke: '#f5f5f5', 'stroke-width': '2' });
     el('path', { d: 'M36 29 Q42 18 50 17', fill: 'none', stroke: '#d9b04a', 'stroke-width': '3', 'stroke-linecap': 'round' });
     el('circle', { cx: '52', cy: '16', r: '3.5', fill: '#d9b04a' });
     return svg;
   }
   if (special === 'rocket') {
-    el('rect', { x: '3', y: '3', width: '58', height: '58', rx: '14', fill: '#5e3178', stroke: '#fbf9f5', 'stroke-width': '2' });
+    addBody('#5e3178', '#fbf9f5', '2', '#3d1f52');
     if (dir === 'V') {
       el('polygon', { points: '32,48 22,30 42,30', fill: '#fbf9f5' });
       el('rect', { x: '28', y: '16', width: '8', height: '12', fill: '#fbf9f5' });
@@ -1273,7 +1343,7 @@ function createTileSVG(tile, options) {
     return svg;
   }
   if (special === 'blight') {
-    el('rect', { x: '3', y: '3', width: '58', height: '58', rx: '14', fill: '#75813d', stroke: '#fbf9f5', 'stroke-width': '2' });
+    addBody('#75813d', '#fbf9f5', '2', '#4c5a24');
     el('circle', { cx: '22', cy: '24', r: '7', fill: '#4c5a24' });
     el('circle', { cx: '42', cy: '38', r: '9', fill: '#4c5a24' });
     el('circle', { cx: '30', cy: '46', r: '5', fill: '#39461a' });
@@ -1281,12 +1351,11 @@ function createTileSVG(tile, options) {
     return svg;
   }
   if (heart) {
-    el('rect', { x: '3', y: '3', width: '58', height: '58', rx: '14', fill: HEART_META.fill, stroke: HEART_META.stroke, 'stroke-width': '3' });
+    addBody(HEART_META.fill, HEART_META.stroke, '3', HEART_META.dark);
     el('path', { d: 'M32 54 C14 38 14 24 23 24 C28 24 32 28 32 33 C32 28 36 24 41 24 C50 24 50 38 32 54 Z', fill: HEART_META.stroke });
     return svg;
   }
-  el('rect', { x: '3', y: '3', width: '58', height: '58', rx: '14', fill: meta.fill });
-  el('path', { d: 'M3,17 Q3,3 17,3 L47,3 Q61,3 61,17 L61,21 Q32,11 3,21 Z', fill: '#ffffff', opacity: '0.22' });
+  addBody(meta.fill, meta.light, '2', meta.dark);
   addSymbol(meta.stroke);
   return svg;
 }
@@ -1672,6 +1741,8 @@ async function commitDropMove(r, c) {
       state.cellAnims = {};
     }
 
+    fxLandCell(destR, c, state.grid[destR] && state.grid[destR][c]);
+
     // Simultaneous run waves -> gravity -> rescan; then end-of-placement
     // hazards once (Fuse/Blight); a Fuse blast re-enters run waves.
     let wave = 0;
@@ -1700,6 +1771,10 @@ async function commitDropMove(r, c) {
         else if (step.forgedHearts.length) sound.playForge(wave);
         else sound.playClear(wave);
         renderBoard(); renderHUD();
+        fxShardWave(fxCaptureCells(step.clearedCells));
+        
+        for (const t of step.forgedHearts) fxSparkleCell(t.r, t.c, '#ff7a8a');
+        if (step.forgedHearts.length) fxRingAtCells(step.forgedHearts, '#ff7a8a');
         await JPH.sleepFor('clearHold');
         if (sessionId !== state.levelSessionId) return;
         applyWaveStep(state.grid, state.terrain, step);
@@ -1725,6 +1800,9 @@ async function commitDropMove(r, c) {
           if (immStep.detonatedSpecials && immStep.detonatedSpecials.length) sound.playBurst();
           else sound.playClear(wave);
           renderBoard(); renderHUD();
+          fxShardWave(fxCaptureCells(immStep.clearedCells));
+          
+          for (const t of immStep.forgedHearts) fxSparkleCell(t.r, t.c, '#ff7a8a');
           await JPH.sleepFor('clearHold');
           if (sessionId !== state.levelSessionId) return;
           applyWaveStep(state.grid, state.terrain, immStep);
@@ -1752,6 +1830,7 @@ async function commitDropMove(r, c) {
         }
         sound.playBurst();
         renderBoard();
+        fxShardWave(fxCaptureCells(endStep.fuseClearedCells));
         await JPH.sleepFor('clearHold');
         if (sessionId !== state.levelSessionId) return;
       }
@@ -2270,6 +2349,11 @@ function showLevelCompleteOverlay() {
   document.getElementById('overlay-restart-btn').textContent = 'Replay';
   document.getElementById('overlay-revive-btn').classList.add('hidden');
   overlay.classList.remove('hidden');
+  if (window.JPHFX) {
+    window.JPHFX.confetti({ count: 90 });
+    const card = overlay.querySelector('.overlay-card');
+    if (card) window.JPHFX.celebrate(card, { perPoint: 5 });
+  }
   updatePowerupButtons();
   syncOverlayCompact();
   renderLevelTabs();
@@ -2417,6 +2501,7 @@ JPH.input.watchBoardFit(scheduleBoardFit);
 
 // Boot into the highest unlocked level (Level 1 shows the soft tutorial cue).
 JPH.tutorial.init({ rule: 'Tap a column — match 3 to forge a Heart; Hearts are wildcards.' });
+if (window.JPHFX) window.JPHFX.init();
 startLevel(state.unlockedLevel);
 scheduleBoardFit();
 </script>

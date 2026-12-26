@@ -7,18 +7,20 @@
   <link rel="stylesheet" href="jph-common.css" />
   <style>
   :root {
-    --accent: #316f78;
+    /* Theme: deep tide — hero: sliding staircase tile */
+    --stage-glow: #14424e; --stage-deep: #0b2233;
+    --accent: #59c8e8; --accent-light: #9be4ff;
     --power-shuffle: #603178;
     --power-shuffle-hover: #522966;
     --power-clear: #d54763;
     --power-clear-hover: #be4059;
     --accent-teal: var(--accent);
-    --tile1-fill: #cf4258; --tile1-ink: #fff7f2;
-    --tile2-fill: #d2a32d; --tile2-ink: #fffaf0;
-    --tile3-fill: #2e7d6b; --tile3-ink: #f0fdfa;
-    --tile4-fill: #4049b8; --tile4-ink: #f2f5fc;
-    --border-soft: #e2dcd0;
-    --ink-muted: #686d67;
+    --tile1-fill: #e0324b; --tile1-ink: #fff7f2; --tile1-dark: #9e1b32; --tile1-light: #ff7a8a;
+    --tile2-fill: #f0a91e; --tile2-ink: #fffaf0; --tile2-dark: #9a6a06; --tile2-light: #ffd76a;
+    --tile3-fill: #16a67c; --tile3-ink: #f0fdfa; --tile3-dark: #0c6b4f; --tile3-light: #5ed9b8;
+    --tile4-fill: #3b54e0; --tile4-ink: #f2f5fc; --tile4-dark: #26359a; --tile4-light: #7b8cff;
+    --border-soft: #2a4a57;
+    --ink-muted: #a8c8d8;
   }
 .entry-btn:focus-visible{outline: 2px solid #316f78; outline-offset: 1px; z-index: 6;}
 #hud-keystone-badge{color: #af8625;}
@@ -47,7 +49,7 @@
 .tile-face .tile-num{font-weight: 800; font-variant-numeric: tabular-nums; font-size: 21px;}
 .tile-face .tile-marks{font-size: 7px; letter-spacing: 1.5px; margin-top: 2px; color: rgba(255,247,242,.88);}
 .tile-face.ghost{background: rgba(47,122,120,0.10); border: 2px dashed #316f78; color: #21636d; box-shadow: none;}
-.cell-badge{position: absolute; z-index: 8; min-width: 16px; height: 16px; padding: 0 3px; border-radius: 9999px;
+.cell-badge{position: absolute; z-index: 8; min-width: 16px; height: 16px; padding: 0 3px; border-radius:5px;
       display: flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 800; line-height: 1;
       box-shadow: 0 1px 2px rgba(31,36,33,0.25); font-variant-numeric: tabular-nums; white-space: nowrap;}
 .badge-order{top: 3px; left: 3px; background: #fbf9f5; border: 1.5px solid #1f2421; color: #1f2421;}
@@ -73,6 +75,26 @@
 .entry-strip-horizontal{ height: 26px; }
 .entry-strip-vertical{ width: 26px; }
 .entry-corner{ width: 26px; height: 26px; }}
+  /* Theme (deep tide): dark entry chrome + material tile faces (common gloss + vars) */
+  .entry-btn{background:#0d2b38;border-color:#2a5a6b;color:var(--accent-light);box-shadow:0 2px 3px rgba(0,0,0,0.4),inset 0 1px 0 rgba(255,255,255,0.14);}
+  .entry-btn:not(:disabled):hover{background:#14424e;}
+  .entry-btn:disabled{background:#10222e;color:#5b7d8a;border-color:#24404d;}
+  .entry-btn.selected{background:var(--accent);color:#06222e;border-color:#06222e;}
+  .entry-btn:focus-visible{outline-color:var(--accent-light);}
+  .board-cell.missing-cell{background-color:#0d2231;}
+  .board-cell.block-cell{background:#33505e;}
+  .board-cell.shutter-closed{background:#2a4552;}
+  .badge-order{background:#0d2b38;border-color:#59c8e8;color:#dff4ff;}
+  .badge-order.head,.badge-bonus,.badge-rise{background:#0f6f8c;border-color:#06222e;color:#eaf7ff;}
+  .badge-clock{background:#0d2b38;border-color:#5b7d8a;color:#cfe6f2;}
+  .badge-charged{background:#0d2b38;border-color:#59c8e8;color:#9be4ff;}
+  .board-cell.selected-landing{box-shadow:inset 0 0 0 3px var(--accent),0 2px 6px rgba(0,0,0,0.4) !important;border-color:var(--accent) !important;}
+  .board-cell.preview-lane{background:#10303e;}
+  .tile-face.ghost{background:rgba(89,200,232,0.10);border-color:#59c8e8;color:#9be4ff;}
+  .v1{box-shadow:inset 0 -4px 0 var(--tile1-dark),inset 0 2px 0 rgba(255,255,255,0.38),0 3px 4px rgba(0,0,0,0.35);border-color:var(--tile1-dark);}
+  .v2{box-shadow:inset 0 -4px 0 var(--tile2-dark),inset 0 2px 0 rgba(255,255,255,0.38),0 3px 4px rgba(0,0,0,0.35);border-color:var(--tile2-dark);}
+  .v3{box-shadow:inset 0 -4px 0 var(--tile3-dark),inset 0 2px 0 rgba(255,255,255,0.38),0 3px 4px rgba(0,0,0,0.35);border-color:var(--tile3-dark);}
+  .v4{box-shadow:inset 0 -4px 0 var(--tile4-dark),inset 0 2px 0 rgba(255,255,255,0.38),0 3px 4px rgba(0,0,0,0.35);border-color:var(--tile4-dark);}
   </style>
 </head>
 <body>
@@ -83,7 +105,7 @@
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"></path></svg>
         </button>
       </div>
-      <span class="jph-game-title-wrap"><button type="button" class="jph-game-icon-btn" data-jph-icon-download="stairslide.svg" title="Download Stairslide icon (SVG)" aria-label="Download Stairslide icon as SVG"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>Stairslide — 1-2-3-4 staircase tiles mid-slide</title><rect x="0" y="0" width="64" height="64" rx="7" fill="#e6e1d6"/><path d="M3 45L6 45" fill="none" stroke="#316f78" stroke-width="1.6" stroke-linecap="round"/><path d="M3 47.5L6 47.5" fill="none" stroke="#316f78" stroke-width="1.6" stroke-linecap="round"/><path d="M3 50L6 50" fill="none" stroke="#316f78" stroke-width="1.6" stroke-linecap="round"/><rect x="3" y="51.5" width="10" height="10" rx="3.5" fill="#f6f1e6" fill-opacity="0.45" stroke="#316f78" stroke-width="1.5" stroke-dasharray="3 2"/><rect x="16" y="37.5" width="10" height="10" rx="3.5" fill="#f6f1e6" fill-opacity="0.45" stroke="#316f78" stroke-width="1.5" stroke-dasharray="3 2"/><rect x="29" y="23.5" width="10" height="10" rx="3.5" fill="#f6f1e6" fill-opacity="0.45" stroke="#316f78" stroke-width="1.5" stroke-dasharray="3 2"/><rect x="42" y="9.5" width="10" height="10" rx="3.5" fill="#f6f1e6" fill-opacity="0.45" stroke="#316f78" stroke-width="1.5" stroke-dasharray="3 2"/><rect x="6" y="44" width="17" height="17" rx="5" fill="#f6f1e6" stroke="#1f2421" stroke-width="1.8"/><rect x="19" y="30" width="17" height="17" rx="5" fill="#f6f1e6" stroke="#1f2421" stroke-width="1.8"/><rect x="32" y="16" width="17" height="17" rx="5" fill="#f6f1e6" stroke="#1f2421" stroke-width="1.8"/><rect x="45" y="2" width="17" height="17" rx="5" fill="#316f78" stroke="#1f2421" stroke-width="1.8"/><path d="M16.01,55.95L14.69,55.95L14.69,50.99Q13.97,51.66 12.99,51.98L12.99,50.79Q13.51,50.62 14.11,50.15Q14.72,49.68 14.94,49.05L16.01,49.05Z" fill="#1f2421"/><path d="M29.81,40.73L29.81,41.95L25.19,41.95Q25.27,41.26 25.64,40.64Q26.02,40.01 27.12,38.99Q28.01,38.16 28.21,37.86Q28.49,37.45 28.49,37.06Q28.49,36.62 28.25,36.38Q28.01,36.14 27.6,36.14Q27.18,36.14 26.94,36.39Q26.7,36.64 26.66,37.22L25.35,37.08Q25.46,36 26.08,35.52Q26.7,35.05 27.63,35.05Q28.65,35.05 29.23,35.6Q29.81,36.15 29.81,36.96Q29.81,37.43 29.64,37.85Q29.48,38.27 29.11,38.73Q28.88,39.03 28.25,39.6Q27.63,40.17 27.46,40.36Q27.3,40.55 27.19,40.73Z" fill="#1f2421"/><path d="M38.22,26.07L39.49,25.91Q39.55,26.4 39.82,26.66Q40.09,26.92 40.47,26.92Q40.88,26.92 41.15,26.61Q41.43,26.3 41.43,25.77Q41.43,25.28 41.17,24.99Q40.9,24.69 40.51,24.69Q40.26,24.69 39.91,24.79L40.05,23.72Q40.59,23.73 40.87,23.49Q41.15,23.24 41.15,22.83Q41.15,22.49 40.95,22.28Q40.74,22.07 40.4,22.07Q40.06,22.07 39.82,22.31Q39.58,22.54 39.53,22.99L38.32,22.79Q38.44,22.16 38.7,21.79Q38.95,21.42 39.41,21.2Q39.87,20.99 40.43,20.99Q41.4,20.99 41.99,21.61Q42.47,22.12 42.47,22.75Q42.47,23.66 41.48,24.2Q42.08,24.32 42.43,24.76Q42.78,25.21 42.78,25.83Q42.78,26.73 42.12,27.37Q41.46,28.01 40.48,28.01Q39.54,28.01 38.93,27.47Q38.32,26.94 38.22,26.07Z" fill="#1f2421"/><path d="M53.84,13.95L53.84,12.57L51.03,12.57L51.03,11.41L54.01,7.05L55.12,7.05L55.12,11.41L55.97,11.41L55.97,12.57L55.12,12.57L55.12,13.95ZM53.84,11.41L53.84,9.06L52.26,11.41Z" fill="#fbf9f5"/></svg></button><h1 class="jph-title">Stairslide</h1></span>
+      <span class="jph-game-title-wrap"><button type="button" class="jph-game-icon-btn" data-jph-icon-download="stairslide.svg" title="Download Stairslide icon (SVG)" aria-label="Download Stairslide icon as SVG"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>Stairslide — sliding 4 tile atop the tide staircase</title><rect x="3" y="3" width="58" height="58" rx="13" fill="#0b2b3a" stroke="#59c8e8" stroke-width="2"/><path d="M11 57 L11 47 L22 47 L22 39 L33 39 L33 31 L44 31 L44 23 L53 23 L53 57 Z" fill="#0a4a5c"/><path d="M11 54 L11 44 L22 44 L22 36 L33 36 L33 28 L44 28 L44 20 L53 20 L53 54 Z" fill="#1a7f8c" stroke="#59c8e8" stroke-width="1.8" stroke-linejoin="round"/><rect x="38" y="5" width="17" height="17" rx="5" fill="#3b54e0" stroke="#7b8cff" stroke-width="1.8"/><ellipse cx="42.5" cy="9.5" rx="3" ry="1.3" fill="#ffffff" opacity="0.5" transform="rotate(-24 42.5 9.5)"/><text x="46.5" y="18.5" text-anchor="middle" font-size="15" font-weight="800" fill="#ffffff" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif">4</text></svg></button><h1 class="jph-title">Stairslide</h1></span>
       <div class="jph-header-side jph-header-side--right">
 
         <button id="level-pill-btn" type="button" class="level-pill" title="Select Level" aria-label="Select Level">
@@ -168,6 +190,7 @@
   </div>
 
   <script src="jph-shell.js"></script>
+  <script src="jph-fx.js"></script>
 <script>
     /**
      * STAIRSLIDE — slide the front queued number in from any board edge until it
@@ -1135,18 +1158,60 @@
     }
     JPH.registerBoard({ densityClass: 'standard', blockerClass: 'slide' });
   JPH.registerTiles({
-      paletteVars: ['--tile1-fill','--tile2-fill','--tile3-fill','--tile4-fill'],
+      paletteVars: ['--tile1-fill','--tile1-dark','--tile1-light','--tile2-fill','--tile2-dark','--tile2-light','--tile3-fill','--tile3-dark','--tile3-light','--tile4-fill','--tile4-dark','--tile4-light'],
       paint: (tile, ctx) => createTileFace(typeof tile === 'number' ? { val: tile } : tile, ctx && ctx.ghost ? { ghost: true } : {})
     });
+
+    // --- Royal VFX hooks (jph-fx.js; guarded fire-and-forget) ---
+    const FX_TILE_COLORS = {
+      1: { fill: '#e0324b', dark: '#9e1b32', light: '#ff7a8a' },
+      2: { fill: '#f0a91e', dark: '#9a6a06', light: '#ffd76a' },
+      3: { fill: '#16a67c', dark: '#0c6b4f', light: '#5ed9b8' },
+      4: { fill: '#3b54e0', dark: '#26359a', light: '#7b8cff' }
+    };
+    function fxTileColors(val) { return FX_TILE_COLORS[Math.max(1, Math.min(4, Number(val) || 1))]; }
+    function fxCellCenter(r, c) {
+      const el = document.querySelector(`.board-cell[data-row="${r}"][data-col="${c}"]`);
+      if (!el) return null;
+      const b = el.getBoundingClientRect();
+      if (!b.width) return null;
+      return { x: b.left + b.width / 2, y: b.top + b.height / 2, rect: { left: b.left, top: b.top, width: b.width, height: b.height } };
+    }
+    function fxShardWave(cellVals) {
+      if (!window.JPHFX || !cellVals.length) return;
+      const per = Math.max(4, Math.min(18, Math.round(140 / cellVals.length)));
+      const [or, oc] = cellVals[0];
+      for (const [r, c, val] of cellVals) {
+        const ctr = fxCellCenter(r, c);
+        if (!ctr) continue;
+        const pal = fxTileColors(val);
+        const delay = Math.min(0.16, (Math.abs(r - or) + Math.abs(c - oc)) * 0.035);
+        window.JPHFX.shards(ctr.rect, { colors: [pal.fill, pal.light, pal.dark], count: per, delay });
+      }
+    }
+    function fxSparkleCell(r, c, color, delay) {
+      if (!window.JPHFX) return;
+      const ctr = fxCellCenter(r, c);
+      if (ctr) window.JPHFX.sparkle(ctr.x, ctr.y, { colors: color ? [color, '#fff6d8'] : undefined, count: 6, delay: delay || 0 });
+    }
+    function fxRingAtCells(cells, color) {
+      if (!window.JPHFX || !cells.length) return;
+      let x = 0, y = 0, n = 0;
+      for (const [r, c] of cells) {
+        const ctr = fxCellCenter(r, c);
+        if (ctr) { x += ctr.x; y += ctr.y; n++; }
+      }
+      if (n) window.JPHFX.ring(x / n, y / n, { color: color || '#9be4ff' });
+    }
     function createStoneFace(terrainCell) {
       const wrap = document.createElement('div');
       wrap.style.cssText = 'position:absolute;inset:2px;display:flex;align-items:center;justify-content:center;';
       const cracked = terrainCell.type === 'block' && terrainCell.brittle;
       wrap.innerHTML =
         '<svg class="stone-svg" viewBox="0 0 64 64" aria-hidden="true">' +
-        '<polygon points="32,7 55,19 55,45 32,57 9,45 9,19" fill="#b9b09e" stroke="#8f8672" stroke-width="3" stroke-linejoin="round"/>' +
-        '<path d="M20 42 L31 29 L39 37 L47 24" fill="none" stroke="#6f6650" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>' +
-        (cracked ? '<path d="M32 12 L29 24 L36 31 L31 44" fill="none" stroke="#57503f" stroke-width="2.5" stroke-linecap="round"/><path d="M36 31 L45 35" fill="none" stroke="#57503f" stroke-width="2" stroke-linecap="round"/>' : '') +
+        '<polygon points="32,7 55,19 55,45 32,57 9,45 9,19" fill="#3d5a66" stroke="#223a44" stroke-width="3" stroke-linejoin="round"/>' +
+        '<path d="M20 42 L31 29 L39 37 L47 24" fill="none" stroke="#16242b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>' +
+        (cracked ? '<path d="M32 12 L29 24 L36 31 L31 44" fill="none" stroke="#0d1a21" stroke-width="2.5" stroke-linecap="round"/><path d="M36 31 L45 35" fill="none" stroke="#0d1a21" stroke-width="2" stroke-linecap="round"/>' : '') +
         '</svg>';
       return wrap;
     }
@@ -1595,6 +1660,11 @@
       updatePowerupButtons();
       syncOverlayCompact();
       renderLevelTabs();
+      if (window.JPHFX) {
+        window.JPHFX.confetti({ count: 90 });
+        const card = overlay.querySelector('.overlay-card');
+        if (card) window.JPHFX.celebrate(card, { perPoint: 5 });
+      }
       JPH.bridge.interstitial('stairslide_level_complete');
       trackEventSafe('level_complete', { level: state.level, score: state.score });
     }
@@ -1644,6 +1714,9 @@
       await queueFlight();
       if (token !== state.resolveToken) return;
       clearTransientAnimations();
+      renderBoard();
+      fxSparkleCell(landing.r, landing.c, fxTileColors(value).light);
+      fxRingAtCells([[landing.r, landing.c]], fxTileColors(value).light);
 
       let wave = 1;
       while (wave <= 12) {
@@ -1678,6 +1751,8 @@
         renderBoard();
         spawnScorePopup(clearedCells, points, wave);
         for (const v of bumps.vanishes) spawnScorePopup([{ r: v.r, c: v.c }], 10 * JPH.chainMultiplier(wave), wave);
+        fxShardWave(clearedCells.map((cell) => { const t = state.grid[cell.r][cell.c]; return [cell.r, cell.c, t ? t.val : 1]; }));
+        if (wave > 1) fxRingAtCells(clearedCells.map((cell) => [cell.r, cell.c]));
         await JPH.sleepFor('clearHold');
         if (token !== state.resolveToken) return;
 
@@ -1707,6 +1782,8 @@
         }
         renderHUD();
         renderBoard();
+        bumps.rises.forEach((rise, idx) => { const t = state.grid[rise.r] && state.grid[rise.r][rise.c]; fxSparkleCell(rise.r, rise.c, t ? fxTileColors(t.val).light : undefined, Math.min(0.15, idx * 0.04)); });
+        for (const v of bumps.vanishes) fxSparkleCell(v.r, v.c, '#ffd76a');
         await JPH.sleepFor(bumps.rises.length ? 'upgradeHold' : 'noopHold');
         if (token !== state.resolveToken) return;
         clearTransientAnimations();
@@ -1732,6 +1809,7 @@
       if (chargeGain > 0) {
         addScore(chargeGain);
         spawnScorePopup([landing], chargeGain, 1);
+        if (window.JPHFX) { const scoreEl = document.getElementById('hud-score'); const ctr = fxCellCenter(landing.r, landing.c); if (ctr && scoreEl);}
         sound.playChainStep(2);
       }
 
@@ -2287,6 +2365,7 @@ JPH.bindHintTaps(boardGridEl, cellHintAt);
     }
     JPH.input.watchBoardFit(scheduleBoardFit);
 
+    if (window.JPHFX) window.JPHFX.init();
     JPH.tutorial.init({ rule: 'Slide NOW in from an edge entry or any empty cell. Four tiles reading 1-2-3-4 clear.' });
 // Boot into highest unlocked level.
     startLevel(state.unlockedLevel);

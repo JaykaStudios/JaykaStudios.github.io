@@ -7,15 +7,20 @@
 <link rel="stylesheet" href="jph-common.css" />
 <style>
   :root {
-    --accent: #316c78; --accent-light: #3d94a5;
+    /* Theme: bronze arcade — hero: leaning numbered pile stack */
+    --stage-glow: #4a3220; --stage-deep: #241608;
+    --bg-canvas: #241608; --bg-surface: #3a2612; --bg-board: #2e1d0c;
+    --cell-empty: #453018; --cell-empty-alt: #3a2814; --cell-blocked: #6d5f4c;
+    --ink: #fff3dd; --muted: #c8a887; --line: #5f4026; --line2: #7a5535;
+    --accent: #ffb35c; --accent-light: #ffd29a;
     --power-shuffle: #653178; --power-shuffle-hover: #562966;
     --power-clear: #d5479a; --power-clear-hover: #be4089;
     --gold: #d9a64a; --gold-hover: #c68f2a;
-    --tile1-fill: #cb3c8f; --tile1-stroke: #fff7f2;
-    --tile2-fill: #c58f2a; --tile2-stroke: #fff7f2;
-    --tile3-fill: #4049b8; --tile3-stroke: #fff7f2;
-    --tile4-fill: #2f9e44; --tile4-stroke: #fff7f2;
-    --v1: #cb3c8f; --v2: #c58f2a; --v3: #4049b8; --v4: #2f9e44; --coral: #cb3c8f; --amber: #bc8828; --slate: #4049b8; --sage: #2f9e44;
+    --tile1-fill: #e83e9a; --tile1-stroke: #ffe9f4; --tile1-dark: #a31c63; --tile1-light: #ff85c2;
+    --tile2-fill: #f0a91e; --tile2-stroke: #fff3d6; --tile2-dark: #9a6a06; --tile2-light: #ffd76a;
+    --tile3-fill: #2f6fe4; --tile3-stroke: #eaf2ff; --tile3-dark: #1d44a8; --tile3-light: #7ea2ff;
+    --tile4-fill: #24b84a; --tile4-stroke: #eaffea; --tile4-dark: #14702c; --tile4-light: #6fe08a;
+    --v1: #e83e9a; --v2: #f0a91e; --v3: #2f6fe4; --v4: #24b84a; --coral: #e83e9a; --amber: #f0a91e; --slate: #2f6fe4; --sage: #24b84a;
   }
   header h1{font-size:18px;font-weight:800;letter-spacing:.02em;white-space:nowrap}
   .q-num{font-weight:800;line-height:1}
@@ -27,14 +32,19 @@
   .v2{background:var(--v2)}
   .v3{background:var(--v3)}
   .v4{background:var(--v4)}
-  .badge-ghost{top:-7px;left:50%;transform:translateX(-50%);width:20px;height:20px;border-radius:50%;background:var(--surface);border:2px dashed var(--teal);color:var(--teal);font-size:11px;z-index:16}
-  .badge-rise{bottom:-5px;right:-5px;padding:1px 6px;border-radius:9999px;background:var(--teal);color:#fff;font-size:10px}
-  .badge-reveal{bottom:-5px;left:-5px;padding:1px 6px;border-radius:9999px;background:var(--surface);border:1.5px solid var(--ink);color:var(--ink);font-size:10px}
-  .badge-crack{bottom:-5px;right:-5px;padding:1px 6px;border-radius:9999px;background:var(--coral);color:#fff;font-size:9px}
-  .badge-crown{top:-5px;left:25%;width:17px;height:17px;border-radius:50%;background:#d9a64a;color:var(--ink);font-size:10px}
+  .badge-ghost{top:-7px;left:50%;transform:translateX(-50%);width:20px;height:20px;border-radius:5px;background:var(--surface);border:2px dashed var(--teal);color:var(--teal);font-size:11px;z-index:16}
+  .badge-rise{bottom:-5px;right:-5px;padding:1px 6px;border-radius:5px;background:var(--teal);color:#241608;font-size:10px}
+  .badge-reveal{bottom:-5px;left:-5px;padding:1px 6px;border-radius:5px;background:var(--surface);border:1.5px solid var(--ink);color:var(--ink);font-size:10px}
+  .badge-crack{bottom:-5px;right:-5px;padding:1px 6px;border-radius:5px;background:var(--coral);color:#fff;font-size:9px}
+  .badge-crown{top:-5px;left:25%;width:17px;height:17px;border-radius:5px;background:#d9a64a;color:#241608;font-size:10px}
   @media (prefers-reduced-motion:reduce){
   }
   .jph-qtile>.qpaint{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff7f2;box-shadow:0 2px 1.5px rgba(31,36,33,.28),inset 0 1px 0 rgba(255,255,255,.35)}
+  /* Royal DOM faces: light rim top, dark shade bottom, common gloss kept */
+  .pile-band.v1,.qpaint.v1{background-color:var(--tile1-fill);background-image:linear-gradient(180deg,rgba(255,255,255,0.38) 0%,rgba(255,255,255,0.06) 45%,rgba(0,0,0,0.20) 100%),linear-gradient(180deg,var(--tile1-light),var(--tile1-fill) 55%,var(--tile1-dark))}
+  .pile-band.v2,.qpaint.v2{background-color:var(--tile2-fill);background-image:linear-gradient(180deg,rgba(255,255,255,0.38) 0%,rgba(255,255,255,0.06) 45%,rgba(0,0,0,0.20) 100%),linear-gradient(180deg,var(--tile2-light),var(--tile2-fill) 55%,var(--tile2-dark))}
+  .pile-band.v3,.qpaint.v3{background-color:var(--tile3-fill);background-image:linear-gradient(180deg,rgba(255,255,255,0.38) 0%,rgba(255,255,255,0.06) 45%,rgba(0,0,0,0.20) 100%),linear-gradient(180deg,var(--tile3-light),var(--tile3-fill) 55%,var(--tile3-dark))}
+  .pile-band.v4,.qpaint.v4{background-color:var(--tile4-fill);background-image:linear-gradient(180deg,rgba(255,255,255,0.38) 0%,rgba(255,255,255,0.06) 45%,rgba(0,0,0,0.20) 100%),linear-gradient(180deg,var(--tile4-light),var(--tile4-fill) 55%,var(--tile4-dark))}
   .qpaint .q-num{font-size:clamp(18px,5vw,26px)}
 </style>
 </head>
@@ -46,7 +56,7 @@
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
       </button>
     </div>
-    <span class="jph-game-title-wrap"><button type="button" class="jph-game-icon-btn" data-jph-icon-download="skewtop.svg" title="Download Skewtop icon (SVG)" aria-label="Download Skewtop icon as SVG"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>Skewtop — leaning frontier stack with entering top tile</title><rect x="0" y="0" width="64" height="64" rx="12" fill="#e6e1d6"/><rect x="3" y="3" width="58" height="58" rx="9" fill="#efeae0"/><g transform="rotate(7 27 41)"><rect x="4" y="46" width="44" height="12" rx="4" fill="#c58f2a" stroke="#1f2421" stroke-opacity="0.12"/><rect x="4" y="32" width="44" height="12" rx="4" fill="#4049b8" stroke="#1f2421" stroke-opacity="0.12"/><rect x="4" y="18" width="44" height="12" rx="4" fill="#cb3c8f" stroke="#1f2421" stroke-opacity="0.2"/><path d="M27.92,53.76L27.92,54.78L24.08,54.78Q24.14,54.2 24.45,53.69Q24.76,53.17 25.69,52.31Q26.43,51.62 26.6,51.38Q26.82,51.04 26.82,50.7Q26.82,50.34 26.63,50.14Q26.43,49.94 26.08,49.94Q25.74,49.94 25.53,50.15Q25.33,50.36 25.3,50.84L24.21,50.73Q24.3,49.82 24.82,49.43Q25.33,49.03 26.11,49.03Q26.96,49.03 27.44,49.49Q27.92,49.95 27.92,50.63Q27.92,51.01 27.79,51.36Q27.65,51.71 27.35,52.09Q27.15,52.35 26.63,52.82Q26.11,53.3 25.97,53.46Q25.83,53.61 25.74,53.76Z" fill="#fff7f2"/><path d="M24.1,39.21L25.16,39.08Q25.21,39.49 25.43,39.71Q25.66,39.92 25.97,39.92Q26.31,39.92 26.54,39.66Q26.78,39.4 26.78,38.97Q26.78,38.55 26.55,38.31Q26.33,38.07 26.01,38.07Q25.8,38.07 25.51,38.15L25.63,37.26Q26.07,37.27 26.31,37.06Q26.54,36.86 26.54,36.52Q26.54,36.23 26.37,36.06Q26.2,35.88 25.91,35.88Q25.63,35.88 25.43,36.08Q25.23,36.28 25.19,36.65L24.18,36.48Q24.29,35.96 24.5,35.65Q24.71,35.34 25.09,35.16Q25.47,34.98 25.95,34.98Q26.75,34.98 27.24,35.5Q27.64,35.92 27.64,36.45Q27.64,37.21 26.82,37.65Q27.31,37.76 27.61,38.13Q27.9,38.49 27.9,39.01Q27.9,39.77 27.35,40.3Q26.8,40.83 25.98,40.83Q25.2,40.83 24.69,40.38Q24.18,39.94 24.1,39.21Z" fill="#fff7f2"/><path d="M27.64,27.07L26.21,27.07L26.21,21.69Q25.43,22.42 24.36,22.77L24.36,21.47Q24.92,21.29 25.58,20.78Q26.23,20.27 26.48,19.59L27.64,19.59Z" fill="#fff7f2"/></g><g transform="rotate(12 42 12.5)"><rect x="24" y="6" width="36" height="13" rx="5" fill="#2f9e44" stroke="#1f2421" stroke-width="2"/><path d="M42.34,15.14L42.34,13.75L39.53,13.75L39.53,12.6L42.51,8.24L43.62,8.24L43.62,12.6L44.47,12.6L44.47,13.75L43.62,13.75L43.62,15.14ZM42.34,12.6L42.34,10.25L40.76,12.6Z" fill="#fff7f2"/></g></svg></button><h1 class="jph-title">Skewtop</h1></span>
+    <span class="jph-game-title-wrap"><button type="button" class="jph-game-icon-btn" data-jph-icon-download="skewtop.svg" title="Download Skewtop icon (SVG)" aria-label="Download Skewtop icon as SVG"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>Skewtop — royal bronze leaning numbered pile stack</title><rect x="6" y="6" width="52" height="52" rx="12" fill="#241608" stroke="#ffb35c" stroke-width="2.5"/><g transform="rotate(-8 32 32)"><rect x="12" y="42" width="40" height="12" rx="4" fill="#f0a91e"/><rect x="12" y="28" width="40" height="12" rx="4" fill="#2f6fe4"/><rect x="12" y="14" width="40" height="12" rx="4" fill="#24b84a"/><ellipse cx="24" cy="19" rx="8" ry="3.2" fill="#ffffff" opacity="0.38" transform="rotate(-24 24 19)"/><text x="32" y="23.5" text-anchor="middle" font-size="10" font-weight="800" fill="#eaffea" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif">4</text></g></svg></button><h1 class="jph-title">Skewtop</h1></span>
     <div class="jph-header-side jph-header-side--right">
 
       <button id="level-pill-btn" type="button" class="level-pill" title="Select Level" aria-label="Select Level" aria-haspopup="dialog">
@@ -120,6 +130,7 @@
 </div>
 
 <script src="jph-shell.js"></script>
+<script src="jph-fx.js"></script>
 <script>
 /*PURE-LOGIC-START*/
 /**
@@ -694,9 +705,54 @@ function createPileElement(cell,anim){
 }
 JPH.registerBoard({ densityClass: 'dense', blockerClass: 'standard' });
   JPH.registerTiles({
-  paletteVars: ['--tile1-fill','--tile1-stroke','--tile2-fill','--tile2-stroke','--tile3-fill','--tile3-stroke','--tile4-fill','--tile4-stroke'],
+  paletteVars: ['--tile1-fill','--tile1-stroke','--tile1-dark','--tile1-light','--tile2-fill','--tile2-stroke','--tile2-dark','--tile2-light','--tile3-fill','--tile3-stroke','--tile3-dark','--tile3-light','--tile4-fill','--tile4-stroke','--tile4-dark','--tile4-light'],
   paint: (value) => { const d = document.createElement('div'); d.className = 'qpaint v' + value; const num = document.createElement('span'); num.className = 'q-num'; num.textContent = String(value); d.appendChild(num); d.appendChild(createTicks(value)); return d; }
 });
+/* --- Royal VFX hooks (jph-fx.js; guarded so skewtop alone still runs) --- */
+const TILE_PALS=[
+  {fill:'#e83e9a',light:'#ff85c2',dark:'#a31c63'},
+  {fill:'#f0a91e',light:'#ffd76a',dark:'#9a6a06'},
+  {fill:'#2f6fe4',light:'#7ea2ff',dark:'#1d44a8'},
+  {fill:'#24b84a',light:'#6fe08a',dark:'#14702c'}
+];
+function fxNumPal(value){
+  const i=Math.max(1,Math.min(4,Number(value)||1))-1;
+  return TILE_PALS[i];
+}
+function fxCellCenter(r,c){
+  const el=document.querySelector('.board-cell[data-row="'+r+'"][data-col="'+c+'"]');
+  if(!el)return null;
+  const b=el.getBoundingClientRect();
+  if(!b.width)return null;
+  return {x:b.left+b.width/2,y:b.top+b.height/2,rect:{left:b.left,top:b.top,width:b.width,height:b.height}};
+}
+/* One universal shard recipe recoloured per number (wave budget 140),
+   rippled outward from the first cleared cell (stagger <=160ms). */
+function fxShardWave(cellPals){
+  if(!window.JPHFX||!cellPals.length)return;
+  const per=Math.max(4,Math.min(18,Math.round(140/cellPals.length)));
+  const or=cellPals[0][0],oc=cellPals[0][1];
+  for(const [r,c,pal] of cellPals){
+    const ctr=fxCellCenter(r,c);
+    if(!ctr)continue;
+    const delay=Math.min(0.16,(Math.abs(r-or)+Math.abs(c-oc))*0.035);
+    window.JPHFX.shards(ctr.rect,{colors:[pal.fill,pal.light,pal.dark],count:per,delay});
+  }
+}
+function fxSparkleCell(r,c,color,delay){
+  if(!window.JPHFX)return;
+  const ctr=fxCellCenter(r,c);
+  if(ctr)window.JPHFX.sparkle(ctr.x,ctr.y,{colors:color?[color,'#fff3dd']:undefined,count:6,delay:delay||0});
+}
+function fxRingAtCells(cells,color){
+  if(!window.JPHFX||!cells.length)return;
+  let x=0,y=0,n=0;
+  for(const [r,c] of cells){
+    const ctr=fxCellCenter(r,c);
+    if(ctr){x+=ctr.x;y+=ctr.y;n++;}
+  }
+  if(n)window.JPHFX.ring(x/n,y/n,{color:color||'#ffb35c'});
+}
 function createHeightPips(cell){
   const span=document.createElement('span');span.className='height-pips';span.setAttribute('aria-hidden','true');
   const cap=capFor(cell);
@@ -1003,6 +1059,8 @@ async function executeStack(r,c){
     renderHUD();renderBoard();
     await queueFlight();if(seq!==resolveSequence)return;
     clearTransientAnimations();
+    fxSparkleCell(r,c,fxNumPal(value).light);
+    fxRingAtCells([[r,c]],fxNumPal(value).light);
     for(const w of sim.waves){
       if(seq!==resolveSequence)return;
       recordChainBest(w.wave);
@@ -1012,6 +1070,8 @@ async function executeStack(r,c){
       for(const p of w.clearedCoords)state.animMap[keyOf(p.r,p.c)]='clear';
       renderHUD();renderBoard();
       spawnScorePopup(w.clearedCoords,w.score,w.wave);
+      fxShardWave(w.clearedCoords.map(p=>{const cc=state.grid[p.r]&&state.grid[p.r][p.c];const top=cc&&cc.pile.length?cc.pile[cc.pile.length-1]:1;return [p.r,p.c,fxNumPal(top)];}));
+      if(w.wave>1)fxRingAtCells(w.clearedCoords.map(p=>[p.r,p.c]));
       await JPH.sleepFor('clearHold');if(seq!==resolveSequence)return;
       // Peel shared tops once, then apply frontier rises (disjoint cells),
       // reveal animations for newly exposed tops, and stone cracks.
@@ -1039,6 +1099,7 @@ async function executeStack(r,c){
       if(w.rises.length)sound.playRise();
       else if(hasReveal)sound.playReveal();
       renderBoard();
+      w.rises.forEach((rise,idx)=>fxSparkleCell(rise.r,rise.c,fxNumPal(rise.to).light,Math.min(0.15,idx*0.04)));
       await JPH.sleepFor('upgradeHold');if(seq!==resolveSequence)return;
       clearTransientAnimations();
     }
@@ -1110,6 +1171,11 @@ function completeLevel(){
   document.getElementById('overlay-revive-btn').classList.add('hidden');
   overlay.classList.remove('hidden'); // overlay visible FIRST
   syncOverlayCompact();
+  if(window.JPHFX){
+    window.JPHFX.confetti({count:90});
+    const card=overlay.querySelector('.overlay-card');
+    if(card)window.JPHFX.celebrate(card,{perPoint:5});
+  }
   sound.playWin();
   JPH.bridge.interstitial('skewtop_level_complete');
   trackEvent('level_complete',{level:state.level,score:state.score});
@@ -1438,6 +1504,7 @@ document.getElementById('game-back-btn').addEventListener('click',()=>{
 JPH.input.watchBoardFit(scheduleBoardFit);
 
 /* Boot into highest unlocked level */
+if(window.JPHFX)window.JPHFX.init();
 JPH.tutorial.init({ rule: 'Stack the front number on any pile below its cap. Four equal tops in a skew clear.' });
 startLevel(state.unlockedLevel);
 scheduleBoardFit();

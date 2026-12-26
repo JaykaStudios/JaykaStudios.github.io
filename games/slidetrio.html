@@ -7,30 +7,33 @@
 <link rel="stylesheet" href="jph-common.css" />
 <style>
   :root {
-    --tile1-fill: #f3ead8;
-    --tile1-stroke: #b9b3a4;
-    --tile2-fill: #d7be40;
-    --tile2-stroke: #a5912b;
-    --tile3-fill: #4049b8;
-    --tile3-stroke: #2c3a62;
-    --amber: #bca328;
-    --teal: #317878;
+    /* Theme: ember forge — hero: forged number tile */
+    --stage-glow: #5c2a16; --stage-deep: #2b1408;
+    --accent: #ff9a3c; --accent-light: #ffc27a;
+    --power-shuffle: #7c3a96; --power-shuffle-hover: #6a2f82;
+    --power-clear: #e83e6b; --power-clear-hover: #cf2f5d;
+    --gold: #eda812; --gold-hover: #c98a0a;
+    --tile1-fill: #f7e3ae; --tile1-stroke: #b3a06a; --tile1-dark: #c9a45c; --tile1-light: #fff6dd;
+    --tile2-fill: #eda812; --tile2-stroke: #96690a; --tile2-dark: #96690a; --tile2-light: #ffd76a;
+    --tile3-fill: #2f4de0; --tile3-stroke: #1d2f96; --tile3-dark: #1d2f96; --tile3-light: #8296ff;
+    --amber: #eda812;
+    --teal: #ff9a3c;
   }
   .board-cell.selected { box-shadow:0 0 0 3px var(--teal),0 3px 7px rgba(31,36,33,.25) !important;border-color:var(--teal) !important;z-index:5 }
   .board-cell.selected .tile-wrap { transform:scale(1.06) }
-  .board-cell.legal-landing { border:2px dashed var(--teal) !important;background-color:rgba(47,122,120,.13) !important }
-  .board-cell.preview-path { background-color:rgba(47,122,120,.22) !important }
+  .board-cell.legal-landing { border:2px dashed var(--teal) !important;background-color:rgba(255,154,60,.13) !important }
+  .board-cell.preview-path { background-color:rgba(255,154,60,.22) !important }
   .board-cell.preview-landing { box-shadow:inset 0 0 0 3px var(--teal),0 2px 5px rgba(31,36,33,.22) !important;border-color:var(--teal) !important;border-width:2px !important }
   .board-cell.preview-sag { box-shadow:inset 0 0 0 2.5px var(--ink),inset 0 1px 3px rgba(31,36,33,.12) !important;border-color:var(--ink) !important;border-style:dotted !important;border-width:2px }
-  .badge-run { top:-6px;left:50%;transform:translateX(-50%);padding:2px 6px;border-radius:9999px;background:var(--teal);color:#fff;font-size:9px;letter-spacing:.01em }
+  .badge-run { top:-6px;left:50%;transform:translateX(-50%);padding:2px 6px;border-radius:5px;background:var(--teal);color:#fff;font-size:9px;letter-spacing:.01em }
   .badge-run.long { background:#216d6d }
-  .badge-wave { top:-5px;right:-5px;padding:1px 5px;border-radius:9999px;background:var(--amber);color:#fff;font-size:9px }
-  .badge-sag { bottom:-5px;right:-4px;padding:2px 5px;border-radius:9999px;color:#fff;font-size:8px;letter-spacing:.02em }
+  .badge-wave { top:-5px;right:-5px;padding:1px 5px;border-radius:5px;background:var(--amber);color:#fff;font-size:9px }
+  .badge-sag { bottom:-5px;right:-4px;padding:2px 5px;border-radius:5px;color:#fff;font-size:8px;letter-spacing:.02em }
   .badge-sag.up { background:var(--teal) }
-  .badge-sag.down { background:var(--ink) }
+  .badge-sag.down { background:#2b1408;color:#fff6e0 }
   .badge-sag.hold { background:var(--surface);color:var(--ink);border:1.5px solid var(--ink) }
   .charged-marker { position:absolute;left:3px;bottom:3px;z-index:11;pointer-events:none;font-size:9px;font-weight:800;line-height:1;
-    padding:2px 4px;border-radius:9999px;background:rgba(47,122,120,.16);color:#216d6d;border:1px solid rgba(47,122,120,.45);font-variant-numeric:tabular-nums }
+    padding:2px 4px;border-radius:9999px;background:rgba(255,154,60,.18);color:#ffc27a;border:1px solid rgba(255,154,60,.5);font-variant-numeric:tabular-nums }
 </style>
 </head>
 <body>
@@ -41,7 +44,7 @@
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
       </button>
     </div>
-    <span class="jph-game-title-wrap"><button class="jph-game-icon-btn" data-jph-icon-download="slidetrio.svg" title="Download Slidetrio icon (SVG)" aria-label="Download Slidetrio icon as SVG"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>Slidetrio — gold 2 tile sliding left into a dashed cell to complete a vertical trio of 2s</title><rect x="0" y="0" width="64" height="64" rx="12" fill="#e6e1d6"/><rect x="41" y="2" width="19" height="19" rx="4.5" fill="#efeae0" stroke="#d6d0c3" stroke-width="1"/><rect x="41" y="22" width="19" height="19" rx="4.5" fill="#efeae0" stroke="#d6d0c3" stroke-width="1"/><rect x="4" y="42" width="19" height="19" rx="4.5" fill="#efeae0" stroke="#317878" stroke-width="2" stroke-dasharray="3.5 2.5"/><path d="M29 46h8M28 57h8" fill="none" stroke="#1f2421" stroke-width="1.8" stroke-linecap="round" opacity="0.45"/><path d="M38 51.5H27M30.5 47.8L26.5 51.5l4 3.7" fill="none" stroke="#1f2421" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="4" y="2" width="19" height="19" rx="4.5" fill="#d7be40" stroke="#a5912b" stroke-width="1.2"/><path d="M4 6Q4 2 8 2h11q4 0 4 4v1Q13.5 4 4 7Z" fill="#ffffff" opacity="0.22"/><path d="M15.62,12.59L15.62,13.71L11.38,13.71Q11.45,13.07 11.8,12.5Q12.14,11.93 13.15,10.99Q13.97,10.23 14.16,9.96Q14.4,9.59 14.4,9.22Q14.4,8.82 14.19,8.6Q13.97,8.39 13.59,8.39Q13.21,8.39 12.99,8.61Q12.76,8.84 12.73,9.37L11.53,9.25Q11.63,8.25 12.2,7.82Q12.77,7.38 13.62,7.38Q14.55,7.38 15.08,7.89Q15.62,8.39 15.62,9.14Q15.62,9.56 15.46,9.95Q15.31,10.33 14.98,10.75Q14.76,11.03 14.19,11.56Q13.62,12.08 13.47,12.25Q13.31,12.42 13.22,12.59Z" fill="#1f2421"/><circle cx="11.3" cy="17.5" r="1.1" fill="#1f2421" opacity="0.75"/><circle cx="15.7" cy="17.5" r="1.1" fill="#1f2421" opacity="0.75"/><rect x="4" y="22" width="19" height="19" rx="4.5" fill="#d7be40" stroke="#a5912b" stroke-width="1.2"/><path d="M4 26Q4 22 8 22h11q4 0 4 4v1Q13.5 24 4 27Z" fill="#ffffff" opacity="0.22"/><path d="M15.62,32.59L15.62,33.71L11.38,33.71Q11.45,33.07 11.8,32.5Q12.14,31.93 13.15,30.99Q13.97,30.23 14.16,29.96Q14.4,29.59 14.4,29.22Q14.4,28.82 14.19,28.6Q13.97,28.39 13.59,28.39Q13.21,28.39 12.99,28.61Q12.76,28.84 12.73,29.37L11.53,29.25Q11.63,28.25 12.2,27.82Q12.77,27.38 13.62,27.38Q14.55,27.38 15.08,27.89Q15.62,28.39 15.62,29.14Q15.62,29.56 15.46,29.95Q15.31,30.33 14.98,30.75Q14.76,31.03 14.19,31.56Q13.62,32.08 13.47,32.25Q13.31,32.42 13.22,32.59Z" fill="#1f2421"/><circle cx="11.3" cy="37.5" r="1.1" fill="#1f2421" opacity="0.75"/><circle cx="15.7" cy="37.5" r="1.1" fill="#1f2421" opacity="0.75"/><rect x="41" y="42" width="19" height="19" rx="4.5" fill="#d7be40" stroke="#a5912b" stroke-width="1.2"/><path d="M41 46Q41 42 45 42h11q4 0 4 4v1Q50.5 44 41 47Z" fill="#ffffff" opacity="0.22"/><path d="M52.62,52.59L52.62,53.71L48.38,53.71Q48.45,53.07 48.8,52.5Q49.14,51.93 50.15,50.99Q50.97,50.23 51.16,49.96Q51.4,49.59 51.4,49.22Q51.4,48.82 51.19,48.6Q50.97,48.39 50.59,48.39Q50.21,48.39 49.99,48.61Q49.76,48.84 49.73,49.37L48.53,49.25Q48.63,48.25 49.2,47.82Q49.77,47.38 50.62,47.38Q51.55,47.38 52.08,47.89Q52.62,48.39 52.62,49.14Q52.62,49.56 52.46,49.95Q52.31,50.33 51.98,50.75Q51.76,51.03 51.19,51.56Q50.62,52.08 50.47,52.25Q50.31,52.42 50.22,52.59Z" fill="#1f2421"/><circle cx="48.3" cy="57.5" r="1.1" fill="#1f2421" opacity="0.75"/><circle cx="52.7" cy="57.5" r="1.1" fill="#1f2421" opacity="0.75"/></svg></button><h1 class="jph-title">Slidetrio</h1></span>
+    <span class="jph-game-title-wrap"><button class="jph-game-icon-btn" data-jph-icon-download="slidetrio.svg" title="Download Slidetrio icon (SVG)" aria-label="Download Slidetrio icon as SVG"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>Slidetrio — ember forged number tile</title><rect x="4" y="4" width="56" height="56" rx="12" fill="#2b1408" stroke="#ff9a3c" stroke-width="2"/><rect x="9" y="15" width="46" height="46" rx="10" fill="#96690a"/><rect x="9" y="12" width="46" height="46" rx="10" fill="#eda812" stroke="#ffd76a" stroke-width="2"/><ellipse cx="22" cy="20" rx="7" ry="2.6" fill="#ffffff" opacity="0.38" transform="rotate(-24 22 20)"/><text x="32" y="46" text-anchor="middle" font-size="36" font-weight="800" fill="#2b1d05" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif">2</text></svg></button><h1 class="jph-title">Slidetrio</h1></span>
     <div class="jph-header-side jph-header-side--right">
 
       <button id="level-pill-btn" type="button" class="level-pill" title="Select Level" aria-label="Select Level">
@@ -116,6 +119,7 @@
 </div>
 
 <script src="jph-shell.js"></script>
+<script src="jph-fx.js"></script>
 <script>
 /**
  * SLIDETRIO — rook-slide one existing number tile (1-3) horizontally or
@@ -828,30 +832,47 @@ function createTutorialHandElement(){
 
 /* ================= SVG tiles (numeral only + value pips) ================= */
 const TILE_PALETTE={
-  1:{bg:'#f3ead8',fg:'#1f2421',stroke:'#b9b3a4'},
-  2:{bg:'#d7be40',fg:'#1f2421',stroke:'#a5912b'},
-  3:{bg:'#4049b8',fg:'#fbf9f5',stroke:'#2c3a62'}
+  1:{bg:'#f7e3ae',fg:'#2b1d05',stroke:'#b3a06a',dark:'#c9a45c',light:'#fff6dd'},
+  2:{bg:'#eda812',fg:'#2b1d05',stroke:'#96690a',dark:'#96690a',light:'#ffd76a'},
+  3:{bg:'#2f4de0',fg:'#fff7f0',stroke:'#1d2f96',dark:'#1d2f96',light:'#8296ff'}
 };
 function createTileSVG(tile,opts){
   const ghost=!!(opts&&opts.ghost);
   const v=Math.max(1,Math.min(3,(tile&&tile.v)||1));
-  const pal={bg:((opts&&opts.palette&&opts.palette['--tile'+v+'-fill'])||TILE_PALETTE[v].bg),stroke:((opts&&opts.palette&&opts.palette['--tile'+v+'-stroke'])||TILE_PALETTE[v].stroke),fg:TILE_PALETTE[v].fg};
+  const pal={bg:((opts&&opts.palette&&opts.palette['--tile'+v+'-fill'])||TILE_PALETTE[v].bg),stroke:((opts&&opts.palette&&opts.palette['--tile'+v+'-stroke'])||TILE_PALETTE[v].stroke),dark:((opts&&opts.palette&&opts.palette['--tile'+v+'-dark'])||TILE_PALETTE[v].dark),light:((opts&&opts.palette&&opts.palette['--tile'+v+'-light'])||TILE_PALETTE[v].light),fg:TILE_PALETTE[v].fg};
   const ns='http://www.w3.org/2000/svg';
   const svg=document.createElementNS(ns,'svg');
   svg.setAttribute('viewBox','0 0 64 64');svg.setAttribute('aria-hidden','true');
   if(ghost)svg.setAttribute('opacity','0.62');
+  if(!ghost){
+    const shade=document.createElementNS(ns,'rect');
+    shade.setAttribute('x','3');shade.setAttribute('y','6');shade.setAttribute('width','58');shade.setAttribute('height','58');shade.setAttribute('rx','14');
+    shade.setAttribute('fill',pal.dark);
+    svg.appendChild(shade);
+  }
   const rect=document.createElementNS(ns,'rect');
   rect.setAttribute('x','3');rect.setAttribute('y','3');rect.setAttribute('width','58');rect.setAttribute('height','58');rect.setAttribute('rx','14');
   rect.setAttribute('fill',pal.bg);
   if(ghost){rect.setAttribute('stroke',pal.stroke);rect.setAttribute('stroke-width','2.5');rect.setAttribute('stroke-dasharray','4 3');}
   else if(tile&&tile.anchored){rect.setAttribute('stroke','#1f2421');rect.setAttribute('stroke-width','3');}
-  else{rect.setAttribute('stroke',pal.stroke);rect.setAttribute('stroke-width','1.5');}
+  else{rect.setAttribute('stroke',pal.light);rect.setAttribute('stroke-width','1.6');}
   svg.appendChild(rect);
   if(!ghost){
     const rim=document.createElementNS(ns,'path');
     rim.setAttribute('d','M3,17 Q3,3 17,3 L47,3 Q61,3 61,17 L61,21 Q32,11 3,21 Z');
-    rim.setAttribute('fill','#ffffff');rim.setAttribute('opacity',v===3?'0.14':'0.22');
+    rim.setAttribute('fill','#ffffff');rim.setAttribute('opacity',v===3?'0.10':'0.14');
     svg.appendChild(rim);
+    const spec=document.createElementNS(ns,'ellipse');
+    spec.setAttribute('cx','20');spec.setAttribute('cy','13');spec.setAttribute('rx','8');spec.setAttribute('ry','3');
+    spec.setAttribute('fill','#ffffff');spec.setAttribute('opacity','0.38');
+    spec.setAttribute('transform','rotate(-24 20 13)');
+    svg.appendChild(spec);
+    const txtShade=document.createElementNS(ns,'text');
+    txtShade.setAttribute('x','32');txtShade.setAttribute('y','40');txtShade.setAttribute('text-anchor','middle');
+    txtShade.setAttribute('fill',pal.dark);txtShade.setAttribute('opacity','0.55');txtShade.setAttribute('font-size','27');txtShade.setAttribute('font-weight','800');
+    txtShade.setAttribute('font-family','-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif');
+    txtShade.textContent=String(v);
+    svg.appendChild(txtShade);
   }
   const txt=document.createElementNS(ns,'text');
   txt.setAttribute('x','32');txt.setAttribute('y','38');txt.setAttribute('text-anchor','middle');
@@ -859,17 +880,9 @@ function createTileSVG(tile,opts){
   txt.setAttribute('font-family','-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif');
   txt.textContent=String(v);
   svg.appendChild(txt);
-  const spacing=9,startX=32-((v-1)*spacing)/2;
-  for(let i=0;i<v;i++){
-    const pip=document.createElementNS(ns,'circle');
-    pip.setAttribute('cx',String(startX+i*spacing));pip.setAttribute('cy','51');pip.setAttribute('r','2.4');
-    pip.setAttribute('fill',pal.fg);pip.setAttribute('opacity','0.75');
-    svg.appendChild(pip);
-  }
   if(!ghost&&tile&&tile.anchored){
     [[11,11],[53,11],[11,53],[53,53]].forEach(([cx,cy])=>{
-      const riv=document.createElementNS(ns,'circle');
-      riv.setAttribute('cx',String(cx));riv.setAttribute('cy',String(cy));riv.setAttribute('r','2.6');
+      const riv = document.createElementNS(ns, 'rect'); riv.setAttribute('x', String(cx - 2.6)); riv.setAttribute('y', String(cy - 2.6)); riv.setAttribute('width', '5.2'); riv.setAttribute('height', '5.2'); riv.setAttribute('rx', '1.2');
       riv.setAttribute('fill','#fbf9f5');riv.setAttribute('stroke','#1f2421');riv.setAttribute('stroke-width','1.2');
       svg.appendChild(riv);
     });
@@ -878,9 +891,41 @@ function createTileSVG(tile,opts){
 }
 JPH.registerBoard({ densityClass: 'standard', blockerClass: 'standard' });
   JPH.registerTiles({
-  paletteVars: ['--tile1-fill', '--tile1-stroke', '--tile2-fill', '--tile2-stroke', '--tile3-fill', '--tile3-stroke'],
+  paletteVars: ['--tile1-fill', '--tile1-stroke', '--tile1-dark', '--tile1-light', '--tile2-fill', '--tile2-stroke', '--tile2-dark', '--tile2-light', '--tile3-fill', '--tile3-stroke', '--tile3-dark', '--tile3-light'],
   paint: (tile, ctx) => createTileSVG(tile && typeof tile === 'object' ? tile : { v: tile }, { ghost: !!ctx.ghost, palette: ctx.palette })
 });
+/* --- Royal VFX hooks (jph-fx.js; guarded, fire-and-forget) --- */
+function fxPal(v){const p=TILE_PALETTE[Math.max(1,Math.min(3,Number(v)||1))];return {fill:p.bg,light:p.light,dark:p.dark};}
+function fxCellCenter(r,c){
+  const el=document.querySelector('.board-cell[data-row="'+r+'"][data-col="'+c+'"]');
+  if(!el)return null;
+  const b=el.getBoundingClientRect();
+  if(!b.width)return null;
+  return {x:b.left+b.width/2,y:b.top+b.height/2,rect:{left:b.left,top:b.top,width:b.width,height:b.height}};
+}
+function fxShardWave(cellVals){
+  if(!window.JPHFX||!cellVals.length)return;
+  const per=Math.max(4,Math.min(18,Math.round(140/cellVals.length)));
+  const or=cellVals[0][0],oc=cellVals[0][1];
+  for(const [r,c,v] of cellVals){
+    const ctr=fxCellCenter(r,c);
+    if(!ctr)continue;
+    const pal=fxPal(v);
+    const delay=Math.min(0.16,(Math.abs(r-or)+Math.abs(c-oc))*0.035);
+    window.JPHFX.shards(ctr.rect,{colors:[pal.fill,pal.light,pal.dark],count:per,delay});
+  }
+}
+function fxSparkleCell(r,c,color,delay){
+  if(!window.JPHFX)return;
+  const ctr=fxCellCenter(r,c);
+  if(ctr)window.JPHFX.sparkle(ctr.x,ctr.y,{colors:color?[color,'#fff6d8']:undefined,count:6,delay:delay||0});
+}
+function fxRingAtCells(cells,color){
+  if(!window.JPHFX||!cells.length)return;
+  let x=0,y=0,n=0;
+  for(const [r,c] of cells){const ctr=fxCellCenter(r,c);if(ctr){x+=ctr.x;y+=ctr.y;n++;}}
+  if(n)window.JPHFX.ring(x/n,y/n,{color:color||'#ffc27a'});
+}
 function createStoneSVG(hp){
   const ns='http://www.w3.org/2000/svg';const svg=document.createElementNS(ns,'svg');
   svg.setAttribute('viewBox','0 0 64 64');svg.setAttribute('aria-hidden','true');
@@ -973,7 +1018,7 @@ function describeCell(r,c,cell,maps,isHoverLanding){
     }
     return s;
   }
-  let s=(cell.anchored?'Anchored ':'')+'Number '+cell.v+' tile at '+pos+' ('+cell.v+' pip'+(cell.v===1?'':'s')+').';
+  let s=(cell.anchored?'Anchored ':'')+'Number '+cell.v+' tile at '+pos+'.';
   if(cell.anchored)s+=' Anchored: it cannot be slid, but still sags and clears.';
   if(state.selected&&state.selected.r===r&&state.selected.c===c)s+=' Selected.';
   if(maps){
@@ -1192,6 +1237,7 @@ function applyChargedSlide(pathCells){
       addScore(30);triggered=true;
       sound.playCharge();
       spawnScorePopup([{r:p.r,c:p.c}],30,1,'+30 CHARGED');
+      if(window.JPHFX){const ctr=fxCellCenter(p.r,p.c);const se=document.getElementById('hud-score');if(ctr);}
       announce('Charged cell at row '+(p.r+1)+', column '+(p.c+1)+' reached 3 charges: +30 points.');
     }
   }
@@ -1217,6 +1263,8 @@ async function resolveWavesLive(sessionId){
     announce(w.runs.length+(w.runs.length===1?' run':' runs')+' cleared for '+w.score+' points, wave '+wave+'.');
     renderHUD();renderBoard();
     spawnScorePopup(w.clearedCoords,w.score,wave);
+    fxShardWave(w.clearedCoords.map(p=>[p.r,p.c,p.v]));
+    if(wave>1)fxRingAtCells(w.clearedCoords.map(p=>[p.r,p.c]),'#ffc27a');
     await JPH.sleepFor('clearHold');
     if(sessionId!==state.levelSessionId)return null;
     state.grid=w.gridAfter;
@@ -1229,6 +1277,7 @@ async function resolveWavesLive(sessionId){
     }
     if(sank)sound.playFall();else if(rose)sound.playRise();
     renderBoard();
+    w.sagChanges.filter(t=>t.delta!==0).forEach((t,idx)=>fxSparkleCell(t.r,t.c,fxPal(t.to).light,Math.min(0.15,idx*0.04)));
     await JPH.sleepFor('upgradeHold');
     if(sessionId!==state.levelSessionId)return null;
     clearTransientAnimations();
@@ -1257,6 +1306,8 @@ async function commitSlide(from,to){
   state.grid[dest.r][dest.c]=moving;
   sound.playSlide(dist);
   renderHUD();renderBoard();
+  fxSparkleCell(dest.r,dest.c,fxPal(moving.v).light);
+  fxRingAtCells([[dest.r,dest.c]],fxPal(moving.v).light);
   await JPH.sleepFor('slide');
   if(sessionId!==state.levelSessionId)return;
   clearTransientAnimations();
@@ -1277,6 +1328,7 @@ async function commitSlide(from,to){
     await queueFlight();
     if(sessionId!==state.levelSessionId)return;
     clearTransientAnimations();
+    fxSparkleCell(cell.r,cell.c,fxPal(spawnValue).light);
     spawnRes=await resolveWavesLive(sessionId);
     if(sessionId!==state.levelSessionId||!spawnRes)return;
   }
@@ -1602,6 +1654,7 @@ function showLevelCompleteOverlay(){
   document.getElementById('overlay-revive-btn').classList.add('hidden');
   overlay.classList.remove('hidden');
   updatePowerupButtons();syncOverlayCompact();
+  if(window.JPHFX){window.JPHFX.confetti({count:90});const card=overlay.querySelector('.overlay-card');if(card)window.JPHFX.celebrate(card,{perPoint:5});}
   const nextBtn=document.getElementById('overlay-next-btn');
   if(nextBtn){try{nextBtn.focus({preventScroll:true});}catch(e){}}
   JPH.bridge.interstitial('slidetrio_level_complete');
@@ -1826,6 +1879,7 @@ document.addEventListener('keydown',(event)=>{
 });
 JPH.input.watchBoardFit(scheduleBoardFit);
 
+if(window.JPHFX)window.JPHFX.init();
 JPH.tutorial.init({ rule: "Slide a tile to any empty cell. Three matching numbers in a line clear." });
 // Boot into the highest unlocked level.
 startLevel(state.unlockedLevel);

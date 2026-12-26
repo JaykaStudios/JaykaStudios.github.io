@@ -672,6 +672,58 @@
     }
     layer.appendChild(badge);
     setTimeout(function () { badge.remove(); }, DUR.popupLife);
+    /* Score VFX (central): star motes fly from EACH cleared cell to the
+       SCORE hud value. Every game routes scoring popups through here, so
+       this fires even where a game wired no FX of its own. Origins use the
+       live cell element when present (grid geometry is stable across the
+       re-render that removes the cleared tiles), else proportional grid
+       maths. Skipped for explicitly zero-point popups. */
+    try {
+      if (window.JPHFX && opts.cells && opts.cells.length && opts.points !== 0) {
+        var scoreElFx = document.getElementById('hud-score');
+        if (scoreElFx) {
+          var originsFx = [];
+          var rowsFx = opts.rows || 0, colsFx = opts.cols || 0;
+          var allCellsFx = gridEl.querySelectorAll('.board-cell');
+          if (!rowsFx && allCellsFx.length) {
+            var maxRFx = -1, maxCFx = -1;
+            allCellsFx.forEach(function (el) {
+              var rr = parseInt(el.getAttribute('data-row'), 10);
+              var cc = parseInt(el.getAttribute('data-col'), 10);
+              if (!isNaN(rr) && rr > maxRFx) maxRFx = rr;
+              if (!isNaN(cc) && cc > maxCFx) maxCFx = cc;
+            });
+            if (maxRFx >= 0) rowsFx = maxRFx + 1;
+            if (maxCFx >= 0) colsFx = maxCFx + 1;
+          }
+          opts.cells.forEach(function (cell) {
+            var r = Array.isArray(cell) ? cell[0] : cell.r;
+            var c = Array.isArray(cell) ? cell[1] : cell.c;
+            if (r == null || c == null) return;
+            var el = gridEl.querySelector('.board-cell[data-row="' + r + '"][data-col="' + c + '"]');
+            if (el) {
+              var b = el.getBoundingClientRect();
+              if (b.width) originsFx.push({ x: b.left + b.width / 2, y: b.top + b.height / 2 });
+            } else if (rowsFx && colsFx) {
+              originsFx.push({
+                x: gridRect.left + ((c + 0.5) / colsFx) * gridRect.width,
+                y: gridRect.top + ((r + 0.5) / rowsFx) * gridRect.height
+              });
+            }
+          });
+          if (originsFx.length) {
+            var csFx = window.getComputedStyle(document.documentElement);
+            var accentFx = (csFx.getPropertyValue('--accent') || '').trim();
+            var accentLightFx = (csFx.getPropertyValue('--accent-light') || '').trim();
+            var fxColorsFx = [];
+            [accentFx, accentLightFx, '#fff3d6'].forEach(function (col) {
+              if (col && fxColorsFx.indexOf(col) < 0) fxColorsFx.push(col);
+            });
+            window.JPHFX.scoreFly(originsFx, scoreElFx, { colors: fxColorsFx.length ? fxColorsFx : undefined });
+          }
+        }
+      }
+    } catch (eFx) { /* FX is fire-and-forget; never break the popup */ }
     return badge;
   }
 

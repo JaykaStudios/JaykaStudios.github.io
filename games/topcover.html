@@ -7,33 +7,35 @@
 <link rel="stylesheet" href="jph-common.css" />
   <style>
 :root {
-  --accent: #31786c;
-  --tile1-fill: #cb4f3c; --tile1-stroke: #fff7f2;
-  --tile2-fill: #c5a62a; --tile2-stroke: #fff7f2;
-  --tile3-fill: #4049b8; --tile3-stroke: #fff7f2;
+  /* Theme: candy royal — hero: matching column tops */
+  --stage-glow: #5c1d4e; --stage-deep: #2b0f26;
+  --accent: #ff7ac8; --accent-light: #ffa8dd;
+  --tile1-fill: #e83a4d; --tile1-stroke: #fff1ec; --tile1-dark: #a11f31; --tile1-light: #ff8a96;
+  --tile2-fill: #f0a91e; --tile2-stroke: #fff7e6; --tile2-dark: #b96f06; --tile2-light: #ffd76a;
+  --tile3-fill: #3d5fe0; --tile3-stroke: #eaf0ff; --tile3-dark: #263f96; --tile3-light: #8aa8ff;
   --c0: var(--tile1-fill);
   --c1: var(--tile2-fill);
   --c2: var(--tile3-fill);
-  --coral: #cb4f3c;
-  --amber: #c5a62a;
-  --slate: #4049b8;
-  --stepink: #816c1b;
+  --coral: #e83a4d;
+  --amber: #f0a91e;
+  --slate: #3d5fe0;
+  --stepink: #ffd76a;
 }
 .q-sym{font-weight:800;line-height:1}
 #board-section{position:relative;width:100%;display:flex;flex-direction:column;align-items:center;gap:10px}
 #board-inner{margin:0 auto;display:flex;flex-direction:column}
 #board-labels{display:grid;gap:6px;margin-top:5px}
 #board-labels span{text-align:center;font-size:10px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums}
-.column-cell{position:relative;width:100%;height:100%;min-height:0;border-radius:var(--jph-radius-outer);background:var(--empty);border:1px solid #ddd6c8;
-    box-shadow:inset 0 1px 3px rgba(31,36,33,.12);padding:5px;cursor:pointer;display:flex;
+.column-cell{position:relative;width:100%;height:100%;min-height:0;border-radius:var(--jph-radius-outer);background:var(--empty);border:1px solid var(--line);
+    box-shadow:inset 0 3px 6px rgba(0,0,0,.35);padding:5px;cursor:pointer;display:flex;
     transition:background .15s,border-color .15s,transform .1s}
-.column-cell:hover{background:#e5dfd2;border-color:#c8c0b0}
+.column-cell:hover{background:var(--cell-empty-alt);border-color:var(--accent)}
 .column-cell:active{transform:scale(.98)}
-.column-cell.full{background:#eae2d3;border-color:#bfb7a7;cursor:not-allowed}
+.column-cell.full{background:linear-gradient(180deg,#796d99,#5d5278);border-color:#3e3558;cursor:not-allowed}
 .column-cell.preview-target{border-color:var(--teal) !important;box-shadow:0 0 0 3px rgba(47,122,120,.45),0 2px 6px rgba(31,36,33,.2);z-index:6}
 .col-stack{display:flex;flex-direction:column;gap:3px;width:100%;height:100%;pointer-events:none}
 .band-slot{flex:1 1 0;min-height:0;display:flex}
-.slot-empty{width:100%;height:100%;border:1.5px dashed rgba(104,109,103,.28);border-radius:8px;background:rgba(251,249,245,.35)}
+.slot-empty{width:100%;height:100%;border:1.5px dashed rgba(255,243,214,.28);border-radius:8px;background:rgba(0,0,0,.22)}
 .band{width:100%;height:100%;display:flex;align-items:center;justify-content:center;border-radius:8px;color:#fff7f2;
     border:1px solid rgba(31,36,33,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 1px 1px rgba(31,36,33,.18)}
 .band.top-band{border-color:rgba(31,36,33,.28);box-shadow:0 2px 2px rgba(31,36,33,.25),inset 0 1px 0 rgba(255,255,255,.38);z-index:2}
@@ -41,14 +43,18 @@
 .sym{font-size:clamp(12px,3.8vw,19px);line-height:1;font-weight:800;text-shadow:0 1px 1px rgba(31,36,33,.25)}
 .band.buried .sym{font-size:clamp(10px,3.2vw,15px)}
 .band.ghost{background:transparent;border:2px dashed var(--teal)}
-.band.ghost.c0{background:rgba(207,95,56,.22);color:var(--c0)}
-.band.ghost.c1{background:rgba(201,138,38,.22);color:var(--c1)}
-.band.ghost.c2{background:rgba(67,88,132,.22);color:var(--c2)}
+.band:not(.ghost).c0{background-image:linear-gradient(180deg,rgba(255,255,255,.30) 0%,rgba(255,255,255,.06) 45%,rgba(0,0,0,.10) 100%),linear-gradient(180deg,var(--tile1-light),var(--tile1-fill) 50%,var(--tile1-dark))}
+.band:not(.ghost).c1{background-image:linear-gradient(180deg,rgba(255,255,255,.32) 0%,rgba(255,255,255,.07) 45%,rgba(0,0,0,.12) 100%),linear-gradient(180deg,var(--tile2-light),var(--tile2-fill) 50%,var(--tile2-dark));color:#6b3a00}
+.band:not(.ghost).c2{background-image:linear-gradient(180deg,rgba(255,255,255,.30) 0%,rgba(255,255,255,.06) 45%,rgba(0,0,0,.10) 100%),linear-gradient(180deg,var(--tile3-light),var(--tile3-fill) 50%,var(--tile3-dark))}
+.q-tile.c1{color:#6b3a00}
+.band.ghost.c0{background:rgba(232,58,77,.25);color:var(--tile1-light)}
+.band.ghost.c1{background:rgba(240,169,30,.25);color:var(--tile2-light)}
+.band.ghost.c2{background:rgba(61,95,224,.25);color:var(--tile3-light)}
 .band.preview-scored{box-shadow:inset 0 0 0 3px var(--teal),0 2px 3px rgba(31,36,33,.25) !important}
 .band.preview-step{border-style:dashed !important;border-color:var(--amber) !important;box-shadow:inset 0 0 0 3px rgba(194,125,34,.85)}
 .band.preview-exposed{box-shadow:inset 0 0 0 2px var(--ink)}
 .col-badge{position:absolute;z-index:15;pointer-events:none;font-size:8.5px;font-weight:800;letter-spacing:.03em;line-height:1.2;
-    padding:2px 6px;border-radius:9999px;white-space:nowrap;box-shadow:0 1px 2px rgba(31,36,33,.22)}
+    padding:2px 6px;border-radius:5px;white-space:nowrap;box-shadow:0 1px 2px rgba(31,36,33,.22)}
 .badge-trio{top:3px;left:50%;transform:translateX(-50%);background:var(--teal);color:#fff}
 .badge-step{bottom:3px;left:50%;transform:translateX(-50%);background:var(--surface);border:1.5px solid var(--amber);color:var(--stepink)}
 .badge-wave{top:3px;right:3px;background:var(--amber);color:#fff}
@@ -67,7 +73,7 @@
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
       </button>
     </div>
-    <span class="jph-game-title-wrap"><button class="jph-game-icon-btn" data-jph-icon-download="topcover.svg" title="Download Topcover icon (SVG)" aria-label="Download Topcover icon as SVG"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>Topcover — coral tile dropping to become the matching top of the third stack</title><rect x="0" y="0" width="64" height="64" rx="12" fill="#e6e1d6"/><rect x="2" y="51" width="19" height="10" rx="4" fill="#4049b8" stroke="#1f2421" stroke-opacity="0.18"/><polygon points="11.5,51.2 16,56 11.5,60.8 7,56" fill="#fff7f2"/><rect x="2" y="39.5" width="19" height="10" rx="4" fill="#c5a62a" stroke="#1f2421" stroke-opacity="0.18"/><polygon points="11.5,40.2 17,49.3 6,49.3" fill="#fff7f2"/><rect x="2" y="28" width="19" height="10" rx="4" fill="#cb4f3c" stroke="#1f2421" stroke-opacity="0.3"/><circle cx="11.5" cy="33" r="4.3" fill="#fff7f2"/><rect x="22.5" y="51" width="19" height="10" rx="4" fill="#c5a62a" stroke="#1f2421" stroke-opacity="0.18"/><polygon points="32,51.7 37.5,60.3 26.5,60.3" fill="#fff7f2"/><rect x="22.5" y="39.5" width="19" height="10" rx="4" fill="#4049b8" stroke="#1f2421" stroke-opacity="0.18"/><polygon points="32,39.7 36.5,44.5 32,49.3 27.5,44.5" fill="#fff7f2"/><rect x="22.5" y="28" width="19" height="10" rx="4" fill="#cb4f3c" stroke="#1f2421" stroke-opacity="0.3"/><circle cx="32" cy="33" r="4.3" fill="#fff7f2"/><rect x="43" y="51" width="19" height="10" rx="4" fill="#4049b8" stroke="#1f2421" stroke-opacity="0.18"/><polygon points="52.5,51.2 57,56 52.5,60.8 48,56" fill="#fff7f2"/><rect x="43" y="39.5" width="19" height="10" rx="4" fill="#c5a62a" stroke="#1f2421" stroke-opacity="0.18"/><polygon points="52.5,40.2 58,49.3 47,49.3" fill="#fff7f2"/><rect x="43" y="28" width="19" height="10" rx="4" fill="#cb4f3c" fill-opacity="0.22" stroke="#31786c" stroke-width="2" stroke-dasharray="3.5 2.5"/><circle cx="52.5" cy="33" r="4.3" fill="none" stroke="#cb4f3c" stroke-width="2" opacity="0.55"/><rect x="43" y="2" width="19" height="19" rx="4.5" fill="#cb4f3c" stroke="#1f2421" stroke-opacity="0.22"/><circle cx="52.5" cy="11.5" r="5" fill="#fff7f2"/><path d="M46.5 23v2.6M58.5 23v2.6" fill="none" stroke="#1f2421" stroke-width="2" stroke-linecap="round" opacity="0.35"/><path d="M52.5 22.5v5M48.8 24.4l3.7 3.6 3.7-3.6" fill="none" stroke="#1f2421" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h1 class="jph-title">Topcover</h1></span>
+    <span class="jph-game-title-wrap"><button class="jph-game-icon-btn" data-jph-icon-download="topcover.svg" title="Download Topcover icon (SVG)" aria-label="Download Topcover icon as SVG"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>Topcover — candy royal matching column tops</title><rect x="2" y="2" width="60" height="60" rx="13" fill="#2b0f26" stroke="#ff7ac8" stroke-width="2"/><rect x="8" y="34" width="48" height="22" rx="6" fill="#263f96"/><rect x="8" y="10" width="48" height="20" rx="6" fill="#e83a4d"/><path d="M24 12v16M40 12v16" stroke="#2b0f26" stroke-width="3"/><circle cx="32" cy="20" r="5" fill="#fff1ec"/><ellipse cx="19" cy="15" rx="5" ry="2.2" fill="#ffffff" opacity="0.35" transform="rotate(-18 19 15)"/></svg></button><h1 class="jph-title">Topcover</h1></span>
     <div class="jph-header-side jph-header-side--right">
       <button id="level-pill-btn" type="button" class="level-pill" title="Select Level" aria-label="Select Level" aria-haspopup="dialog">
         <span class="lab">Level</span><span id="hud-level" class="val">1</span>
@@ -140,6 +146,7 @@
 </div>
 
 <script src="jph-shell.js"></script>
+<script src="jph-fx.js"></script>
 <script>
 /*PURE-LOGIC-START*/
 /**
@@ -678,14 +685,72 @@ function renderBoard(){
 }
 const BAND_ANIM={place:'animate-band-place',clear:'animate-band-clear',reveal:'animate-band-reveal',stepdown:'animate-band-step'};
 JPH.registerBoard({ densityClass: 'stack', blockerClass: 'standard' });
+  var FX_QUEUE_PAL=[{fill:'#e83a4d',dark:'#a11f31',light:'#ff8a96'},{fill:'#f0a91e',dark:'#b96f06',light:'#ffd76a'},{fill:'#3d5fe0',dark:'#263f96',light:'#8aa8ff'}];
   JPH.registerTiles({
-  paletteVars: ['--tile1-fill', '--tile1-stroke', '--tile2-fill', '--tile2-stroke', '--tile3-fill', '--tile3-stroke'],
+  paletteVars: ['--tile1-fill', '--tile1-stroke', '--tile1-dark', '--tile1-light', '--tile2-fill', '--tile2-stroke', '--tile2-dark', '--tile2-light', '--tile3-fill', '--tile3-stroke', '--tile3-dark', '--tile3-light'],
   paint: (v, ctx) => {
-    const tile=document.createElement('div');tile.className='q-tile c'+v;
+    const idx=Math.max(0,Math.min(2,Number(v)||0));
+    const pal=FX_QUEUE_PAL[idx];const p=ctx.palette||{};
+    const fill=p['--tile'+(idx+1)+'-fill']||pal.fill;
+    const dark=p['--tile'+(idx+1)+'-dark']||pal.dark;
+    const light=p['--tile'+(idx+1)+'-light']||pal.light;
+    const tile=document.createElement('div');tile.className='q-tile c'+v+(ctx.ghost?' ghost-layer':'');
+    tile.style.background='linear-gradient(180deg,'+light+','+fill+' 50%,'+dark+')';
     const sym=document.createElement('span');sym.className='q-sym';sym.textContent=COLOUR_SYMBOLS[v];
     tile.appendChild(sym);return tile;
   }
 });
+    /* Royal VFX hooks (jph-fx.js; guarded fire-and-forget, no logic changes) */
+    var FX_TILE_DEFAULTS = [{fill:'#e83a4d',dark:'#a11f31',light:'#ff8a96'},{fill:'#f0a91e',dark:'#b96f06',light:'#ffd76a'},{fill:'#3d5fe0',dark:'#263f96',light:'#8aa8ff'}];
+    function fxCellCenter(r, c) {
+      var el = document.querySelector('.board-cell[data-row="' + r + '"][data-col="' + c + '"]');
+      if (!el) return null;
+      var b = el.getBoundingClientRect();
+      if (!b.width) return null;
+      return { x: b.left + b.width / 2, y: b.top + b.height / 2, rect: { left: b.left, top: b.top, width: b.width, height: b.height } };
+    }
+    function fxTilePal(v) {
+      var pal = (typeof JPH.palette === 'function') ? JPH.palette() : {};
+      var idx = Math.max(0, Math.min(2, Number(v) || 0));
+      var d = FX_TILE_DEFAULTS[idx];
+      var k = idx + 1;
+      return { fill: pal['--tile' + k + '-fill'] || d.fill, dark: pal['--tile' + k + '-dark'] || d.dark, light: pal['--tile' + k + '-light'] || d.light };
+    }
+    function fxSparkleCell(r, c, color, delay) {
+      if (!window.JPHFX) return;
+      var ctr = fxCellCenter(r, c);
+      if (ctr) window.JPHFX.sparkle(ctr.x, ctr.y, { colors: color ? [color, '#fff6d8'] : undefined, count: 6, delay: delay || 0 });
+    }
+    function fxShardWave(cells) {
+      if (!window.JPHFX || !cells.length) return;
+      var per = Math.max(4, Math.min(18, Math.round(140 / cells.length)));
+      var or = cells[0][0], oc = cells[0][1];
+      for (var i = 0; i < cells.length; i++) {
+        var r = cells[i][0], c = cells[i][1];
+        var ctr = fxCellCenter(r, c);
+        if (!ctr) continue;
+        var pal = fxTilePal(cells[i][2]);
+        var delay = Math.min(0.16, (Math.abs(r - or) + Math.abs(c - oc)) * 0.035);
+        window.JPHFX.shards(ctr.rect, { colors: [pal.fill, pal.light, pal.dark], count: per, delay: delay });
+      }
+    }
+    function fxRingAtCells(cells, color) {
+      if (!window.JPHFX || !cells.length) return;
+      var x = 0, y = 0, n = 0;
+      for (var i = 0; i < cells.length; i++) {
+        var ctr = fxCellCenter(cells[i][0], cells[i][1]);
+        if (ctr) { x += ctr.x; y += ctr.y; n++; }
+      }
+      if (n) window.JPHFX.ring(x / n, y / n, { color: color || '#ffd76a' });
+    }
+    
+    function fxWinCelebrate(overlay) {
+      if (!window.JPHFX || !overlay) return;
+      window.JPHFX.confetti({ count: 90 });
+      var card = overlay.querySelector('.overlay-card');
+      if (card) window.JPHFX.celebrate(card, { perPoint: 5 });
+    }
+
 function renderQueue(animateShift){
   JPH.renderQueue(document.getElementById('queue-container'), state.queue, {
     animate: !!animateShift,
@@ -788,6 +853,8 @@ async function executeCover(c){
     state.animMap[c]={top:'place'};
     sound.playPlace(colour);
     renderHUD();renderBoard();await runFlight();if(seq!==resolveSequence)return;
+    fxSparkleCell(0,c,fxTilePal(colour).light);
+    if(window.JPHFX){const ctr=fxCellCenter(0,c);if(ctr)window.JPHFX.ring(ctr.x,ctr.y,{color:fxTilePal(colour).light,r1:30,width:3.5});}
     await JPH.sleepFor('place');if(seq!==resolveSequence)return;
     clearTransientAnimations();
     for(const w of sim.waves){
@@ -803,6 +870,8 @@ async function executeCover(c){
       }
       renderHUD();renderBoard();
       spawnScorePopup(w.removed.map(r=>r.c),w.score,w.wave);
+      fxShardWave(w.removed.map(r=>[0,r.c,r.topColour]));
+      if(w.wave>1)fxRingAtCells(w.removed.map(r=>[0,r.c]));
       await JPH.sleepFor('clearHold');if(seq!==resolveSequence)return;
       // Scored tops pop once; step-down cards (in taller columns) pop free.
       for(const r of w.removed){
@@ -818,6 +887,7 @@ async function executeCover(c){
         if(state.columns[r.c].length)state.animMap[r.c]={top:'reveal'};
       }
       renderBoard();
+      w.removed.forEach((r,idx)=>{if(r.exposed!==null&&r.exposed!==undefined)fxSparkleCell(0,r.c,fxTilePal(r.exposed).light,Math.min(0.15,idx*0.04));});
       await JPH.sleepFor('upgradeHold');if(seq!==resolveSequence)return;
       clearTransientAnimations();
     }
@@ -886,6 +956,7 @@ function completeLevel(){
   overlay.classList.remove('hidden'); // overlay visible FIRST
   syncOverlayCompact();
   sound.playWin();
+  fxWinCelebrate(overlay);
   JPH.bridge.interstitial('topcover_level_complete');
   trackEvent('level_complete',{level:state.level,score:state.score});
 }
@@ -969,6 +1040,7 @@ function ensureCoverableSetup(){
 }
 function spreadClearBoard(count){
   const picks=pickSpreadClearColumns(count);
+  const fxCells=picks.map(c=>[0,c,state.columns[c]&&state.columns[c].length?state.columns[c][state.columns[c].length-1]:0]);
   for(const c of picks){
     const col=state.columns[c];
     if(col&&col.length)col.pop();
@@ -990,6 +1062,7 @@ function spreadClearBoard(count){
   state.previewCol=null;state.previewSim=null;
   hideEndOverlay();
   renderAll();
+  fxShardWave(fxCells);
 }
 function shuffleQueue(){
   const helpful=findHelpfulFrontColour(state.columns);
@@ -1173,6 +1246,7 @@ document.getElementById('game-back-btn').addEventListener('click',()=>{
 });
 JPH.input.watchBoardFit(scheduleBoardFit);
 
+if (window.JPHFX) window.JPHFX.init();
 JPH.tutorial.init({ rule: 'Cover a column so three neighbouring tops match in colour' });
 /* Boot into highest unlocked level */
 startLevel(state.unlockedLevel);

@@ -7,14 +7,16 @@
 <link rel="stylesheet" href="jph-common.css" />
 <style>
   :root {
-    --accent: #316a78; --accent-light: #3d90a5;
+    /* Theme: sapphire court — hero: orbit ring tile */
+    --stage-glow: #1d2a5c; --stage-deep: #0e1533;
+    --accent: #8ab0ff; --accent-light: #bcd2ff;
     --power-shuffle: #6c3178; --power-shuffle-hover: #5c2966;
     --power-clear: #d54776; --power-clear-hover: #be406a;
     --gold: #d99f4a; --gold-hover: #c6882a;
     --power-wild: #bca328; --power-wild-hover: #a08b22;
-    --tile1-fill: #d54776; --tile1-stroke: #fff7f2;
-    --tile2-fill: #d2902d; --tile2-stroke: #fffaf0;
-    --tile3-fill: #297284; --tile3-stroke: #f0fdfa;
+    --tile1-fill: #e83a6e; --tile1-stroke: #fff7f2; --tile1-dark: #a11f4a; --tile1-light: #ff8ab0;
+    --tile2-fill: #e79a16; --tile2-stroke: #fffaf0; --tile2-dark: #96690a; --tile2-light: #ffd14d;
+    --tile3-fill: #1290a8; --tile3-stroke: #f0fdfa; --tile3-dark: #0a5a6b; --tile3-light: #5ad2e8;
   }
 .cell-origin{border:2px dashed #1f2421!important;background-color:rgba(194,125,34,.16)!important}
 .cell-preview-orbit{box-shadow:inset 0 0 0 3px #d54776!important}
@@ -33,7 +35,7 @@
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
       </button>
     </div>
-    <span class="jph-game-title-wrap"><button class="jph-game-icon-btn" data-jph-icon-download="farorbit.svg" title="Download Farorbit icon (SVG)" aria-label="Download Farorbit icon as SVG"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>Farorbit — coral circle tile orbiting into the ring around the centre</title><rect x="0" y="0" width="64" height="64" rx="12" fill="#e6e1d6"/><rect x="3" y="3" width="58" height="58" rx="10" fill="#efeae0"/><ellipse cx="32" cy="32" rx="28" ry="20" fill="none" stroke="#316a78" stroke-width="2.4" stroke-dasharray="4.5 3.5" stroke-linecap="round"/><path d="M9 20.5A28 20 0 0 1 39 13" fill="none" stroke="#d54776" stroke-width="3.2" stroke-linecap="round" opacity="0.9"/><rect x="9" y="23" width="20" height="20" rx="5" fill="#d2902d"/><path d="M19 26.8L25.2 33L19 39.2L12.8 33Z" fill="none" stroke="#fffaf0" stroke-width="3.8" stroke-linejoin="round"/><rect x="32" y="35" width="20" height="20" rx="5" fill="#297284"/><path d="M42 39.5L48 49.5L36 49.5Z" fill="none" stroke="#f0fdfa" stroke-width="3.8" stroke-linejoin="round"/><rect x="33" y="4" width="20" height="20" rx="5" fill="#d54776"/><circle cx="43" cy="14" r="4.2" fill="none" stroke="#fff7f2" stroke-width="3.8"/><circle cx="43" cy="14" r="1.3" fill="#fff7f2"/><polygon points="59.4,26 57.7,19.1 53.1,22.9" fill="#316a78" stroke="#316a78" stroke-width="1" stroke-linejoin="round"/><circle cx="31" cy="30" r="2.4" fill="#316a78" stroke="#fbf9f5" stroke-width="1.4"/></svg></button><h1 class="jph-title">Farorbit</h1></span>
+    <span class="jph-game-title-wrap"><button class="jph-game-icon-btn" data-jph-icon-download="farorbit.svg" title="Download Farorbit icon (SVG)" aria-label="Download Farorbit icon as SVG"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>Farorbit — coral orbit ring tile</title><rect x="2" y="2" width="60" height="60" rx="13" fill="#0e1533"/><rect x="10" y="13" width="46" height="46" rx="11" fill="#a11f4a"/><rect x="8" y="10" width="46" height="46" rx="11" fill="#e83a6e" stroke="#ff8ab0" stroke-width="2"/><ellipse cx="21" cy="19" rx="7.5" ry="3.2" fill="#ffffff" opacity="0.38" transform="rotate(-24 21 19)"/><circle cx="31" cy="33" r="12" fill="none" stroke="#fff7f2" stroke-width="5"/><circle cx="31" cy="33" r="4" fill="#fff7f2"/></svg></button><h1 class="jph-title">Farorbit</h1></span>
     <div class="jph-header-side jph-header-side--right">
       <button id="level-pill-btn" type="button" class="level-pill" title="Select Level" aria-label="Select Level" aria-haspopup="dialog">
         <span class="lab">Level</span><span id="hud-level" class="val">1</span>
@@ -107,6 +109,7 @@
   </main>
 </div>
 <script src="jph-shell.js"></script>
+<script src="jph-fx.js"></script>
 <script>
 /* PURE_LOGIC_START */
 /**
@@ -120,9 +123,9 @@ const nextInt = JPH.nextInt;
 const nextIntRange = JPH.nextIntRange;
 
 const COLORS = [
-  { name: 'Coral', symbol: 'circle', fill: '#d54776', stroke: '#fff7f2' },
-  { name: 'Amber', symbol: 'diamond', fill: '#d2902d', stroke: '#fffaf0' },
-  { name: 'Teal', symbol: 'triangle', fill: '#297284', stroke: '#f0fdfa' }
+  { name: 'Coral', symbol: 'circle', fill: '#e83a6e', stroke: '#fff7f2', dark: '#a11f4a', light: '#ff8ab0' },
+  { name: 'Amber', symbol: 'diamond', fill: '#e79a16', stroke: '#fffaf0', dark: '#96690a', light: '#ffd14d' },
+  { name: 'Teal', symbol: 'triangle', fill: '#1290a8', stroke: '#f0fdfa', dark: '#0a5a6b', light: '#5ad2e8' }
 ];
 const ORTHO_DIRS = [
   { key: 'N', dr: -1, dc: 0 }, { key: 'S', dr: 1, dc: 0 },
@@ -946,7 +949,7 @@ function createTileSVG(tileLike, options) {
     : (tileLike && Number.isFinite(tileLike.color) ? tileLike.color : 0);
   const palIdx = Math.max(0, Math.min(2, colorIndex));
   const basePal = COLORS[palIdx];
-  const pal = opts.palette ? { ...basePal, fill: opts.palette['--tile' + (palIdx + 1) + '-fill'] || basePal.fill, stroke: opts.palette['--tile' + (palIdx + 1) + '-stroke'] || basePal.stroke } : basePal;
+  const pal = opts.palette ? { ...basePal, fill: opts.palette['--tile' + (palIdx + 1) + '-fill'] || basePal.fill, stroke: opts.palette['--tile' + (palIdx + 1) + '-stroke'] || basePal.stroke, dark: opts.palette['--tile' + (palIdx + 1) + '-dark'] || basePal.dark, light: opts.palette['--tile' + (palIdx + 1) + '-light'] || basePal.light } : basePal;
   const ns = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(ns, 'svg');
   svg.setAttribute('viewBox', '0 0 64 64');
@@ -961,12 +964,31 @@ function createTileSVG(tileLike, options) {
     rect.setAttribute('stroke-width', '2.5');
     rect.setAttribute('stroke-dasharray', '4 3');
   }
+  if (!opts.ghost) {
+    const shade = document.createElementNS(ns, 'rect');
+    shade.setAttribute('x', '5'); shade.setAttribute('y', '6');
+    shade.setAttribute('width', '58'); shade.setAttribute('height', '57'); shade.setAttribute('rx', '14');
+    shade.setAttribute('fill', pal.dark);
+    svg.appendChild(shade);
+  }
   svg.appendChild(rect);
   if (!opts.ghost) {
     const rim = document.createElementNS(ns, 'path');
     rim.setAttribute('d', 'M3,17 Q3,3 17,3 L47,3 Q61,3 61,17 L61,21 Q32,11 3,21 Z');
     rim.setAttribute('fill', '#ffffff'); rim.setAttribute('opacity', '0.22');
     svg.appendChild(rim);
+    const inner = document.createElementNS(ns, 'rect');
+    inner.setAttribute('x', '7'); inner.setAttribute('y', '7');
+    inner.setAttribute('width', '50'); inner.setAttribute('height', '50'); inner.setAttribute('rx', '11');
+    inner.setAttribute('fill', 'none'); inner.setAttribute('stroke', pal.light);
+    inner.setAttribute('stroke-width', '1.6'); inner.setAttribute('opacity', '0.55');
+    svg.appendChild(inner);
+    const spec = document.createElementNS(ns, 'ellipse');
+    spec.setAttribute('cx', '21'); spec.setAttribute('cy', '14');
+    spec.setAttribute('rx', '8'); spec.setAttribute('ry', '3.4');
+    spec.setAttribute('fill', '#ffffff'); spec.setAttribute('opacity', '0.38');
+    spec.setAttribute('transform', 'rotate(-24 21 14)');
+    svg.appendChild(spec);
   }
   const framed = !opts.ghost && tileLike && typeof tileLike === 'object';
   if (framed && tileLike.halo) {
@@ -984,8 +1006,19 @@ function createTileSVG(tileLike, options) {
     frame.setAttribute('stroke-width', '1.8'); frame.setAttribute('stroke-dasharray', '4 2');
     svg.appendChild(frame);
   }
-  // Central symbol per colour: circle / diamond / triangle.
+  // Central symbol per colour: circle / diamond / triangle (dark shade copy
+  // offset +2px behind the symbol stroke when not ghosting).
   if (pal.symbol === 'circle') {
+    if (!opts.ghost) {
+      const sc = document.createElementNS(ns, 'circle');
+      sc.setAttribute('cx', '32'); sc.setAttribute('cy', '34'); sc.setAttribute('r', '11');
+      sc.setAttribute('fill', 'none'); sc.setAttribute('stroke', pal.dark); sc.setAttribute('stroke-width', '5');
+      svg.appendChild(sc);
+      const sdot = document.createElementNS(ns, 'circle');
+      sdot.setAttribute('cx', '32'); sdot.setAttribute('cy', '34'); sdot.setAttribute('r', '3.5');
+      sdot.setAttribute('fill', pal.dark);
+      svg.appendChild(sdot);
+    }
     const c = document.createElementNS(ns, 'circle');
     c.setAttribute('cx', '32'); c.setAttribute('cy', '32'); c.setAttribute('r', '11');
     c.setAttribute('fill', 'none'); c.setAttribute('stroke', pal.stroke); c.setAttribute('stroke-width', '5');
@@ -995,12 +1028,26 @@ function createTileSVG(tileLike, options) {
     dot.setAttribute('fill', pal.stroke);
     svg.appendChild(dot);
   } else if (pal.symbol === 'diamond') {
+    if (!opts.ghost) {
+      const sp = document.createElementNS(ns, 'path');
+      sp.setAttribute('d', 'M32 17 L47 34 L32 51 L17 34 Z');
+      sp.setAttribute('fill', 'none'); sp.setAttribute('stroke', pal.dark);
+      sp.setAttribute('stroke-width', '5'); sp.setAttribute('stroke-linejoin', 'round');
+      svg.appendChild(sp);
+    }
     const p = document.createElementNS(ns, 'path');
     p.setAttribute('d', 'M32 15 L47 32 L32 49 L17 32 Z');
     p.setAttribute('fill', 'none'); p.setAttribute('stroke', pal.stroke);
     p.setAttribute('stroke-width', '5'); p.setAttribute('stroke-linejoin', 'round');
     svg.appendChild(p);
   } else {
+    if (!opts.ghost) {
+      const sp = document.createElementNS(ns, 'path');
+      sp.setAttribute('d', 'M32 17 L48 48 L16 48 Z');
+      sp.setAttribute('fill', 'none'); sp.setAttribute('stroke', pal.dark);
+      sp.setAttribute('stroke-width', '5'); sp.setAttribute('stroke-linejoin', 'round');
+      svg.appendChild(sp);
+    }
     const p = document.createElementNS(ns, 'path');
     p.setAttribute('d', 'M32 15 L48 46 L16 46 Z');
     p.setAttribute('fill', 'none'); p.setAttribute('stroke', pal.stroke);
@@ -1257,6 +1304,8 @@ async function resolveChainWavesLive(sessionId) {
     renderHUD();
     renderBoard();
     spawnScorePopup(cleared, points, wave, orbits.length);
+    fxShardWave(cleared.map(([r,c])=>{const t=state.grid[r]&&state.grid[r][c];return [r,c,t?t.color:0];}));
+    if(wave>1)fxRingAtCells(cleared);
     await JPH.sleepFor('clearHold');
     if (sessionId !== state.levelSessionId) return { waves: wave, totalScore: total };
     if (state.keystoneRequired) {
@@ -1277,6 +1326,7 @@ async function resolveChainWavesLive(sessionId) {
       t.anim = 'advance';
     }
     renderBoard();
+    { let fxIdx=0; for(const [r,c] of advancedMap.values()){const t=state.grid[r]&&state.grid[r][c];if(t)fxSparkleCell(r,c,fxColorPal(t.color).light,Math.min(0.15,fxIdx++*0.04));} }
     await JPH.sleepFor('upgradeHold');
     if (sessionId !== state.levelSessionId) return { waves: wave, totalScore: total };
     clearTransientAnimations();
@@ -1382,6 +1432,8 @@ async function commitSlide(from, to) {
   sound.playSlide(landing.dist);
   renderHUD();
   renderBoard();
+  fxSparkleCell(to.r,to.c,fxColorPal(tile.color).light);
+  if(window.JPHFX){const ctr=fxCellCenter(to.r,to.c);if(ctr)window.JPHFX.ring(ctr.x,ctr.y,{color:fxColorPal(tile.color).light,r1:30,width:3.5});}
   await JPH.sleepFor('slide');
   if (sessionId !== state.levelSessionId) return;
   clearTransientAnimations();
@@ -1392,6 +1444,7 @@ async function commitSlide(from, to) {
     sound.playAdvance();
     announce('Colour well advanced the tile to ' + colorDesc(tile.color) + '.');
     renderBoard();
+    fxSparkleCell(to.r,to.c,fxColorPal(tile.color).light);
     await JPH.sleepFor('upgradeHold');
     if (sessionId !== state.levelSessionId) return;
     clearTransientAnimations();
@@ -1415,6 +1468,7 @@ async function commitSlide(from, to) {
   if (queueFlight) await queueFlight(); else await JPH.sleepFor('place');
   if (sessionId !== state.levelSessionId) return;
   clearTransientAnimations();
+  fxSparkleCell(origin.r,origin.c,fxColorPal(nowColor).light);
   // Post-turn terrain consequences (never mid-chain).
   applyFragileAfterSlide(pathCells);
   applyGateRotationAfterMove();
@@ -1838,9 +1892,43 @@ function renderHUD() {
 }
 JPH.registerBoard({ densityClass: 'standard', blockerClass: 'slide' });
   JPH.registerTiles({
-  paletteVars: ['--tile1-fill', '--tile1-stroke', '--tile2-fill', '--tile2-stroke', '--tile3-fill', '--tile3-stroke'],
+  paletteVars: ['--tile1-fill', '--tile1-stroke', '--tile1-dark', '--tile1-light', '--tile2-fill', '--tile2-stroke', '--tile2-dark', '--tile2-light', '--tile3-fill', '--tile3-stroke', '--tile3-dark', '--tile3-light'],
   paint: (color, ctx) => createTileSVG({ color }, { ghost: !!ctx.ghost, palette: ctx.palette })
 });
+
+/* --- Royal VFX hooks (jph-fx.js; guarded so farorbit alone still runs) --- */
+function fxColorPal(color){
+  return COLORS[Math.max(0,Math.min(2,color||0))];
+}
+function fxCellCenter(r,c){
+  const el=document.querySelector('.board-cell[data-row="'+r+'"][data-col="'+c+'"]');
+  if(!el)return null;
+  const b=el.getBoundingClientRect();
+  if(!b.width)return null;
+  return {x:b.left+b.width/2,y:b.top+b.height/2,rect:{left:b.left,top:b.top,width:b.width,height:b.height}};
+}
+function fxShardWave(cellColors){
+  if(!window.JPHFX||!cellColors.length)return;
+  const per=Math.max(4,Math.min(18,Math.round(140/cellColors.length)));
+  const or=cellColors[0][0],oc=cellColors[0][1];
+  for(const [r,c,color] of cellColors){
+    const ctr=fxCellCenter(r,c);if(!ctr)continue;
+    const pal=fxColorPal(color);
+    const delay=Math.min(0.16,(Math.abs(r-or)+Math.abs(c-oc))*0.035);
+    window.JPHFX.shards(ctr.rect,{colors:[pal.fill,pal.light,pal.dark],count:per,delay});
+  }
+}
+function fxSparkleCell(r,c,color,delay){
+  if(!window.JPHFX)return;
+  const ctr=fxCellCenter(r,c);
+  if(ctr)window.JPHFX.sparkle(ctr.x,ctr.y,{colors:color?[color,'#fff6d8']:undefined,count:6,delay:delay||0});
+}
+function fxRingAtCells(cells,color){
+  if(!window.JPHFX||!cells.length)return;
+  let x=0,y=0,n=0;
+  for(const [r,c] of cells){const ctr=fxCellCenter(r,c);if(ctr){x+=ctr.x;y+=ctr.y;n++;}}
+  if(n)window.JPHFX.ring(x/n,y/n,{color:color||'#bcd2ff'});
+}
 function renderQueue(animateShift) {
   const container = document.getElementById('queue-container');
   if (!container) return;
@@ -2095,6 +2183,7 @@ function showLevelCompleteOverlay() {
   overlay.classList.remove('hidden');
   updatePowerupButtons();
   syncOverlayCompact();
+  if (window.JPHFX) { window.JPHFX.confetti({ count: 90 }); const card = overlay.querySelector('.overlay-card'); if (card) window.JPHFX.celebrate(card, { perPoint: 5 }); }
   const nextBtn = document.getElementById('overlay-next-btn');
   if (nextBtn) { try { nextBtn.focus({ preventScroll: true }); } catch {} }
   // Interstitial only AFTER the completion overlay is shown.
@@ -2398,6 +2487,7 @@ function scheduleBoardFit() {
 JPH.input.watchBoardFit(scheduleBoardFit);
 
 // Boot into the highest unlocked level.
+if (window.JPHFX) window.JPHFX.init();
 JPH.tutorial.init({ rule: 'Slide a tile so an outer ring of tiles all share one colour.' });
 
 startLevel(state.unlockedLevel);

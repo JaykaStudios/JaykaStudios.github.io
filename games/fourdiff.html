@@ -6,29 +6,31 @@
 <title>Fourdiff — Four Different Shapes Puzzle</title>
 <link rel="stylesheet" href="jph-common.css" />
 <style>
-  :root {
-    --accent: #316c78; --accent-light: #3d94a5;
+    :root {
+    /* Theme: candy royal — hero: four-shape diamond tile */
+    --stage-glow: #5c1d4e; --stage-deep: #2b0f26;
+    --accent: #ff7ac8; --accent-light: #ffb3dd;
     --power-shuffle: #653178; --power-shuffle-hover: #562966;
     --power-clear: #d5479a; --power-clear-hover: #be4089;
-    --gold: #d9a64a; --gold-hover: #c68f2a;
-    --tile1-fill: #c23c8a; --tile1-stroke: #fffaf0;
-    --tile2-fill: #4049b8; --tile2-stroke: #fffaf0;
-    --tile3-fill: #d0972e; --tile3-stroke: #fffaf0;
-    --tile4-fill: #2c7888; --tile4-stroke: #fffaf0;
+    --gold: #f2b52e; --gold-hover: #d99a1f;
+    --tile1-fill: #e0328c; --tile1-stroke: #fff0f8; --tile1-dark: #9e1b5e; --tile1-light: #ff7ac8;
+    --tile2-fill: #3d4fe0; --tile2-stroke: #eef1ff; --tile2-dark: #26308f; --tile2-light: #7b8cff;
+    --tile3-fill: #f0a91e; --tile3-stroke: #fffaf0; --tile3-dark: #a86e06; --tile3-light: #ffd76a;
+    --tile4-fill: #1293a8; --tile4-stroke: #eefcff; --tile4-dark: #0a5c6e; --tile4-light: #4fd8e8;
   }
 .cell-illegal { box-shadow: inset 0 0 0 2.5px #b54d8a, 0 0 0 2px rgba(184,74,84,0.25) !important; }
 .preview-hot { box-shadow: inset 0 0 0 3px #316c78, 0 0 0 2px rgba(47,122,120,0.35) !important; }
 .preview-feeder { box-shadow: inset 0 0 0 2.5px #a57823, 0 0 0 2px rgba(212,148,42,0.40) !important; }
 .feeder-badge, .hold-badge, .dest-badge, .charged-badge, .shutter-marker, .brittle-badge, .hot-badge, .shared-badge, .wave-badge { position: absolute; z-index: 12; display: grid; place-items: center; pointer-events: none;
     box-shadow: 0 1px 2px rgba(31,36,33,0.22); line-height: 1; font-weight: 800; }
-.feeder-badge { top: -5px; right: -5px; width: 19px; height: 19px; border-radius: 9999px; font-size: 11px; background: #d0972e; color: #fbf9f5; }
-.hold-badge { top: -5px; right: -5px; width: 19px; height: 19px; border-radius: 9999px; font-size: 11px; background: #686d67; color: #fbf9f5; }
-.dest-badge { bottom: -5px; left: -5px; width: 19px; height: 19px; border-radius: 9999px; font-size: 11px; background: #316c78; color: #fbf9f5; }
-.charged-badge { top: -5px; left: -5px; min-width: 19px; height: 18px; padding: 0 4px; border-radius: 9999px; font-size: 10px; background: #d9a64a; color: #1f2421; }
+.feeder-badge { top: -5px; right: -5px; width: 19px; height: 19px; border-radius:5px; font-size: 11px; background: #d0972e; color: #fbf9f5; }
+.hold-badge { top: -5px; right: -5px; width: 19px; height: 19px; border-radius:5px; font-size: 11px; background: #686d67; color: #fbf9f5; }
+.dest-badge { bottom: -5px; left: -5px; width: 19px; height: 19px; border-radius:5px; font-size: 11px; background: #316c78; color: #fbf9f5; }
+.charged-badge { top: -5px; left: -5px; min-width: 19px; height: 18px; padding: 0 4px; border-radius:5px; font-size: 10px; background: #d9a64a; color: #1f2421; }
 .shutter-marker { top: 2px; left: 3px; font-size: 11px; color: #316c78; box-shadow: none; }
-.hot-badge { bottom: -5px; right: -5px; width: 18px; height: 18px; border-radius: 9999px; font-size: 11px; background: #316c78; color: #fbf9f5; }
-.shared-badge { bottom: -5px; left: -5px; padding: 0 5px; height: 18px; border-radius: 9999px; font-size: 9px; background: #1f2421; color: #fbf9f5; white-space: nowrap; }
-.wave-badge { bottom: -5px; right: -5px; padding: 0 5px; height: 18px; border-radius: 9999px; font-size: 9px; background: #1f2421; color: #fbf9f5; white-space: nowrap; }
+.hot-badge { bottom: -5px; right: -5px; width: 18px; height: 18px; border-radius:5px; font-size: 11px; background: #316c78; color: #fbf9f5; }
+.shared-badge { bottom: -5px; left: -5px; padding: 0 5px; height: 18px; border-radius:5px; font-size: 9px; background: #1f2421; color: #fbf9f5; white-space: nowrap; }
+.wave-badge { bottom: -5px; right: -5px; padding: 0 5px; height: 18px; border-radius:5px; font-size: 9px; background: #1f2421; color: #fbf9f5; white-space: nowrap; }
 #end-overlay > div { margin: auto 0; }
 @media (max-height: 700px) {
   #end-overlay > div { padding: 0.5rem; margin: auto 0; }
@@ -48,7 +50,7 @@
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
       </button>
     </div>
-    <span class="jph-game-title-wrap"><button type="button" class="jph-game-icon-btn" data-jph-icon-download="fourdiff.svg" title="Download Fourdiff icon (SVG)" aria-label="Download Fourdiff icon as SVG"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>Fourdiff — diamond entering to complete four different shapes in a row</title><rect x="2" y="2" width="60" height="60" rx="12" fill="#e6e1d6"/><rect x="48" y="39" width="12" height="18" rx="3" fill="none" stroke="#316c78" stroke-width="2" stroke-dasharray="3.5 2.5"/><rect x="3" y="38" width="14" height="20" rx="3" fill="#c23c8a"/><circle cx="10" cy="48" r="4.3" fill="none" stroke="#fffaf0" stroke-width="3.5"/><rect x="17.667" y="38" width="14" height="20" rx="3" fill="#4049b8"/><rect x="20.467" y="43.8" width="8.4" height="8.4" rx="1" fill="none" stroke="#fffaf0" stroke-width="3.5"/><rect x="32.333" y="38" width="14" height="20" rx="3" fill="#d0972e"/><polygon points="39.333,43.5 43.833,52.5 34.833,52.5" fill="none" stroke="#fffaf0" stroke-width="3.5" stroke-linejoin="round"/><rect x="47" y="8" width="14" height="20" rx="3" fill="#2c7888"/><polygon points="54,12.5 58.5,18 54,23.5 49.5,18" fill="none" stroke="#fffaf0" stroke-width="3.5" stroke-linejoin="round"/><path d="M54 31v3M51.2 32.6L54 35.2l2.8-2.6" fill="none" stroke="#316c78" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h1 class="jph-title">Fourdiff</h1></span>
+    <span class="jph-game-title-wrap"><button type="button" class="jph-game-icon-btn" data-jph-icon-download="fourdiff.svg" title="Download Fourdiff icon (SVG)" aria-label="Download Fourdiff icon as SVG"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>Fourdiff — candy royal diamond tile</title><rect x="3" y="3" width="58" height="58" rx="13" fill="#2b0f26" stroke="#ff7ac8" stroke-width="2"/><polygon points="32,13 51,32 32,51 13,32" fill="#0a5c6e" transform="translate(0 3)"/><polygon points="32,11 52,32 32,53 12,32" fill="#1293a8" stroke="#eefcff" stroke-width="2.5" stroke-linejoin="round"/><circle cx="32" cy="32" r="7" fill="none" stroke="#fff0f8" stroke-width="4"/><ellipse cx="25" cy="24" rx="4.5" ry="2.2" fill="#ffffff" opacity="0.45" transform="rotate(-24 25 24)"/></svg></button><h1 class="jph-title">Fourdiff</h1></span>
     <div class="jph-header-side jph-header-side--right">
       <button id="level-pill-btn" type="button" class="level-pill" title="Select Level" aria-label="Select Level" aria-haspopup="dialog">
         <span class="lab">Level</span><span id="hud-level" class="val">1</span>
@@ -125,6 +127,7 @@
 </div>
 
 <script src="jph-shell.js"></script>
+<script src="jph-fx.js"></script>
 <script>
 /**
  * FOURDIFF — swap any two orthogonally touching shape tiles (circle, square,
@@ -1108,14 +1111,17 @@ function startLevel(requestedLevel) {
 // tiles wear a dashed white outline; bonus glyphs carry a gold star.
 // =========================================================================
 const SHAPE_META = [
-  { name: 'circle', fill: '#c23c8a' },
-  { name: 'square', fill: '#4049b8' },
-  { name: 'triangle', fill: '#d0972e' },
-  { name: 'diamond', fill: '#2c7888' }
+  { name: 'circle', fill: '#e0328c', stroke: '#fff0f8', dark: '#9e1b5e', light: '#ff7ac8' },
+  { name: 'square', fill: '#3d4fe0', stroke: '#eef1ff', dark: '#26308f', light: '#7b8cff' },
+  { name: 'triangle', fill: '#f0a91e', stroke: '#fffaf0', dark: '#a86e06', light: '#ffd76a' },
+  { name: 'diamond', fill: '#1293a8', stroke: '#eefcff', dark: '#0a5c6e', light: '#4fd8e8' }
 ];
+function getShapePalette(idx) {
+  return SHAPE_META[Math.max(0, Math.min(3, Number(idx) || 0))];
+}
 JPH.registerBoard({ densityClass: 'dense', blockerClass: 'standard' });
   JPH.registerTiles({
-  paletteVars: ['--tile1-fill', '--tile1-stroke', '--tile2-fill', '--tile2-stroke', '--tile3-fill', '--tile3-stroke', '--tile4-fill', '--tile4-stroke'],
+  paletteVars: ['--tile1-fill', '--tile1-stroke', '--tile1-dark', '--tile1-light', '--tile2-fill', '--tile2-stroke', '--tile2-dark', '--tile2-light', '--tile3-fill', '--tile3-stroke', '--tile3-dark', '--tile3-light', '--tile4-fill', '--tile4-stroke', '--tile4-dark', '--tile4-light'],
   paint: (tile, ctx) => createTileSVG(tile, { ghost: ctx.ghost, palette: ctx.palette })
 });
 function createTileSVG(shapeVal, options) {
@@ -1124,48 +1130,87 @@ function createTileSVG(shapeVal, options) {
   const anchored = !!opts.anchored;
   const bonus = !!opts.bonus;
   const idx = Math.max(0, Math.min(3, Number(shapeVal) || 0));
-  const metaBase = SHAPE_META[idx];
-  const meta = opts.palette ? Object.assign({}, metaBase, { fill: opts.palette['--tile' + (idx + 1) + '-fill'] || metaBase.fill, stroke: opts.palette['--tile' + (idx + 1) + '-stroke'] || metaBase.stroke || '#fffaf0' }) : metaBase;
+  const meta = getShapePalette(idx);
+  const pal = { fill: meta.fill, stroke: meta.stroke || '#fffaf0', dark: meta.dark || meta.fill, light: meta.light || meta.stroke || '#fffaf0' };
+  if (opts.palette) {
+    pal.fill = opts.palette['--tile' + (idx + 1) + '-fill'] || pal.fill;
+    pal.stroke = opts.palette['--tile' + (idx + 1) + '-stroke'] || pal.stroke;
+    pal.dark = opts.palette['--tile' + (idx + 1) + '-dark'] || pal.dark;
+    pal.light = opts.palette['--tile' + (idx + 1) + '-light'] || pal.light;
+  }
   const ns = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(ns, 'svg');
   svg.setAttribute('viewBox', '0 0 64 64');
   svg.setAttribute('class', ghost ? 'is-ghost tile-solid' : 'tile-solid');
   svg.setAttribute('aria-hidden', 'true');
   if (ghost) svg.style.opacity = '0.62';
-  const stroke = '#fffaf0';
-  let el = null;
-  if (idx === 0) {
-    el = document.createElementNS(ns, 'circle');
-    el.setAttribute('cx', '32'); el.setAttribute('cy', '32'); el.setAttribute('r', '19');
-  } else if (idx === 1) {
-    el = document.createElementNS(ns, 'rect');
-    el.setAttribute('x', '13'); el.setAttribute('y', '13');
-    el.setAttribute('width', '38'); el.setAttribute('height', '38'); el.setAttribute('rx', '7');
-  } else if (idx === 2) {
-    el = document.createElementNS(ns, 'polygon');
-    el.setAttribute('points', '32,12 53,50 11,50');
-  } else {
-    el = document.createElementNS(ns, 'polygon');
-    el.setAttribute('points', '32,10 52,32 32,54 12,32');
+  const makeShape = (fill) => {
+    let el = null;
+    if (idx === 0) {
+      el = document.createElementNS(ns, 'circle');
+      el.setAttribute('cx', '32'); el.setAttribute('cy', '32'); el.setAttribute('r', '19');
+    } else if (idx === 1) {
+      el = document.createElementNS(ns, 'rect');
+      el.setAttribute('x', '13'); el.setAttribute('y', '13');
+      el.setAttribute('width', '38'); el.setAttribute('height', '38'); el.setAttribute('rx', '7');
+    } else if (idx === 2) {
+      el = document.createElementNS(ns, 'polygon');
+      el.setAttribute('points', '32,12 53,50 11,50');
+    } else {
+      el = document.createElementNS(ns, 'polygon');
+      el.setAttribute('points', '32,10 52,32 32,54 12,32');
+    }
+    el.setAttribute('fill', fill);
+    el.setAttribute('stroke-linejoin', 'round');
+    return el;
+  };
+  if (!ghost) {
+    const shade = makeShape(pal.dark);
+    shade.setAttribute('transform', 'translate(0 3)');
+    shade.setAttribute('stroke', pal.dark); shade.setAttribute('stroke-width', '2.5');
+    svg.appendChild(shade);
   }
-  el.setAttribute('fill', meta.fill);
+  const el = makeShape(pal.fill);
   el.setAttribute('fill-opacity', ghost ? '0.55' : '1');
-  el.setAttribute('stroke', stroke);
-  el.setAttribute('stroke-linejoin', 'round');
   if (ghost) {
-    el.setAttribute('stroke-width', '2.5');
-    el.setAttribute('stroke-dasharray', '5 3');
-  } else if (anchored) {
-    el.setAttribute('stroke-width', '3.5');
-    el.setAttribute('stroke-dasharray', '6 3');
+    el.setAttribute('stroke', '#fff3d6'); el.setAttribute('stroke-width', '2.5'); el.setAttribute('stroke-dasharray', '5 3');
   } else {
-    el.setAttribute('stroke-width', '2.5');
+    el.setAttribute('stroke', pal.stroke);
+    el.setAttribute('stroke-width', anchored ? '3.5' : '2.5');
+    if (anchored) el.setAttribute('stroke-dasharray', '6 3');
   }
   svg.appendChild(el);
+  if (!ghost) {
+    let rim = null;
+    if (idx === 0) {
+      rim = document.createElementNS(ns, 'circle');
+      rim.setAttribute('cx', '32'); rim.setAttribute('cy', '32'); rim.setAttribute('r', '13.5');
+    } else if (idx === 1) {
+      rim = document.createElementNS(ns, 'rect');
+      rim.setAttribute('x', '20'); rim.setAttribute('y', '20');
+      rim.setAttribute('width', '24'); rim.setAttribute('height', '24'); rim.setAttribute('rx', '5');
+    } else if (idx === 2) {
+      rim = document.createElementNS(ns, 'polygon');
+      rim.setAttribute('points', '32,22 45,44 19,44');
+    } else {
+      rim = document.createElementNS(ns, 'polygon');
+      rim.setAttribute('points', '32,20 44,32 32,44 20,32');
+    }
+    rim.setAttribute('fill', 'none'); rim.setAttribute('stroke', pal.light);
+    rim.setAttribute('stroke-width', '2.2'); rim.setAttribute('stroke-linejoin', 'round'); rim.setAttribute('opacity', '0.85');
+    svg.appendChild(rim);
+    const sp = idx === 2 ? [27, 28, 5, 2.4] : idx === 3 ? [26, 24, 5, 2.4] : [24, 23, 6.5, 3];
+    const spec = document.createElementNS(ns, 'ellipse');
+    spec.setAttribute('cx', String(sp[0])); spec.setAttribute('cy', String(sp[1]));
+    spec.setAttribute('rx', String(sp[2])); spec.setAttribute('ry', String(sp[3]));
+    spec.setAttribute('fill', '#ffffff'); spec.setAttribute('opacity', '0.42');
+    spec.setAttribute('transform', 'rotate(-24 ' + sp[0] + ' ' + sp[1] + ')');
+    svg.appendChild(spec);
+  }
   if (bonus && !ghost) {
     const star = document.createElementNS(ns, 'polygon');
     star.setAttribute('points', '52,7 54,12 59,14 54,16 52,21 50,16 45,14 50,12');
-    star.setAttribute('fill', '#d9a64a'); star.setAttribute('stroke', '#1f2421'); star.setAttribute('stroke-width', '1');
+    star.setAttribute('fill', '#f2b52e'); star.setAttribute('stroke', '#241a33'); star.setAttribute('stroke-width', '1');
     svg.appendChild(star);
   }
   return svg;
@@ -1541,6 +1586,47 @@ function closeLevelModal() {
 // feeder slides -> target check -> random NOW spawn -> queue advance ->
 // spawn-triggered waves (fresh, no second spawn) -> lose check.
 // =========================================================================
+// --- Royal VFX hooks (jph-fx.js; guarded so this game alone still runs) ---
+function fxCellCenter(r, c) {
+  const el = document.querySelector(`.board-cell[data-row="${r}"][data-col="${c}"]`);
+  if (!el) return null;
+  const b = el.getBoundingClientRect();
+  if (!b.width) return null;
+  return { x: b.left + b.width / 2, y: b.top + b.height / 2, rect: { left: b.left, top: b.top, width: b.width, height: b.height } };
+}
+// One universal shard recipe recoloured per tile (wave budget 140),
+// rippled outward from the first cleared cell (stagger <=160ms).
+function fxShardWave(cellVals) {
+  if (!window.JPHFX || !cellVals.length) return;
+  const per = Math.max(4, Math.min(18, Math.round(140 / cellVals.length)));
+  const or = cellVals[0][0], oc = cellVals[0][1];
+  for (const entry of cellVals) {
+    const r = entry[0], c = entry[1], v = entry[2];
+    const ctr = fxCellCenter(r, c);
+    if (!ctr) continue;
+    const pal = getShapePalette(v);
+    const delay = Math.min(0.16, (Math.abs(r - or) + Math.abs(c - oc)) * 0.035);
+    window.JPHFX.shards(ctr.rect, { colors: [pal.fill, pal.light, pal.dark], count: per, delay });
+  }
+}
+function fxSparkleCell(r, c, color, delay) {
+  if (!window.JPHFX) return;
+  const ctr = fxCellCenter(r, c);
+  if (ctr) window.JPHFX.sparkle(ctr.x, ctr.y, { colors: color ? [color, '#fff6d8'] : undefined, count: 6, delay: delay || 0 });
+}
+function fxRingAtCells(cells, color) {
+  if (!window.JPHFX || !cells.length) return;
+  let x = 0, y = 0, n = 0;
+  for (const cell of cells) {
+    const r = Array.isArray(cell) ? cell[0] : cell.r;
+    const c = Array.isArray(cell) ? cell[1] : cell.c;
+    const ctr = fxCellCenter(r, c);
+    if (ctr) { x += ctr.x; y += ctr.y; n++; }
+  }
+  if (n) window.JPHFX.ring(x / n, y / n, { color: color || '#ffd76a' });
+}
+
+
 function cellButton(r,c){return document.querySelector('.board-cell[data-row="'+r+'"][data-col="'+c+'"]');}
 function pulseInvalidCell(r, c) {
   const btn = cellButton(r, c);
@@ -1615,6 +1701,8 @@ async function runWaves(sessionId) {
     for (const p of step.clearedCells) state.cellAnims[cellKey(p.r, p.c)] = 'animate-clear';
     sound.playClear(wave);
     renderBoard(); renderHUD();
+    fxShardWave(step.clearedCells.map((p) => { const t = state.grid[p.r] && state.grid[p.r][p.c]; return [p.r, p.c, t ? t.shape : 0]; }));
+    if (wave > 1) fxRingAtCells(step.clearedCells);
     await JPH.sleepFor('clear');
     if (sessionId !== state.levelSessionId) return -1;
     applyWaveStep(state.grid, state.terrain, step);
@@ -1627,6 +1715,7 @@ async function runWaves(sessionId) {
       };
     }
     renderBoard();
+    step.slides.forEach((s, idx) => fxSparkleCell(s.to.r, s.to.c, getShapePalette(s.shape).light, Math.min(0.15, idx * 0.04)));
     await (step.slides.length ? JPH.sleepFor('slide') : JPH.sleepFor('upgradeHold'));
     if (sessionId !== state.levelSessionId) return -1;
     state.cellAnims = {};
@@ -1668,6 +1757,8 @@ async function commitSwap(a, b) {
   await JPH.sleepFor('place');
   if (sessionId !== state.levelSessionId) return;
   state.cellAnims = {};
+  fxSparkleCell(a.r, a.c, getShapePalette(state.grid[a.r] && state.grid[a.r][a.c] ? state.grid[a.r][a.c].shape : 0).light);
+  fxSparkleCell(b.r, b.c, getShapePalette(state.grid[b.r] && state.grid[b.r][b.c] ? state.grid[b.r][b.c].shape : 0).light, 0.05);
 
   // Charged cell (L10+): a swap touching the marked cell charges it;
   // three charges award a 40 point burst.
@@ -1682,6 +1773,7 @@ async function commitSwap(a, b) {
       spawnScorePopup([{ r: state.chargedCell.r, c: state.chargedCell.c }], 40, 1);
       sound.playClear(1);
       renderHUD();
+      
       await JPH.sleepFor('clearHold');
       if (sessionId !== state.levelSessionId) return;
     }
@@ -1726,6 +1818,7 @@ async function commitSwap(a, b) {
     await queueFlight();
     if (sessionId !== state.levelSessionId) return;
     state.cellAnims = {};
+    fxSparkleCell(spawnCell.r, spawnCell.c, getShapePalette(spawnShape).light);
   }
   JPH.shiftAndSpawn(state.queue, 1, () => drawNextShape());
 
@@ -2117,6 +2210,11 @@ function showLevelCompleteOverlay() {
   updatePowerupButtons();
   syncOverlayCompact();
   renderLevelTabs();
+  if (window.JPHFX) {
+    window.JPHFX.confetti({ count: 90 });
+    const card = overlay.querySelector('.overlay-card');
+    if (card) window.JPHFX.celebrate(card, { perPoint: 5 });
+  }
   try {
     JPH.bridge.interstitial('fourdiff_level_complete');
   } catch (e) {}
@@ -2273,6 +2371,7 @@ function scheduleBoardFit() {
 JPH.input.watchBoardFit(scheduleBoardFit);
 
 // Boot into the highest unlocked level (Level 1 shows the soft tutorial cue).
+if (window.JPHFX) window.JPHFX.init();
 JPH.tutorial.init({ rule: 'Swap two tiles to line up four different shapes in a row or column.' });
 startLevel(state.unlockedLevel);
 scheduleBoardFit();

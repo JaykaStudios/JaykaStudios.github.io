@@ -7,14 +7,16 @@
 <link rel="stylesheet" href="jph-common.css" />
 <style>
   :root {
-    --accent: #317878; --accent-light: #3da5a5;
+    /* Theme: crimson court — hero: parity numeral tile */
+    --stage-glow: #5c1d24; --stage-deep: #2b0e13;
+    --accent: #ff6b6b; --accent-light: #ffa3a3;
     --power-shuffle: #5a3178; --power-shuffle-hover: #4d2966;
     --power-clear: #d54753; --power-clear-hover: #be404b;
     --gold: #d9c14a; --gold-hover: #c6ac2a;
-    --tile1-fill: #eda9af; --tile1-stroke: #3a2415; --tile1-edge: #be6068;
-    --tile2-fill: #228776; --tile2-stroke: #14302a; --tile2-edge: #2d7fb8;
-    --tile3-fill: #e06f78; --tile3-stroke: #33180a; --tile3-edge: #b6454e;
-    --tile4-fill: #2d7fb8; --tile4-stroke: #fbf9f5; --tile4-edge: #4c7a6e;
+    --tile1-fill: #ef6f83; --tile1-stroke: #3a2415; --tile1-edge: #be6068; --tile1-dark: #b83a52; --tile1-light: #ffa3b3;
+    --tile2-fill: #14957f; --tile2-stroke: #14302a; --tile2-edge: #2d7fb8; --tile2-dark: #0a5c4e; --tile2-light: #4fd6b8;
+    --tile3-fill: #e83e4d; --tile3-stroke: #33180a; --tile3-edge: #b6454e; --tile3-dark: #a11f30; --tile3-light: #ff8a94;
+    --tile4-fill: #2f7fe0; --tile4-stroke: #fbf9f5; --tile4-edge: #4c7a6e; --tile4-dark: #1c4f96; --tile4-light: #7ab5ff;
     --coral: #cb3c48; --amber: #bca328;
   }
   header h1{font-size:18px;font-weight:800;letter-spacing:.02em;white-space:nowrap}
@@ -26,13 +28,13 @@
   .board-cell.preview-spawn{box-shadow:inset 0 0 0 3px var(--ink),inset 0 0 0 5px rgba(31,36,33,.22) !important;border-color:var(--ink) !important;border-style:double !important}
   .board-cell.preview-halo{border-color:var(--amber) !important}
   .board-cell.charged-cell{border-color:var(--amber) !important;border-width:2px !important;border-style:dotted !important}
-  .badge-kind{top:-6px;left:50%;transform:translateX(-50%);padding:2px 6px;border-radius:9999px;color:#fff;font-size:9px;letter-spacing:.01em}
+  .badge-kind{top:-6px;left:50%;transform:translateX(-50%);padding:2px 6px;border-radius:5px;color:#fff;font-size:9px;letter-spacing:.01em}
   .badge-kind.odd{background:var(--coral)}
   .badge-kind.even{background:var(--teal)}
   .badge-kind.spawn{background:var(--ink)}
-  .badge-halo{bottom:-5px;left:50%;transform:translateX(-50%);padding:2px 5px;border-radius:9999px;background:var(--amber);color:#fff;font-size:8px}
+  .badge-halo{bottom:-5px;left:50%;transform:translateX(-50%);padding:2px 5px;border-radius:5px;background:var(--amber);color:#fff;font-size:8px}
   .badge-halo.hold{background:var(--surface);color:var(--ink);border:1.5px solid var(--ink)}
-  .badge-origin{bottom:-5px;left:-4px;padding:2px 5px;border-radius:9999px;background:var(--ink);color:var(--surface);font-size:8px}
+  .badge-origin{bottom:-5px;left:-4px;padding:2px 5px;border-radius:5px;background:var(--ink);color:var(--surface);font-size:8px}
   @media (prefers-reduced-motion:reduce){
   }
 </style>
@@ -45,7 +47,7 @@
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
       </button>
     </div>
-    <span class="jph-game-title-wrap"><button class="jph-game-icon-btn" data-jph-icon-download="evenodd.svg" title="Download EvenOdd icon (SVG)" aria-label="Download EvenOdd icon as SVG"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>EvenOdd — even 4 moves in to complete 2-4-2-4</title><rect x="0" y="0" width="64" height="64" rx="12" fill="#e6e1d6"/><rect x="1.75" y="38" width="14" height="20" rx="4" fill="#228776" stroke="#2d7fb8" stroke-width="1.2"/><path d="M12.21,50.87L12.21,52.71L5.29,52.71Q5.4,51.67 5.96,50.73Q6.52,49.8 8.18,48.26Q9.52,47.02 9.82,46.58Q10.23,45.96 10.23,45.37Q10.23,44.7 9.88,44.35Q9.52,43.99 8.89,43.99Q8.28,43.99 7.91,44.37Q7.54,44.74 7.49,45.6L5.52,45.41Q5.69,43.78 6.62,43.07Q7.55,42.36 8.94,42.36Q10.47,42.36 11.34,43.18Q12.21,44 12.21,45.23Q12.21,45.92 11.96,46.55Q11.71,47.18 11.17,47.87Q10.81,48.33 9.88,49.18Q8.94,50.04 8.69,50.32Q8.44,50.6 8.29,50.87Z" fill="#14302a"/><rect x="17.25" y="38" width="14" height="20" rx="4" fill="#2d7fb8" stroke="#4c7a6e" stroke-width="1.2"/><path d="M24.76,52.71L24.76,50.63L20.54,50.63L20.54,48.9L25.02,42.36L26.68,42.36L26.68,48.9L27.96,48.9L27.96,50.63L26.68,50.63L26.68,52.71ZM24.76,48.9L24.76,45.37L22.39,48.9Z" fill="#fbf9f5"/><rect x="32.75" y="38" width="14" height="20" rx="4" fill="#228776" stroke="#2d7fb8" stroke-width="1.2"/><path d="M43.21,50.87L43.21,52.71L36.29,52.71Q36.4,51.67 36.96,50.73Q37.52,49.8 39.18,48.26Q40.52,47.02 40.82,46.58Q41.23,45.96 41.23,45.37Q41.23,44.7 40.88,44.35Q40.52,43.99 39.89,43.99Q39.28,43.99 38.91,44.37Q38.54,44.74 38.49,45.6L36.52,45.41Q36.69,43.78 37.62,43.07Q38.55,42.36 39.94,42.36Q41.47,42.36 42.34,43.18Q43.21,44 43.21,45.23Q43.21,45.92 42.96,46.55Q42.71,47.18 42.17,47.87Q41.81,48.33 40.88,49.18Q39.94,50.04 39.69,50.32Q39.44,50.6 39.29,50.87Z" fill="#14302a"/><rect x="48.25" y="38" width="14" height="20" rx="4" fill="#efeae0" stroke="#1f2421" stroke-width="1.2" stroke-dasharray="3.5 2.5"/><rect x="48.25" y="7" width="14" height="20" rx="4" fill="#2d7fb8" stroke="#4c7a6e" stroke-width="1.2"/><path d="M55.76,21.71L55.76,19.63L51.54,19.63L51.54,17.9L56.02,11.36L57.68,11.36L57.68,17.9L58.96,17.9L58.96,19.63L57.68,19.63L57.68,21.71ZM55.76,17.9L55.76,14.37L53.39,17.9Z" fill="#fbf9f5"/><path d="M55.25 29.5v5M52 32.2L55.25 35.4l3.25-3.2" fill="none" stroke="#1f2421" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h1 class="jph-title">EvenOdd</h1></span>
+    <span class="jph-game-title-wrap"><button class="jph-game-icon-btn" data-jph-icon-download="evenodd.svg" title="Download EvenOdd icon (SVG)" aria-label="Download EvenOdd icon as SVG"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>EvenOdd — sapphire parity tile with bold 4</title><rect x="2" y="2" width="60" height="60" rx="13" fill="#2b0e13"/><rect x="10" y="13" width="44" height="44" rx="11" fill="#1c4f96"/><rect x="8" y="10" width="44" height="44" rx="11" fill="#2f7fe0" stroke="#4c7a6e" stroke-width="2"/><ellipse cx="20" cy="18" rx="7" ry="3" fill="#ffffff" opacity="0.38" transform="rotate(-24 20 18)"/><rect x="42" y="14.5" width="8" height="3" rx="1.5" fill="#fbf9f5"/><rect x="42" y="20" width="8" height="3" rx="1.5" fill="#fbf9f5"/><text x="30" y="34" text-anchor="middle" dominant-baseline="central" font-family="Arial, sans-serif" font-size="30" font-weight="800" fill="#fbf9f5">4</text></svg></button><h1 class="jph-title">EvenOdd</h1></span>
     <div class="jph-header-side jph-header-side--right">
 
       <button id="level-pill-btn" type="button" class="level-pill" title="Select Level" aria-label="Select Level">
@@ -119,6 +121,7 @@
 </div>
 
 <script src="jph-shell.js"></script>
+<script src="jph-fx.js"></script>
 <script>
 /**
  * EVENODD — Move one number tile exactly 1 cell orthogonally into an adjacent
@@ -731,15 +734,15 @@ function createTutorialHandElement(){
 
 /* ================= SVG tiles (numeral + value pips + parity glyph) ================= */
 const TILE_PALETTE={
-  1:{bg:'#eda9af',fg:'#3a2415',stroke:'#be6068'},
-  2:{bg:'#228776',fg:'#14302a',stroke:'#2d7fb8'},
-  3:{bg:'#e06f78',fg:'#33180a',stroke:'#b6454e'},
-  4:{bg:'#2d7fb8',fg:'#fbf9f5',stroke:'#4c7a6e'}
+  1:{bg:'#ef6f83',fg:'#3a2415',stroke:'#be6068',dark:'#b83a52',light:'#ffa3b3'},
+  2:{bg:'#14957f',fg:'#14302a',stroke:'#2d7fb8',dark:'#0a5c4e',light:'#4fd6b8'},
+  3:{bg:'#e83e4d',fg:'#33180a',stroke:'#b6454e',dark:'#a11f30',light:'#ff8a94'},
+  4:{bg:'#2f7fe0',fg:'#fbf9f5',stroke:'#4c7a6e',dark:'#1c4f96',light:'#7ab5ff'}
 };
 function createTileSVG(tile,opts){
   const ghost=!!(opts&&opts.ghost);
   const v=Math.max(1,Math.min(4,(tile&&tile.v)||1));
-  const pal=(opts&&opts.palette)?{bg:opts.palette['--tile'+v+'-fill']||TILE_PALETTE[v].bg,fg:opts.palette['--tile'+v+'-stroke']||TILE_PALETTE[v].fg,stroke:opts.palette['--tile'+v+'-edge']||TILE_PALETTE[v].stroke}:TILE_PALETTE[v];
+  const pal=(opts&&opts.palette)?{bg:opts.palette['--tile'+v+'-fill']||TILE_PALETTE[v].bg,fg:opts.palette['--tile'+v+'-stroke']||TILE_PALETTE[v].fg,stroke:opts.palette['--tile'+v+'-edge']||TILE_PALETTE[v].stroke,dark:opts.palette['--tile'+v+'-dark']||TILE_PALETTE[v].dark,light:opts.palette['--tile'+v+'-light']||TILE_PALETTE[v].light}:TILE_PALETTE[v];
   const odd=v%2===1;
   const ns='http://www.w3.org/2000/svg';
   const svg=document.createElementNS(ns,'svg');
@@ -751,12 +754,21 @@ function createTileSVG(tile,opts){
   if(ghost){rect.setAttribute('stroke',pal.stroke);rect.setAttribute('stroke-width','2.5');rect.setAttribute('stroke-dasharray','4 3');}
   else if(tile&&tile.anchored){rect.setAttribute('stroke','#1f2421');rect.setAttribute('stroke-width','3');}
   else{rect.setAttribute('stroke',pal.stroke);rect.setAttribute('stroke-width','1.5');}
+  if(!ghost){const shade=document.createElementNS(ns,'rect');shade.setAttribute('x','5');shade.setAttribute('y','6');shade.setAttribute('width','58');shade.setAttribute('height','57');shade.setAttribute('rx','14');shade.setAttribute('fill',pal.dark);svg.appendChild(shade);}
   svg.appendChild(rect);
   if(!ghost){
     const rim=document.createElementNS(ns,'path');
     rim.setAttribute('d','M3,17 Q3,3 17,3 L47,3 Q61,3 61,17 L61,21 Q32,11 3,21 Z');
     rim.setAttribute('fill','#ffffff');rim.setAttribute('opacity',v===4?'0.14':'0.22');
     svg.appendChild(rim);
+    const inner=document.createElementNS(ns,'rect');
+    inner.setAttribute('x','7');inner.setAttribute('y','7');inner.setAttribute('width','50');inner.setAttribute('height','50');inner.setAttribute('rx','11');
+    inner.setAttribute('fill','none');inner.setAttribute('stroke',pal.light);inner.setAttribute('stroke-width','1.6');inner.setAttribute('opacity','0.55');
+    svg.appendChild(inner);
+    const spec=document.createElementNS(ns,'ellipse');
+    spec.setAttribute('cx','21');spec.setAttribute('cy','14');spec.setAttribute('rx','8');spec.setAttribute('ry','3.4');
+    spec.setAttribute('fill','#ffffff');spec.setAttribute('opacity','0.38');spec.setAttribute('transform','rotate(-24 21 14)');
+    svg.appendChild(spec);
   }
   // Parity glyph (not colour alone): ODD = diamond, EVEN = double bar.
   if(odd){
@@ -778,17 +790,9 @@ function createTileSVG(tile,opts){
   txt.setAttribute('font-family','-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif');
   txt.textContent=String(v);
   svg.appendChild(txt);
-  const spacing=9,startX=30-((v-1)*spacing)/2;
-  for(let i=0;i<v;i++){
-    const pip=document.createElementNS(ns,'circle');
-    pip.setAttribute('cx',String(startX+i*spacing));pip.setAttribute('cy','52');pip.setAttribute('r','2.4');
-    pip.setAttribute('fill',pal.fg);pip.setAttribute('opacity','0.75');
-    svg.appendChild(pip);
-  }
   if(!ghost&&tile&&tile.anchored){
     [[11,11],[53,11],[11,53],[53,53]].forEach(([cx,cy])=>{
-      const riv=document.createElementNS(ns,'circle');
-      riv.setAttribute('cx',String(cx));riv.setAttribute('cy',String(cy));riv.setAttribute('r','2.6');
+      const riv = document.createElementNS(ns, 'rect'); riv.setAttribute('x', String(cx - 2.6)); riv.setAttribute('y', String(cy - 2.6)); riv.setAttribute('width', '5.2'); riv.setAttribute('height', '5.2'); riv.setAttribute('rx', '1.2');
       riv.setAttribute('fill','#fbf9f5');riv.setAttribute('stroke','#1f2421');riv.setAttribute('stroke-width','1.2');
       svg.appendChild(riv);
     });
@@ -797,9 +801,40 @@ function createTileSVG(tile,opts){
 }
 JPH.registerBoard({ densityClass: 'dense', blockerClass: 'standard' });
   JPH.registerTiles({
-  paletteVars: ['--tile1-fill','--tile1-stroke','--tile1-edge','--tile2-fill','--tile2-stroke','--tile2-edge','--tile3-fill','--tile3-stroke','--tile3-edge','--tile4-fill','--tile4-stroke','--tile4-edge'],
+  paletteVars: ['--tile1-fill','--tile1-stroke','--tile1-edge','--tile1-dark','--tile1-light','--tile2-fill','--tile2-stroke','--tile2-edge','--tile2-dark','--tile2-light','--tile3-fill','--tile3-stroke','--tile3-edge','--tile3-dark','--tile3-light','--tile4-fill','--tile4-stroke','--tile4-edge','--tile4-dark','--tile4-light'],
   paint: (tile, ctx) => createTileSVG(typeof tile === 'object' && tile !== null ? tile : { v: tile }, ctx)
 });
+
+/* --- Royal VFX hooks (jph-fx.js; guarded so evenodd alone still runs) --- */
+function fxCellCenter(r,c){
+  const el=document.querySelector('.board-cell[data-row="'+r+'"][data-col="'+c+'"]');
+  if(!el)return null;
+  const b=el.getBoundingClientRect();
+  if(!b.width)return null;
+  return {x:b.left+b.width/2,y:b.top+b.height/2,rect:{left:b.left,top:b.top,width:b.width,height:b.height}};
+}
+function fxShardWave(cellVals){
+  if(!window.JPHFX||!cellVals.length)return;
+  const per=Math.max(4,Math.min(18,Math.round(140/cellVals.length)));
+  const or=cellVals[0][0],oc=cellVals[0][1];
+  for(const [r,c,v] of cellVals){
+    const ctr=fxCellCenter(r,c);if(!ctr)continue;
+    const pal=TILE_PALETTE[Math.max(1,Math.min(4,v||1))];
+    const delay=Math.min(0.16,(Math.abs(r-or)+Math.abs(c-oc))*0.035);
+    window.JPHFX.shards(ctr.rect,{colors:[pal.bg,pal.light,pal.dark],count:per,delay});
+  }
+}
+function fxSparkleCell(r,c,color,delay){
+  if(!window.JPHFX)return;
+  const ctr=fxCellCenter(r,c);
+  if(ctr)window.JPHFX.sparkle(ctr.x,ctr.y,{colors:color?[color,'#fff6d8']:undefined,count:6,delay:delay||0});
+}
+function fxRingAtCells(cells,color){
+  if(!window.JPHFX||!cells.length)return;
+  let x=0,y=0,n=0;
+  for(const [r,c] of cells){const ctr=fxCellCenter(r,c);if(ctr){x+=ctr.x;y+=ctr.y;n++;}}
+  if(n)window.JPHFX.ring(x/n,y/n,{color:color||'#ffa3a3'});
+}
 function createStoneSVG(hp){
   const ns='http://www.w3.org/2000/svg';const svg=document.createElementNS(ns,'svg');
   svg.setAttribute('viewBox','0 0 64 64');svg.setAttribute('aria-hidden','true');
@@ -908,7 +943,7 @@ function describeCell(r,c,cell,maps,isLegalDest,isSelected,selectedTile){
   }
   const parityWord=parityOf(cell.v);
   const glyph=parityWord==='ODD'?'diamond glyph':'double-bar glyph';
-  let s=(cell.anchored?'Anchored ':'')+'Number '+cell.v+' tile ('+cell.v+' pip'+(cell.v===1?'':'s')+', '+parityWord+', '+glyph+') at '+pos+'.';
+  let s=(cell.anchored?'Anchored ':'')+'Number '+cell.v+' tile ('+cell.v+', '+parityWord+', '+glyph+') at '+pos+'.';
   if(cell.anchored)s+=' Anchored: it cannot be moved, and it resists halo rises, but it still clears as part of a parity four.';
   if(isSelected&&state.queue[0]!==undefined){
     s+=' Selected. After your move resolves, NOW '+state.queue[0]+' ('+parityOf(state.queue[0])+') will spawn exactly here, in this vacated origin cell at '+pos+'.';
@@ -1207,6 +1242,8 @@ async function playWaves(waves,phase,seq){
     }
     renderHUD();renderBoard();
     spawnScorePopup(w.clearedCoords,w.score,w.wave,label);
+    fxShardWave(w.clearedCoords.map(pt=>{const t=state.grid[pt.r]&&state.grid[pt.r][pt.c];return [pt.r,pt.c,isTile(t)?t.v:1];}));
+    if(w.wave>1)fxRingAtCells(w.clearedCoords.map(pt=>[pt.r,pt.c]));
     await JPH.sleepFor('clearHold');if(seq!==resolveSequence)return false;
     state.grid=cloneGrid(w.gridAfterClear);
     let rose=0,roseSound=false;
@@ -1221,6 +1258,7 @@ async function playWaves(waves,phase,seq){
       .map(h=>posName(h)+' '+h.from+' to '+h.to+(h.wrap?' (wrap)':'')+' now '+parityOf(h.to)).join(', ');
     if(haloTxt)announce('Halo rise: '+haloTxt+'.');
     renderBoard();
+    w.haloChanges.forEach((h,idx)=>{if(h.delta!==0)fxSparkleCell(h.r,h.c,TILE_PALETTE[Math.max(1,Math.min(4,h.to||1))].light,Math.min(0.15,idx*0.04));});
     await JPH.sleepFor(rose?'upgradeHold':'noopHold');if(seq!==resolveSequence)return false;
     state.grid=cloneGrid(w.gridAfter);
     renderBoard();
@@ -1246,6 +1284,8 @@ async function executeMove(from,to){
     state.grid[to.r][to.c]=movedTile;
     sound.playPlace(sim.moved.v);
     renderHUD();renderBoard();
+    fxSparkleCell(to.r,to.c,TILE_PALETTE[Math.max(1,Math.min(4,sim.moved.v))].light);
+    if(window.JPHFX){const ctr=fxCellCenter(to.r,to.c);if(ctr)window.JPHFX.ring(ctr.x,ctr.y,{color:TILE_PALETTE[Math.max(1,Math.min(4,sim.moved.v))].light,r1:30,width:3.5});}
     await JPH.sleepFor('place');if(seq!==resolveSequence)return;
     clearTransientAnimations();
     // Keep the post-move board visible so wave-1 clear/halo animations play
@@ -1263,6 +1303,7 @@ async function executeMove(from,to){
     sound.playPlace(sim.spawn.v);
     announce('NOW '+sim.spawn.v+' ('+parityOf(sim.spawn.v)+') spawns in the vacated origin at '+posName(sim.spawn)+'.');
     renderBoard();
+    fxSparkleCell(sim.spawn.r,sim.spawn.c,TILE_PALETTE[Math.max(1,Math.min(4,sim.spawn.v))].light);
     await queueFlight();if(seq!==resolveSequence)return;
     state.spawnFlash=null;
     clearTransientAnimations();
@@ -1292,6 +1333,7 @@ async function executeMove(from,to){
           spawnScorePopup([chargedCell],20,0,'\u26A1 CHARGED');
           announce('Charged cell burst: +20 points.');
           renderHUD();
+          if(window.JPHFX){const ctr=fxCellCenter(chargedCell.r,chargedCell.c);const scoreEl=document.getElementById('hud-score');if(ctr&&scoreEl);}
         }
       }
     }
@@ -1389,6 +1431,7 @@ function completeLevel(){
   overlay.classList.remove('hidden'); // overlay visible FIRST
   syncOverlayCompact();
   sound.playWin();
+  if(window.JPHFX){window.JPHFX.confetti({count:90});const card=overlay.querySelector('.overlay-card');if(card)window.JPHFX.celebrate(card,{perPoint:5});}
   JPH.bridge.interstitial('evenodd_level_complete');
   trackEvent('level_complete',{level:state.level,score:state.score});
   announce('Level '+state.level+' complete. Score '+state.score+'.');
@@ -1745,6 +1788,7 @@ document.getElementById('game-back-btn').addEventListener('click',()=>{
 JPH.input.watchBoardFit(scheduleBoardFit);
 
 /* Boot into highest unlocked level */
+if (window.JPHFX) window.JPHFX.init();
 JPH.tutorial.init({ rule: 'Four numbers of one parity in a line clear.' });
 startLevel(state.unlockedLevel);
 scheduleBoardFit();

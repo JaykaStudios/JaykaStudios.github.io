@@ -6,20 +6,25 @@
 <title>Haloplace — Ring Disc Puzzle</title>
 <link rel="stylesheet" href="jph-common.css" />
   <style>
-  :root {
-    --accent: #316c78;
+    :root {
+    /* Theme: deep tide — hero: halo ring around amber centre */
+    --stage-glow: #14424e; --stage-deep: #0b2233;
+    --accent: #59c8e8; --accent-light: #9ae2f7;
     --power-shuffle: #653178;
     --power-shuffle-hover: #562966;
     --power-clear: #d5479a;
     --power-clear-hover: #be4089;
     --accent-teal: var(--accent);
     --border-soft: #e2dcd0;
-    --coral: #cb3c8f;
-    --amber: #bc8828;
-    --amber-fill: #d0972e;
-    --teal: #316c78;
-    --ink: #1f2421;
-    --surface: #fbf9f5;
+    --coral: #e0328c;
+    --amber: #f0a91e;
+    --amber-fill: #f0a91e;
+    --teal: #1293a8;
+    --tile1-fill: #e0328c; --tile1-stroke: #fff0f8; --tile1-dark: #9e1b5e; --tile1-light: #ff7ac8;
+    --tile2-fill: #f0a91e; --tile2-stroke: #fffaf0; --tile2-dark: #a86e06; --tile2-light: #ffd76a;
+    --tile3-fill: #1293a8; --tile3-stroke: #eefcff; --tile3-dark: #0a5c6e; --tile3-light: #4fd8e8;
+    --ink: #d9f4fb;
+    --surface: #14333d;
   }
 .board-cell.preview-ring{box-shadow:inset 0 0 0 3px var(--ink),inset 0 1px 3px rgba(31,36,33,.12) !important;border-color:var(--ink) !important}
 .board-cell.preview-chain{box-shadow:inset 0 0 0 3px var(--amber),inset 0 0 0 5px rgba(194,125,34,.22) !important;border-color:var(--amber) !important;border-style:dashed !important}
@@ -29,11 +34,11 @@
 .ghost-wrap{width:100%;height:100%;display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:.55}
 .cell-badge{position:absolute;z-index:12;pointer-events:none;display:flex;align-items:center;justify-content:center;font-weight:800;line-height:1;
     box-shadow:0 1px 2px rgba(31,36,33,.22)}
-.badge-centre{top:-5px;left:-5px;width:21px;height:21px;border-radius:50%;background:var(--teal);color:#fbf9f5;font-size:13px}
+.badge-centre{top:-5px;left:-5px;width:21px;height:21px;border-radius:5px;background:var(--teal);color:#fbf9f5;font-size:13px}
 .badge-centre-empty{background:var(--surface);border:2px solid var(--ink);color:var(--ink)}
-.badge-land{top:-5px;right:-5px;width:19px;height:19px;border-radius:50%;background:var(--surface);border:1.5px solid var(--teal);overflow:hidden}
+.badge-land{top:-5px;right:-5px;width:19px;height:19px;border-radius:5px;background:var(--surface);border:1.5px solid var(--teal);overflow:hidden}
 .badge-land svg{width:100%;height:100%}
-.badge-wave{top:-5px;right:-5px;padding:1px 5px;border-radius:9999px;background:var(--amber-fill);color:#fff;font-size:9px}
+.badge-wave{top:-5px;right:-5px;padding:1px 5px;border-radius:5px;background:var(--amber-fill);color:#fff;font-size:9px}
   </style>
 </head>
 <body>
@@ -44,7 +49,7 @@
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
       </button>
     </div>
-    <span class="jph-game-title-wrap"><button class="jph-game-icon-btn" data-jph-icon-download="haloplace.svg" title="Download Haloplace icon (SVG)" aria-label="Download Haloplace icon as SVG"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>Haloplace — coral ring disc enters the ring slot around the amber centre disc</title><rect x="0" y="0" width="64" height="64" rx="12" fill="#e6e1d6"/><circle cx="14" cy="26" r="8" fill="#cb3c8f"/><circle cx="14" cy="26" r="2.6" fill="#fbf9f5"/><circle cx="14" cy="26" r="1.1" fill="#cb3c8f"/><circle cx="50" cy="26" r="8" fill="#cb3c8f"/><circle cx="50" cy="26" r="2.6" fill="#fbf9f5"/><circle cx="50" cy="26" r="1.1" fill="#cb3c8f"/><circle cx="14" cy="40" r="8" fill="#cb3c8f"/><circle cx="14" cy="40" r="2.6" fill="#fbf9f5"/><circle cx="14" cy="40" r="1.1" fill="#cb3c8f"/><circle cx="50" cy="40" r="8" fill="#cb3c8f"/><circle cx="50" cy="40" r="2.6" fill="#fbf9f5"/><circle cx="50" cy="40" r="1.1" fill="#cb3c8f"/><circle cx="14" cy="54" r="8" fill="#cb3c8f"/><circle cx="14" cy="54" r="2.6" fill="#fbf9f5"/><circle cx="14" cy="54" r="1.1" fill="#cb3c8f"/><circle cx="32" cy="54" r="8" fill="#cb3c8f"/><circle cx="32" cy="54" r="2.6" fill="#fbf9f5"/><circle cx="32" cy="54" r="1.1" fill="#cb3c8f"/><circle cx="50" cy="54" r="8" fill="#cb3c8f"/><circle cx="50" cy="54" r="2.6" fill="#fbf9f5"/><circle cx="50" cy="54" r="1.1" fill="#cb3c8f"/><circle cx="32" cy="26" r="8" fill="none" stroke="#cb3c8f" stroke-width="2" stroke-dasharray="3.2 2.4"/><circle cx="32" cy="40" r="9" fill="#d0972e" stroke="#fbf9f5" stroke-opacity="0.65" stroke-width="1"/><ellipse cx="29.2" cy="36.1" rx="3.8" ry="2" fill="#ffffff" opacity="0.22" transform="rotate(-18 29.2 36.1)"/><polygon points="32,34.1 37.2,40 32,45.9 26.8,40" fill="#fbf9f5" stroke-linejoin="round"/><circle cx="32" cy="10" r="8" fill="#cb3c8f"/><circle cx="32" cy="10" r="2.6" fill="#fbf9f5"/><circle cx="32" cy="10" r="1.1" fill="#cb3c8f"/><path d="M32 14v5.5M28.4 19.3l3.6 3.7 3.6-3.7" fill="none" stroke="#1f2421" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h1 class="jph-title">Haloplace</h1></span>
+    <span class="jph-game-title-wrap"><button class="jph-game-icon-btn" data-jph-icon-download="haloplace.svg" title="Download Haloplace icon (SVG)" aria-label="Download Haloplace icon as SVG"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>Haloplace — deep tide halo ring around amber centre</title><rect x="3" y="3" width="58" height="58" rx="13" fill="#0b2233" stroke="#59c8e8" stroke-width="2"/><circle cx="32" cy="36" r="23" fill="#9e1b5e"/><circle cx="32" cy="33" r="23" fill="#e0328c" stroke="#fff0f8" stroke-width="2.5"/><circle cx="32" cy="33" r="10.5" fill="#f0a91e" stroke="#fffaf0" stroke-width="2"/><polygon points="32,26.5 38,33 32,39.5 26,33" fill="#fffaf0" stroke-linejoin="round"/><ellipse cx="24" cy="24" rx="6" ry="3" fill="#ffffff" opacity="0.45" transform="rotate(-18 24 24)"/></svg></button><h1 class="jph-title">Haloplace</h1></span>
     <div class="jph-header-side jph-header-side--right">
       <button id="level-pill-btn" type="button" class="level-pill" title="Select Level" aria-label="Select Level">
         <span class="lab">Level</span><span id="hud-level" class="val">1</span>
@@ -117,6 +122,7 @@
 </div>
 
 <script src="jph-shell.js"></script>
+<script src="jph-fx.js"></script>
 <script>
 /**
  * HALOPLACE — place any one of three shown discs into any empty cell.
@@ -135,7 +141,9 @@ function shuffleArray(arr,rng){const a=arr.slice();for(let i=a.length-1;i>0;i--)
 /* Colours in advance order: coral(0) -> amber(1) -> teal(2) -> coral.
    (GDD worked cases: teal->coral on pull/convert, coral->amber on pull.) */
 const COLOUR_NAMES=['coral','amber','teal'];
-const COLOUR_FILL=['#cb3c8f','#d0972e','#316c78'];
+const COLOUR_FILL=['#e0328c','#f0a91e','#1293a8'];
+const DISC_META=[{fill:'#e0328c',stroke:'#fff0f8',dark:'#9e1b5e',light:'#ff7ac8'},{fill:'#f0a91e',stroke:'#fffaf0',dark:'#a86e06',light:'#ffd76a'},{fill:'#1293a8',stroke:'#eefcff',dark:'#0a5c6e',light:'#4fd8e8'}];
+function discPalette(colour,palette){const b=DISC_META[colour]||DISC_META[0];const pal=Object.assign({},b);if(palette){pal.fill=palette['--tile'+(colour+1)+'-fill']||pal.fill;pal.stroke=palette['--tile'+(colour+1)+'-stroke']||pal.stroke;pal.dark=palette['--tile'+(colour+1)+'-dark']||pal.dark;pal.light=palette['--tile'+(colour+1)+'-light']||pal.light;}return pal;}
 const SIDE_DIRS=[
   {key:'N',dr:-1,dc:0,label:'north'},
   {key:'E',dr:0,dc:1,label:'east'},
@@ -765,14 +773,15 @@ function createTutorialHandElement(){
 }
 
 /* ================= Disc SVG ================= */
-function discSymbolSVG(colour,fill){
+function discSymbolSVG(colour,fill,discFill){
   const ns='http://www.w3.org/2000/svg';const svg=document.createElementNS(ns,'svg');
   svg.setAttribute('viewBox','0 0 64 64');svg.setAttribute('aria-hidden','true');
+  const own=discFill||COLOUR_FILL[colour];
   if(colour===0){ // coral: white ringed dot
     const a=document.createElementNS(ns,'circle');
     a.setAttribute('cx','32');a.setAttribute('cy','32');a.setAttribute('r','8');a.setAttribute('fill',fill);svg.appendChild(a);
     const b=document.createElementNS(ns,'circle');
-    b.setAttribute('cx','32');b.setAttribute('cy','32');b.setAttribute('r','3.2');b.setAttribute('fill',COLOUR_FILL[0]);svg.appendChild(b);
+    b.setAttribute('cx','32');b.setAttribute('cy','32');b.setAttribute('r','3.2');b.setAttribute('fill',own);svg.appendChild(b);
   }else if(colour===1){ // amber: white diamond
     const a=document.createElementNS(ns,'polygon');
     a.setAttribute('points','32,14 48,32 32,50 16,32');a.setAttribute('fill',fill);a.setAttribute('stroke-linejoin','round');svg.appendChild(a);
@@ -780,40 +789,50 @@ function discSymbolSVG(colour,fill){
     const a=document.createElementNS(ns,'circle');
     a.setAttribute('cx','29');a.setAttribute('cy','32');a.setAttribute('r','12');a.setAttribute('fill',fill);svg.appendChild(a);
     const b=document.createElementNS(ns,'circle');
-    b.setAttribute('cx','36');b.setAttribute('cy','28');b.setAttribute('r','10');b.setAttribute('fill',COLOUR_FILL[2]);svg.appendChild(b);
+    b.setAttribute('cx','36');b.setAttribute('cy','28');b.setAttribute('r','10');b.setAttribute('fill',own);svg.appendChild(b);
   }
   return svg;
 }
 function createDiscSVG(colour,opts){
   opts=opts||{};
+  const pal=discPalette(colour,opts.palette);
   const ns='http://www.w3.org/2000/svg';const svg=document.createElementNS(ns,'svg');
   svg.setAttribute('viewBox','0 0 64 64');svg.setAttribute('aria-hidden','true');
-  svg.setAttribute('class',opts.ghost?'':'tile-solid');
+  svg.setAttribute('class',(opts.ghost?'is-ghost ':'')+'tile-solid');
+  if(!opts.ghost){
+    const shade=document.createElementNS(ns,'circle');
+    shade.setAttribute('cx','32');shade.setAttribute('cy','35');shade.setAttribute('r','28');
+    shade.setAttribute('fill',pal.dark);shade.setAttribute('stroke',pal.dark);shade.setAttribute('stroke-width','2');
+    svg.appendChild(shade);
+  }
   const base=document.createElementNS(ns,'circle');
   base.setAttribute('cx','32');base.setAttribute('cy','32');base.setAttribute('r','28');
-  base.setAttribute('fill',COLOUR_FILL[colour]);
+  base.setAttribute('fill',pal.fill);
   if(opts.ghost){
     base.setAttribute('fill-opacity','0.45');
-    base.setAttribute('stroke','#fbf9f5');base.setAttribute('stroke-width','3');
+    base.setAttribute('stroke','#fffaf0');base.setAttribute('stroke-width','3');
     base.setAttribute('stroke-dasharray','5 4');
   }else{
-    base.setAttribute('stroke','rgba(251,249,245,0.65)');base.setAttribute('stroke-width','2');
-    if(opts.anchored){base.setAttribute('stroke','#1f2421');base.setAttribute('stroke-width','3.5');}
+    base.setAttribute('stroke',pal.stroke);base.setAttribute('stroke-width','2');
+    if(opts.anchored){base.setAttribute('stroke',pal.dark);base.setAttribute('stroke-width','3.5');}
   }
   svg.appendChild(base);
   if(!opts.ghost){
-    const rim=document.createElementNS(ns,'ellipse');
-    rim.setAttribute('cx','23');rim.setAttribute('cy','20');rim.setAttribute('rx','12');rim.setAttribute('ry','6.5');
-    rim.setAttribute('fill','#ffffff');rim.setAttribute('opacity','0.22');
-    rim.setAttribute('transform','rotate(-18 23 20)');
-    svg.appendChild(rim);
+    const halo=document.createElementNS(ns,'circle');
+    halo.setAttribute('cx','32');halo.setAttribute('cy','32');halo.setAttribute('r','21');
+    halo.setAttribute('fill','none');halo.setAttribute('stroke',pal.light);halo.setAttribute('stroke-width','2');halo.setAttribute('opacity','0.55');
+    svg.appendChild(halo);
+    const spec=document.createElementNS(ns,'ellipse');
+    spec.setAttribute('cx','24');spec.setAttribute('cy','19');spec.setAttribute('rx','7');spec.setAttribute('ry','3');
+    spec.setAttribute('fill','#ffffff');spec.setAttribute('opacity','0.45');
+    spec.setAttribute('transform','rotate(-18 24 19)');
+    svg.appendChild(spec);
   }
-  svg.appendChild(discSymbolSVG(colour,'#fbf9f5'));
+  svg.appendChild(discSymbolSVG(colour,'#fffaf0',pal.fill));
   if(opts.anchored&&!opts.ghost){
     [[13,13],[51,13],[13,51],[51,51]].forEach(([cx,cy])=>{
-      const riv=document.createElementNS(ns,'circle');
-      riv.setAttribute('cx',String(cx));riv.setAttribute('cy',String(cy));riv.setAttribute('r','2.6');
-      riv.setAttribute('fill','#fbf9f5');riv.setAttribute('stroke','#1f2421');riv.setAttribute('stroke-width','1.2');
+      const riv = document.createElementNS(ns, 'rect'); riv.setAttribute('x', String(cx - 2.6)); riv.setAttribute('y', String(cy - 2.6)); riv.setAttribute('width', '5.2'); riv.setAttribute('height', '5.2'); riv.setAttribute('rx', '1.2');
+      riv.setAttribute('fill','#fffaf0');riv.setAttribute('stroke',pal.dark);riv.setAttribute('stroke-width','1.2');
       svg.appendChild(riv);
     });
   }
@@ -821,8 +840,8 @@ function createDiscSVG(colour,opts){
 }
 JPH.registerBoard({ densityClass: 'dense', blockerClass: 'standard' });
   JPH.registerTiles({
-  paletteVars: [],
-  paint: (colour, ctx) => createDiscSVG(colour, { ghost: !!(ctx && ctx.ghost) })
+  paletteVars: ['--tile1-fill', '--tile1-stroke', '--tile1-dark', '--tile1-light', '--tile2-fill', '--tile2-stroke', '--tile2-dark', '--tile2-light', '--tile3-fill', '--tile3-stroke', '--tile3-dark', '--tile3-light'],
+  paint: (colour, ctx) => createDiscSVG(colour, { ghost: !!(ctx && ctx.ghost), anchored: !!(ctx && ctx.anchored), palette: ctx && ctx.palette })
 });
 function createStoneSVG(){
   const ns='http://www.w3.org/2000/svg';const svg=document.createElementNS(ns,'svg');
@@ -1203,6 +1222,47 @@ function nudgeCellButton(r,c){
     );
   }
 }
+// --- Royal VFX hooks (jph-fx.js; guarded so this game alone still runs) ---
+function fxCellCenter(r, c) {
+  const el = document.querySelector(`.board-cell[data-row="${r}"][data-col="${c}"]`);
+  if (!el) return null;
+  const b = el.getBoundingClientRect();
+  if (!b.width) return null;
+  return { x: b.left + b.width / 2, y: b.top + b.height / 2, rect: { left: b.left, top: b.top, width: b.width, height: b.height } };
+}
+// One universal shard recipe recoloured per tile (wave budget 140),
+// rippled outward from the first cleared cell (stagger <=160ms).
+function fxShardWave(cellVals) {
+  if (!window.JPHFX || !cellVals.length) return;
+  const per = Math.max(4, Math.min(18, Math.round(140 / cellVals.length)));
+  const or = cellVals[0][0], oc = cellVals[0][1];
+  for (const entry of cellVals) {
+    const r = entry[0], c = entry[1], v = entry[2];
+    const ctr = fxCellCenter(r, c);
+    if (!ctr) continue;
+    const pal = discPalette(v);
+    const delay = Math.min(0.16, (Math.abs(r - or) + Math.abs(c - oc)) * 0.035);
+    window.JPHFX.shards(ctr.rect, { colors: [pal.fill, pal.light, pal.dark], count: per, delay });
+  }
+}
+function fxSparkleCell(r, c, color, delay) {
+  if (!window.JPHFX) return;
+  const ctr = fxCellCenter(r, c);
+  if (ctr) window.JPHFX.sparkle(ctr.x, ctr.y, { colors: color ? [color, '#fff6d8'] : undefined, count: 6, delay: delay || 0 });
+}
+function fxRingAtCells(cells, color) {
+  if (!window.JPHFX || !cells.length) return;
+  let x = 0, y = 0, n = 0;
+  for (const cell of cells) {
+    const r = Array.isArray(cell) ? cell[0] : cell.r;
+    const c = Array.isArray(cell) ? cell[1] : cell.c;
+    const ctr = fxCellCenter(r, c);
+    if (ctr) { x += ctr.x; y += ctr.y; n++; }
+  }
+  if (n) window.JPHFX.ring(x / n, y / n, { color: color || '#ffd76a' });
+}
+
+
 function handleCellTap(r,c){
   if(state.isResolving||state.isGameOver||state.levelCompletedBannerShown)return;
   const cell=state.grid[r]&&state.grid[r][c];
@@ -1230,6 +1290,8 @@ async function playWaves(waves,seq){
     }
     renderHUD();renderBoard();
     spawnScorePopup(w.rings.map(x=>x.centre),w.score,w.wave);
+    fxShardWave(w.clearedCoords.map(pt=>{const tt=state.grid[pt.r]&&state.grid[pt.r][pt.c];return[pt.r,pt.c,isTile(tt)?tt.color:0];}));
+    if(w.wave>1)fxRingAtCells(w.clearedCoords);
     await JPH.sleepFor('clearHold');if(seq!==resolveSequence)return false;
     state.grid=cloneGrid(w.gridAfter);
     for(const p of w.pulls){
@@ -1243,6 +1305,8 @@ async function playWaves(waves,seq){
     if(w.pulls.length)sound.playPull();
     else if(w.advances.length)sound.playAdvance();
     renderBoard();
+    w.advances.forEach((a,idx)=>fxSparkleCell(a.r,a.c,discPalette(a.toColour).light,Math.min(0.15,idx*0.04)));
+    w.pulls.forEach((pl,idx)=>fxSparkleCell(pl.to.r,pl.to.c,discPalette(pl.toColour).light,Math.min(0.15,idx*0.04)));
     await JPH.sleepFor((w.pulls.length||w.advances.length)?'slide':'noopHold');if(seq!==resolveSequence)return false;
     clearTransientAnimations();
   }
@@ -1268,6 +1332,8 @@ async function executePlacement(slot,r,c){
     renderHUD();renderHand(-1);renderBoard();
     await handFlight();if(seq!==resolveSequence)return;
     clearTransientAnimations();
+    fxSparkleCell(r, c, discPalette(colour).light);
+    if (window.JPHFX) { const ctr = fxCellCenter(r, c); if (ctr) window.JPHFX.ring(ctr.x, ctr.y, { color: discPalette(colour).light, r1: 30, width: 3.5 }); }
     let ok=true;
     if(sim.waves.length)ok=await playWaves(sim.waves,seq);
     if(!ok||seq!==resolveSequence)return;
@@ -1328,6 +1394,11 @@ function completeLevel(){
   document.getElementById('overlay-revive-btn').classList.add('hidden');
   overlay.classList.remove('hidden'); // overlay visible FIRST
   syncOverlayCompact();
+  if (window.JPHFX) {
+    window.JPHFX.confetti({ count: 90 });
+    const card = overlay.querySelector('.overlay-card');
+    if (card) window.JPHFX.celebrate(card, { perPoint: 5 });
+  }
   sound.playWin();
   JPH.bridge.interstitial('haloplace_level_complete');
   trackEvent('level_complete',{level:state.level,score:state.score});
@@ -1534,6 +1605,7 @@ document.getElementById('game-back-btn').addEventListener('click',()=>{
 });
 JPH.input.watchBoardFit(scheduleBoardFit);
 
+if (window.JPHFX) window.JPHFX.init();
 JPH.tutorial.init({ rule: 'Complete a ring of eight discs of one colour around a centre.' });
 /* Boot into highest unlocked level */
 startLevel(state.unlockedLevel);

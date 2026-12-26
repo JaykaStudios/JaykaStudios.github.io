@@ -6,29 +6,31 @@
 <title>Ninecheck — Bridge Ripple Checkerboard Puzzle</title>
 <link rel="stylesheet" href="jph-common.css" />
 <style>
+  /* Theme: sapphire court — hero: checkerboard ripple ring */
   :root {
-    --accent: #316678; --accent-light: #3d8ba5;
+    --stage-glow: #1d2a5c; --stage-deep: #0e1533;
+    --accent: #8ab0ff; --accent-light: #bfd4ff;
     --power-shuffle: #6a3178; --power-shuffle-hover: #5a2966;
     --power-clear: #d57647; --power-clear-hover: #be6a40;
     --gold: #d9c54a; --gold-hover: #c6b12a;
-    --tile1-fill: #c2693c; --tile1-stroke: #fff6f0;
-    --tile2-fill: #4049b8; --tile2-stroke: #eef4ff;
+    --tile1-fill: #e04a24; --tile1-stroke: #fff6f0; --tile1-dark: #9c2f12; --tile1-light: #ff8a5c;
+    --tile2-fill: #2f49e0; --tile2-stroke: #eef4ff; --tile2-dark: #1d2a7a; --tile2-light: #8296ff;
   }
-.cell-gate { background: #e3ebe6; }
+.cell-gate { background: #26355e; }
 .cell-illegal { box-shadow: inset 0 0 0 2.5px #b5704d, 0 0 0 2px rgba(184,74,84,0.25) !important; }
-.preview-hot { box-shadow: inset 0 0 0 3px #316678, 0 0 0 2px rgba(47,122,120,0.35) !important; }
+.preview-hot { box-shadow: inset 0 0 0 3px var(--accent), 0 0 0 2px rgba(47,122,120,0.35) !important; }
 .preview-toggle { box-shadow: inset 0 0 0 2.5px #877a22, 0 0 0 2px rgba(212,148,42,0.35) !important; }
 .toggle-badge { position: absolute; top: -5px; right: -5px; z-index: 12; min-width: 18px; height: 18px; padding: 0 3px;
-    display: grid; place-items: center; border-radius: 9999px; font-size: 10px; font-weight: 800; line-height: 1;
-    pointer-events: none; background: #d0ba2e; color: #fbf9f5; box-shadow: 0 1px 2px rgba(31,36,33,0.22); }
+    display: grid; place-items: center; border-radius:5px; font-size: 10px; font-weight: 800; line-height: 1;
+    pointer-events: none; background: #d9c54a; color: #3a2400; box-shadow: 0 1px 2px rgba(31,36,33,0.22); }
 .hot-badge { position: absolute; bottom: -5px; left: -5px; z-index: 12; width: 18px; height: 18px;
-    display: grid; place-items: center; border-radius: 9999px; font-size: 11px; font-weight: 800; line-height: 1;
-    pointer-events: none; background: #316678; color: #fbf9f5; box-shadow: 0 1px 2px rgba(31,36,33,0.22); }
-.gate-marker { position: absolute; top: 1px; left: 3px; z-index: 11; font-size: 11px; font-weight: 800; color: #316678;
+    display: grid; place-items: center; border-radius:5px; font-size: 11px; font-weight: 800; line-height: 1;
+    pointer-events: none; background: #2f5fd0; color: #fff7e8; box-shadow: 0 1px 2px rgba(31,36,33,0.22); }
+.gate-marker { position: absolute; top: 1px; left: 3px; z-index: 11; font-size: 11px; font-weight: 800; color: var(--accent-light);
     pointer-events: none; line-height: 1; }
 .bridge-marker { position: absolute; z-index: 13; width: 18px; height: 18px; display: grid; place-items: center;
     border-radius: 9999px; font-size: 11px; font-weight: 800; line-height: 1; pointer-events: none;
-    background: #316678; color: #fbf9f5; box-shadow: 0 1px 3px rgba(31,36,33,0.3); }
+    background: #2f5fd0; color: #fff7e8; box-shadow: 0 1px 3px rgba(31,36,33,0.3); }
 #end-overlay > div { margin: auto 0; }
 @media (max-height: 700px) {
   #end-overlay > div { padding: 0.5rem; margin: auto 0; }
@@ -53,7 +55,7 @@
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
       </button>
     </div>
-    <span class="jph-game-title-wrap"><button type="button" class="jph-game-icon-btn" data-jph-icon-download="ninecheck.svg" title="Download Ninecheck icon (SVG)" aria-label="Download Ninecheck icon as SVG"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>Ninecheck — red tile entering checkerboard centre gap, ripple arcs east</title><rect x="0" y="0" width="64" height="64" rx="12" fill="#e6e1d6"/><path d="M45 26.3A7 7 0 0 1 45 37.7" fill="none" stroke="#316678" stroke-width="2.2" stroke-linecap="round" opacity="0.95"/><path d="M47.9 22.2A12 12 0 0 1 47.9 41.8" fill="none" stroke="#316678" stroke-width="2.2" stroke-linecap="round" opacity="0.65"/><path d="M50.8 18.1A17 17 0 0 1 50.8 45.9" fill="none" stroke="#316678" stroke-width="2.2" stroke-linecap="round" opacity="0.4"/><rect x="23" y="23" width="18" height="18" rx="4.5" fill="#efeae0" stroke="#316678" stroke-width="2" stroke-dasharray="3.5 2.5"/><rect x="3" y="3" width="18" height="18" rx="4.5" fill="#c2693c"/><path d="M3 7.5Q3 4 7.5 4L16.5 4Q21 4 21 7.5L21 9Q12 6 3 9Z" fill="#ffffff" opacity="0.22"/><circle cx="12" cy="12" r="3" fill="#fff6f0"/><rect x="3" y="23" width="18" height="18" rx="4.5" fill="#4049b8"/><path d="M3 27.5Q3 24 7.5 24L16.5 24Q21 24 21 27.5L21 29Q12 26 3 29Z" fill="#ffffff" opacity="0.22"/><circle cx="7" cy="27" r="0.85" fill="#eef4ff" opacity="0.55"/><circle cx="12" cy="27" r="0.85" fill="#eef4ff" opacity="0.55"/><circle cx="17" cy="27" r="0.85" fill="#eef4ff" opacity="0.55"/><circle cx="7" cy="32" r="0.85" fill="#eef4ff" opacity="0.55"/><circle cx="17" cy="32" r="0.85" fill="#eef4ff" opacity="0.55"/><circle cx="7" cy="37" r="0.85" fill="#eef4ff" opacity="0.55"/><circle cx="12" cy="37" r="0.85" fill="#eef4ff" opacity="0.55"/><circle cx="17" cy="37" r="0.85" fill="#eef4ff" opacity="0.55"/><circle cx="12" cy="32" r="3.4" fill="none" stroke="#eef4ff" stroke-width="1.7"/><rect x="3" y="43" width="18" height="18" rx="4.5" fill="#c2693c"/><path d="M3 47.5Q3 44 7.5 44L16.5 44Q21 44 21 47.5L21 49Q12 46 3 49Z" fill="#ffffff" opacity="0.22"/><circle cx="12" cy="52" r="3" fill="#fff6f0"/><rect x="23" y="43" width="18" height="18" rx="4.5" fill="#4049b8"/><path d="M23 47.5Q23 44 27.5 44L36.5 44Q41 44 41 47.5L41 49Q32 46 23 49Z" fill="#ffffff" opacity="0.22"/><circle cx="27" cy="47" r="0.85" fill="#eef4ff" opacity="0.55"/><circle cx="32" cy="47" r="0.85" fill="#eef4ff" opacity="0.55"/><circle cx="37" cy="47" r="0.85" fill="#eef4ff" opacity="0.55"/><circle cx="27" cy="52" r="0.85" fill="#eef4ff" opacity="0.55"/><circle cx="37" cy="52" r="0.85" fill="#eef4ff" opacity="0.55"/><circle cx="27" cy="57" r="0.85" fill="#eef4ff" opacity="0.55"/><circle cx="32" cy="57" r="0.85" fill="#eef4ff" opacity="0.55"/><circle cx="37" cy="57" r="0.85" fill="#eef4ff" opacity="0.55"/><circle cx="32" cy="52" r="3.4" fill="none" stroke="#eef4ff" stroke-width="1.7"/><rect x="43" y="43" width="18" height="18" rx="4.5" fill="#c2693c"/><path d="M43 47.5Q43 44 47.5 44L56.5 44Q61 44 61 47.5L61 49Q52 46 43 49Z" fill="#ffffff" opacity="0.22"/><circle cx="52" cy="52" r="3" fill="#fff6f0"/><path d="M27.5 7V3.5M36.5 7V3.5" fill="none" stroke="#1f2421" stroke-width="2" stroke-linecap="round" opacity="0.4"/><rect x="23" y="10" width="18" height="18" rx="4.5" fill="#c2693c"/><path d="M23 14.5Q23 11 27.5 11L36.5 11Q41 11 41 14.5L41 16Q32 13 23 16Z" fill="#ffffff" opacity="0.22"/><circle cx="32" cy="19" r="3" fill="#fff6f0"/><path d="M32 29.5V34.8M28.9 32.1L32 35.1L35.1 32.1" fill="none" stroke="#1f2421" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h1 class="jph-title">Ninecheck</h1></span>
+    <span class="jph-game-title-wrap"><button type="button" class="jph-game-icon-btn" data-jph-icon-download="ninecheck.svg" title="Download Ninecheck icon (SVG)" aria-label="Download Ninecheck icon as SVG"><svg viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg"><title>Ninecheck — sapphire ripple ring tile</title><rect x="2" y="2" width="60" height="60" rx="14" fill="#0e1533" stroke="#8ab0ff" stroke-width="2"/><rect x="6.5" y="9.5" width="51" height="51" rx="12" fill="#1d2a7a"/><rect x="6.5" y="6.5" width="51" height="51" rx="12" fill="#2f49e0" stroke="#bfd4ff" stroke-width="2"/><ellipse cx="22" cy="18" rx="9" ry="3.8" fill="#ffffff" opacity="0.38" transform="rotate(-24 22 18)"/><circle cx="28" cy="32" r="11" fill="none" stroke="#eef4ff" stroke-width="5"/><path d="M43 24a11 11 0 0 1 0 16M49 19a18 18 0 0 1 0 26" fill="none" stroke="#bfd4ff" stroke-width="3" stroke-linecap="round"/></svg></button><h1 class="jph-title">Ninecheck</h1></span>
     <div class="jph-header-side jph-header-side--right">
       <button id="level-pill-btn" type="button" class="level-pill" title="Select Level" aria-label="Select Level" aria-haspopup="dialog">
         <span class="lab">Level</span><span id="hud-level" class="val">1</span>
@@ -134,6 +136,7 @@
 </div>
 
 <script src="jph-shell.js"></script>
+<script src="jph-fx.js"></script>
 <script>
 /**
  * NINECHECK — swap touching tiles to complete a full 3x3 checkerboard
@@ -1021,12 +1024,12 @@ function startLevel(requestedLevel) {
 // frame; seal = gold star. Never color-only.
 // =========================================================================
 const FACE_META = [
-  { name: 'solid red', fill: '#c2693c', stroke: '#fff6f0' },
-  { name: 'dotted blue', fill: '#4049b8', stroke: '#eef4ff' }
+  { name: 'solid red', fill: '#e04a24', stroke: '#fff6f0', dark: '#9c2f12', light: '#ff8a5c' },
+  { name: 'dotted blue', fill: '#2f49e0', stroke: '#eef4ff', dark: '#1d2a7a', light: '#8296ff' }
 ];
 JPH.registerBoard({ densityClass: 'veryDense', blockerClass: 'standard' });
   JPH.registerTiles({
-  paletteVars: ['--tile1-fill', '--tile1-stroke', '--tile2-fill', '--tile2-stroke'],
+  paletteVars: ['--tile1-fill', '--tile1-stroke', '--tile1-dark', '--tile1-light', '--tile2-fill', '--tile2-stroke', '--tile2-dark', '--tile2-light'],
   paint: (tile, ctx) => createTileSVG(tile, { ghost: ctx.ghost, palette: ctx.palette })
 });
 function createTileSVG(colorVal, options) {
@@ -1037,13 +1040,19 @@ function createTileSVG(colorVal, options) {
   const stable = !!opts.stable;
   const idx = Math.max(0, Math.min(1, Number(colorVal) || 0));
   const metaBase = FACE_META[idx];
-  const meta = opts.palette ? Object.assign({}, metaBase, { fill: opts.palette['--tile' + (idx + 1) + '-fill'] || metaBase.fill, stroke: opts.palette['--tile' + (idx + 1) + '-stroke'] || metaBase.stroke }) : metaBase;
+  const meta = opts.palette ? Object.assign({}, metaBase, { fill: opts.palette['--tile' + (idx + 1) + '-fill'] || metaBase.fill, stroke: opts.palette['--tile' + (idx + 1) + '-stroke'] || metaBase.stroke, dark: opts.palette['--tile' + (idx + 1) + '-dark'] || metaBase.dark, light: opts.palette['--tile' + (idx + 1) + '-light'] || metaBase.light }) : metaBase;
   const ns = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(ns, 'svg');
   svg.setAttribute('viewBox', '0 0 64 64');
   svg.setAttribute('class', ghost ? 'is-ghost tile-solid' : 'tile-solid');
   svg.setAttribute('aria-hidden', 'true');
   if (ghost) svg.style.opacity = '0.62';
+  const shade = document.createElementNS(ns, 'rect');
+  shade.setAttribute('x', '3'); shade.setAttribute('y', '5.5');
+  shade.setAttribute('width', '58'); shade.setAttribute('height', '58'); shade.setAttribute('rx', '14');
+  shade.setAttribute('fill', ghost ? 'none' : meta.dark);
+  if (ghost) { shade.setAttribute('stroke', '#bfd4ff'); shade.setAttribute('stroke-width', '2.5'); shade.setAttribute('stroke-dasharray', '4 3'); }
+  svg.appendChild(shade);
   const rect = document.createElementNS(ns, 'rect');
   rect.setAttribute('x', '3'); rect.setAttribute('y', '3');
   rect.setAttribute('width', '58'); rect.setAttribute('height', '58'); rect.setAttribute('rx', '14');
@@ -1058,6 +1067,12 @@ function createTileSVG(colorVal, options) {
     rim.setAttribute('d', 'M3,17 Q3,3 17,3 L47,3 Q61,3 61,17 L61,21 Q32,11 3,21 Z');
     rim.setAttribute('fill', '#ffffff'); rim.setAttribute('opacity', '0.22');
     svg.appendChild(rim);
+    const spec = document.createElementNS(ns, 'ellipse');
+    spec.setAttribute('cx', '21'); spec.setAttribute('cy', '15'); spec.setAttribute('rx', '8'); spec.setAttribute('ry', '3.6'); spec.setAttribute('fill', meta.light); spec.setAttribute('opacity', '0.45'); spec.setAttribute('transform', 'rotate(-24 21 15)');
+    svg.appendChild(spec);
+    const botShade = document.createElementNS(ns, 'ellipse');
+    botShade.setAttribute('cx', '32'); botShade.setAttribute('cy', '53'); botShade.setAttribute('rx', '15'); botShade.setAttribute('ry', '5'); botShade.setAttribute('fill', meta.dark); botShade.setAttribute('opacity', '0.28');
+    svg.appendChild(botShade);
   }
   if (idx === 1 && !ghost) {
     // Dotted field: the blue tile's texture (red stays solid/plain).
@@ -1518,6 +1533,17 @@ function handleCellTap(r, c) {
   renderAll();
   
 }
+/* --- Sapphire court VFX hooks (jph-fx.js; guarded so ninecheck alone still runs) --- */
+const FX_TILE_PAL=[{fill:'#e04a24',light:'#ff8a5c',dark:'#9c2f12'},{fill:'#2f49e0',light:'#8296ff',dark:'#1d2a7a'}];
+function fxPal(idx){return FX_TILE_PAL[Math.max(0,Math.min(1,Number(idx)||0))];}
+function fxColorAt(cell){const tt=state.grid[cell.r]&&state.grid[cell.r][cell.c];return tt?tt.color:0;}
+function fxCellCenter(r,c){const el=document.querySelector('.board-cell[data-row="'+r+'"][data-col="'+c+'"]');if(!el)return null;const b=el.getBoundingClientRect();if(!b.width)return null;return{x:b.left+b.width/2,y:b.top+b.height/2,rect:{left:b.left,top:b.top,width:b.width,height:b.height}};}
+function fxRingAtCells(cells,color){if(!window.JPHFX||!cells.length)return;let x=0,y=0,n=0;for(const cell of cells){const r=Array.isArray(cell)?cell[0]:cell.r,c=Array.isArray(cell)?cell[1]:cell.c;const ctr=fxCellCenter(r,c);if(ctr){x+=ctr.x;y+=ctr.y;n++;}}if(n)window.JPHFX.ring(x/n,y/n,{color:color||'#ffd76a'});}
+
+function fxSparkleCell(r,c,idx,delay){if(!window.JPHFX)return;const ctr=fxCellCenter(r,c);if(ctr)window.JPHFX.sparkle(ctr.x,ctr.y,{colors:[fxPal(idx).light,'#fff6d8'],count:6,delay:delay||0});}
+function fxSparkleCells(cells){if(!window.JPHFX||!cells.length)return;cells.forEach(function(cell,ii){const idx=(typeof cell.to==='number')?cell.to:fxColorAt(cell);fxSparkleCell(cell.r,cell.c,idx,Math.min(0.15,ii*0.04));});}
+function fxLandCell(r,c,idx){if(!window.JPHFX)return;fxSparkleCell(r,c,idx);const ctr=fxCellCenter(r,c);if(ctr)window.JPHFX.ring(ctr.x,ctr.y,{color:fxPal(idx).light,r1:30,width:3.5});}
+function fxShardWave(cells){if(!window.JPHFX||!cells.length)return;const per=Math.max(4,Math.min(18,Math.round(140/cells.length)));const or=cells[0].r,oc=cells[0].c;for(const cell of cells){const ctr=fxCellCenter(cell.r,cell.c);if(!ctr)continue;const pal=fxPal(fxColorAt(cell));const delay=Math.min(0.16,(Math.abs(cell.r-or)+Math.abs(cell.c-oc))*0.035);window.JPHFX.shards(ctr.rect,{colors:[pal.fill,pal.light,pal.dark],count:per,delay:delay});}}
 async function runWaves(initialChangedCells, sessionId) {
   let wave = 0;
   let gained = 0;
@@ -1540,6 +1566,7 @@ async function runWaves(initialChangedCells, sessionId) {
     for (const p of step.clearedCells) state.cellAnims[cellKey(p.r, p.c)] = 'animate-clear';
     sound.playClear(wave);
     renderBoard(); renderHUD();
+    fxShardWave(step.clearedCells);if(wave>1)fxRingAtCells(step.clearedCells);
     await JPH.sleepFor('clear');
     if (sessionId !== state.levelSessionId) return -1;
     applyWaveToGrid(state.grid, step);
@@ -1547,6 +1574,7 @@ async function runWaves(initialChangedCells, sessionId) {
     for (const t of step.toggles) state.cellAnims[cellKey(t.r, t.c)] = 'animate-glow';
     prevToggles = step.toggles;
     renderBoard();
+    fxSparkleCells(step.toggles);
     await JPH.sleepFor('upgrade');
     if (sessionId !== state.levelSessionId) return -1;
     state.cellAnims = {};
@@ -1589,6 +1617,7 @@ async function commitSwap(a, b) {
   if (sessionId !== state.levelSessionId) return;
   state.cellAnims = {};
 
+  fxLandCell(a.r,a.c,fxColorAt(a));fxLandCell(b.r,b.c,fxColorAt(b));
   const res1 = await runWaves([a, b], sessionId);
   if (res1 === -1) return;
   gainedThisTurn += res1.gained;
@@ -1627,6 +1656,7 @@ async function commitSwap(a, b) {
     if (sessionId !== state.levelSessionId) return;
     state.cellAnims = {};
   }
+  if(spawnCell)fxLandCell(spawnCell.r,spawnCell.c,spawnColor);
   JPH.shiftAndSpawn(state.queue, 1, () => drawNextColor());
 
   // A spawn completing a checkerboard resolves as a fresh wave-1 chain,
@@ -2009,7 +2039,8 @@ function showLevelCompleteOverlay() {
   syncOverlayCompact();
   renderLevelTabs();
   try {
-    JPH.bridge.interstitial('ninecheck_level_complete');
+    if(window.JPHFX){window.JPHFX.confetti({count:90});const card=overlay.querySelector('.overlay-card');if(card)window.JPHFX.celebrate(card,{perPoint:5});}
+JPH.bridge.interstitial('ninecheck_level_complete');
   } catch (e) {}
   trackEvent('level_complete', { level: state.level, score: state.score });
 }
@@ -2161,6 +2192,7 @@ JPH.input.watchBoardFit(scheduleBoardFit);
 
 // Boot into the highest unlocked level (Level 1 shows the soft tutorial cue).
 JPH.tutorial.init({ rule: 'Swap touching tiles to complete a full 3x3 checkerboard.' });
+if(window.JPHFX)window.JPHFX.init();
 startLevel(state.unlockedLevel);
 scheduleBoardFit();
 </script>

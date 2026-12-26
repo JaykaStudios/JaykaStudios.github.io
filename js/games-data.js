@@ -85,13 +85,6 @@ const GAMES = [
     "icon": "game_icons/cutout.svg"
   },
   {
-    "id": "cycleline",
-    "title": "Cycleline",
-    "tagline": "Flip the Cycle Puzzle",
-    "href": "games/cycleline",
-    "icon": "game_icons/cycleline.svg"
-  },
-  {
     "id": "diagmatch",
     "title": "Diag Match",
     "tagline": "Diagonal Match Puzzle",
@@ -104,27 +97,6 @@ const GAMES = [
     "tagline": "Balanced Diagonal Puzzle",
     "href": "games/diagpair",
     "icon": "game_icons/diagpair.svg"
-  },
-  {
-    "id": "diagsum",
-    "title": "DiagSum",
-    "tagline": "Diagonal Merge Puzzle",
-    "href": "games/diagsum",
-    "icon": "game_icons/diagsum.svg"
-  },
-  {
-    "id": "doubleband",
-    "title": "Doubleband",
-    "tagline": "Separate-and-Band Puzzle",
-    "href": "games/doubleband",
-    "icon": "game_icons/doubleband.svg"
-  },
-  {
-    "id": "doubleup",
-    "title": "Doubleup",
-    "tagline": "Heir Merge Ladder Puzzle",
-    "href": "games/doubleup",
-    "icon": "game_icons/doubleup.svg"
   },
   {
     "id": "elbowfar",
@@ -687,5 +659,5 @@ const GAMES = [
     "icon": "game_icons/zigflip.svg"
   }
 ];
-const POPULAR_ORDER = ["tilecade", "tideward", "basestack", "brickoff", "convoy", "allthree", "bishopline", "makes-ten", "fourcorners", "bullseye", "bloomspread", "fourcorners-2", "castaway", "sidepush", "cornercycle", "cornerflip", "cutbase", "cutout", "cycleline", "diagmatch", "diagpair", "diagsum", "doubleband", "doubleup"];
+const POPULAR_ORDER = ["tilecade", "tideward", "basestack", "brickoff", "convoy", "allthree", "bishopline", "makes-ten", "fourcorners", "bullseye", "bloomspread", "fourcorners-2", "castaway", "sidepush", "cornercycle", "cornerflip", "cutbase", "cutout", "diagmatch", "diagpair"];
 const NEW_ORDER = ["elbowfar", "embrace", "emptyframe", "evenodd", "eyecross", "farorbit", "farspread", "flipline", "footpush", "fourdiff", "gatherfour", "geostep", "haloplace", "hexflower", "hollow", "hollowring", "knightbow", "knightleap", "knightstep", "layover", "lmatch", "loner", "mergefour", "ninecheck", "ninepair", "packline", "pairline", "peakcross", "peaktrio", "pinchplace", "pivotturn", "pluck", "pluscover", "quadstar", "ringcraft", "risediag", "roundabout", "rowshift", "shove", "sidefall", "skewgroup", "skewpair", "skewstep", "skewtop", "skystep", "slantline", "slidetrio", "splitmiddle", "stairbent", "stairslide", "sumend", "summit", "sumtwelve", "tenpush", "tipover", "topcheck", "topcover", "topdiag", "topline", "trifill", "trimline", "trioclump", "turnbox", "twinlayer", "twinrows", "twistfour", "undercover", "unpile", "upcount", "weavepair", "whorl", "wstair", "xspan", "zigflip"];

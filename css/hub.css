@@ -135,3 +135,175 @@
 }
 .empty-clear:active { transform: scale(.95); }
 @media (hover: hover) { .empty-clear:hover { background: var(--cell-empty); } }
+
+/* ============================================================
+   ROYAL THEME — homepage only (scoped by body.royal-hub; site.css
+   is untouched so every other page keeps the light theme).
+   Palette/recipes mirror the "Royal Base" section of games/
+   jph-common.css (the same values the games ship): dark purple
+   stage, gold accent, chunky bottom-shadow buttons. Layout,
+   sizes and the logo element are unchanged — paint only.
+   ============================================================ */
+body.royal-hub {
+  --bg-canvas: #1c1433;
+  --bg-surface: #31235a;
+  --bg-board: #261a47;
+  --cell-empty: #3d2d6e;
+  --ink: #fff3d6;
+  --muted: #b3a6d9;
+  --line: #4c3a7d;
+  --line2: #5d4a94;
+  /* site.css uses --teal/--teal-tone as its accent; remapping them
+     to gold repaints shared chrome (focus, menu current item,
+     search icon, links) on this page only. */
+  --teal: #f2b52e;
+  --teal-tone: #ffda6e;
+  --card-bg: linear-gradient(180deg, #38296a, #2c2055);
+  --rim: inset 0 1px 0 rgba(255,255,255,.08);
+  --shadow-card: 0 6px 16px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.08);
+  --shadow-lift: 0 4px 0 #1c1433, 0 14px 28px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.12);
+  --shadow-menu: 0 18px 40px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.12);
+  background:
+    repeating-linear-gradient(45deg, rgba(255,215,106,0.035) 0 2px, transparent 2px 20px),
+    repeating-linear-gradient(-45deg, rgba(255,215,106,0.035) 0 2px, transparent 2px 20px),
+    radial-gradient(120% 70% at 50% 0%, #372763 0%, #1c1433 62%),
+    #1c1433;
+  color: var(--ink);
+}
+body.royal-hub ::selection { background: rgba(242,181,46,.35); }
+body.royal-hub button:focus-visible,
+body.royal-hub a:focus-visible,
+body.royal-hub input:focus-visible { outline-color: var(--teal); }
+
+/* Sticky controls: near-solid deep purple so the pattern doesn't jump on scroll */
+body.royal-hub .hub-top {
+  background: rgba(28,20,51,.92);
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+}
+
+/* Header (logo element itself is intentionally untouched) */
+body.royal-hub .site-header {
+  border-color: #57408c;
+  box-shadow: 0 6px 16px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.08);
+}
+body.royal-hub .brand-name { color: var(--ink); text-shadow: 0 2px 0 rgba(0,0,0,.35); }
+body.royal-hub .menu-btn {
+  background: #241842; border: 1px solid #57408c; color: #ffda6e;
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.14), 0 3px 0 rgba(10,6,26,.55);
+}
+body.royal-hub .menu-btn:active { transform: translateY(2px) scale(.94); }
+@media (hover: hover) { body.royal-hub .menu-btn:hover { background: #3a2a6b; } }
+
+/* Menu popup = games' overlay-card recipe */
+body.royal-hub .menu-panel {
+  background: linear-gradient(180deg, #3a2a6e, #2c1f57);
+  border: 2px solid #c9972f;
+  box-shadow: 0 18px 40px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.12);
+}
+body.royal-hub .menu-panel:not(.hidden) { animation: royalPop 300ms cubic-bezier(.22,1.3,.36,1) both; }
+@keyframes royalPop {
+  0% { opacity: 0; transform: translateY(-6px) scale(.92); }
+  62% { opacity: 1; transform: translateY(1px) scale(1.02); }
+  100% { opacity: 1; transform: none; }
+}
+@media (hover: hover) { body.royal-hub .menu-item:hover { background: #4a3690; } }
+body.royal-hub .menu-item[aria-current="page"] {
+  background: linear-gradient(180deg, #ffd76a, #f0a91e);
+  color: #3a2400; font-weight: 800;
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.45), 0 3px 0 #9a6508;
+}
+
+/* Google Play badge: official image unchanged, framed by a soft shadow */
+body.royal-hub .android-badge-img { filter: drop-shadow(0 4px 10px rgba(0,0,0,.4)); }
+
+/* Search: inset dark well (games' board-well recipe), gold focus */
+body.royal-hub .search {
+  background: #241842; border-color: #57408c;
+  box-shadow: inset 0 3px 6px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.06), 0 1px 0 rgba(255,255,255,.05);
+}
+body.royal-hub .search.has-text { border-color: rgba(242,181,46,.55); }
+body.royal-hub .search:focus-within {
+  border-color: var(--teal);
+  box-shadow: inset 0 3px 6px rgba(0,0,0,.35), 0 0 0 3px rgba(242,181,46,.28);
+}
+body.royal-hub .clear-btn:active { transform: scale(.92); }
+@media (hover: hover) { body.royal-hub .clear-btn:hover { color: #ffda6e; } }
+
+/* Tag pills: chunky dark buttons; the selected one is the gold call-to-action */
+body.royal-hub .pill {
+  background: linear-gradient(180deg, #38296a, #2c2055);
+  border-color: #57408c; color: var(--muted);
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.14), 0 3px 0 rgba(10,6,26,.55), 0 6px 12px rgba(0,0,0,.3);
+}
+body.royal-hub .pill:active { transform: translateY(2px) scale(.96); box-shadow: inset 0 2px 0 rgba(255,255,255,.14), 0 1px 0 rgba(10,6,26,.55); }
+@media (hover: hover) {
+  body.royal-hub .pill:hover { border-color: rgba(255,218,110,.6); color: var(--ink); }
+}
+body.royal-hub .pill[aria-selected="true"] {
+  background: linear-gradient(180deg, #ffd76a, #f0a91e);
+  border-color: #ffe9a3; color: #4a2c00; font-weight: 800;
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.45), 0 4px 0 #9a6508, 0 8px 14px rgba(0,0,0,.35);
+}
+
+/* Game cards: purple wells with chunky bottom edge; gold bevel on hover.
+   Icons already ship as dark royal medallions — a gold inner ring keeps
+   them separated from the dark card. */
+body.royal-hub .game-card {
+  background: linear-gradient(180deg, #38296a, #2c2055);
+  border-color: #57408c;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 4px 0 rgba(10,6,26,.55), 0 10px 20px rgba(0,0,0,.35);
+}
+body.royal-hub .game-card:active { transform: translateY(2px) scale(.97); }
+@media (hover: hover) {
+  body.royal-hub .game-card:hover { border-color: #c9972f; box-shadow: var(--shadow-lift); }
+  body.royal-hub .game-card:hover .game-icon { transform: scale(1.05); }
+}
+body.royal-hub .game-icon {
+  /* Solid well behind the art: a still-loading icon reads as an empty
+     tile frame on the dark card instead of vanishing into it. */
+  background: #241842;
+  outline: 1px solid #6e5626; outline-offset: -1px;
+  box-shadow: inset 0 0 0 1px rgba(255,218,110,.35), 0 3px 3px rgba(0,0,0,.45);
+}
+body.royal-hub .game-title {
+  color: var(--ink); font-weight: 800; text-shadow: 0 2px 0 rgba(0,0,0,.35);
+}
+/* Level pill (RM HUD resource-pill look); height-neutral vs the old text line */
+body.royal-hub .game-level {
+  display: inline-block; margin-top: 3px; padding: 1px 9px;
+  border-radius: 9999px; background: #241842;
+  box-shadow: inset 0 0 0 1px #57408c, inset 0 1px 0 rgba(255,255,255,.08);
+  color: #ffda6e; font-weight: 700; font-variant-numeric: tabular-nums;
+}
+
+/* Empty state = overlay-card panel with a gold chunky action */
+body.royal-hub .empty {
+  background: linear-gradient(180deg, #3a2a6e, #2c1f57);
+  border: 2px solid #c9972f; border-radius: 1rem;
+  box-shadow: 0 18px 40px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.12);
+}
+body.royal-hub .empty-icon {
+  background: #241842; border: 1.5px solid #c9972f; color: #ffda6e;
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.14), 0 4px 0 rgba(10,6,26,.55);
+}
+body.royal-hub .empty-title { color: var(--ink); text-shadow: 0 2px 0 rgba(0,0,0,.35); }
+body.royal-hub .empty-clear {
+  background: linear-gradient(180deg, #ffd76a, #f0a91e); color: #4a2c00; font-weight: 700;
+  border: 1px solid #ffe9a3; border-radius: 12px; padding: 8px 16px;
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.45), 0 4px 0 #9a6508, 0 8px 14px rgba(0,0,0,.35);
+  transition: transform 150ms var(--ease-out), box-shadow 150ms var(--ease-out), filter 150ms var(--ease-out);
+}
+body.royal-hub .empty-clear:active { transform: translateY(2px) scale(.96); box-shadow: inset 0 2px 0 rgba(255,255,255,.45), 0 2px 0 #9a6508; }
+@media (hover: hover) {
+  body.royal-hub .empty-clear:hover { background: linear-gradient(180deg, #ffdb82, #f5b32b); }
+}
+
+/* Footer */
+body.royal-hub .site-footer { border-top-color: var(--line); color: var(--muted); }
+body.royal-hub .footer-links a { color: var(--muted); }
+@media (hover: hover) { body.royal-hub .footer-links a:hover { color: #ffda6e; } }
+
+@media (prefers-reduced-motion: reduce) {
+  body.royal-hub .menu-panel:not(.hidden) { animation: none; }
+  body.royal-hub .empty-icon { animation: none; }
+}
